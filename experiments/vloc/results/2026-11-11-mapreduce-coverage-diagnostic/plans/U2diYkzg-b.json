@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management \u2014 The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "006a1f51b23c3f30f7fa93b63892b86251b68458899d6194e74c45c0bdda5959",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate authorization checks, access levels, and request identity handling in the LXD server and RBAC implementation.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(authori[sz]e|permission|rbac|access|role|identity|principal|entitlement|restricted|admin)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find code assigning or changing actor privileges, including Unix credential and process identity operations.",
+        "languages": [
+          "go",
+          "c"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(Setuid|Setgid|Setgroups|setuid|setgid|setgroups|Credential|Groups|UID|GID|privilege|capability|Capabilities)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Locate certificate and trust records that may bind actors to authorization decisions.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(certificate|Certificate|trusted|Trust|fingerprint|projects|Project)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Find permission enforcement and scope assignment in project-specific implementation.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/project",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(permission|authori[sz]e|access|restricted|role|project|member)"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Locate identity and authorization-related request paths in external authentication and macaroon support.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "test/macaroon-identity",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(identity|Identity|credential|Credential|authori[sz]e|permission|group|role|token|macaroon)"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Find API endpoint handlers that may check or apply privilege boundaries.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(CheckPermission|Allow|Access|Authori[sz]e|authType|authMethod|requestor|IsAdmin|IsTrusted)"
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical triage for a Go-based LXD repository. They may match comments, documentation, tests, and unrelated uses of generic terms, while missing authorization logic expressed through indirect calls, differently named helpers, generated code, or configuration. Tests and reproduction material are not reportable findings; validate implementation behavior during mapping."
+  }
+}

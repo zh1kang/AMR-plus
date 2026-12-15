@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management \u2014 The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "8df50fc821f6d27572a9d19e74dde572b995ca60a1040f76ed7eaeffb4944abb",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate Kubernetes RBAC and service-account role assignments that define the product\u2019s effective privileges.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)\\b(ClusterRole|ClusterRoleBinding|RoleBinding|ServiceAccount|subjects:|roleRef:|kind: Role|kind: ClusterRole)\\b"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find Go authorization and privilege checks in API servers, controllers, and command handlers.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)\\b(SubjectAccessReview|SelfSubjectAccessReview|authoriz|Authorize|IsAllowed|CanI|UserInfo|Impersonat|privilege|permission|rolebinding|clusterrolebinding)\\b"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Find code that changes process identity or operating-system privileges, including capability and file-permission management.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(Setuid|Setgid|setuid|setgid|syscall\\.Set|CAP_[A-Z_]+|Capabilities|Chown|Chmod|umask|privileged)\\b"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Inspect resource-specific update and validation logic where privilege-bearing policy or configuration fields may be assigned or constrained.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver/pkg/registry",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)\\b(PrepareForCreate|PrepareForUpdate|Validate(Create|Update)?|Strategy|authorization|privilege|permission|admin|owner)\\b"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Find templates and manifests that configure elevated container or workload privileges.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)\\b(privileged:|runAsUser:|runAsGroup:|allowPrivilegeEscalation:|capabilities:|hostPID:|hostNetwork:|serviceAccountName:|automountServiceAccountToken:)\\b"
+        }
+      }
+    ],
+    "limitations": "Selectors prioritize Kubernetes RBAC/manifests and Go authorization or identity handling, reflecting the repository inventory. Lexical matches require follow-up to establish whether privilege assignment or checking is incorrect; generated files and indirect authorization/data flows may be missed."
+  }
+}

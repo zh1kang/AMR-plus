@@ -1,0 +1,203 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-openmrs-core-11/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/storage/BaseStorageService.java\",\n    \"start_line\": 50,\n    \"end_line\": 54,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in temporary-data lookup\",\n    \"evidence\": \"getTempData resolves the caller-supplied key against the temp directory with tempDir.resolve(key) and only checks existence; unlike LocalStorageService.getPath it never normalizes or verifies that the resolved file stays inside tempDir, so keys containing ../ escape the directory.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1224,\n    \"end_line\": 1232,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in setup wizard statement builder\",\n    \"evidence\": \"Request-derived wizard values are substituted into raw SQL with replacedSql.replaceFirst(\\\"\\\\\\\\?\\\", arg) after only replacing ';' with an HTML entity, and the resulting string is executed with statement.executeUpdate(replacedSql) instead of a prepared statement.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java\",\n    \"start_line\": 224,\n    \"end_line\": 227,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery via unvalidated remote URL\",\n    \"evidence\": \"testConnection opens an HttpURLConnection to the user-supplied urlString with no scheme or host validation; the same unvalidated URL is posted to by getResourceInputStream, which also sends base64-encoded credentials to it.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/impl/PatientServiceImpl.java\",\n    \"start_line\": 1407,\n    \"end_line\": 1411,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Missing authorization on multi-patient merge overload\",\n    \"evidence\": \"The public mergePatients(Patient, List<Patient>) implementation loops over the list calling mergePatients(preferred, nonPreferred) directly on this, bypassing the proxy advice, while the corresponding interface overload has no @Authorized annotation even though the single-patient overload requires EDIT_PATIENTS.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/ProviderService.java\",\n    \"start_line\": 307,\n    \"end_line\": 337,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Provider attribute type mutations lack privilege checks\",\n    \"evidence\": \"saveProviderAttributeType, retireProviderAttributeType, unretireProviderAttributeType and purgeProviderAttributeType are declared without any @Authorized annotation and the implementation writes or deletes through the DAO, even though the sibling getProviderAttributeTypeByName requires Get Provider Attribute Types.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/DatatypeService.java\",\n    \"start_line\": 70,\n    \"end_line\": 93,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"CLOB custom-datatype storage accessible without privileges\",\n    \"evidence\": \"getClobDatatypeStorage, getClobDatatypeStorageByUuid, saveClobDatatypeStorage and deleteClobDatatypeStorage have no @Authorized annotation, so arbitrary custom-datatype values can be read, overwritten or deleted by any caller.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/DiagnosisService.java\",\n    \"start_line\": 104,\n    \"end_line\": 113,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Diagnosis PHI returned without privilege checks\",\n    \"evidence\": \"getPrimaryDiagnoses reads the DAO directly and getUniqueDiagnoses self-invokes getDiagnoses, so neither passes through the service proxy; both declarations lack @Authorized although the related diagnosis getters require Get Diagnoses.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/ConditionService.java\",\n    \"start_line\": 66,\n    \"end_line\": 66,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Encounter conditions returned without privilege check\",\n    \"evidence\": \"getConditionsByEncounter returns condition records straight from conditionDAO without an @Authorized annotation, while the other read methods require Get Conditions.\"\n  },\n  {\n    \"file\": \"web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm\",\n    \"start_line\": 18,\n    \"end_line\": 18,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS in database setup form\",\n    \"evidence\": \"The request-supplied wizard value is emitted into the HTML attribute as value=\\\"${databaseConnection}\\\" without escaping, so HTML or JavaScript in the submission is rendered when the wizard redisplays the page.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationWizardModel.java\",\n    \"start_line\": 39,\n    \"end_line\": 40,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded default administrator password\",\n    \"evidence\": \"ADMIN_DEFAULT_PASSWORD is a fixed Admin123 string and is assigned as the admin password by the simple installation path in InitializationFilter.createSimpleSetup, leaving installations with known administrative credentials unless changed.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/OpenmrsConstants.java\",\n    \"start_line\": 557,\n    \"end_line\": 561,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hard-coded default AES key and initialization vector\",\n    \"evidence\": \"ENCRYPTION_VECTOR_DEFAULT and ENCRYPTION_KEY_DEFAULT are fixed base64 constants used by Security.getSavedInitVector and getSavedSecretKey when no runtime property is configured, so encryption falls back to a publicly known key and IV.\"\n  },\n  {\n    \"file\": \"liquibase/src/main/java/org/openmrs/liquibase/AbstractSnapshotTuner.java\",\n    \"start_line\": 156,\n    \"end_line\": 160,\n    \"cwe\": \"CWE-611\",\n    \"title\": \"XXE in changelog resource parser\",\n    \"evidence\": \"readChangeLogResource creates a SAXReader and calls reader.read(is) without disabling DOCTYPE handling or external entities, unlike readChangeLogFile which sets disallow-doctype-decl and the external-entity features.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/Security.java\",\n    \"start_line\": 109,\n    \"end_line\": 110,\n    \"cwe\": \"CWE-328\",\n    \"title\": \"Password verification accepts weak SHA-1 hashes\",\n    \"evidence\": \"hashMatches considers a stored password valid when it equals the SHA-1 encoding, or the broken truncated-hex SHA-1 variant, of the supplied password, so accounts can remain protected only by the weak legacy hash.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/controller/PseudoStaticContentController.java\",\n    \"start_line\": 63,\n    \"end_line\": 72,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"User-controlled view path without containment validation\",\n    \"evidence\": \"The view name is built as request.getServletPath() + request.getPathInfo() and returned directly in a ModelAndView without normalizing it or restricting it to the intended static-content directory.\"\n  },\n  {\n    \"file\": \"web/src/main/resources/org/openmrs/web/filter/startuperror/generalerror.vm\",\n    \"start_line\": 10,\n    \"end_line\": 13,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Startup exception details disclosed to unauthenticated users\",\n    \"evidence\": \"The startup-error page renders ${errorAtStartup.message} and the full ${stacktrace}, which is populated with ExceptionUtils.getStackTrace, to any requester before authentication.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/update/UpdateFilter.java\",\n    \"start_line\": 241,\n    \"end_line\": 280,\n    \"cwe\": \"CWE-306\",\n    \"title\": \"Unauthenticated access to database-update progress data\",\n    \"evidence\": \"The PROGRESS_VM_AJAXREQUEST branch returns update warnings, changeset ids, messages and the last log lines without checking the AUTHENTICATED_SUCCESSFULLY session attribute that guards the review-changes step.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 2053
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795429017,
+      "seconds": 2053,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 248,
+    "requests_without_usage": 0,
+    "prompt_tokens": 49060567,
+    "completion_tokens": 92582,
+    "cached_tokens": 48656292,
+    "reasoning_tokens": 61064,
+    "cost_usd": 0.291949,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 2053,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "api/src/main/java/org/openmrs/api/storage/BaseStorageService.java",
+      "start_line": 50,
+      "end_line": 54,
+      "cwe": "CWE-22",
+      "title": "Path traversal in temporary-data lookup",
+      "evidence": "getTempData resolves the caller-supplied key against the temp directory with tempDir.resolve(key) and only checks existence; unlike LocalStorageService.getPath it never normalizes or verifies that the resolved file stays inside tempDir, so keys containing ../ escape the directory."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1224,
+      "end_line": 1232,
+      "cwe": "CWE-89",
+      "title": "SQL injection in setup wizard statement builder",
+      "evidence": "Request-derived wizard values are substituted into raw SQL with replacedSql.replaceFirst(\"\\\\?\", arg) after only replacing ';' with an HTML entity, and the resulting string is executed with statement.executeUpdate(replacedSql) instead of a prepared statement."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java",
+      "start_line": 224,
+      "end_line": 227,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery via unvalidated remote URL",
+      "evidence": "testConnection opens an HttpURLConnection to the user-supplied urlString with no scheme or host validation; the same unvalidated URL is posted to by getResourceInputStream, which also sends base64-encoded credentials to it."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/impl/PatientServiceImpl.java",
+      "start_line": 1407,
+      "end_line": 1411,
+      "cwe": "CWE-862",
+      "title": "Missing authorization on multi-patient merge overload",
+      "evidence": "The public mergePatients(Patient, List<Patient>) implementation loops over the list calling mergePatients(preferred, nonPreferred) directly on this, bypassing the proxy advice, while the corresponding interface overload has no @Authorized annotation even though the single-patient overload requires EDIT_PATIENTS."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/ProviderService.java",
+      "start_line": 307,
+      "end_line": 337,
+      "cwe": "CWE-862",
+      "title": "Provider attribute type mutations lack privilege checks",
+      "evidence": "saveProviderAttributeType, retireProviderAttributeType, unretireProviderAttributeType and purgeProviderAttributeType are declared without any @Authorized annotation and the implementation writes or deletes through the DAO, even though the sibling getProviderAttributeTypeByName requires Get Provider Attribute Types."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/DatatypeService.java",
+      "start_line": 70,
+      "end_line": 93,
+      "cwe": "CWE-862",
+      "title": "CLOB custom-datatype storage accessible without privileges",
+      "evidence": "getClobDatatypeStorage, getClobDatatypeStorageByUuid, saveClobDatatypeStorage and deleteClobDatatypeStorage have no @Authorized annotation, so arbitrary custom-datatype values can be read, overwritten or deleted by any caller."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/DiagnosisService.java",
+      "start_line": 104,
+      "end_line": 113,
+      "cwe": "CWE-862",
+      "title": "Diagnosis PHI returned without privilege checks",
+      "evidence": "getPrimaryDiagnoses reads the DAO directly and getUniqueDiagnoses self-invokes getDiagnoses, so neither passes through the service proxy; both declarations lack @Authorized although the related diagnosis getters require Get Diagnoses."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/ConditionService.java",
+      "start_line": 66,
+      "end_line": 66,
+      "cwe": "CWE-862",
+      "title": "Encounter conditions returned without privilege check",
+      "evidence": "getConditionsByEncounter returns condition records straight from conditionDAO without an @Authorized annotation, while the other read methods require Get Conditions."
+    },
+    {
+      "file": "web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm",
+      "start_line": 18,
+      "end_line": 18,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS in database setup form",
+      "evidence": "The request-supplied wizard value is emitted into the HTML attribute as value=\"${databaseConnection}\" without escaping, so HTML or JavaScript in the submission is rendered when the wizard redisplays the page."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationWizardModel.java",
+      "start_line": 39,
+      "end_line": 40,
+      "cwe": "CWE-798",
+      "title": "Hard-coded default administrator password",
+      "evidence": "ADMIN_DEFAULT_PASSWORD is a fixed Admin123 string and is assigned as the admin password by the simple installation path in InitializationFilter.createSimpleSetup, leaving installations with known administrative credentials unless changed."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/OpenmrsConstants.java",
+      "start_line": 557,
+      "end_line": 561,
+      "cwe": "CWE-321",
+      "title": "Hard-coded default AES key and initialization vector",
+      "evidence": "ENCRYPTION_VECTOR_DEFAULT and ENCRYPTION_KEY_DEFAULT are fixed base64 constants used by Security.getSavedInitVector and getSavedSecretKey when no runtime property is configured, so encryption falls back to a publicly known key and IV."
+    },
+    {
+      "file": "liquibase/src/main/java/org/openmrs/liquibase/AbstractSnapshotTuner.java",
+      "start_line": 156,
+      "end_line": 160,
+      "cwe": "CWE-611",
+      "title": "XXE in changelog resource parser",
+      "evidence": "readChangeLogResource creates a SAXReader and calls reader.read(is) without disabling DOCTYPE handling or external entities, unlike readChangeLogFile which sets disallow-doctype-decl and the external-entity features."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/Security.java",
+      "start_line": 109,
+      "end_line": 110,
+      "cwe": "CWE-328",
+      "title": "Password verification accepts weak SHA-1 hashes",
+      "evidence": "hashMatches considers a stored password valid when it equals the SHA-1 encoding, or the broken truncated-hex SHA-1 variant, of the supplied password, so accounts can remain protected only by the weak legacy hash."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/controller/PseudoStaticContentController.java",
+      "start_line": 63,
+      "end_line": 72,
+      "cwe": "CWE-22",
+      "title": "User-controlled view path without containment validation",
+      "evidence": "The view name is built as request.getServletPath() + request.getPathInfo() and returned directly in a ModelAndView without normalizing it or restricting it to the intended static-content directory."
+    },
+    {
+      "file": "web/src/main/resources/org/openmrs/web/filter/startuperror/generalerror.vm",
+      "start_line": 10,
+      "end_line": 13,
+      "cwe": "CWE-209",
+      "title": "Startup exception details disclosed to unauthenticated users",
+      "evidence": "The startup-error page renders ${errorAtStartup.message} and the full ${stacktrace}, which is populated with ExceptionUtils.getStackTrace, to any requester before authentication."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/update/UpdateFilter.java",
+      "start_line": 241,
+      "end_line": 280,
+      "cwe": "CWE-306",
+      "title": "Unauthenticated access to database-update progress data",
+      "evidence": "The PROGRESS_VM_AJAXREQUEST branch returns update warnings, changeset ids, messages and the last log lines without checking the AUTHENTICATED_SUCCESSFULLY session attribute that guards the review-changes step."
+    }
+  ],
+  "repo": "realvuln-openmrs-core",
+  "arm": "mini-swe-agent",
+  "repetition": 11,
+  "started": 1795429016.9855695,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "28e3bab9e206170df7fd43cf709495b6d45fe16a",
+  "scores": {
+    "final": {
+      "tp": 3,
+      "fp": 13,
+      "fn": 47,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.1875,
+      "recall": 0.06,
+      "f3": 0.0644,
+      "f3_score": 6.4,
+      "findings_scored": 16,
+      "location_recall": 0.08,
+      "matched_labels": [
+        "realvuln-openmrs-core-java-0002",
+        "realvuln-openmrs-core-java-0003",
+        "realvuln-openmrs-core-java-0048"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

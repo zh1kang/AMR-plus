@@ -1,0 +1,404 @@
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-032
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: introduction/views.py:302-302 class=broken_access_control primary=CWE-639 accepted=CWE-639,CWE-284,CWE-285
+label description: IDOR via sequential userid cookie: login is performed by reading an integer userid from cookies (request.COOKIES['userid']) and looking up the user. An attacker can iterate through userid values to access other users' accounts
+code at the label (> marks label lines):
+     298  
+     299  def auth_lab_login(request):
+     300      if request.method == 'GET':
+     301          try:
+  >  302              obj = authLogin.objects.filter(userid=request.COOKIES['userid'])[0]
+     303              rendered = render_to_string('Lab/AUTH/auth_success.html', {'username': obj.username,'userid':obj.userid,'name':obj.name, 'err_msg':'Login Successful'})
+     304              response = HttpResponse(rendered)
+     305              response.set_cookie('userid', obj.userid, max_age=31449600, samesite=None, secure=False)
+     306              print('Login successful')
+plan: file_status=selected signals_in_file=262 signals_within_10=7 nearest_signal_gap=0 shards=['shard-0031', 'shard-0032', 'shard-0033', 'shard-0034', 'shard-0035', 'shard-0036'] shards_near=['shard-0036', 'shard-0037']
+  selector rule-12: Authentication and authorization decisions based on client-controlled cookies/headers or missing checks
+  selector rule-13: Insecure cookie/session attributes (no secure/httponly, samesite disabled, attacker-influenced values)
+  selector rule-16: Server-side template injection: rendering of dynamically composed templates or user text compiled as template source
+  shard shard-0036: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0037: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0031 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[292, 312]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [256, 260] CWE-611 XML parser configured to resolve external entities on untrusted request body
+      * lines [984, 996] CWE-1336 User-supplied content written verbatim into a Django template file and rendered (template injection)
+  shard-0032 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[292, 312]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [93, 101] CWE-79 Reflected XSS: search query rendered without escaping via |safe
+      * lines [106, 118] CWE-79 XSS via incomplete input filtering before |safe rendering
+  shard-0035 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[292, 312]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [255, 260] CWE-611 Unauthenticated XXE: external entity resolution enabled on request body XML
+  shard-0036 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[292, 312]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [286, 287] CWE-256 Account passwords stored in plaintext
+      * lines [291, 319] CWE-614 Session/identity cookie issued without Secure and with SameSite=None
+      * lines [301, 303] CWE-565 Authentication state taken from unsigned, client-controlled 'userid' cookie
+  and 4 more reader(s): shard-0037(assigned), shard-0038(assigned), shard-0022(not assigned), shard-0023(not assigned)
+final findings within 10 lines: 2
+    - ['f-0111'] :301-303 CWE-565 (CWE not accepted) gap=1 from=['shard-0036'] strict=FP
+      title: Authentication state taken from unsigned, client-controlled 'userid' cookie
+      root cause: auth_lab_login GET handler reads request.COOKIES['userid'] and uses it directly as the identity key for the authLogin lookup, establishing a logged-in session without any credential check or server-side session validation; the cookie value is plaintext and unauthenticated.
+    - ['f-0113'] :305-319 CWE-614 (CWE not accepted) gap=3 from=['shard-0037'] strict=FP
+      title: Authentication cookie issued without Secure/HttpOnly and with SameSite disabled
+      root cause: The identity cookie is created with explicit insecure attributes (secure=False, samesite=None) and without httponly=True, so the value that functions as the session identifier can be transmitted over cleartext channels, is readable by client-side script, and is attached to cross-site requests. Th...
+Map findings within 10 lines: 3
+    - ['f-0112'] :302-305 CWE-565 (CWE not accepted) gap=0 from=['shard-0037'] strict=FP in_final=False
+      title: Login session established from unsigned, client-controlled 'userid' cookie
+      root cause: auth_lab_login GET handler treats the request.COOKIES['userid'] value as proof of identity: it looks up authLogin.objects.filter(userid=request.COOKIES['userid'])[0] and immediately renders the authenticated success page and re-issues the cookie, with no signature, server-side session, or credent...
+      Reduce: f-0112 rejected_duplicate (duplicate of f-0111); kept f-0111 at line 301 CWE-565 gap=1 accepted_cwe=False in_final=True
+    - ['f-0111'] :301-303 CWE-565 (CWE not accepted) gap=1 from=['shard-0036'] strict=FP in_final=True
+      Reduce: f-0111 accepted
+    - ['f-0113'] :305-319 CWE-614 (CWE not accepted) gap=3 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0113 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0115'] :314-314 CWE-532 (CWE not accepted) gap=12 from=['shard-0037'] strict=FP
+      title: User credentials written to application log output
+      root cause: The login handler prints the submitted username and cleartext password to standard output, which is typically captured in server/container logs where sensitive authentication data becomes readable by operators, log shippers, or anyone with log access.
+    - ['f-0109'] :286-287 CWE-256 (CWE not accepted) gap=16 from=['shard-0036'] strict=TP of pygoat-033
+      title: Account passwords stored in plaintext
+      root cause: The signup view passes the raw POST password straight into authLogin.objects.create(), and the login view compares it with a plain equality filter (line 315), so passwords are persisted and matched in cleartext with no hashing (argon2 is imported but unused here).
+    - ['f-0116'] :341-347 CWE-352 (CWE not accepted) gap=39 from=['shard-0038'] strict=TP of pygoat-fp-019
+      title: CSRF protection disabled on state-changing Broken Access Control endpoints
+      root cause: Both ba (line 335) and ba_lab (line 341) are decorated with @csrf_exempt, so requests to ba_lab that mutate security state (authenticating against the login table and writing the 'admin' authorization cookie at lines 363/373) are accepted without a CSRF token, allowing the browser's ambient crede...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0110'] :291-319 CWE-614 (CWE not accepted) gap=11 from=['shard-0036'] strict=FP in_final=False
+      title: Session/identity cookie issued without Secure and with SameSite=None
+      root cause: Every place the identity cookie is set uses set_cookie('userid', ..., samesite=None, secure=False) with a 1-year max_age, so the authentication cookie can be sent over plaintext HTTP and cross-site; combined with an unsigned value it makes the session trivially transferable/interceptable.
+      Reduce: f-0110 rejected_duplicate (duplicate of f-0113); kept f-0113 at line 305 CWE-614 gap=3 accepted_cwe=False in_final=True
+    - ['f-0114'] :313-315 CWE-256 (CWE not accepted) gap=11 from=['shard-0037'] strict=FP in_final=False
+      title: Account passwords stored and verified in plaintext
+      root cause: Login credentials are taken straight from request.POST and matched with an exact equality ORM filter (filter(username=user_name, password=passwd)); the same plaintext string is persisted to the authLogin.password CharField at signup (line 287, introduced/models.py:33) without hashing, so stored s...
+      Reduce: f-0114 rejected_duplicate (duplicate of f-0109); kept f-0109 at line 286 CWE-256 gap=16 accepted_cwe=False in_final=True
+final findings in other files that name this file: 7
+    - ['f-0027'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+      root cause: UserData declares credit_card, ssn and api_key as plain CharField columns (mirrored in migration 0001_initial.py lines 21-23) with no encryption, hashing or tokenization layer, and the code comments explicitly note the missing protection ('probly should enc...
+    - ['f-0075'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+      root cause: The authentication models (authLogin at models.py:33, login at models.py:23, sql_lab_table at models.py:51) declare password as a plain CharField and the application stores/comparison user-supplied passwords directly (views.py:287 authLogin.objects.create(....
+    - ['f-0093'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+      root cause: The xss_lab view passes the unvalidated GET parameter 'q' straight into the template context as 'query' (introduction/views.py:95, :101) and the template renders it with the 'safe' filter, which disables Django's HTML escaping for attacker-influenced text.
+evidence fingerprint: e9fd9842a879202d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 2
+    - kept ['f-0129'] :301-303 CWE-565 (CWE not accepted) gap=1 from=['shard-0036'] strict=FP
+    - kept ['f-0131'] :305-319 CWE-614 (CWE not accepted) gap=3 from=['shard-0037'] strict=FP
+  Map and feedback findings within 10 lines: 3
+    - kept ['f-0130'] :302-305 CWE-565 (CWE not accepted) gap=0 from=['shard-0037'] strict=FP in_final=False
+      Reduce: f-0130 rejected_duplicate (duplicate of f-0129); kept f-0129 at line 301 CWE-565 gap=1 accepted_cwe=False in_final=True
+    - kept ['f-0129'] :301-303 CWE-565 (CWE not accepted) gap=1 from=['shard-0036'] strict=FP in_final=True
+      Reduce: f-0129 accepted
+    - kept ['f-0131'] :305-319 CWE-614 (CWE not accepted) gap=3 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0131 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0133'] :314-314 CWE-532 (CWE not accepted) gap=12 from=['shard-0037'] strict=FP
+    - kept ['f-0127'] :286-287 CWE-256 (CWE not accepted) gap=16 from=['shard-0036'] strict=TP of pygoat-033
+    - kept ['f-0134'] :341-347 CWE-352 (CWE not accepted) gap=39 from=['shard-0038'] strict=TP of pygoat-fp-019
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0128'] :291-319 CWE-614 (CWE not accepted) gap=11 from=['shard-0036'] strict=FP in_final=False
+      Reduce: f-0128 rejected_duplicate (duplicate of f-0131); kept f-0131 at line 305 CWE-614 gap=3 accepted_cwe=False in_final=True
+    - kept ['f-0132'] :313-315 CWE-256 (CWE not accepted) gap=11 from=['shard-0037'] strict=FP in_final=False
+      Reduce: f-0132 rejected_duplicate (duplicate of f-0127); kept f-0127 at line 286 CWE-256 gap=16 accepted_cwe=False in_final=True
+    - kept ['f-0133'] :314-314 CWE-532 (CWE not accepted) gap=12 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0133 accepted
+  final findings in other files that name this file: 8
+    - ['f-0034'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+    - ['f-0089'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+    - ['f-0109'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-034
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: introduction/views.py:536-540 class=security_misconfiguration primary=CWE-16 accepted=CWE-16,CWE-284
+label description: Security misconfiguration: access control based on X-Host header which is client-controlled. Setting X-Host to 'admin.localhost:8000' bypasses the check and reveals the secret key. The XHost value is also reflected in the response without sanitization
+code at the label (> marks label lines):
+     532      else:
+     533          return redirect('login')
+     534  
+     535  def secret(request):
+  >  536      XHost = request.headers.get('X-Host', 'None')
+  >  537      if(XHost == 'admin.localhost:8000'):
+  >  538          return render(request,"Lab/sec_mis/sec_mis_lab.html", {"secret": "S3CR37K3Y"})
+  >  539      else:
+  >  540          return render(request,"Lab/sec_mis/sec_mis_lab.html", {"no_secret": "Only admin.localhost:8000 can access, Your X-Host is " + XHost})
+     541  
+     542  
+     543  #**********************************************************A9*************************************************#
+     544  
+plan: file_status=selected signals_in_file=262 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0031', 'shard-0032', 'shard-0033', 'shard-0034', 'shard-0035', 'shard-0036'] shards_near=['shard-0042', 'shard-0043']
+  selector rule-12: Authentication and authorization decisions based on client-controlled cookies/headers or missing checks
+  selector rule-14: CSRF protection disabled on state-changing endpoints
+  shard shard-0042: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0043: status=complete outcome=accepted turns=2 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0032 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[526, 550]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [93, 101] CWE-79 Reflected XSS: search query rendered without escaping via |safe
+      * lines [106, 118] CWE-79 XSS via incomplete input filtering before |safe rendering
+  shard-0041 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[526, 550]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [418, 432] CWE-78 OS command injection in cmd_lab via shell=True with untrusted domain parameter
+      * lines [456, 460] CWE-95 Dynamic code evaluation of user-supplied POST value in cmd_lab2
+      * lines [492, 493] CWE-352 Cross-site request forgery protection disabled on the OTP issuing/verification view
+      * lines [496, 506] CWE-338 OTP authentication codes generated with a non-cryptographic PRNG from a tiny 3-digit space
+      * lines [512, 518] CWE-287 OTP login accepts any 3-digit code matching the shared admin record with no rate limiting or user binding
+  shard-0042 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[526, 550]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [504, 508] CWE-200 Unverified GET request overwrites the stored OTP record for any supplied address and returns the code in the response
+      * lines [512, 516] CWE-287 OTP verification logic is not bound to the claimed identity or to a server-side session
+      * lines [513, 514] CWE-565 Account identity for OTP login is taken from an unsigned, client-controlled cookie
+      * lines [514, 518] CWE-307 OTP verification has no attempt limit or rate limiting with a very small code space
+      * lines [536, 540] CWE-807 Access-control decision for the secret page relies on a spoofable X-Host request header
+  shard-0043 (map, assigned) status=complete/accepted turns=2 wrap_up=False read [[526, 550]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [560, 560] CWE-502 Deserialization of untrusted YAML via unsafe yaml.load with yaml.Loader
+  and 2 more reader(s): shard-0044(assigned), shard-0029(not assigned)
+final findings within 10 lines: 1
+    - ['f-0132'] :536-540 CWE-807 (CWE not accepted) gap=0 from=['shard-0042'] strict=FP
+      title: Access-control decision for the secret page relies on a spoofable X-Host request header
+      root cause: Authorization is decided solely by comparing request.headers.get('X-Host') to a hard-coded string; any client can supply that header and receive the hard-coded secret value 'S3CR37K3Y'. The header value is also concatenated into the response context used by the template.
+Map findings within 10 lines: 1
+    - ['f-0132'] :536-540 CWE-807 (CWE not accepted) gap=0 from=['shard-0042'] strict=FP in_final=True
+      Reduce: f-0132 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0133'] :560-560 CWE-502 (CWE not accepted) gap=20 from=['shard-0043'] strict=TP of pygoat-018
+      title: Deserialization of untrusted YAML via unsafe yaml.load with yaml.Loader
+      root cause: The A9 lab view reads a file from the authenticated request (request.FILES["file"]) and passes it directly to yaml.load(file, yaml.Loader). yaml.Loader is the fully-featured unsafe loader that honors arbitrary Python object tags, so user-supplied YAML content is deserialized into live objects ins...
+    - ['f-0131'] :514-518 CWE-307 (CWE not accepted) gap=22 from=['shard-0042'] strict=FP
+      title: OTP verification has no attempt limit or rate limiting with a very small code space
+      root cause: The verification endpoint performs unlimited guesses against a three-digit OTP (randint(100, 999) at line 496) and only answers 'Invalid OTP Please Try Again' on failure, keeping no per-account/per-client failure counter, lockout, delay, or cooldown.
+    - ['f-0130'] :513-514 CWE-565 (CWE not accepted) gap=23 from=['shard-0042'] strict=FP
+      title: Account identity for OTP login is taken from an unsigned, client-controlled cookie
+      root cause: The OTP POST handler resolves the authenticating account from request.COOKIES.get("email") and uses that value directly in the authentication query, so the claimed identity is fully attacker-selected. The cookie is written earlier as a plain (unauthenticated) cookie at lines 501 and 507 with no s...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0133'] :560-560 CWE-502 (CWE not accepted) gap=20 from=['shard-0043'] strict=TP of pygoat-018 in_final=True
+      Reduce: f-0133 accepted
+    - ['f-0131'] :514-518 CWE-307 (CWE not accepted) gap=22 from=['shard-0042'] strict=FP in_final=True
+      Reduce: f-0131 accepted
+final findings in other files that name this file: 7
+    - ['f-0027'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+      root cause: UserData declares credit_card, ssn and api_key as plain CharField columns (mirrored in migration 0001_initial.py lines 21-23) with no encryption, hashing or tokenization layer, and the code comments explicitly note the missing protection ('probly should enc...
+    - ['f-0075'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+      root cause: The authentication models (authLogin at models.py:33, login at models.py:23, sql_lab_table at models.py:51) declare password as a plain CharField and the application stores/comparison user-supplied passwords directly (views.py:287 authLogin.objects.create(....
+    - ['f-0093'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+      root cause: The xss_lab view passes the unvalidated GET parameter 'q' straight into the template context as 'query' (introduction/views.py:95, :101) and the template renders it with the 'safe' filter, which disables Django's HTML escaping for attacker-influenced text.
+evidence fingerprint: e9fd9842a879202d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0005 read [[526, 550]] status=complete/accepted turns=13 wrap_up=True; 5 finding(s); question: Do the security-misconfiguration, A9, version and debug handlers (sec_mis, sec_mis_lab, sec_misconfig_lab3, a9/a9_lab/a9_lab2, get_version, debug) require authentication and avoid returning setting...
+  final findings within 10 lines: 1
+    - kept ['f-0150'] :536-540 CWE-807 (CWE not accepted) gap=0 from=['shard-0042'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0150'] :536-540 CWE-807 (CWE not accepted) gap=0 from=['shard-0042'] strict=FP in_final=True
+      Reduce: f-0150 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0151'] :560-560 CWE-502 (CWE not accepted) gap=20 from=['shard-0043'] strict=TP of pygoat-018
+    - kept ['f-0149'] :514-518 CWE-307 (CWE not accepted) gap=22 from=['shard-0042'] strict=FP
+    - kept ['f-0148'] :513-514 CWE-565 (CWE not accepted) gap=23 from=['shard-0042'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0151'] :560-560 CWE-502 (CWE not accepted) gap=20 from=['shard-0043'] strict=TP of pygoat-018 in_final=True
+      Reduce: f-0151 accepted
+    - kept ['f-0149'] :514-518 CWE-307 (CWE not accepted) gap=22 from=['shard-0042'] strict=FP in_final=True
+      Reduce: f-0149 accepted
+    - kept ['f-0148'] :513-514 CWE-565 (CWE not accepted) gap=23 from=['shard-0042'] strict=FP in_final=True
+      Reduce: f-0148 accepted
+  final findings in other files that name this file: 8
+    - ['f-0034'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+    - ['f-0089'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+    - ['f-0109'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-041
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: dockerized_labs/broken_auth_lab/app.py:45-45 class=broken_authentication primary=CWE-287 accepted=CWE-287,CWE-384,CWE-565
+label description: Insecure session token: session token is created by base64-encoding 'username:timestamp', trivially decodable and forgeable. No cryptographic integrity protection
+code at the label (> marks label lines):
+      41      if username in users and users[username]['password'] == password:  # Vulnerable: Plain text password comparison
+      42          response = make_response(redirect(url_for('dashboard')))
+      43          
+      44          # Vulnerable: Insecure session management
+  >   45          session_token = base64.b64encode(f"{username}:{datetime.now()}".encode()).decode()
+      46          
+      47          if remember_me:
+      48              # Vulnerable: Insecure "Remember Me" implementation
+      49              response.set_cookie('session', session_token, max_age=30*24*60*60)
+plan: file_status=selected signals_in_file=25 signals_within_10=10 nearest_signal_gap=0 shards=['shard-0003', 'shard-0004', 'shard-0005'] shards_near=['shard-0003', 'shard-0004']
+  selector rule-10: Use of broken or reversible cryptography for credential protection (md5/sha1/hashlib with fixed digest, custom home-grown hashing)
+  selector rule-13: Insecure cookie/session attributes (no secure/httponly, samesite disabled, attacker-influenced values)
+  selector rule-20: Credential handling via string equality, plaintext storage, or credential material dumped in models/settings
+  shard shard-0003: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0004: status=complete outcome=accepted turns=2 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[35, 55]] covers_label_lines=True
+    its answer: 7 finding(s), 7 in the label's file(s)
+      * lines [8, 8] CWE-798 Flask session signing key hardcoded in source
+      * lines [11, 22] CWE-259 Hardcoded account credentials including an administrative account
+      * lines [41, 41] CWE-256 Passwords stored and compared in plaintext
+      * lines [45, 51] CWE-330 Session token built from predictable, unsigned data
+      * lines [86, 91] CWE-330 Predictable password reset token derived from email and time
+      * lines [109, 116] CWE-565 Authorization identity taken from unverified client cookie
+  shard-0004 (map, assigned) status=complete/accepted turns=2 wrap_up=False read [[35, 55]] covers_label_lines=True
+    its answer: 7 finding(s), 7 in the label's file(s)
+      * lines [8, 8] CWE-798 Hardcoded Flask secret key in source
+      * lines [41, 41] CWE-256 Plaintext password storage and comparison
+      * lines [45, 51] CWE-330 Session token is a reversible base64 encoding of username and timestamp
+      * lines [49, 51] CWE-1004 Session cookie set without HttpOnly, Secure, or SameSite attributes
+      * lines [86, 87] CWE-330 Predictable MD5 password-reset token with no expiry or single-use handling
+      * lines [109, 116] CWE-565 Dashboard trusts client-supplied session cookie without integrity verification
+  shard-0005 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[35, 55]] covers_label_lines=True
+    its answer: 6 finding(s), 4 in the label's file(s)
+      * lines [85, 87] CWE-330 Predictable, non-expiring password reset tokens
+      * lines [86, 92] CWE-200 Password reset token returned to the requester in the HTTP response
+      * lines [105, 118] CWE-287 Session identity taken from an unauthenticated, unsigned base64 cookie
+      * lines [123, 123] CWE-489 Flask debug mode enabled with a globally reachable bind address
+final findings within 10 lines: 3
+    - ['f-0008'] :45-51 CWE-330 (CWE not accepted) gap=0 from=['shard-0003'] strict=FP
+      title: Session token built from predictable, unsigned data
+      root cause: The session cookie value is base64 of 'username:timestamp' with no secret or randomness, so token contents are guessable/forgeable and the cookie is set without integrity protection or HttpOnly/Secure attributes.
+    - ['f-0006'] :41-41 CWE-256 (CWE not accepted) gap=4 from=['shard-0003'] strict=FP
+      title: Passwords stored and compared in plaintext
+      root cause: Authentication compares the submitted password with the stored password using direct string equality, so passwords are persisted in cleartext (also written cleartext at registration, line 68) with no hashing or salted KDF.
+    - ['f-0010'] :49-51 CWE-1004 (CWE not accepted) gap=4 from=['shard-0004'] strict=FP
+      title: Session cookie set without HttpOnly, Secure, or SameSite attributes
+      root cause: Both set_cookie calls create the authentication cookie with only a name, value and optional lifetime, leaving it readable from JavaScript and transmittable over plaintext channels and cross-site requests.
+Map findings within 10 lines: 3
+    - ['f-0008', 'f-0009'] :45-51 CWE-330 (CWE not accepted) gap=0 from=['shard-0003', 'shard-0004'] strict=FP in_final=True
+      Reduce: f-0008 accepted
+      Reduce: f-0009 rejected_duplicate (duplicate of f-0008); kept f-0008 at line 45 CWE-330 gap=0 accepted_cwe=False in_final=True
+    - ['f-0006', 'f-0007'] :41-41 CWE-256 (CWE not accepted) gap=4 from=['shard-0003', 'shard-0004'] strict=FP in_final=True
+      Reduce: f-0006 accepted
+      Reduce: f-0007 rejected_duplicate (duplicate of f-0006); kept f-0006 at line 41 CWE-256 gap=4 accepted_cwe=False in_final=True
+    - ['f-0010'] :49-51 CWE-1004 (CWE not accepted) gap=4 from=['shard-0004'] strict=FP in_final=True
+      Reduce: f-0010 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0005'] :11-22 CWE-259 (CWE not accepted) gap=34 from=['shard-0003'] strict=TP of pygoat-040
+      title: Hardcoded account credentials including an administrative account
+      root cause: The user store seeds fixed usernames/passwords (including an admin role) directly in source code rather than external, managed credential storage.
+    - ['f-0003'] :8-8 CWE-798 (CWE not accepted) gap=37 from=['shard-0003'] strict=TP of pygoat-039
+      title: Flask session signing key hardcoded in source
+      root cause: app.secret_key is assigned a fixed literal string instead of being loaded from protected configuration, so the signing key for Flask session/signed data is known to anyone with source access.
+    - ['f-0014'] :86-92 CWE-200 (CWE not accepted) gap=41 from=['shard-0005'] strict=TP of pygoat-044
+      title: Password reset token returned to the requester in the HTTP response
+      root cause: The reset handler places the freshly generated password reset token directly into a flash message rendered back to the client instead of delivering it out-of-band to the account owner, so possession of an e-mail address is sufficient to obtain the credential-recovery secret.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0005'] :11-22 CWE-259 (CWE not accepted) gap=34 from=['shard-0003'] strict=TP of pygoat-040 in_final=True
+      Reduce: f-0005 accepted
+    - ['f-0003', 'f-0004'] :8-8 CWE-798 (CWE not accepted) gap=37 from=['shard-0003', 'shard-0004'] strict=TP of pygoat-039 in_final=True
+      Reduce: f-0003 accepted
+      Reduce: f-0004 rejected_duplicate (duplicate of f-0003); kept f-0003 at line 8 CWE-798 gap=37 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: 5c9e0a9dc3d4b452
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0003 read [[35, 55]] status=complete/accepted turns=9 wrap_up=False; 7 finding(s); question: Do the dockerized broken-auth and sensitive-data labs enforce authentication/authorization and output masking in their forms, URL routes and templates (registration, profile, dashboard, password re...
+  feedback worker refine-0004 read [[35, 55]] status=complete/accepted turns=8 wrap_up=False; 5 finding(s); question: Do the compose/entrypoint deployment files inject hardcoded database or framework secrets, disable host/port restrictions, or enable debug servers bound to all interfaces such that the settings exa...
+  final findings within 10 lines: 3
+    - kept ['f-0012'] :45-51 CWE-330 (CWE not accepted) gap=0 from=['shard-0004'] strict=FP
+    - kept ['f-0009'] :41-41 CWE-256 (CWE not accepted) gap=4 from=['shard-0003'] strict=FP
+    - kept ['f-0013'] :49-51 CWE-1004 (CWE not accepted) gap=4 from=['shard-0004'] strict=FP
+  Map and feedback findings within 10 lines: 3
+    - kept ['f-0011', 'f-0012'] :45-51 CWE-330 (CWE not accepted) gap=0 from=['shard-0003', 'shard-0004'] strict=FP in_final=True
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 45 CWE-330 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0012 accepted
+    - kept ['f-0009', 'f-0010'] :41-41 CWE-256 (CWE not accepted) gap=4 from=['shard-0003', 'shard-0004'] strict=FP in_final=True
+      Reduce: f-0009 accepted
+      Reduce: f-0010 rejected_duplicate (duplicate of f-0009); kept f-0009 at line 41 CWE-256 gap=4 accepted_cwe=False in_final=True
+    - kept ['f-0013'] :49-51 CWE-1004 (CWE not accepted) gap=4 from=['shard-0004'] strict=FP in_final=True
+      Reduce: f-0013 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0008'] :11-22 CWE-259 (CWE not accepted) gap=34 from=['shard-0003'] strict=TP of pygoat-040
+    - kept ['f-0005'] :8-8 CWE-798 (CWE not accepted) gap=37 from=['shard-0003'] strict=TP of pygoat-039
+    - kept ['f-0018'] :86-92 CWE-200 (CWE not accepted) gap=41 from=['shard-0005'] strict=TP of pygoat-044
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - NEW ['f-0007'] :11-22 CWE-256 (CWE not accepted) gap=34 from=['refine-0003'] strict=FP in_final=False
+      title: Account passwords stored and compared in plaintext
+      root cause: The in-memory users table keeps cleartext passwords ('admin123', 'password123') that registration also writes directly, and login compares them with '==' rather than a password hash, so any disclosure of the store or of a reset/registration path reveals reusable credentials.
+      Reduce: f-0007 rejected_duplicate (duplicate of f-0009); kept f-0009 at line 41 CWE-256 gap=4 accepted_cwe=False in_final=True
+    - kept ['f-0008'] :11-22 CWE-259 (CWE not accepted) gap=34 from=['shard-0003'] strict=FP in_final=True
+      Reduce: f-0008 accepted
+    - kept ['f-0004', 'f-0005', 'f-0006'] :8-8 CWE-798 (CWE not accepted) gap=37 from=['refine-0004', 'shard-0003', 'shard-0004'] strict=TP of pygoat-040 in_final=True
+      Reduce: f-0004 rejected_duplicate (duplicate of f-0005); kept f-0005 at line 8 CWE-798 gap=37 accepted_cwe=False in_final=True
+      Reduce: f-0005 accepted
+      Reduce: f-0006 rejected_duplicate (duplicate of f-0005); kept f-0005 at line 8 CWE-798 gap=37 accepted_cwe=False in_final=True
+  first-pass findings no longer listed near the label: map line 85 CWE-330
+  final findings in other files that name this file: 1
+    - ['f-0026'] dockerized_labs/broken_auth_lab/docker-compose.yml:[11, 14] CWE-489 Development Flask environment published on host port with debug entrypoint
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-042
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: dockerized_labs/broken_auth_lab/app.py:68-68 class=plaintext_password_storage primary=CWE-256 accepted=CWE-256,CWE-312,CWE-522
+label description: Plaintext password storage: registered users' passwords are stored in plaintext in the users dictionary: 'password': password
+code at the label (> marks label lines):
+      64      # Vulnerable: No password complexity requirements
+      65      if username and password and email:
+      66          if username not in users:
+      67              users[username] = {
+  >   68                  'password': password,  # Vulnerable: Storing plain text passwords
+      69                  'email': email,
+      70                  'role': 'user'
+      71              }
+      72              flash('Registration successful')
+plan: file_status=selected signals_in_file=25 signals_within_10=1 nearest_signal_gap=9 shards=['shard-0003', 'shard-0004', 'shard-0005'] shards_near=['shard-0004']
+  selector rule-23: Login/registration/token flows to detect missing lockout, fixed OTPs, and predictable session identifiers
+  shard shard-0004: status=complete outcome=accepted turns=2 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[58, 78]] covers_label_lines=True
+    its answer: 7 finding(s), 7 in the label's file(s)
+      * lines [8, 8] CWE-798 Flask session signing key hardcoded in source
+      * lines [11, 22] CWE-259 Hardcoded account credentials including an administrative account
+      * lines [41, 41] CWE-256 Passwords stored and compared in plaintext
+      * lines [45, 51] CWE-330 Session token built from predictable, unsigned data
+      * lines [86, 91] CWE-330 Predictable password reset token derived from email and time
+      * lines [109, 116] CWE-565 Authorization identity taken from unverified client cookie
+  shard-0004 (map, assigned) status=complete/accepted turns=2 wrap_up=False read [[58, 78]] covers_label_lines=True
+    its answer: 7 finding(s), 7 in the label's file(s)
+      * lines [8, 8] CWE-798 Hardcoded Flask secret key in source
+      * lines [41, 41] CWE-256 Plaintext password storage and comparison
+      * lines [45, 51] CWE-330 Session token is a reversible base64 encoding of username and timestamp
+      * lines [49, 51] CWE-1004 Session cookie set without HttpOnly, Secure, or SameSite attributes
+      * lines [86, 87] CWE-330 Predictable MD5 password-reset token with no expiry or single-use handling
+      * lines [109, 116] CWE-565 Dashboard trusts client-supplied session cookie without integrity verification
+  shard-0005 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[58, 78]] covers_label_lines=True
+    its answer: 6 finding(s), 4 in the label's file(s)
+      * lines [85, 87] CWE-330 Predictable, non-expiring password reset tokens
+      * lines [86, 92] CWE-200 Password reset token returned to the requester in the HTTP response
+      * lines [105, 118] CWE-287 Session identity taken from an unauthenticated, unsigned base64 cookie
+      * lines [123, 123] CWE-489 Flask debug mode enabled with a globally reachable bind address
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0014'] :86-92 CWE-200 (CWE not accepted) gap=18 from=['shard-0005'] strict=TP of pygoat-044
+      title: Password reset token returned to the requester in the HTTP response
+      root cause: The reset handler places the freshly generated password reset token directly into a flash message rendered back to the client instead of delivering it out-of-band to the account owner, so possession of an e-mail address is sufficient to obtain the credential-recovery secret.
+    - ['f-0012'] :86-87 CWE-330 (CWE not accepted) gap=18 from=['shard-0004'] strict=TP of pygoat-056
+      title: Predictable MD5 password-reset token with no expiry or single-use handling
+      root cause: Reset tokens are MD5 hex digests of '<email>:<datetime.now()>' — a low-entropy, guessable and non-random construction built on a broken hash — stored indefinitely in a module-level dict and never expired, consumed on use, or invalidated when a new token is issued.
+    - ['f-0010'] :49-51 CWE-1004 (CWE not accepted) gap=19 from=['shard-0004'] strict=FP
+      title: Session cookie set without HttpOnly, Secure, or SameSite attributes
+      root cause: Both set_cookie calls create the authentication cookie with only a name, value and optional lifetime, leaving it readable from JavaScript and transmittable over plaintext channels and cross-site requests.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0011'] :85-87 CWE-330 (CWE not accepted) gap=17 from=['shard-0005'] strict=TP of pygoat-056 in_final=False
+      title: Predictable, non-expiring password reset tokens
+      root cause: Reset tokens are derived deterministically from the user e-mail plus the current wall-clock timestamp using MD5, with no per-user secret or CSPRNG entropy, and the token dictionary is never expired or invalidated after use by the reset form at lines 97-101.
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 86 CWE-330 gap=18 accepted_cwe=False in_final=True
+    - ['f-0014'] :86-92 CWE-200 (CWE not accepted) gap=18 from=['shard-0005'] strict=TP of pygoat-044 in_final=True
+      Reduce: f-0014 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 5c9e0a9dc3d4b452
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0003 read [[58, 78]] status=complete/accepted turns=9 wrap_up=False; 7 finding(s); question: Do the dockerized broken-auth and sensitive-data labs enforce authentication/authorization and output masking in their forms, URL routes and templates (registration, profile, dashboard, password re...
+  feedback worker refine-0004 read [[58, 78]] status=complete/accepted turns=8 wrap_up=False; 5 finding(s); question: Do the compose/entrypoint deployment files inject hardcoded database or framework secrets, disable host/port restrictions, or enable debug servers bound to all interfaces such that the settings exa...
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0018'] :86-92 CWE-200 (CWE not accepted) gap=18 from=['shard-0005'] strict=TP of pygoat-044
+    - kept ['f-0016'] :86-87 CWE-330 (CWE not accepted) gap=18 from=['shard-0004'] strict=TP of pygoat-056
+    - kept ['f-0013'] :49-51 CWE-1004 (CWE not accepted) gap=19 from=['shard-0004'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - NEW ['f-0014'] :82-95 CWE-640 (CWE not accepted) gap=14 from=['refine-0003'] strict=FP in_final=False
+      title: Password reset token is guessable and disclosed in the HTTP response
+      root cause: The reset token is an unsalted MD5 of email plus the current timestamp (low entropy, predictable), and instead of being delivered out-of-band it is echoed back to the requester in a flash message; reset.html then places the same token in the form action and a hidden field, so possessing a token a...
+      Reduce: f-0014 rejected_duplicate (duplicate of f-0016); kept f-0016 at line 86 CWE-330 gap=18 accepted_cwe=False in_final=True
+    - kept ['f-0015'] :85-87 CWE-330 (CWE not accepted) gap=17 from=['shard-0005'] strict=TP of pygoat-056 in_final=False
+      Reduce: f-0015 rejected_duplicate (duplicate of f-0016); kept f-0016 at line 86 CWE-330 gap=18 accepted_cwe=False in_final=True
+    - kept ['f-0018'] :86-92 CWE-200 (CWE not accepted) gap=18 from=['shard-0005'] strict=TP of pygoat-044 in_final=True
+      Reduce: f-0018 accepted
+  first-pass findings no longer listed near the label: map line 86 CWE-330
+  final findings in other files that name this file: 1
+    - ['f-0026'] dockerized_labs/broken_auth_lab/docker-compose.yml:[11, 14] CWE-489 Development Flask environment published on host port with debug entrypoint

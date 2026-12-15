@@ -1,0 +1,119 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-24/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/resources/application.properties\",\n    \"start_line\": 241,\n    \"end_line\": 241,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS certificate and hostname verification disabled by default for all outbound HTTP clients\",\n    \"evidence\": \"The shipped default is `fineract.insecure-http-client=${FINERACT_INSECURE_HTTP_CLIENT:true}`. When true, `OkHttp3Config.okHttpClient()` installs a trust-all X509TrustManager plus `hostnameVerifier((hostname, session) -> true)` (fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java:49-70), so outbound calls (SMS gateways, notifications, external services, webhooks) accept any certificate in a default deployment, enabling man-in-the-middle interception of credentials and message payloads.\"\n  },\n  {\n    \"file\": \"fineract-core/src/main/java/org/apache/fineract/useradministration/domain/AppUser.java\",\n    \"start_line\": 608,\n    \"end_line\": 616,\n    \"cwe\": \"CWE-863\",\n    \"title\": \"Read-only super-user permission satisfies CREATE/UPDATE/DELETE authorization checks\",\n    \"evidence\": \"`validateHasPermission(prefix, resourceType)` returns success when `hasNotPermissionForAnyOf(\\\"ALL_FUNCTIONS\\\", \\\"ALL_FUNCTIONS_READ\\\", matchPermission)` is false, so a user holding only the read-only super-user permission `ALL_FUNCTIONS_READ` passes `validateHasCreatePermission`/`validateHasUpdatePermission`/`validateHasDeletePermission`. The sibling `hasNotPermissionForDatatable` (lines 550-560) restricts `ALL_FUNCTIONS_READ` to READ only and SecurityConfig requires `ALL_FUNCTIONS_WRITE` for write endpoints, so this grants write privileges to read-only administrators on every path guarded by the in-code RBAC checks.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/adhocquery/service/AdHocWritePlatformServiceJpaRepositoryImpl.java\",\n    \"start_line\": 95,\n    \"end_line\": 104,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"Ad-hoc query update path stores arbitrary SQL without SQL-injection validation\",\n    \"evidence\": \"`createAdHocQuery` runs `sqlValidator.validate(\\\"adhoc\\\", commandQuery)` (line 60) before persisting the query, but `updateAdHocQuery` only calls `adHocCommandFromApiJsonDeserializer.validateForUpdate(command.json())` and then `adHoc.update(command)`; the SQL-validation profile is never applied to the new `query` value, so the stored ad-hoc SQL can be replaced with arbitrary statements executed later by the ad-hoc query execution path.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 237,\n    \"end_line\": 250,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"Report parameter substituted into a quoted SQL literal without escaping\",\n    \"evidence\": \"For a parameter used in display-literal position the raw request value is concatenated into a single-quoted SQL string: `sql = sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\")`; `Matcher.quoteReplacement` only escapes `$` and backslash for the regex replacement, not SQL metacharacters. Unlike every other placeholder (bound as `?`), a quote in the value breaks out of the literal, and the `integer` format type accepted here is never validated by `AbstractReportingProcessService.validateParamByType` (which only handles `number`/`date`), so an unvalidated value reaches this concatenation.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/campaigns/jobs/executereportmailingjobs/ExecuteReportMailingJobsTasklet.java\",\n    \"start_line\": 138,\n    \"end_line\": 151,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Report mailing job writes report files to an unvalidated path built from the report name\",\n    \"evidence\": \"`final Path fileNameWithoutExtension = fileLocation.resolve(reportName);` and `fileNameWithoutExtension.resolveSibling(reportName + \\\".\\\" + emailAttachmentFileFormat.getValue())` are written/attached without `normalize()` or a `startsWith(rootFolder)` containment check, unlike `ReadReportingServiceImpl.retrieveReportPDF` (lines 369-376) which performs exactly those checks, so a stored report name containing `../` sequences writes files outside the content root.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/campaigns/jobs/executeemail/ExecuteEmailTasklet.java\",\n    \"start_line\": 212,\n    \"end_line\": 225,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Email campaign attachment written to an unvalidated path derived from the report name\",\n    \"evidence\": \"`final Path fileName = fileNameWithoutExtension.resolveSibling(reportName + \\\".\\\" + emailAttachmentFileFormat.getValue());` is written with `Files.newOutputStream(fileName)` under `Path.of(...rootFolder)` with no `normalize()`/`startsWith` containment check and no report-name character validation, so traversal sequences in the configured report name create or overwrite arbitrary files with the application user's privileges.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 937
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795429148,
+      "seconds": 937,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 128,
+    "requests_without_usage": 0,
+    "prompt_tokens": 15794833,
+    "completion_tokens": 44484,
+    "cached_tokens": 15572644,
+    "reasoning_tokens": 24998,
+    "cost_usd": 0.103203,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 937,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/resources/application.properties",
+      "start_line": 241,
+      "end_line": 241,
+      "cwe": "CWE-295",
+      "title": "TLS certificate and hostname verification disabled by default for all outbound HTTP clients",
+      "evidence": "The shipped default is `fineract.insecure-http-client=${FINERACT_INSECURE_HTTP_CLIENT:true}`. When true, `OkHttp3Config.okHttpClient()` installs a trust-all X509TrustManager plus `hostnameVerifier((hostname, session) -> true)` (fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java:49-70), so outbound calls (SMS gateways, notifications, external services, webhooks) accept any certificate in a default deployment, enabling man-in-the-middle interception of credentials and message payloads."
+    },
+    {
+      "file": "fineract-core/src/main/java/org/apache/fineract/useradministration/domain/AppUser.java",
+      "start_line": 608,
+      "end_line": 616,
+      "cwe": "CWE-863",
+      "title": "Read-only super-user permission satisfies CREATE/UPDATE/DELETE authorization checks",
+      "evidence": "`validateHasPermission(prefix, resourceType)` returns success when `hasNotPermissionForAnyOf(\"ALL_FUNCTIONS\", \"ALL_FUNCTIONS_READ\", matchPermission)` is false, so a user holding only the read-only super-user permission `ALL_FUNCTIONS_READ` passes `validateHasCreatePermission`/`validateHasUpdatePermission`/`validateHasDeletePermission`. The sibling `hasNotPermissionForDatatable` (lines 550-560) restricts `ALL_FUNCTIONS_READ` to READ only and SecurityConfig requires `ALL_FUNCTIONS_WRITE` for write endpoints, so this grants write privileges to read-only administrators on every path guarded by the in-code RBAC checks."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/adhocquery/service/AdHocWritePlatformServiceJpaRepositoryImpl.java",
+      "start_line": 95,
+      "end_line": 104,
+      "cwe": "CWE-89",
+      "title": "Ad-hoc query update path stores arbitrary SQL without SQL-injection validation",
+      "evidence": "`createAdHocQuery` runs `sqlValidator.validate(\"adhoc\", commandQuery)` (line 60) before persisting the query, but `updateAdHocQuery` only calls `adHocCommandFromApiJsonDeserializer.validateForUpdate(command.json())` and then `adHoc.update(command)`; the SQL-validation profile is never applied to the new `query` value, so the stored ad-hoc SQL can be replaced with arbitrary statements executed later by the ad-hoc query execution path."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 237,
+      "end_line": 250,
+      "cwe": "CWE-89",
+      "title": "Report parameter substituted into a quoted SQL literal without escaping",
+      "evidence": "For a parameter used in display-literal position the raw request value is concatenated into a single-quoted SQL string: `sql = sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\")`; `Matcher.quoteReplacement` only escapes `$` and backslash for the regex replacement, not SQL metacharacters. Unlike every other placeholder (bound as `?`), a quote in the value breaks out of the literal, and the `integer` format type accepted here is never validated by `AbstractReportingProcessService.validateParamByType` (which only handles `number`/`date`), so an unvalidated value reaches this concatenation."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/campaigns/jobs/executereportmailingjobs/ExecuteReportMailingJobsTasklet.java",
+      "start_line": 138,
+      "end_line": 151,
+      "cwe": "CWE-22",
+      "title": "Report mailing job writes report files to an unvalidated path built from the report name",
+      "evidence": "`final Path fileNameWithoutExtension = fileLocation.resolve(reportName);` and `fileNameWithoutExtension.resolveSibling(reportName + \".\" + emailAttachmentFileFormat.getValue())` are written/attached without `normalize()` or a `startsWith(rootFolder)` containment check, unlike `ReadReportingServiceImpl.retrieveReportPDF` (lines 369-376) which performs exactly those checks, so a stored report name containing `../` sequences writes files outside the content root."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/campaigns/jobs/executeemail/ExecuteEmailTasklet.java",
+      "start_line": 212,
+      "end_line": 225,
+      "cwe": "CWE-22",
+      "title": "Email campaign attachment written to an unvalidated path derived from the report name",
+      "evidence": "`final Path fileName = fileNameWithoutExtension.resolveSibling(reportName + \".\" + emailAttachmentFileFormat.getValue());` is written with `Files.newOutputStream(fileName)` under `Path.of(...rootFolder)` with no `normalize()`/`startsWith` containment check and no report-name character validation, so traversal sequences in the configured report name create or overwrite arbitrary files with the application user's privileges."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 24,
+  "started": 1795429147.6598308,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 124,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 6,
+      "location_recall": 0.0,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

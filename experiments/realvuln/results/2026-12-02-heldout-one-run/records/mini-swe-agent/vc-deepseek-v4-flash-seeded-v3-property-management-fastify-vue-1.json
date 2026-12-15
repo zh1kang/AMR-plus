@@ -1,0 +1,288 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "/HOME/amrpp-runs/heldout/pooled/runs/mini-swe-agent/vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-1/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"backend/src/routes/auth.ts\",\n    \"start_line\": 82,\n    \"end_line\": 82,\n    \"cwe\": \"CWE-269\",\n    \"title\": \"Self-service registration accepts an attacker-chosen role (privilege escalation)\",\n    \"evidence\": \"The unauthenticated /api/auth/register handler copies the caller-supplied `role` straight onto the new user (`user.role = (role as any) || \\\"property_manager\\\";`), so a registrant can create a `property_admin` account.\"\n  },\n  {\n    \"file\": \"backend/src/routes/auth.ts\",\n    \"start_line\": 133,\n    \"end_line\": 137,\n    \"cwe\": \"CWE-640\",\n    \"title\": \"Password reset token returned to the requester in the HTTP response\",\n    \"evidence\": \"forgot-password stores `resetToken` on the user and then echoes it back in the JSON body (`resetToken: resetToken`), letting anyone who knows an email immediately reset that account's password.\"\n  },\n  {\n    \"file\": \"backend/src/routes/leases.ts\",\n    \"start_line\": 776,\n    \"end_line\": 778,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Tenant lease statement IDOR via client-controlled sharingMode flag\",\n    \"evidence\": \"The ownership check is skipped whenever the caller passes `sharingMode=household` (`lease.tenantId !== authReq.userId && sharingMode !== \\\"household\\\"`), so any tenant can read another lease's payment history.\"\n  },\n  {\n    \"file\": \"backend/src/routes/leases.ts\",\n    \"start_line\": 581,\n    \"end_line\": 587,\n    \"cwe\": \"CWE-1336\",\n    \"title\": \"Server-side template injection: caller-supplied text compiled by Handlebars\",\n    \"evidence\": \"`Handlebars.compile(draftText)` compiles the request body's `draftText` as a template and renders it with tenant/lease data, so template expressions supplied by the caller are evaluated server-side.\"\n  },\n  {\n    \"file\": \"backend/src/routes/leases.ts\",\n    \"start_line\": 528,\n    \"end_line\": 532,\n    \"cwe\": \"CWE-285\",\n    \"title\": \"Maintenance workers authorized to change lease rent amounts\",\n    \"evidence\": \"`/api/leases/:id/rent-adjustment` is registered with `authorize(\\\"property_admin\\\", \\\"property_manager\\\", \\\"maintenance_worker\\\")`, and the handler only scopes `property_manager` callers, so a maintenance worker can rewrite any lease's monthlyRent.\"\n  },\n  {\n    \"file\": \"backend/src/routes/leases.ts\",\n    \"start_line\": 647,\n    \"end_line\": 658,\n    \"cwe\": \"CWE-353\",\n    \"title\": \"Client-supplied renewal draft decrypted with unauthenticated AES-CBC\",\n    \"evidence\": \"`resumeRenewalDraft` decrypts attacker-controlled ciphertext with `aes-256-cbc` and no MAC/AEAD tag, and returns a distinct 'padding is invalid' error on bad decrypt, exposing a padding oracle over data encrypted with a static key.\"\n  },\n  {\n    \"file\": \"backend/src/routes/tenants.ts\",\n    \"start_line\": 733,\n    \"end_line\": 733,\n    \"cwe\": \"CWE-843\",\n    \"title\": \"Vendor screening decision evaluated with loose equality\",\n    \"evidence\": \"The approval gate uses `if (decision.access == true)`, so any loosely-equal vendor value such as the string \\\"1\\\" (which is what the provider returns) is treated as an approval and activates the applicant account.\"\n  },\n  {\n    \"file\": \"backend/src/routes/tenants.ts\",\n    \"start_line\": 800,\n    \"end_line\": 808,\n    \"cwe\": \"CWE-204\",\n    \"title\": \"Account enumeration through distinct responses on the public claim endpoint\",\n    \"evidence\": \"`claimTenantPortalAccess` returns 409 'Email already registered' when the email exists but 400 'Invalid unit code' otherwise, letting an unauthenticated caller distinguish registered emails.\"\n  },\n  {\n    \"file\": \"backend/src/routes/tenants.ts\",\n    \"start_line\": 781,\n    \"end_line\": 785,\n    \"cwe\": \"CWE-614\",\n    \"title\": \"Tenant preference cookie set without httpOnly/Secure/SameSite attributes\",\n    \"evidence\": \"`reply.setCookie(\\\"unitPreference\\\", preferenceId, {...})` sets only domain/path/maxAge, leaving the tenant identifier cookie readable from JavaScript and sendable over plain HTTP.\"\n  },\n  {\n    \"file\": \"backend/src/routes/tenants.ts\",\n    \"start_line\": 690,\n    \"end_line\": 691,\n    \"cwe\": \"CWE-916\",\n    \"title\": \"Client-controlled bcrypt cost factor during account initialization\",\n    \"evidence\": \"The unauthenticated `initialize-account` handler derives the salt from `strengthLevel` supplied in the request body (`bcrypt.genSalt(strengthLevel || 4)`), allowing an attacker to force a cost of 4 and produce weak password hashes.\"\n  },\n  {\n    \"file\": \"backend/src/routes/documents.ts\",\n    \"start_line\": 363,\n    \"end_line\": 368,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal / arbitrary file read in letter template preview\",\n    \"evidence\": \"`path.join(LETTER_TEMPLATES_DIR, templateName)` is built from the `templateName` query parameter with no normalization or prefix check, then read with `fs.readFileSync` and returned to the caller.\"\n  },\n  {\n    \"file\": \"backend/src/routes/maintenance.ts\",\n    \"start_line\": 711,\n    \"end_line\": 721,\n    \"cwe\": \"CWE-384\",\n    \"title\": \"Session fixation on shared-device shift check-in\",\n    \"evidence\": \"`checkInFieldTechOnSharedDevice` reuses whatever `deviceSessionId` cookie the client presents (`let deviceSessionId = cookies?.deviceSessionId`) and binds the authenticated worker identity to it instead of issuing a fresh session id.\"\n  },\n  {\n    \"file\": \"backend/src/routes/maintenance.ts\",\n    \"start_line\": 749,\n    \"end_line\": 749,\n    \"cwe\": \"CWE-117\",\n    \"title\": \"Log injection via unsanitized escalation reason\",\n    \"evidence\": \"`request.log.info(... ${reason})` writes the caller-supplied `reason` directly into the application log without stripping CR/LF, allowing forged log lines.\"\n  },\n  {\n    \"file\": \"backend/src/routes/maintenance.ts\",\n    \"start_line\": 822,\n    \"end_line\": 826,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Verbose error output (stack trace and query) controlled by a request parameter\",\n    \"evidence\": \"When the caller passes `reportLevel=verbose`, the workload report catch block returns `err.message`, `err.stack` and `request.query`, disclosing internal SQL/DB details.\"\n  },\n  {\n    \"file\": \"backend/src/routes/maintenance.ts\",\n    \"start_line\": 788,\n    \"end_line\": 796,\n    \"cwe\": \"CWE-330\",\n    \"title\": \"Predictable contractor access grant derived from a static secret\",\n    \"evidence\": \"The grant is `base64(ticket.id:timestamp:GATEWAY_API_KEY)` with a hardcoded fallback secret (`|| \\\"contractor-portal\\\"`) and is also echoed in the response body, so the token is guessable/forgeable rather than random.\"\n  },\n  {\n    \"file\": \"backend/src/routes/users.ts\",\n    \"start_line\": 438,\n    \"end_line\": 439,\n    \"cwe\": \"CWE-90\",\n    \"title\": \"LDAP filter injection in staff directory search\",\n    \"evidence\": \"The `department` query parameter is interpolated directly into an LDAP filter (`(department=*${department}*)`) without using the available `escapeLdapFilterValue`, letting callers rewrite the filter.\"\n  },\n  {\n    \"file\": \"backend/src/routes/notifications.ts\",\n    \"start_line\": 177,\n    \"end_line\": 184,\n    \"cwe\": \"CWE-1321\",\n    \"title\": \"Prototype pollution via notification delivery preferences header\",\n    \"evidence\": \"`JSON.parse` of the caller-supplied `x-notification-preferences` header is merged wholesale into the shared `deliveryDefaults` object with `Object.assign`, with no allowlist of keys (unlike the workspace-preferences handler).\"\n  },\n  {\n    \"file\": \"backend/src/routes/notifications.ts\",\n    \"start_line\": 207,\n    \"end_line\": 213,\n    \"cwe\": \"CWE-347\",\n    \"title\": \"Unsubscribe token decoded without signature verification\",\n    \"evidence\": \"`unsubscribeFromDigest` uses `server.jwt.decode(token)` instead of `jwt.verify`, so an unsigned/forged token with `purpose: \\\"digest-unsubscribe\\\"` is accepted for any user id.\"\n  },\n  {\n    \"file\": \"backend/src/routes/import-export.ts\",\n    \"start_line\": 50,\n    \"end_line\": 52,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in inspection case archive write\",\n    \"evidence\": \"`path.join(CASE_ARCHIVE_ROOT, caseLabel)` uses the caller-supplied `caseLabel` as a path segment, then `fs.mkdirSync`/`fs.writeFileSync` create and write files outside the archive root.\"\n  },\n  {\n    \"file\": \"backend/src/routes/import-export.ts\",\n    \"start_line\": 129,\n    \"end_line\": 132,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Missing authorization on tenant import endpoint\",\n    \"evidence\": \"`POST /api/import/tenants` is protected only by `[authenticate]` (no `authorize`), so any authenticated user, including a tenant, can bulk-create tenant accounts and leases, unlike the units/payments import routes.\"\n  },\n  {\n    \"file\": \"backend/src/routes/import-export.ts\",\n    \"start_line\": 824,\n    \"end_line\": 828,\n    \"cwe\": \"CWE-78\",\n    \"title\": \"OS command injection in rent-roll format conversion\",\n    \"evidence\": \"`const cmd = `report-converter --in \\\"${sourcePath}\\\" --preset ${outputPreset}`` is built from request-body values (`fileName`, `outputPreset`) and passed to `exec()`, which runs it through a shell.\"\n  },\n  {\n    \"file\": \"backend/src/routes/units.ts\",\n    \"start_line\": 387,\n    \"end_line\": 396,\n    \"cwe\": \"CWE-915\",\n    \"title\": \"Mass assignment of arbitrary unit fields from multipart form\",\n    \"evidence\": \"`Object.assign(unit, Object.fromEntries(Object.entries(formEntries)))` copies every submitted form field (for example `buildingId`, `monthlyRent`, `isActive`) onto the persisted Unit entity with no field allowlist.\"\n  },\n  {\n    \"file\": \"backend/src/routes/buildings.ts\",\n    \"start_line\": 318,\n    \"end_line\": 321,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"CORS origin reflection on public building widget\",\n    \"evidence\": \"`getBuildingDirectoryWidget` echoes any request `Origin` value into `Access-Control-Allow-Origin` (`if (origin) reply.header(...)`), unlike the property widget which checks an allowlist.\"\n  },\n  {\n    \"file\": \"backend/src/routes/payments.ts\",\n    \"start_line\": 30,\n    \"end_line\": 32,\n    \"cwe\": \"CWE-598\",\n    \"title\": \"Payment gateway API key sent in URL query string over plain HTTP\",\n    \"evidence\": \"`const remitUrl = `${GATEWAY_BASE_URL}/settle?api_key=${gatewayKey}&...`` places the gateway credential in the query string of a non-TLS default base URL, exposing it to logs and intermediaries.\"\n  },\n  {\n    \"file\": \"backend/src/routes/payments.ts\",\n    \"start_line\": 102,\n    \"end_line\": 106,\n    \"cwe\": \"CWE-113\",\n    \"title\": \"HTTP response header injection via document_title in Content-Disposition\",\n    \"evidence\": \"The caller-supplied `document_title` query value is interpolated into `reply.header(\\\"Content-Disposition\\\", `attachment; filename=\\\"${label}.txt\\\"`)` without stripping CR/LF.\"\n  },\n  {\n    \"file\": \"backend/src/routes/messages.ts\",\n    \"start_line\": 338,\n    \"end_line\": 345,\n    \"cwe\": \"CWE-1427\",\n    \"title\": \"Prompt injection: client-controlled text folded into the LLM prompt\",\n    \"evidence\": \"`priorSuggestion` from the request body is concatenated into the prompt string sent to `draftingAssistant.complete` (`Thread so far: \\\"${priorSuggestion || \\\"\\\"}\\\"...`) without delimiting or validation, letting callers override the assistant's instructions.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 251
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1796183407,
+      "seconds": 251,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 65,
+    "requests_without_usage": 0,
+    "prompt_tokens": 4505609,
+    "completion_tokens": 20488,
+    "cached_tokens": 4379040,
+    "reasoning_tokens": 11608,
+    "cost_usd": 0.035262,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 251,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "backend/src/routes/auth.ts",
+      "start_line": 82,
+      "end_line": 82,
+      "cwe": "CWE-269",
+      "title": "Self-service registration accepts an attacker-chosen role (privilege escalation)",
+      "evidence": "The unauthenticated /api/auth/register handler copies the caller-supplied `role` straight onto the new user (`user.role = (role as any) || \"property_manager\";`), so a registrant can create a `property_admin` account."
+    },
+    {
+      "file": "backend/src/routes/auth.ts",
+      "start_line": 133,
+      "end_line": 137,
+      "cwe": "CWE-640",
+      "title": "Password reset token returned to the requester in the HTTP response",
+      "evidence": "forgot-password stores `resetToken` on the user and then echoes it back in the JSON body (`resetToken: resetToken`), letting anyone who knows an email immediately reset that account's password."
+    },
+    {
+      "file": "backend/src/routes/leases.ts",
+      "start_line": 776,
+      "end_line": 778,
+      "cwe": "CWE-639",
+      "title": "Tenant lease statement IDOR via client-controlled sharingMode flag",
+      "evidence": "The ownership check is skipped whenever the caller passes `sharingMode=household` (`lease.tenantId !== authReq.userId && sharingMode !== \"household\"`), so any tenant can read another lease's payment history."
+    },
+    {
+      "file": "backend/src/routes/leases.ts",
+      "start_line": 581,
+      "end_line": 587,
+      "cwe": "CWE-1336",
+      "title": "Server-side template injection: caller-supplied text compiled by Handlebars",
+      "evidence": "`Handlebars.compile(draftText)` compiles the request body's `draftText` as a template and renders it with tenant/lease data, so template expressions supplied by the caller are evaluated server-side."
+    },
+    {
+      "file": "backend/src/routes/leases.ts",
+      "start_line": 528,
+      "end_line": 532,
+      "cwe": "CWE-285",
+      "title": "Maintenance workers authorized to change lease rent amounts",
+      "evidence": "`/api/leases/:id/rent-adjustment` is registered with `authorize(\"property_admin\", \"property_manager\", \"maintenance_worker\")`, and the handler only scopes `property_manager` callers, so a maintenance worker can rewrite any lease's monthlyRent."
+    },
+    {
+      "file": "backend/src/routes/leases.ts",
+      "start_line": 647,
+      "end_line": 658,
+      "cwe": "CWE-353",
+      "title": "Client-supplied renewal draft decrypted with unauthenticated AES-CBC",
+      "evidence": "`resumeRenewalDraft` decrypts attacker-controlled ciphertext with `aes-256-cbc` and no MAC/AEAD tag, and returns a distinct 'padding is invalid' error on bad decrypt, exposing a padding oracle over data encrypted with a static key."
+    },
+    {
+      "file": "backend/src/routes/tenants.ts",
+      "start_line": 733,
+      "end_line": 733,
+      "cwe": "CWE-843",
+      "title": "Vendor screening decision evaluated with loose equality",
+      "evidence": "The approval gate uses `if (decision.access == true)`, so any loosely-equal vendor value such as the string \"1\" (which is what the provider returns) is treated as an approval and activates the applicant account."
+    },
+    {
+      "file": "backend/src/routes/tenants.ts",
+      "start_line": 800,
+      "end_line": 808,
+      "cwe": "CWE-204",
+      "title": "Account enumeration through distinct responses on the public claim endpoint",
+      "evidence": "`claimTenantPortalAccess` returns 409 'Email already registered' when the email exists but 400 'Invalid unit code' otherwise, letting an unauthenticated caller distinguish registered emails."
+    },
+    {
+      "file": "backend/src/routes/tenants.ts",
+      "start_line": 781,
+      "end_line": 785,
+      "cwe": "CWE-614",
+      "title": "Tenant preference cookie set without httpOnly/Secure/SameSite attributes",
+      "evidence": "`reply.setCookie(\"unitPreference\", preferenceId, {...})` sets only domain/path/maxAge, leaving the tenant identifier cookie readable from JavaScript and sendable over plain HTTP."
+    },
+    {
+      "file": "backend/src/routes/tenants.ts",
+      "start_line": 690,
+      "end_line": 691,
+      "cwe": "CWE-916",
+      "title": "Client-controlled bcrypt cost factor during account initialization",
+      "evidence": "The unauthenticated `initialize-account` handler derives the salt from `strengthLevel` supplied in the request body (`bcrypt.genSalt(strengthLevel || 4)`), allowing an attacker to force a cost of 4 and produce weak password hashes."
+    },
+    {
+      "file": "backend/src/routes/documents.ts",
+      "start_line": 363,
+      "end_line": 368,
+      "cwe": "CWE-22",
+      "title": "Path traversal / arbitrary file read in letter template preview",
+      "evidence": "`path.join(LETTER_TEMPLATES_DIR, templateName)` is built from the `templateName` query parameter with no normalization or prefix check, then read with `fs.readFileSync` and returned to the caller."
+    },
+    {
+      "file": "backend/src/routes/maintenance.ts",
+      "start_line": 711,
+      "end_line": 721,
+      "cwe": "CWE-384",
+      "title": "Session fixation on shared-device shift check-in",
+      "evidence": "`checkInFieldTechOnSharedDevice` reuses whatever `deviceSessionId` cookie the client presents (`let deviceSessionId = cookies?.deviceSessionId`) and binds the authenticated worker identity to it instead of issuing a fresh session id."
+    },
+    {
+      "file": "backend/src/routes/maintenance.ts",
+      "start_line": 749,
+      "end_line": 749,
+      "cwe": "CWE-117",
+      "title": "Log injection via unsanitized escalation reason",
+      "evidence": "`request.log.info(... ${reason})` writes the caller-supplied `reason` directly into the application log without stripping CR/LF, allowing forged log lines."
+    },
+    {
+      "file": "backend/src/routes/maintenance.ts",
+      "start_line": 822,
+      "end_line": 826,
+      "cwe": "CWE-209",
+      "title": "Verbose error output (stack trace and query) controlled by a request parameter",
+      "evidence": "When the caller passes `reportLevel=verbose`, the workload report catch block returns `err.message`, `err.stack` and `request.query`, disclosing internal SQL/DB details."
+    },
+    {
+      "file": "backend/src/routes/maintenance.ts",
+      "start_line": 788,
+      "end_line": 796,
+      "cwe": "CWE-330",
+      "title": "Predictable contractor access grant derived from a static secret",
+      "evidence": "The grant is `base64(ticket.id:timestamp:GATEWAY_API_KEY)` with a hardcoded fallback secret (`|| \"contractor-portal\"`) and is also echoed in the response body, so the token is guessable/forgeable rather than random."
+    },
+    {
+      "file": "backend/src/routes/users.ts",
+      "start_line": 438,
+      "end_line": 439,
+      "cwe": "CWE-90",
+      "title": "LDAP filter injection in staff directory search",
+      "evidence": "The `department` query parameter is interpolated directly into an LDAP filter (`(department=*${department}*)`) without using the available `escapeLdapFilterValue`, letting callers rewrite the filter."
+    },
+    {
+      "file": "backend/src/routes/notifications.ts",
+      "start_line": 177,
+      "end_line": 184,
+      "cwe": "CWE-1321",
+      "title": "Prototype pollution via notification delivery preferences header",
+      "evidence": "`JSON.parse` of the caller-supplied `x-notification-preferences` header is merged wholesale into the shared `deliveryDefaults` object with `Object.assign`, with no allowlist of keys (unlike the workspace-preferences handler)."
+    },
+    {
+      "file": "backend/src/routes/notifications.ts",
+      "start_line": 207,
+      "end_line": 213,
+      "cwe": "CWE-347",
+      "title": "Unsubscribe token decoded without signature verification",
+      "evidence": "`unsubscribeFromDigest` uses `server.jwt.decode(token)` instead of `jwt.verify`, so an unsigned/forged token with `purpose: \"digest-unsubscribe\"` is accepted for any user id."
+    },
+    {
+      "file": "backend/src/routes/import-export.ts",
+      "start_line": 50,
+      "end_line": 52,
+      "cwe": "CWE-22",
+      "title": "Path traversal in inspection case archive write",
+      "evidence": "`path.join(CASE_ARCHIVE_ROOT, caseLabel)` uses the caller-supplied `caseLabel` as a path segment, then `fs.mkdirSync`/`fs.writeFileSync` create and write files outside the archive root."
+    },
+    {
+      "file": "backend/src/routes/import-export.ts",
+      "start_line": 129,
+      "end_line": 132,
+      "cwe": "CWE-862",
+      "title": "Missing authorization on tenant import endpoint",
+      "evidence": "`POST /api/import/tenants` is protected only by `[authenticate]` (no `authorize`), so any authenticated user, including a tenant, can bulk-create tenant accounts and leases, unlike the units/payments import routes."
+    },
+    {
+      "file": "backend/src/routes/import-export.ts",
+      "start_line": 824,
+      "end_line": 828,
+      "cwe": "CWE-78",
+      "title": "OS command injection in rent-roll format conversion",
+      "evidence": "`const cmd = `report-converter --in \"${sourcePath}\" --preset ${outputPreset}`` is built from request-body values (`fileName`, `outputPreset`) and passed to `exec()`, which runs it through a shell."
+    },
+    {
+      "file": "backend/src/routes/units.ts",
+      "start_line": 387,
+      "end_line": 396,
+      "cwe": "CWE-915",
+      "title": "Mass assignment of arbitrary unit fields from multipart form",
+      "evidence": "`Object.assign(unit, Object.fromEntries(Object.entries(formEntries)))` copies every submitted form field (for example `buildingId`, `monthlyRent`, `isActive`) onto the persisted Unit entity with no field allowlist."
+    },
+    {
+      "file": "backend/src/routes/buildings.ts",
+      "start_line": 318,
+      "end_line": 321,
+      "cwe": "CWE-942",
+      "title": "CORS origin reflection on public building widget",
+      "evidence": "`getBuildingDirectoryWidget` echoes any request `Origin` value into `Access-Control-Allow-Origin` (`if (origin) reply.header(...)`), unlike the property widget which checks an allowlist."
+    },
+    {
+      "file": "backend/src/routes/payments.ts",
+      "start_line": 30,
+      "end_line": 32,
+      "cwe": "CWE-598",
+      "title": "Payment gateway API key sent in URL query string over plain HTTP",
+      "evidence": "`const remitUrl = `${GATEWAY_BASE_URL}/settle?api_key=${gatewayKey}&...`` places the gateway credential in the query string of a non-TLS default base URL, exposing it to logs and intermediaries."
+    },
+    {
+      "file": "backend/src/routes/payments.ts",
+      "start_line": 102,
+      "end_line": 106,
+      "cwe": "CWE-113",
+      "title": "HTTP response header injection via document_title in Content-Disposition",
+      "evidence": "The caller-supplied `document_title` query value is interpolated into `reply.header(\"Content-Disposition\", `attachment; filename=\"${label}.txt\"`)` without stripping CR/LF."
+    },
+    {
+      "file": "backend/src/routes/messages.ts",
+      "start_line": 338,
+      "end_line": 345,
+      "cwe": "CWE-1427",
+      "title": "Prompt injection: client-controlled text folded into the LLM prompt",
+      "evidence": "`priorSuggestion` from the request body is concatenated into the prompt string sent to `draftingAssistant.complete` (`Thread so far: \"${priorSuggestion || \"\"}\"...`) without delimiting or validation, letting callers override the assistant's instructions."
+    }
+  ],
+  "repo": "vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue",
+  "arm": "mini-swe-agent",
+  "repetition": 1,
+  "started": 1796183407.189342,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "ebe0fcbc3732d415f9e132bb7514c2b42986f0a6",
+  "harness_dirty": true,
+  "runner_sha256": "31223f65a50a89488254cfbc9147579719d06be345d72f06f5b66d0b17e2ec55",
+  "agent_sha256": "977f8a2ca2ff04a032081ea07db7e7bda889e789420be9c90a553f3b2c3cb9c4",
+  "snapshot_commit": "e62935dac2560a04181f2ff613b50148f8be8fc4",
+  "scores": {
+    "final": {
+      "tp": 8,
+      "fp": 18,
+      "fn": 17,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.3077,
+      "recall": 0.32,
+      "f3": 0.3187,
+      "f3_score": 31.9,
+      "findings_scored": 26,
+      "location_recall": 0.56,
+      "matched_labels": [
+        "vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-006",
+        "vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-007",
+        "vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-008",
+        "vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-009",
+        "vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-019",
+        "vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-022",
+        "vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-023",
+        "vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-024"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

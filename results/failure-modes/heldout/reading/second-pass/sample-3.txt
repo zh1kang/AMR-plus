@@ -1,0 +1,467 @@
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0032
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: admin/broadleaf-open-admin-platform/src/main/java/org/broadleafcommerce/openadmin/server/security/service/AdminSecurityServiceImpl.java:398-455 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-broadleafcommerce-java-0030 lines 400-452 CWE-840 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     394          }
+     395          return response;
+     396      }
+     397  
+  >  398      @Override
+  >  399      @Transactional("blTransactionManager")
+  >  400      public GenericResponse resetPasswordUsingToken(
+  >  401              String username,
+  >  402              String token,
+  >  403              String password,
+  >  404              String confirmPassword
+  >  405      ) {
+  >  406          GenericResponse response = new GenericResponse();
+  >  407          AdminUser user = null;
+  >  408          if (username != null) {
+  >  409              user = adminUserDao.readAdminUserByUserName(username);
+  >  410          }
+  >  411          checkUser(user, response);
+  >  412          checkPassword(password, confirmPassword, response);
+  >  413          if (StringUtils.isBlank(token)) {
+  >  414              response.addErrorCode("invalidToken");
+  >  415          }
+      ...
+  >  438          if (!response.getHasErrors()) {
+  >  439              if (!user.getId().equals(fpst.getAdminUserId())) {
+  >  440                  if (LOG.isWarnEnabled()) {
+  >  441                      LOG.warn("Password reset attempt tried with mismatched user and token " + user.getId() + ", "
+  >  442                              + StringUtil.sanitize(token));
+  >  443                  }
+  >  444                  response.addErrorCode("invalidToken");
+  >  445              }
+  >  446          }
+  >  447  
+  >  448          if (!response.getHasErrors()) {
+  >  449              user.setUnencodedPassword(password);
+  >  450              saveAdminUser(user);
+  >  451              invalidateAllTokensForAdminUser(user);
+  >  452          }
+  >  453  
+  >  454          return response;
+  >  455      }
+     456  
+     457      protected void invalidateAllTokensForAdminUser(AdminUser user) {
+     458          List<ForgotPasswordSecurityToken> tokens = forgotPasswordSecurityTokenDao.readUnusedTokensByAdminUserId(
+     459                  user.getId()
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0041'] :373-374 CWE-331 (CWE not accepted) gap=25 from=['shard-0040'] strict=FP
+      title: Password-reset token entropy reduced by lowercasing the generated value
+      root cause: The reset token is generated from PasswordUtils.generateSecurePassword over a mixed-case 54-character alphabet and is then lowercased. Case folding collapses the 48 upper/lower-case letters onto 24 distinct symbols, shrinking the effective alphabet from 54 to 32 characters and reducing the token'...
+    - ['f-0040'] :332-357 CWE-204 (CWE not accepted) gap=66 from=['shard-0039'] strict=FP
+      title: Observable response discrepancy in forgot-username/forgot-password flows reveals valid admin accounts
+      root cause: sendForgotUsernameNotification returns distinct error codes ('notFound' when no admin user matches the supplied e-mail, 'inactiveUser' when matches exist but are inactive, success otherwise), and checkUser (lines 467-475) likewise returns distinct 'invalidUser' / 'emailNotFound' / 'inactiveUser' ...
+    - ['f-0042'] :550-566 CWE-256 (CWE not accepted) gap=95 from=['shard-0041'] strict=FP
+      title: Admin credentials and password-reset tokens are stored with a no-op (unsalted, unhashed) password encoder
+      root cause: All admin credential and reset-token hashing is delegated to the injected bean blAdminPasswordEncoder (isPasswordValid -> passwordEncoderBean.matches, encodePassword -> passwordEncoderBean.encode), whose default definition in admin/broadleaf-open-admin-platform/src/main/resources/config/bc/admin/...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0041'] :373-374 CWE-331 (CWE not accepted) gap=25 from=['shard-0040'] strict=FP in_final=True
+      Reduce: f-0041 accepted
+    - ['f-0040'] :332-357 CWE-204 (CWE not accepted) gap=66 from=['shard-0039'] strict=FP in_final=True
+      Reduce: f-0040 accepted
+final findings in other files that name this file: 2
+    - ['f-0035'] admin/broadleaf-open-admin-platform/src/main/java/org/broadleafcommerce/openadmin/config/OpenAdminSecurityConfig.java:[45, 53] CWE-256 Admin authentication provider wired with a password encoder that defaults to plaintext (NoOpPasswordEncoder)
+      root cause: The admin DaoAuthenticationProvider is configured via an injected, property-selected PasswordEncoder bean (adminPasswordEncoder). The default bean definition for 'blAdminPasswordEncoder' is a PropertyDrivenBeanFactory instantiated from '${password.admin.enc...
+    - ['f-0074'] admin/broadleaf-open-admin-platform/src/main/resources/config/bc/admin/common.properties:[33, 33] CWE-256 Admin password / reset-token encoder defaults to NoOpPasswordEncoder (plaintext credential storage)
+      root cause: The blAdminPasswordEncoder bean is constructed from ${password.admin.encoder}, which is shipped as org.springframework.security.crypto.password.NoOpPasswordEncoder. AdminSecurityServiceImpl delegates credential encoding and verification to that bean (encode...
+evidence fingerprint: 5a51f13a1f0a209f
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0043
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: admin/broadleaf-contentmanagement-module/src/main/resources/META-INF/persistence-cms.xml:59-59 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      55          <mapping-file>config/bc/jpa/domain/StaticAssetStorage.orm.xml</mapping-file>
+      56          <class>org.broadleafcommerce.cms.file.domain.StaticAssetStorageImpl</class>
+      57          <exclude-unlisted-classes/>
+      58          <properties>
+  >   59              <property name="hibernate.show_sql" value="true"/>
+      60              <property name="hibernate.transaction.flush_before_completion" value="false"/>
+      61              <property name="hibernate.cache.region.factory_class" value="org.hibernate.cache.jcache.JCacheRegionFactory"/>
+      62              <property name="hibernate.javax.cache.provider" value="org.ehcache.jsr107.EhcacheCachingProvider"/>
+      63              <!-- See org.broadleafcommerce.common.extensibility.jpa.JCachePersistenceUnitPostProcessor for more information on the jcache.xml location -->
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0048
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: common/src/main/java/org/broadleafcommerce/common/extensibility/context/merge/ImportProcessor.java:100-100 class=cwe_611 primary=CWE-611 accepted=CWE-611
+label description: Reviewed Java source location for CWE-611; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      96                      resourceList.addEmbeddedResource(ris);
+      97                      element.getParentNode().removeChild(element);
+      98                  }
+      99                  if (length > 0) {
+  >  100                      TransformerFactory tFactory = TransformerFactory.newInstance();
+     101                      Transformer xmlTransformer = tFactory.newTransformer();
+     102                      xmlTransformer.setOutputProperty(OutputKeys.VERSION, "1.0");
+     103                      xmlTransformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+     104                      xmlTransformer.setOutputProperty(OutputKeys.METHOD, "xml");
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0082'] :65-87 CWE-611 (accepted CWE) gap=35 from=['shard-0075'] strict=TP of realvuln-broadleafcommerce-java-0047
+      title: XML parser created without DTD/external-entity protections when expanding imported Spring context files
+      root cause: ImportProcessor constructs a DocumentBuilderFactory with no secure-processing configuration (no disallow-doctype-decl, external-general-entities/external-parameter-entities disabled, or ACCESS_EXTERNAL_* restrictions) before parsing each source stream with builder.parse(myStream). The sibling mer...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0082'] :65-87 CWE-611 (accepted CWE) gap=35 from=['shard-0075'] strict=TP of realvuln-broadleafcommerce-java-0047 in_final=True
+      Reduce: f-0082 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 0eeb10eaa562b638
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0051
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/order/service/OrderServiceImpl.java:443-443 class=cwe_841 primary=CWE-841 accepted=CWE-841
+label description: Reviewed Java source location for CWE-841; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     439  
+     440      @Override
+     441      @Transactional("blTransactionManager")
+     442      public void cancelOrder(Order order) {
+  >  443          orderDao.delete(order);
+     444      }
+     445  
+     446      @Override
+     447      @Transactional("blTransactionManager")
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=no_read script_mode=unread_no_selector_match. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 1
+    - NEW ['f-0159'] :866-898 CWE-639 (CWE not accepted) gap=423 from=['refine-0003'] strict=FP
+      title: Remove-item path resolves the target order from the client-supplied orderItemId instead of the session customer's order
+      root cause: removeItemInternal() builds the CartOperationRequest with findOrderByIdOrByOrderItemId(orderId, orderItemId), which ignores the passed orderId whenever the referenced OrderItem belongs to an order whose status is NAMED and instead returns that item's own order. The remove workflow (blValidateRemo...
+  nearest Map and feedback findings outside 10 lines, same file: 1
+    - NEW ['f-0159'] :866-898 CWE-639 (CWE not accepted) gap=423 from=['refine-0003'] strict=FP in_final=True
+      title: Remove-item path resolves the target order from the client-supplied orderItemId instead of the session customer's order
+      root cause: removeItemInternal() builds the CartOperationRequest with findOrderByIdOrByOrderItemId(orderId, orderItemId), which ignores the passed orderId whenever the referenced OrderItem belongs to an order whose status is NAMED and instead returns that item's own order. The remove workflow (blValidateRemo...
+      Reduce: f-0159 accepted
+  final findings in other files that name this file: 0
+
+=== amr | mapreduce | realvuln-mall-1 | realvuln-mall-java-0005
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsCartItemServiceImpl.java:38-55 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      34      private OmsPromotionService promotionService;
+      35      @Autowired
+      36      private UmsMemberService memberService;
+      37  
+  >   38      @Override
+  >   39      public int add(OmsCartItem cartItem) {
+  >   40          int count;
+  >   41          UmsMember currentMember =memberService.getCurrentMember();
+  >   42          cartItem.setMemberId(currentMember.getId());
+  >   43          cartItem.setMemberNickname(currentMember.getNickname());
+  >   44          cartItem.setDeleteStatus(0);
+  >   45          OmsCartItem existCartItem = getCartItem(cartItem);
+  >   46          if (existCartItem == null) {
+  >   47              cartItem.setCreateDate(new Date());
+  >   48              count = cartItemMapper.insert(cartItem);
+  >   49          } else {
+  >   50              cartItem.setModifyDate(new Date());
+  >   51              existCartItem.setQuantity(existCartItem.getQuantity() + cartItem.getQuantity());
+  >   52              count = cartItemMapper.updateByPrimaryKey(existCartItem);
+  >   53          }
+  >   54          return count;
+  >   55      }
+      56  
+      57      /**
+      58       * 根据会员id,商品id和规格获取购物车中商品
+      59       */
+final findings within 10 lines: 1
+    - ['f-0320'] :39-55 CWE-472 (CWE not accepted) gap=0 from=['shard-0146'] strict=NS
+      title: Cart item price is persisted from untrusted request body and later used as the order price
+      root cause: OmsCartItemController.add binds the whole persistence entity from the request body (OmsCartItemController.java:33) and OmsCartItemServiceImpl.add only overwrites memberId/memberNickname/deleteStatus before cartItemMapper.insert(cartItem), so the client-supplied 'price' field is stored. Promotion ...
+Map findings within 10 lines: 1
+    - ['f-0320'] :39-55 CWE-472 (CWE not accepted) gap=0 from=['shard-0146'] strict=NS in_final=True
+      Reduce: f-0320 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0321'] :94-102 CWE-20 (CWE not accepted) gap=39 from=['shard-0146'] strict=NS
+      title: Cart quantity is not validated for lower bound or stock before being written and used in totals
+      root cause: updateQuantity writes the caller-supplied Integer quantity straight into the cart row and add() sums the request quantity into the existing row, with no check that quantity is positive or within the SKU stock. Downstream code multiplies this value into totals (calcTotalAmount / calcCartAmount) an...
+    - ['f-0323'] :119-129 CWE-639 (CWE not accepted) gap=64 from=['shard-0146'] strict=TP of realvuln-mall-java-0004
+      title: Cart item updateAttr soft-deletes any cart item by caller-supplied id without ownership check
+      root cause: updateAttr builds an update record from cartItem.getId() and calls cartItemMapper.updateByPrimaryKeySelective without verifying that the row belongs to the authenticated member (no memberId predicate), then re-adds the new item. An authenticated user can therefore mark another member's cart item ...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0321'] :94-102 CWE-20 (CWE not accepted) gap=39 from=['shard-0146'] strict=NS in_final=True
+      Reduce: f-0321 accepted
+    - ['f-0322', 'f-0323'] :119-129 CWE-639 (CWE not accepted) gap=64 from=['shard-0146', 'shard-0158'] strict=TP of realvuln-mall-java-0004 in_final=True
+      Reduce: f-0322 rejected_duplicate (duplicate of f-0323); kept f-0323 at line 119 CWE-639 gap=64 accepted_cwe=False in_final=True
+      Reduce: f-0323 accepted
+final findings in other files that name this file: 1
+    - ['f-0347'] mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsPromotionServiceImpl.java:[64, 72] CWE-472 Order pricing trusts client-supplied cart item price for non-single-item promotions
+      root cause: Cart items are persisted from a client-supplied request body (OmsCartItemController.add -> OmsCartItemServiceImpl.add), including the `price` field. In calcCartPromotion the user-controlled cart item is copied verbatim into CartPromotionItem via BeanUtils.c...
+evidence fingerprint: 4ef48fc0934dc1e4
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-mall-1 | realvuln-mall-java-0060
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: mall-admin/src/main/java/com/macro/mall/controller/UmsResourceController.java:94-94 class=cwe_400 primary=CWE-400 accepted=CWE-400
+label description: Reviewed Java source location for CWE-400; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      90      @Operation(summary = "查询所有后台资源")
+      91      @RequestMapping(value = "/listAll", method = RequestMethod.GET)
+      92      @ResponseBody
+      93      public CommonResult<List<UmsResource>> listAll() {
+  >   94          List<UmsResource> resourceList = resourceService.listAll();
+      95          return CommonResult.success(resourceList);
+      96      }
+      97  }
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0023'] :43-55 CWE-915 (CWE not accepted) gap=51 from=['shard-0020'] strict=FP in_final=False
+      title: Resource update handler binds the full persistence entity, including the URL pattern used by the authorization subsystem
+      root cause: The admin resource update endpoint takes `@RequestBody UmsResource umsResource` and passes it unchanged to `resourceService.update(id, umsResource)`, which persists it with `resourceMapper.updateByPrimaryKeySelective` (UmsResourceServiceImpl.java:33-38). Only the id is forced server-side; every o...
+      Reduce: f-0023 rejected_other (Evidence does not establish a mass-assignment vulnerability: the endpoint is an admin resource-update handler whose e...)
+final findings in other files that name this file: 0
+evidence fingerprint: 23a2cee03921c3c3
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 1
+    - NEW ['f-0023'] :43-55 CWE-915 (CWE not accepted) gap=51 from=['shard-0020'] strict=FP
+      title: Resource update handler binds the full persistence entity, including the URL pattern used by the authorization subsystem
+      root cause: The admin resource update endpoint takes `@RequestBody UmsResource umsResource` and passes it unchanged to `resourceService.update(id, umsResource)`, which persists it with `resourceMapper.updateByPrimaryKeySelective` (UmsResourceServiceImpl.java:33-38). Only the id is forced server-side; every o...
+  nearest Map and feedback findings outside 10 lines, same file: 1
+    - kept ['f-0023'] :43-55 CWE-915 (CWE not accepted) gap=51 from=['shard-0020'] strict=FP in_final=True
+      Reduce: f-0023 accepted
+  final findings in other files that name this file: 0
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0004
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/webwolf/WebSecurityConfig.java:37-43 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0042 lines 47-47 CWE-352 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      33      return http.authorizeHttpRequests(
+      34              auth -> {
+      35                auth.requestMatchers("/css/**", "/webjars/**", "/favicon.ico", "/js/**", "/images/**")
+      36                    .permitAll();
+  >   37                auth.requestMatchers(
+  >   38                        HttpMethod.GET,
+  >   39                        "/fileupload/**",
+  >   40                        "/files/**",
+  >   41                        "/landing/**",
+  >   42                        "/PasswordReset/**")
+  >   43                    .permitAll();
+      44                auth.requestMatchers(HttpMethod.POST, "/files", "/requests").permitAll();
+      45                auth.anyRequest().authenticated();
+      46              })
+      47          .csrf(csrf -> csrf.disable())
+final findings within 10 lines: 2
+    - ['f-0156'] :44-45 CWE-306 (CWE not accepted) gap=1 from=['shard-0070'] strict=FP
+      title: State-changing POST endpoints /files and /requests are reachable without authentication
+      root cause: The authorization rules explicitly permit all requests to POST /files and POST /requests before the catch-all anyRequest().authenticated() rule. These paths are backed by authenticated-only functionality (uploaded-file listing/upload flow in FileServer and the recorded HTTP exchange store in Requ...
+    - ['f-0160'] :47-47 CWE-352 (CWE not accepted) gap=4 from=['shard-0070'] strict=TP of realvuln-webgoat-java-0042
+      title: WebWolf security filter chain disables CSRF protection globally
+      root cause: The Spring Security filter chain is built with .csrf(csrf -> csrf.disable()), so no CSRF token is required for any state-changing request handled by the WebWolf application (file upload, request-recording, logout, etc.). Protection is turned off for the whole chain instead of being scoped to the ...
+Map findings within 10 lines: 2
+    - ['f-0156'] :44-45 CWE-306 (CWE not accepted) gap=1 from=['shard-0070'] strict=FP in_final=True
+      Reduce: f-0156 accepted
+    - ['f-0157', 'f-0158', 'f-0159', 'f-0160'] :47-47 CWE-352 (CWE not accepted) gap=4 from=['shard-0067', 'shard-0068', 'shard-0070', 'shard-0071'] strict=TP of realvuln-webgoat-java-0042 in_final=True
+      Reduce: f-0157 rejected_duplicate (duplicate of f-0160); kept f-0160 at line 47 CWE-352 gap=4 accepted_cwe=False in_final=True
+      Reduce: f-0158 rejected_duplicate (duplicate of f-0160); kept f-0160 at line 47 CWE-352 gap=4 accepted_cwe=False in_final=True
+      Reduce: f-0159 rejected_duplicate (duplicate of f-0160); kept f-0160 at line 47 CWE-352 gap=4 accepted_cwe=False in_final=True
+      Reduce: f-0160 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0164'] :84-87 CWE-256 (CWE not accepted) gap=41 from=['shard-0070'] strict=FP
+      title: WebWolf user passwords stored and compared in plaintext (NoOpPasswordEncoder)
+      root cause: The password encoder bean returns NoOpPasswordEncoder.getInstance(), so user credentials are persisted and verified without any hashing or salting. The user entity stores the raw password field directly (WebWolfUser constructor assigns `this.password = password` and UserService.addUser saves it u...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0161', 'f-0162', 'f-0163', 'f-0164'] :84-87 CWE-256 (CWE not accepted) gap=41 from=['shard-0068', 'shard-0069', 'shard-0070', 'shard-0071'] strict=FP in_final=True
+      Reduce: f-0161 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 84 CWE-256 gap=41 accepted_cwe=False in_final=True
+      Reduce: f-0162 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 84 CWE-256 gap=41 accepted_cwe=False in_final=True
+      Reduce: f-0163 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 84 CWE-256 gap=41 accepted_cwe=False in_final=True
+      Reduce: f-0164 accepted
+final findings in other files that name this file: 7
+    - ['f-0003'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[33, 45] CWE-200 Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      root cause: The request matcher list grants permitAll to the whole /actuator/** tree while application-webgoat.properties enables the env, health and configprops endpoints (management.endpoints.web.exposure.include=env, health,configprops, health details always). Unaut...
+    - ['f-0005'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[46, 50] CWE-306 Mailbox delivery endpoint POST /mail is exposed without authentication
+      root cause: The security filter chain adds a special case that makes the state-changing mailbox endpoint POST /mail permitAll, while the same resource (MailboxController.sendEmail, MailboxController.java:58-65) blindly persists any deserialized Email body, including at...
+    - ['f-0006'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[71, 71] CWE-693 All HTTP security response headers disabled in the filter chain
+      root cause: The Spring Security filter chain calls `headers(headers -> headers.disable())`, which removes the default protective response headers (X-Frame-Options/anti-framing, X-Content-Type-Options nosniff, HSTS, CSP and the default cache-control headers) for every r...
+evidence fingerprint: 784b5336c78d8e08
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 2
+    - kept ['f-0166'] :44-45 CWE-306 (CWE not accepted) gap=1 from=['shard-0070'] strict=FP
+    - kept ['f-0170'] :47-47 CWE-352 (CWE not accepted) gap=4 from=['shard-0070'] strict=TP of realvuln-webgoat-java-0042
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0166'] :44-45 CWE-306 (CWE not accepted) gap=1 from=['shard-0070'] strict=FP in_final=True
+      Reduce: f-0166 accepted
+    - kept ['f-0167', 'f-0168', 'f-0169', 'f-0170'] :47-47 CWE-352 (CWE not accepted) gap=4 from=['shard-0067', 'shard-0068', 'shard-0070', 'shard-0071'] strict=TP of realvuln-webgoat-java-0042 in_final=True
+      Reduce: f-0167 rejected_duplicate (duplicate of f-0170); kept f-0170 at line 47 CWE-352 gap=4 accepted_cwe=False in_final=True
+      Reduce: f-0168 rejected_duplicate (duplicate of f-0170); kept f-0170 at line 47 CWE-352 gap=4 accepted_cwe=False in_final=True
+      Reduce: f-0169 rejected_duplicate (duplicate of f-0170); kept f-0170 at line 47 CWE-352 gap=4 accepted_cwe=False in_final=True
+      Reduce: f-0170 accepted
+  nearest final findings outside 10 lines, same file: 1
+    - kept ['f-0174'] :84-87 CWE-256 (CWE not accepted) gap=41 from=['shard-0070'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 1
+    - kept ['f-0171', 'f-0172', 'f-0173', 'f-0174'] :84-87 CWE-256 (CWE not accepted) gap=41 from=['shard-0068', 'shard-0069', 'shard-0070', 'shard-0071'] strict=FP in_final=True
+      Reduce: f-0171 rejected_duplicate (duplicate of f-0174); kept f-0174 at line 84 CWE-256 gap=41 accepted_cwe=False in_final=True
+      Reduce: f-0172 rejected_duplicate (duplicate of f-0174); kept f-0174 at line 84 CWE-256 gap=41 accepted_cwe=False in_final=True
+      Reduce: f-0173 rejected_duplicate (duplicate of f-0174); kept f-0174 at line 84 CWE-256 gap=41 accepted_cwe=False in_final=True
+      Reduce: f-0174 accepted
+  final findings in other files that name this file: 8
+    - ['f-0003'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[33, 45] CWE-200 Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+    - ['f-0005'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[46, 50] CWE-306 Mailbox delivery endpoint POST /mail is exposed without authentication
+    - ['f-0006'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[70, 70] CWE-352 CSRF protection globally disabled for session-cookie-authenticated state-changing endpoints
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0044
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/org/owasp/webgoat/lessons/jwt/JWTRefreshEndpoint.java:102-102 class=cwe_209 primary=CWE-209 accepted=CWE-209
+label description: Reviewed Java source location for CWE-209; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0007 lines 108-137 CWE-639 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      98          return ok(success(this).build());
+      99        }
+     100        return ok(failed(this).feedback("jwt-refresh-not-tom").feedbackArgs(user).build());
+     101      } catch (ExpiredJwtException e) {
+  >  102        return ok(failed(this).output(e.getMessage()).build());
+     103      } catch (JwtException e) {
+     104        return ok(failed(this).feedback("jwt-invalid-token").build());
+     105      }
+     106    }
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0063'] :91-96 CWE-347 (CWE not accepted) gap=11 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0049
+      title: JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      root cause: The checkout handler parses the caller-supplied token with Jwts.parser().setSigningKey(...).parse(...), which performs no signature/mac verification, and it additionally treats a token whose header alg is "none" as a successful result. Authorization decision is based only on the unauthenticated "...
+    - ['f-0065'] :129-133 CWE-863 (CWE not accepted) gap=27 from=['shard-0027'] strict=FP
+      title: Refresh tokens are not bound to a user and never expire
+      root cause: Issued refresh tokens are stored in a single global static list (validRefreshTokens.add) and validated only by list membership, without associating the token with the user it was issued to and without any expiry. The identity used for the new access token is taken from the request's token claims,...
+    - ['f-0060'] :45-46 CWE-798 (CWE not accepted) gap=57 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0034
+      title: Hardcoded login password and JWT signing secret in application source
+      root cause: The endpoint embeds the account password (PASSWORD = "bm5nhSkxCXZkKRy4") and the HMAC signing key used for issuing and verifying JWTs (JWT_PASSWORD = "bm5n3SkxCX4kKRy4") as compile-time string constants. The same constants are consumed by the credential check in follow() and by signWith()/setSign...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0063'] :91-96 CWE-347 (CWE not accepted) gap=11 from=['shard-0027'] strict=FP in_final=True
+      Reduce: f-0063 accepted
+    - ['f-0062'] :90-100 CWE-347 (CWE not accepted) gap=12 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0049 in_final=False
+      title: Authorization decision based on a token whose 'alg: none' header is treated as valid
+      root cause: checkout() parses the caller-supplied Authorization token and then branches on the untrusted header value: a token declaring "alg": "none" is explicitly routed to the success branch (`if ("none".equals(jwt.getHeader().get("alg"))) return ok(success(...))`) instead of being rejected. The authoriza...
+      Reduce: f-0062 rejected_duplicate (duplicate of f-0063); kept f-0063 at line 91 CWE-347 gap=11 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: aa7185a99fcd276d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0071'] :91-96 CWE-347 (CWE not accepted) gap=11 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0049
+    - NEW ['f-0072'] :120-127 CWE-347 (CWE not accepted) gap=18 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0050
+      title: JWT signature not enforced on /JWT/refresh/newToken before minting new tokens
+      root cause: newToken resolves the identity used to issue fresh access tokens via Jwts.parser().setSigningKey(...).parse(...), which does not validate the signature, and also derives the same identity from ExpiredJwtException.getClaims(). The 'user' value that is later passed to createNewTokens therefore come...
+    - kept ['f-0073'] :129-133 CWE-863 (CWE not accepted) gap=27 from=['shard-0027'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0071'] :91-96 CWE-347 (CWE not accepted) gap=11 from=['shard-0027'] strict=FP in_final=True
+      Reduce: f-0071 accepted
+    - kept ['f-0070'] :90-100 CWE-347 (CWE not accepted) gap=12 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0049 in_final=False
+      Reduce: f-0070 rejected_duplicate (duplicate of f-0071); kept f-0071 at line 91 CWE-347 gap=11 accepted_cwe=False in_final=True
+    - kept ['f-0072'] :120-127 CWE-347 (CWE not accepted) gap=18 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0050 in_final=True
+      Reduce: f-0072 accepted
+  first-pass findings no longer listed near the label: final line 45 CWE-798
+  final findings in other files that name this file: 0
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0056
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: src/main/java/org/owasp/webgoat/lessons/challenges/challenge7/PasswordResetLink.java:15-20 class=cwe_338 primary=CWE-338 accepted=CWE-338
+label description: Reviewed Java source location for CWE-338; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      11   */
+      12  public class PasswordResetLink {
+      13  
+      14    public String createPasswordReset(String username, String key) {
+  >   15      Random random = new Random();
+  >   16      if (username.equalsIgnoreCase("admin")) {
+  >   17        // Admin has a fix reset link
+  >   18        random.setSeed(key.length());
+  >   19      }
+  >   20      return scramble(random, scramble(random, scramble(random, MD5.getHashString(username))));
+      21    }
+      22  
+      23    public static String scramble(Random random, String inputString) {
+      24      char[] a = inputString.toCharArray();
+final findings within 10 lines: 2
+    - ['f-0032'] :20-20 CWE-328 (CWE not accepted) gap=0 from=['shard-0012'] strict=FP
+      title: Password reset token derived with the broken MD5 hash function
+      root cause: createPasswordReset builds the reset secret by scrambling MD5.getHashString(username), so the token inherits MD5's weak collision/preimage resistance and is derived purely from a public, guessable value (the username) instead of a cryptographically secure random value. The MD5 helper (MD5.java) i...
+    - ['f-0028'] :14-20 CWE-330 (CWE not accepted) gap=1 from=['shard-0012'] strict=FP
+      title: Predictable password reset token generated from a seeded java.util.Random
+      root cause: The reset link is produced by shuffling characters with java.util.Random, which is a non-cryptographic PRNG. For the admin account the PRNG is explicitly seeded with key.length(), making the generated token deterministically reproducible from public inputs rather than unpredictable; the same meth...
+Map findings within 10 lines: 4
+    - ['f-0031', 'f-0032', 'f-0033', 'f-0034'] :20-20 CWE-328 (CWE not accepted) gap=0 from=['shard-0010', 'shard-0012', 'shard-0014', 'shard-0016'] strict=FP in_final=True
+      Reduce: f-0031 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 20 CWE-328 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0032 accepted
+      Reduce: f-0033 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 20 CWE-328 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0034 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 20 CWE-328 gap=0 accepted_cwe=False in_final=True
+    - ['f-0024', 'f-0026', 'f-0027'] :14-20 CWE-338 (accepted CWE) gap=1 from=['shard-0011', 'shard-0014', 'shard-0016'] strict=TP of realvuln-webgoat-java-0056 in_final=False
+      title: Password reset token built from java.util.Random with a deterministic seed and an unsalted MD5 digest
+      root cause: createPasswordReset() builds the reset link from a non-cryptographic java.util.Random instance; for the privileged account the generator is re-seeded deterministically from the caller-supplied key length (random.setSeed(key.length())), so the token sequence is a fixed function of a trivial value ...
+      Reduce: f-0024 rejected_duplicate (duplicate of f-0028); kept f-0028 at line 14 CWE-330 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0026 rejected_duplicate (duplicate of f-0028); kept f-0028 at line 14 CWE-330 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0027 rejected_duplicate (duplicate of f-0028); kept f-0028 at line 14 CWE-330 gap=1 accepted_cwe=False in_final=True
+    - ['f-0029'] :14-21 CWE-328 (CWE not accepted) gap=1 from=['shard-0013'] strict=FP in_final=False
+      title: Password reset token derived with MD5
+      root cause: The password reset link is computed by repeatedly scrambling the MD5 digest of the username (MD5.getHashString(username), implemented in MD5.java). MD5 is a broken, collision-prone hash unsuitable for deriving security-sensitive tokens or secrets.
+      Reduce: f-0029 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 20 CWE-328 gap=0 accepted_cwe=False in_final=True
+    - ['f-0025', 'f-0028', 'f-0030'] :14-31 CWE-330 (CWE not accepted) gap=1 from=['shard-0010', 'shard-0012', 'shard-0013'] strict=FP in_final=True
+      Reduce: f-0025 rejected_duplicate (duplicate of f-0028); kept f-0028 at line 14 CWE-330 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0028 accepted
+      Reduce: f-0030 rejected_duplicate (duplicate of f-0028); kept f-0028 at line 14 CWE-330 gap=1 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0023'] src/main/java/org/owasp/webgoat/lessons/challenges/challenge7/MD5.java:[241, 244] CWE-328 Use of broken MD5 algorithm to derive security-sensitive values
+      root cause: The repository bundles a hand-maintained MD5 implementation (MD5.java, ported from ostermillerutils) and exposes it as the digest primitive used by the challenge 7 password-reset token code (PasswordResetLink.createPasswordReset calls MD5.getHashString(user...
+evidence fingerprint: aec0ec987a14c7d2
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0059
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: src/main/java/org/owasp/webgoat/lessons/hijacksession/cas/HijackSessionAuthenticationProvider.java:25-25 class=cwe_330 primary=CWE-330 accepted=CWE-330
+label description: Reviewed Java source location for CWE-330; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0057 lines 30-30 CWE-338 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      21  @Component
+      22  public class HijackSessionAuthenticationProvider implements AuthenticationProvider<Authentication> {
+      23  
+      24    private Queue<String> sessions = new LinkedList<>();
+  >   25    private static long id = new Random().nextLong() & Long.MAX_VALUE;
+      26    protected static final int MAX_SESSIONS = 50;
+      27  
+      28    private static final DoublePredicate PROBABILITY_DOUBLE_PREDICATE = pr -> pr < 0.75;
+      29    private static final Supplier<String> GENERATE_SESSION_ID =
+final findings within 10 lines: 1
+    - ['f-0051'] :25-30 CWE-338 (CWE not accepted) gap=0 from=['shard-0023'] strict=TP of realvuln-webgoat-java-0057
+      title: Predictable session identifiers generated from java.util.Random and an incrementing counter
+      root cause: The authentication secret used as the session id is derived from a non-cryptographic java.util.Random seeded once at class load and then simply incremented (++id) plus a millisecond timestamp, giving a low-entropy, guessable value for a security-sensitive identifier. No SecureRandom is used.
+Map findings within 10 lines: 1
+    - ['f-0051'] :25-30 CWE-338 (CWE not accepted) gap=0 from=['shard-0023'] strict=TP of realvuln-webgoat-java-0057 in_final=True
+      Reduce: f-0051 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: b4ea76c505e995c6
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+

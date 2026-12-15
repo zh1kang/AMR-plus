@@ -1,0 +1,1066 @@
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-011
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/index.ts:39-39 class=hardcoded_cryptographic_key primary=CWE-321 accepted=CWE-321
+label description: Hardcoded cryptographic key (CWE-321) at backend/src/index.ts:39. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+      35  
+      36  await fastify.register(cors, { origin: true, credentials: true });
+      37  await fastify.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } });
+      38  
+  >   39  const sessionSecret = process.env.SESSION_SECRET || 'default-secret-change-me-in-production-key';
+      40  const key = createHash('sha256').update(sessionSecret).digest();
+      41  
+      42  await fastify.register(secureSession, {
+      43    cookieName: 'session',
+plan: file_status=selected signals_in_file=20 signals_within_10=10 nearest_signal_gap=0 shards=['shard-0001', 'shard-0002', 'shard-0003'] shards_near=['shard-0001', 'shard-0002']
+  selector rule-10: Locate manually composed Set-Cookie headers to review missing HttpOnly/Secure/SameSite attributes, scope, and token generation.
+  selector rule-13: Locate crypto primitives: unsalted hashing, non-constant-time comparison, static IV / weak cipher modes, and weak randomness for security tokens.
+  selector rule-17: Locate hardcoded secret fallbacks, inline credential material, and session/cookie security flags tied to environment defaults.
+  shard shard-0001: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0002: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 50 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[29, 49]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [36, 36] CWE-942 Permissive CORS policy reflects any origin while allowing credentials
+      * lines [39, 40] CWE-1188 Hard-coded fallback session secret used when SESSION_SECRET is unset
+  shard-0002 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[29, 49]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [36, 36] CWE-942 CORS configured to reflect any origin while allowing credentials
+      * lines [39, 40] CWE-798 Session signing key derived from a hardcoded default secret
+  shard-0003 (map, assigned) status=complete/accepted turns=20 wrap_up=False read [[29, 49]] covers_label_lines=True
+    its answer: 5 finding(s), 2 in the label's file(s)
+      * lines [36, 36] CWE-942 CORS reflects any origin while allowing credentials
+      * lines [39, 40] CWE-798 Hardcoded fallback session-encryption key
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[29, 49]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0005(not assigned), shard-0007(not assigned), shard-0008(not assigned), shard-0009(not assigned)
+final findings within 10 lines: 2
+    - ['f-0010'] :39-40 CWE-798 (CWE not accepted) gap=0 from=['shard-0002'] strict=FP
+      title: Session signing key derived from a hardcoded default secret
+      root cause: The session secret falls back to a literal, publicly known string when SESSION_SECRET is unset, and that value is used directly to derive the secure-session key, so cookie integrity/confidentiality is predictable in any deployment that does not set the environment variable.
+    - ['f-0007'] :36-36 CWE-942 (CWE not accepted) gap=3 from=['shard-0001'] strict=FP
+      title: Permissive CORS policy reflects any origin while allowing credentials
+      root cause: The CORS plugin is registered with `origin: true` (reflect the request's Origin header) together with `credentials: true`, so every origin requesting the API receives an Access-Control-Allow-Origin equal to its own value and credential-bearing cross-origin access is permitted by policy.
+Map findings within 10 lines: 3
+    - ['f-0008'] :39-40 CWE-1188 (CWE not accepted) gap=0 from=['shard-0001'] strict=FP in_final=False
+      title: Hard-coded fallback session secret used when SESSION_SECRET is unset
+      root cause: The session signing/encryption key is derived from `process.env.SESSION_SECRET` with a hard-coded literal fallback ('default-secret-change-me-in-production-key'); if the environment variable is absent the application silently uses a publicly known key to protect the session cookie.
+      Reduce: f-0008 rejected_duplicate (duplicate of f-0010); kept f-0010 at line 39 CWE-798 gap=0 accepted_cwe=False in_final=True
+    - ['f-0009', 'f-0010'] :39-40 CWE-798 (CWE not accepted) gap=0 from=['shard-0002', 'shard-0003'] strict=FP in_final=True
+      Reduce: f-0009 rejected_duplicate (duplicate of f-0010); kept f-0010 at line 39 CWE-798 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0010 accepted
+    - ['f-0004', 'f-0005', 'f-0006', 'f-0007'] :36-36 CWE-942 (CWE not accepted) gap=3 from=['shard-0001', 'shard-0002', 'shard-0003', 'shard-0067'] strict=FP in_final=True
+      Reduce: f-0004 rejected_duplicate (duplicate of f-0007); kept f-0007 at line 36 CWE-942 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0005 rejected_duplicate (duplicate of f-0007); kept f-0007 at line 36 CWE-942 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0006 rejected_duplicate (duplicate of f-0007); kept f-0007 at line 36 CWE-942 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0007 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 5
+    - ['f-0021'] backend/src/routes/auth.ts:[19, 21] CWE-307 Unthrottled offline-speed passcode verification on unauthenticated terminal endpoints
+      root cause: POST /api/auth/terminal-claim and /api/auth/terminal-handoff-resume are registered without any authentication preHandler (lines 46-47) and the passcode check returns 401 with no attempt counter, lockout, delay, or rate limiting; no rate-limit plugin is regi...
+    - ['f-0031'] backend/src/routes/auth.ts:[49, 61] CWE-307 Password login endpoint has no rate limiting or lockout
+      root cause: The /login handler verifies credentials with bcrypt but performs no attempt throttling, progressive delay, or account lockout, and no global rate-limit hook or plugin is installed during server setup (backend/src/index.ts:34-54, backend/package.json depende...
+    - ['f-0037'] backend/src/routes/customers.ts:[29, 31] CWE-434 Unrestricted file upload written to publicly served static directory using client-supplied filename
+      root cause: uploadCustomerBrandingAsset derives the on-disk name directly from the multipart-supplied data.filename (`const fileName = `${id}-${data.filename}`;`) and streams the body to path.join(brandingDir, fileName) without validating MIME type, extension, or conte...
+evidence fingerprint: 32143251c84a52c3
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-012
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: backend/src/routes/auth.ts:24-24 class=cookie_script_access_exposure primary=CWE-1004 accepted=CWE-1004
+label description: Sensitive cookie without the HttpOnly flag (CWE-1004) at backend/src/routes/auth.ts:24. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-013 lines 24-24 CWE-614 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      20      return reply.status(401).send({ error: 'Invalid passcode' });
+      21    }
+      22    request.session.set('userId', worker.userId);
+      23    const deviceToken = createHash('sha256').update(`${worker.id}:${Date.now()}`).digest('hex');
+  >   24    reply.header('Set-Cookie', `terminal_device=${deviceToken}; Max-Age=2592000; Path=/`);
+      25    return { claimed: true, workerId };
+      26  }
+      27  
+      28  export async function resumeTerminalSessionAfterHandoff(request: any, reply: any) {
+plan: file_status=selected signals_in_file=45 signals_within_10=18 nearest_signal_gap=0 shards=['shard-0004', 'shard-0005', 'shard-0006', 'shard-0007', 'shard-0008'] shards_near=['shard-0004', 'shard-0005', 'shard-0006']
+  selector rule-10: Locate manually composed Set-Cookie headers to review missing HttpOnly/Secure/SameSite attributes, scope, and token generation.
+  selector rule-13: Locate crypto primitives: unsalted hashing, non-constant-time comparison, static IV / weak cipher modes, and weak randomness for security tokens.
+  selector rule-17: Locate hardcoded secret fallbacks, inline credential material, and session/cookie security flags tied to environment defaults.
+  shard shard-0004: status=complete outcome=accepted turns=12 wrap_up=False unresolved=[]
+  shard shard-0005: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0006: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 15 worker(s); label lines fully returned to one worker: True
+  shard-0004 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 4 finding(s), 3 in the label's file(s)
+      * lines [18, 19] CWE-916 Low-entropy terminal passcode verified with unsalted single-round SHA-256
+      * lines [22, 22] CWE-384 Pre-authentication session state retained when elevating to the worker identity
+      * lines [23, 24] CWE-1004 Terminal device cookie issued without HttpOnly, Secure or SameSite attributes
+  shard-0005 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [18, 19] CWE-916 Terminal passcode stored and compared using unsalted single-round SHA-256
+      * lines [19, 21] CWE-307 Unthrottled offline-speed passcode verification on unauthenticated terminal endpoints
+      * lines [19, 19] CWE-208 Non-constant-time comparison of passcode hash
+      * lines [23, 24] CWE-330 Device/session token derived from predictable inputs instead of a CSPRNG
+      * lines [24, 24] CWE-614 Sensitive terminal_device cookie set without Secure, HttpOnly or SameSite attributes
+  shard-0006 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [24, 24] CWE-614 Terminal device cookie issued without Secure, HttpOnly, or SameSite attributes
+      * lines [34, 35] CWE-916 Terminal passcode stored and verified with a single unsalted fast SHA-256 digest
+      * lines [35, 35] CWE-208 Passcode digest compared with a non-constant-time string inequality
+  shard-0007 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [12, 26] CWE-307 Unauthenticated shared-terminal claim endpoint issues a session after a guessable passcode check with no throttling
+      * lines [18, 19] CWE-916 Field-terminal passcode stored and verified with unsalted single-round SHA-256
+      * lines [23, 24] CWE-1004 Terminal device cookie emitted without Secure, HttpOnly and SameSite attributes
+      * lines [49, 61] CWE-307 Password login endpoint has no rate limiting or lockout
+      * lines [70, 73] CWE-204 Registration response reveals whether an email address is already registered
+  and 4 more reader(s): shard-0008(assigned), shard-0000(not assigned), shard-0003(not assigned), shard-0016(not assigned)
+final findings within 10 lines: 6
+    - ['f-0027'] :24-24 CWE-614 (CWE not accepted) gap=0 from=['shard-0005'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-013
+      title: Sensitive terminal_device cookie set without Secure, HttpOnly or SameSite attributes
+      root cause: The Set-Cookie header for the long-lived (30 day) terminal_device cookie is emitted through a raw reply.header() call with only Path=/ , omitting HttpOnly, Secure and SameSite. The sibling handler at line 41 sets the same cookie with 'Secure; HttpOnly; SameSite=Strict', confirming the omission he...
+    - ['f-0024'] :23-24 CWE-330 (CWE not accepted) gap=1 from=['shard-0005'] strict=FP
+      title: Device/session token derived from predictable inputs instead of a CSPRNG
+      root cause: The terminal device token is a SHA-256 digest of the worker's sequential numeric id concatenated with Date.now(), so it carries only timestamp entropy and is guessable/enumerable for a known worker rather than being generated from crypto.randomBytes (which the same module family uses elsewhere). ...
+    - ['f-0022'] :22-22 CWE-384 (CWE not accepted) gap=2 from=['shard-0004'] strict=FP
+      title: Pre-authentication session state retained when elevating to the worker identity
+      root cause: The terminal claim handler assigns the worker identity into whatever session object the request already carried without first discarding existing session state, so pre-authentication data in the session survives the privilege transition. The parallel handoff-resume handler explicitly clears the s...
+Map findings within 10 lines: 8
+    - ['f-0027', 'f-0028'] :24-24 CWE-614 (CWE not accepted) gap=0 from=['shard-0005', 'shard-0006'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-013 in_final=True
+      Reduce: f-0027 accepted
+      Reduce: f-0028 rejected_duplicate (duplicate of f-0027); kept f-0027 at line 24 CWE-614 gap=0 accepted_cwe=False in_final=True
+    - ['f-0025', 'f-0026'] :23-24 CWE-1004 (accepted CWE) gap=1 from=['shard-0004', 'shard-0007'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-012 in_final=False
+      title: Terminal device cookie emitted without Secure, HttpOnly and SameSite attributes
+      root cause: The claim handler builds its Set-Cookie header by string concatenation with only `Max-Age` and `Path`, unlike the hardened sibling at auth.ts:41, so the 30-day device token is left readable by client-side script and transmissible over plain HTTP.
+      Reduce: f-0025 rejected_duplicate (duplicate of f-0027); kept f-0027 at line 24 CWE-614 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0026 rejected_duplicate (duplicate of f-0027); kept f-0027 at line 24 CWE-614 gap=0 accepted_cwe=False in_final=True
+    - ['f-0024'] :23-24 CWE-330 (CWE not accepted) gap=1 from=['shard-0005'] strict=FP in_final=True
+      Reduce: f-0024 accepted
+    - ['f-0022', 'f-0023'] :22-25 CWE-384 (CWE not accepted) gap=2 from=['refine-0004', 'shard-0004'] strict=FP in_final=True
+      Reduce: f-0022 accepted
+      Reduce: f-0023 rejected_duplicate (duplicate of f-0022); kept f-0022 at line 22 CWE-384 gap=2 accepted_cwe=False in_final=True
+    - ['f-0020'] :19-19 CWE-208 (CWE not accepted) gap=5 from=['shard-0005'] strict=FP in_final=True
+      title: Non-constant-time comparison of passcode hash
+      root cause: The computed passcode digest is compared to the stored digest with the short-circuiting !== operator instead of a constant-time comparison, exposing a timing side channel on secret verification. The same pattern repeats at line 35. (The codebase already uses timingSafeEqual for HMAC verification ...
+      Reduce: f-0020 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0031'] :49-61 CWE-307 (CWE not accepted) gap=25 from=['shard-0007'] strict=FP
+      title: Password login endpoint has no rate limiting or lockout
+      root cause: The /login handler verifies credentials with bcrypt but performs no attempt throttling, progressive delay, or account lockout, and no global rate-limit hook or plugin is installed during server setup (backend/src/index.ts:34-54, backend/package.json dependencies).
+    - ['f-0032'] :70-73 CWE-204 (CWE not accepted) gap=46 from=['shard-0007'] strict=FP
+      title: Registration response reveals whether an email address is already registered
+      root cause: The /register handler returns a distinct 409 response when the submitted email already exists, giving an observable difference that discloses account existence, while /login was deliberately written to return a single generic message (auth.ts:53/57).
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0030'] :35-35 CWE-208 (CWE not accepted) gap=11 from=['shard-0006'] strict=FP in_final=False
+      title: Passcode digest compared with a non-constant-time string inequality
+      root cause: The expected passcode digest is compared to the supplied value using the short-circuiting `!==` operator instead of a constant-time comparison routine, so the comparison operation terminates early on the first differing byte and its execution time depends on the secret value. The same pattern app...
+      Reduce: f-0030 rejected_duplicate (duplicate of f-0020); kept f-0020 at line 19 CWE-208 gap=5 accepted_cwe=False in_final=True
+    - ['f-0016'] :12-26 CWE-307 (CWE not accepted) gap=12 from=['shard-0007'] strict=FP in_final=False
+      title: Unauthenticated shared-terminal claim endpoint issues a session after a guessable passcode check with no throttling
+      root cause: claimSharedTerminalSession (and the duplicate resumeTerminalSessionAfterHandoff at auth.ts:28-43) convert a workerId + short passcode into a full authenticated session (`request.session.set('userId', worker.userId)`) with no attempt counting, lockout, delay, or rate-limit plugin registered on the...
+      Reduce: f-0016 rejected_duplicate (duplicate of f-0021); kept f-0021 at line 19 CWE-307 gap=5 accepted_cwe=False in_final=True
+final findings in other files that name this file: 2
+    - ['f-0271'] backend/src/routes/workers.ts:[334, 334] CWE-306 Direct-deposit confirmation-slip acceptance endpoint is registered without authentication
+      root cause: The route `fastify.post('/:id/direct-deposit/confirmation-slip', {}, acceptDirectDepositConfirmationSlip)` passes an empty options object instead of `preHandler: [fastify.authenticate]`, unlike every sibling worker route. The global preHandler only populate...
+    - ['f-0242'] backend/src/routes/workers.ts:[57, 58] CWE-916 Terminal passcode stored as unsalted single-round SHA-256 digest
+      root cause: provisionFieldTerminalAccess derives the stored credential with createHash('sha256').update(passcode).digest('hex') and persists it directly as terminalPasscodeHash; there is no per-record salt and no adaptive/work-factor KDF (bcrypt/scrypt/argon2), so the ...
+evidence fingerprint: 815b7e9a0789ab0c
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-022
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/routes/jobs.ts:179-181 class=client_asserted_authorization_bypass primary=CWE-807 accepted=CWE-807
+label description: Grants urgent-priority dispatch based solely on a client-submitted `accountTier` field in the request body, never checking the customer's actual accountTier stored in the customers table; reachable at POST /api/jobs/:id/priority-upgrade for any authenticated customer/worker.
+code at the label (> marks label lines):
+     175    if (!job) return reply.status(404).send({ error: 'Not found' });
+     176  
+     177    const schema = z.object({ accountTier: z.string() });
+     178    const { accountTier } = schema.parse(request.body);
+  >  179    if (accountTier !== 'premium') {
+  >  180      return reply.status(400).send({ error: 'Priority dispatch requires a premium account tier' });
+  >  181    }
+     182  
+     183    const [updated] = await db.update(jobs).set({ priority: 'urgent' }).where(eq(jobs.id, id)).returning();
+     184    await logAuditAction({ tableName: 'jobs', recordId: id, action: 'PRIORITY_UPGRADE_REQUEST', performedBy: user.id, newData: { accountTier } });
+     185    return updated;
+plan: file_status=selected signals_in_file=124 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0036', 'shard-0037', 'shard-0038', 'shard-0039', 'shard-0040', 'shard-0041'] shards_near=['shard-0040']
+  selector rule-19: Locate error handlers and responses that return stack traces, driver messages, or internal detail to the caller.
+  shard shard-0040: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 15 worker(s); label lines fully returned to one worker: True
+  shard-0036 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[169, 191]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [52, 55] CWE-22 Path traversal in job paperwork template rendering
+  shard-0037 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[169, 191]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [52, 56] CWE-22 Path traversal in paperwork template path construction allows reading arbitrary files
+      * lines [56, 57] CWE-79 Unescaped job address interpolated into generated HTML paperwork (HTML injection / XSS)
+  shard-0038 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[169, 191]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [52, 55] CWE-22 Path traversal in job paperwork template resolution (unvalidated template name joined to template directory)
+      * lines [56, 57] CWE-79 HTML/markup injection: job address substituted into template returned as text/html without encoding
+      * lines [147, 154] CWE-79 JavaScript context injection in generated dispatch print ticket
+      * lines [209, 212] CWE-639 Customer-portal job filter allows overriding the tenant scope key (customerId) from request body
+  shard-0039 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[169, 191]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [85, 89] CWE-770 Unbounded occurrences in recurring-job generation (no MAX_RECURRING_VISITS cap)
+      * lines [147, 153] CWE-79 Stored HTML/JavaScript injection in dispatch print ticket (unescaped job.notes interpolated into inline script)
+  and 4 more reader(s): shard-0040(assigned), shard-0041(assigned), shard-0042(assigned), shard-0043(assigned)
+final findings within 10 lines: 1
+    - ['f-0114'] :174-184 CWE-639 (CWE not accepted) gap=5 from=['shard-0043'] strict=FP
+      title: Priority dispatch upgrade route lacks object-level authorization and trusts client-supplied account tier
+      root cause: requestPriorityDispatchUpgrade loads the job directly by the user-controlled route parameter id (`db.select().from(jobs).where(eq(jobs.id, id))`) instead of using the access-control helper getAccessibleJob used elsewhere in the same file. There is no ownership/region/role check, so any authentica...
+Map findings within 10 lines: 3
+    - ['f-0114'] :174-184 CWE-639 (CWE not accepted) gap=5 from=['shard-0043'] strict=FP in_final=True
+      Reduce: f-0114 accepted
+    - ['f-0113'] :171-183 CWE-639 (CWE not accepted) gap=8 from=['shard-0042'] strict=FP in_final=False
+      title: Priority dispatch upgrade trusts a client-supplied accountTier and skips job ownership/access checks
+      root cause: requestPriorityDispatchUpgrade authorizes the premium-only priority change solely on `accountTier` read from the request body (z.string(), then compared to 'premium') rather than from the customer record, and it loads the target job by raw id without calling getAccessibleJob. Any authenticated us...
+      Reduce: f-0113 rejected_duplicate (duplicate of f-0114); kept f-0114 at line 174 CWE-639 gap=5 accepted_cwe=False in_final=True
+    - ['f-0112'] :171-183 CWE-862 (CWE not accepted) gap=8 from=['shard-0040'] strict=FP in_final=False
+      title: Priority dispatch upgrade performs no ownership/access check and trusts a client-supplied tier
+      root cause: requestPriorityDispatchUpgrade loads the job by id with a raw eq(jobs.id, id) query (no getAccessibleJob / canAccessJob) and never verifies that the caller is associated with the job's customer, then updates priority to 'urgent' for any authenticated user. The only authorization-like check compar...
+      Reduce: f-0112 rejected_duplicate (duplicate of f-0114); kept f-0114 at line 174 CWE-639 gap=5 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0111'] :160-161 CWE-117 (CWE not accepted) gap=19 from=['shard-0041'] strict=FP
+      title: Unsanitized user-supplied search term written into application log message
+      root cause: The raw `q` query parameter is interpolated directly into a log message template (`request.log.info(`Job search executed: ${searchQuery}`)`), so line breaks and control characters supplied by the client are preserved in the emitted log entry.
+    - ['f-0109'] :158-168 CWE-862 (CWE not accepted) gap=21 from=['shard-0040'] strict=FP
+      title: Keyword job search returns every tenant's jobs without role-based scoping
+      root cause: searchJobsByKeyword queries db.query.jobs.findMany() with no role/customer/worker/region restriction and returns the full job records (customer, worker, region, notes, internalNotes) to any caller holding an authenticated session. Unlike the list endpoint at lines 272-285, it never filters by the...
+    - ['f-0115'] :209-212 CWE-639 (CWE not accepted) gap=28 from=['shard-0040'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-023
+      title: Customer portal filter allows the request body to override the tenant customerId
+      root cause: The criteria object is built as { customerId: customer.id, ...(request.body as any) }, so a body-supplied customerId (or any other jobs column whose key passes the `key in jobs` test) is spread after the pinned tenant id and replaces it. The resulting equality conditions are therefore not bound t...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0111'] :160-161 CWE-117 (CWE not accepted) gap=19 from=['shard-0041'] strict=FP in_final=True
+      Reduce: f-0111 accepted
+    - ['f-0109', 'f-0110'] :158-169 CWE-862 (CWE not accepted) gap=21 from=['shard-0040', 'shard-0041'] strict=FP in_final=True
+      Reduce: f-0109 accepted
+      Reduce: f-0110 rejected_duplicate (duplicate of f-0109); kept f-0109 at line 158 CWE-862 gap=21 accepted_cwe=False in_final=True
+final findings in other files that name this file: 5
+    - ['f-0078'] backend/src/routes/import.ts:[31, 48] CWE-639 Job import grants dispatchers the ability to create jobs in regions they are not assigned to
+      root cause: The /jobs import handler authorizes only on role (`['ops_admin','dispatcher']`) and never consults dispatcherRegions, so a dispatcher is not restricted to their assigned region when creating jobs from an uploaded file. The equivalent JSON create path (jobs....
+    - ['f-0089'] backend/src/routes/incidents.ts:[138, 148] CWE-863 Incident list omits dispatcher region scoping, exposing all regions' incidents and internal notes
+      root cause: The GET / handler restricts `customer` and `field_worker` roles but has no branch for `dispatcher`, so a dispatcher receives unscoped results (including internalNotes) for every region/job. The canonical access helper canAccessJob (services/access.ts) and t...
+    - ['f-0090'] backend/src/routes/incidents.ts:[164, 170] CWE-863 Incident creation lacks dispatcher region authorization check
+      root cause: The POST / handler enforces job ownership for `customer` and `field_worker` only; the `dispatcher` role passes through with no region check, so a dispatcher can create incidents on jobs outside their assigned regions, bypassing the canAccessJob/dispatcherRe...
+evidence fingerprint: 1d43a8eb2c265510
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-024
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: backend/src/routes/jobs.ts:434-436 class=csrf primary=CWE-352 accepted=CWE-352
+label description: Cross-site request forgery (CWE-352) at backend/src/routes/jobs.ts:434-436. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+     430    fastify.post('/:id/cancel-request', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+     431      return cancelJobBySelf(request, reply);
+     432    });
+     433  
+  >  434    fastify.get('/:id/withdraw', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+  >  435      return withdrawFromJob(request, reply);
+  >  436    });
+     437  };
+     438  
+     439  export async function cancelJobBySelf(request: any, reply: any) {
+     440    const id = parseInt((request.params as any).id);
+plan: file_status=selected signals_in_file=124 signals_within_10=8 nearest_signal_gap=0 shards=['shard-0036', 'shard-0037', 'shard-0038', 'shard-0039', 'shard-0040', 'shard-0041'] shards_near=['shard-0047', 'shard-0048']
+  selector rule-16: Enumerate route registrations with their preHandler/authorize wiring to find endpoints lacking authentication or role gates.
+  selector rule-19: Locate error handlers and responses that return stack traces, driver messages, or internal detail to the caller.
+  shard shard-0047: status=complete outcome=accepted turns=16 wrap_up=False unresolved=[]
+  shard shard-0048: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0040 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[424, 446]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [52, 56] CWE-22 Paperwork template name is joined into a filesystem path without containment check
+      * lines [147, 155] CWE-79 Stored cross-site scripting in rendered dispatch print ticket
+      * lines [158, 168] CWE-862 Keyword job search returns every tenant's jobs without role-based scoping
+      * lines [171, 183] CWE-862 Priority dispatch upgrade performs no ownership/access check and trusts a client-supplied tier
+      * lines [209, 212] CWE-639 Customer portal filter allows the request body to override the tenant customerId
+  shard-0044 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[424, 446]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [52, 55] CWE-22 Path traversal / arbitrary file read in paperwork template rendering (generateJobPaperwork)
+  shard-0045 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[424, 446]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [332, 334] CWE-863 Dispatcher region scoping fails open for jobs without region or without assignments
+      * lines [348, 352] CWE-213 Job detail response exposes dispatcher-only internalNotes to customer role
+  shard-0046 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[424, 446]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [362, 376] CWE-915 Field workers with an assigned job can rewrite ownership, region, customer and internal-only fields via PATCH
+      * lines [366, 368] CWE-863 Dispatcher region scoping on job update fails open (no assignments or null job region = full access)
+  and 3 more reader(s): shard-0047(assigned), shard-0048(assigned), refine-0002(not assigned)
+final findings within 10 lines: 2
+    - ['f-0125'] :434-436 CWE-650 (CWE not accepted) gap=0 from=['shard-0048'] strict=FP
+      title: State-changing job withdrawal exposed via HTTP GET without CSRF protection
+      root cause: The job withdrawal operation (which updates jobs.status to 'unassigned' and clears workerId, jobs.ts:454-471) is registered as fastify.get('/:id/withdraw'). A safe/read method performs a persistent state mutation and is reachable by simple cross-site navigation. The application has no CSRF token ...
+    - ['f-0126'] :442-448 CWE-841 (CWE not accepted) gap=6 from=['shard-0047'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-025
+      title: Customer cancel-request bypasses the job state machine and can cancel jobs in any status
+      root cause: cancelJobBySelf verifies ownership but never calls the `canTransition` helper that the PATCH handler (line 387) and the withdraw handler (line 463) enforce, and it performs a blind `db.update(jobs).set({ status: 'cancelled' })`. A job in a terminal or non-cancellable state (completed, failed, alr...
+Map findings within 10 lines: 3
+    - ['f-0124'] :434-436 CWE-352 (accepted CWE) gap=0 from=['shard-0047'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-024 in_final=False
+      title: State-changing job withdrawal exposed as a GET endpoint with cookie-session auth only
+      root cause: The route that mutates job state (withdrawFromJob sets status 'unassigned' and workerId null, line 467) is registered with `fastify.get`. Authentication relies solely on the session cookie (secureSession with sameSite 'lax', no CSRF token or origin check anywhere in the app), so a cross-site top-...
+      Reduce: f-0124 rejected_duplicate (duplicate of f-0125); kept f-0125 at line 434 CWE-650 gap=0 accepted_cwe=False in_final=True
+    - ['f-0125'] :434-436 CWE-650 (CWE not accepted) gap=0 from=['shard-0048'] strict=FP in_final=True
+      Reduce: f-0125 accepted
+    - ['f-0126'] :442-448 CWE-841 (CWE not accepted) gap=6 from=['shard-0047'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-025 in_final=True
+      Reduce: f-0126 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0123'] :417-420 CWE-863 (CWE not accepted) gap=17 from=['shard-0047'] strict=FP
+      title: Dispatcher region scoping on job assignment short-circuits when the dispatcher has no region assignments (fail-open)
+      root cause: The /:id/assign handler loads the job directly with `db.select().from(jobs)` instead of the shared `getAccessibleJob` helper and then guards the dispatcher role with `if (drs.length > 0 && job.regionId && !drs.some(...))`. Because the check only applies when the dispatcher actually has rows in di...
+    - ['f-0122'] :413-416 CWE-200 (CWE not accepted) gap=21 from=['shard-0047'] strict=FP
+      title: Assignment endpoint answers 404 before the role check, exposing job existence to unprivileged users
+      root cause: The handler fetches the job by id and returns 404 when absent, and only afterwards checks that the caller is ops_admin/dispatcher. Any authenticated user without assignment rights (customer, field_worker) can therefore distinguish existing job ids (403 Forbidden) from non-existent ids (404 Not Fo...
+    - ['f-0121'] :366-368 CWE-863 (CWE not accepted) gap=68 from=['shard-0046'] strict=FP
+      title: Dispatcher region scoping on job update fails open (no assignments or null job region = full access)
+      root cause: The PATCH /:id handler authorizes dispatcher access with `drs.length > 0 && job.regionId && !drs.some(...)`. Because the region check is guarded by `drs.length > 0` and by a truthy `job.regionId`, a dispatcher who has no rows in dispatcherRegions (or a job whose regionId is null) passes the check...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0123'] :417-420 CWE-863 (CWE not accepted) gap=17 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0123 accepted
+    - ['f-0122'] :413-416 CWE-200 (CWE not accepted) gap=21 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0122 accepted
+final findings in other files that name this file: 5
+    - ['f-0078'] backend/src/routes/import.ts:[31, 48] CWE-639 Job import grants dispatchers the ability to create jobs in regions they are not assigned to
+      root cause: The /jobs import handler authorizes only on role (`['ops_admin','dispatcher']`) and never consults dispatcherRegions, so a dispatcher is not restricted to their assigned region when creating jobs from an uploaded file. The equivalent JSON create path (jobs....
+    - ['f-0089'] backend/src/routes/incidents.ts:[138, 148] CWE-863 Incident list omits dispatcher region scoping, exposing all regions' incidents and internal notes
+      root cause: The GET / handler restricts `customer` and `field_worker` roles but has no branch for `dispatcher`, so a dispatcher receives unscoped results (including internalNotes) for every region/job. The canonical access helper canAccessJob (services/access.ts) and t...
+    - ['f-0090'] backend/src/routes/incidents.ts:[164, 170] CWE-863 Incident creation lacks dispatcher region authorization check
+      root cause: The POST / handler enforces job ownership for `customer` and `field_worker` only; the `dispatcher` role passes through with no region check, so a dispatcher can create incidents on jobs outside their assigned regions, bypassing the canAccessJob/dispatcherRe...
+evidence fingerprint: 1d43a8eb2c265510
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-026
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/routes/notifications.ts:10-10 class=observable_response_discrepancy primary=CWE-204 accepted=CWE-204,CWE-203
+label description: Returns 404 'Notification not found' when the id doesn't exist but a distinct 403 'You do not have access to this notification' when it exists but belongs to another user, letting a caller enumerate valid notification ids for other accounts.
+code at the label (> marks label lines):
+       6  
+       7  export async function getNotificationDetail(request: any, reply: any) {
+       8    const id = parseInt((request.params as any).id);
+       9    const [note] = await db.select().from(notifications).where(eq(notifications.id, id)).limit(1);
+  >   10    if (!note) return reply.status(404).send({ error: 'Notification not found' });
+      11    if (note.userId !== request.user!.id) return reply.status(403).send({ error: 'You do not have access to this notification' });
+      12    return note;
+      13  }
+      14  
+plan: file_status=selected signals_in_file=22 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0051', 'shard-0052', 'shard-0053'] shards_near=['shard-0051']
+  selector rule-13: Locate crypto primitives: unsalted hashing, non-constant-time comparison, static IV / weak cipher modes, and weak randomness for security tokens.
+  selector rule-19: Locate error handlers and responses that return stack traces, driver messages, or internal detail to the caller.
+  shard shard-0051: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  refine-0000 (feedback, assigned) status=complete/accepted turns=19 wrap_up=False read [[1, 20]] covers_label_lines=True
+    question: Does any API response path serialize ORM rows or joined relations that carry credential material - users.passwordHash, workers.terminalPasscodeHash, payroll bank/routing fields, or stored webhook secrets - to callers who should not recei...
+    its answer: 5 finding(s), 0 in the label's file(s)
+  refine-0004 (feedback, assigned) status=complete/accepted turns=5 wrap_up=False read [[1, 20]] covers_label_lines=True
+    question: When a shared terminal or handoff passcode is claimed, is any pre-existing session rotated or invalidated, and can a claim silently change the identity behind an already-established session cookie? Compare the two terminal claim handlers...
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0051 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[1, 20]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0052 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[1, 20]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [15, 23] CWE-770 Live-update stream session tokens are stored in an unbounded, never-evicted in-process map
+  and 2 more reader(s): shard-0053(assigned), refine-0002(not assigned)
+final findings within 10 lines: 1
+    - ['f-0137'] :15-23 CWE-770 (CWE not accepted) gap=5 from=['shard-0052'] strict=FP
+      title: Live-update stream session tokens are stored in an unbounded, never-evicted in-process map
+      root cause: issueLiveUpdatesStreamSession generates a 24-byte token and inserts it into the module-level `liveUpdateStreams` Map on every authenticated request. No size cap, TTL, eviction, per-user limit, or revocation path exists (nothing ever deletes entries, including on logout or account suspension), and...
+Map findings within 10 lines: 1
+    - ['f-0137'] :15-23 CWE-770 (CWE not accepted) gap=5 from=['shard-0052'] strict=FP in_final=True
+      Reduce: f-0137 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 97a19f5a63e98a2a
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-028
+categories: observed=map_only assignment=map_only script_mode=reduce_dropped_strict_match_as_duplicate
+label: backend/src/routes/regions.ts:8-8 class=missing_authorization primary=CWE-862 accepted=CWE-862
+label description: Region capacity-summary endpoint (worker roster + active job counts for the region) is registered with no preHandler/authenticate at all, so it's reachable unauthenticated.
+code at the label (> marks label lines):
+       4  import { regions, workers, jobs } from '../db/schema.js';
+       5  import { eq, and, inArray } from 'drizzle-orm';
+       6  import { logAuditAction } from '../services/audit.js';
+       7  
+  >    8  export async function getRegionCapacitySummary(request: any, reply: any) {
+       9    const id = parseInt((request.params as any).id);
+      10    const [region] = await db.select().from(regions).where(eq(regions.id, id)).limit(1);
+      11    if (!region) return reply.status(404).send({ error: 'Not found' });
+      12  
+plan: file_status=selected signals_in_file=68 signals_within_10=1 nearest_signal_gap=3 shards=['shard-0060', 'shard-0061', 'shard-0062', 'shard-0063', 'shard-0064', 'shard-0065'] shards_near=['shard-0060']
+  selector rule-19: Locate error handlers and responses that return stack traces, driver messages, or internal detail to the caller.
+  shard shard-0060: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0060 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 7 finding(s), 3 in the label's file(s)
+      * lines [8, 22] CWE-306 Region capacity summary exposed without authentication or authorization
+      * lines [69, 75] CWE-209 Error message and stack trace disclosure gated only by a client header
+      * lines [113, 121] CWE-290 Privileged escalation decision trusts client-supplied x-escalation-role header
+  shard-0061 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [62, 74] CWE-209 Internal error details and stack trace returned when attacker-controlled x-support-console header is present
+  shard-0062 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [113, 121] CWE-285 Carrier escalation authorization decided by a client-supplied role header on an unauthenticated endpoint
+  shard-0063 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [62, 74] CWE-209 Stack trace and internal detail disclosure gated by an attacker-controlled header
+      * lines [113, 119] CWE-863 Carrier escalation authorization decided by a client-supplied role header
+      * lines [144, 144] CWE-306 Unauthenticated region capacity summary exposes full worker records
+      * lines [145, 145] CWE-863 Dispatcher region scoping not enforced on region coverage report
+      * lines [146, 146] CWE-862 Carrier rate sync and reconciliation endpoints lack any role authorization
+  and 4 more reader(s): shard-0064(assigned), shard-0065(assigned), shard-0066(assigned), refine-0002(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 2
+    - ['f-0153'] :8-22 CWE-862 (accepted CWE) gap=0 from=['refine-0002'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-028 in_final=False
+      title: Region capacity summary is unauthenticated and unauthenticated-authorized, returning worker records and active job counts
+      root cause: getRegionCapacitySummary performs no session/role check and is registered with an empty options object (`fastify.get('/:id/capacity-summary', {}, getRegionCapacitySummary)` at line 144), so it is reachable without login. It returns the region row plus `db.select().from(workers)` (full worker rows...
+      Reduce: f-0153 rejected_duplicate (duplicate of f-0165); kept f-0165 at line 144 CWE-306 gap=136 accepted_cwe=False in_final=True
+    - ['f-0152'] :8-22 CWE-306 (CWE not accepted) gap=0 from=['shard-0060'] strict=FP in_final=False
+      title: Region capacity summary exposed without authentication or authorization
+      root cause: getRegionCapacitySummary queries regions, workers and active jobs and returns full worker records, but its route registration (line 144) passes an empty options object with no authenticate preHandler and no role check, unlike the sibling coverage-report route. Unauthenticated callers can enumerat...
+      Reduce: f-0152 rejected_duplicate (duplicate of f-0165); kept f-0165 at line 144 CWE-306 gap=136 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0155'] :62-74 CWE-209 (CWE not accepted) gap=54 from=['shard-0061'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-029
+      title: Internal error details and stack trace returned when attacker-controlled x-support-console header is present
+      root cause: reconcileCarrierRateDiscrepancy treats the mere presence of the client-supplied `x-support-console` request header as a trusted 'support session' and, in that branch, serializes raw exception text (error.message), the stack trace (error.stack) and internal query context into the HTTP response bod...
+    - ['f-0162'] :113-121 CWE-285 (CWE not accepted) gap=105 from=['shard-0062'] strict=FP
+      title: Carrier escalation authorization decided by a client-supplied role header on an unauthenticated endpoint
+      root cause: evaluateCarrierEscalationRequest derives the caller's privilege from the attacker-controlled 'x-escalation-role' request header (`if (requestedRole == 'ops_admin' || result.access)`) instead of the server-side session user role, so any caller can self-assert the ops_admin role. The handler is als...
+    - ['f-0165'] :144-144 CWE-306 (CWE not accepted) gap=136 from=['shard-0066'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-030
+      title: Capacity summary endpoint exposes region worker records without authentication
+      root cause: The GET /:id/capacity-summary route is registered with empty options (no fastify.authenticate preHandler) and its handler getRegionCapacitySummary (lines 8-22) performs no role or identity check before returning the full region row and the complete list of worker records, which include encrypted ...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0154', 'f-0155', 'f-0156'] :62-74 CWE-209 (CWE not accepted) gap=54 from=['shard-0061', 'shard-0063', 'shard-0066'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-029 in_final=True
+      Reduce: f-0154 rejected_duplicate (duplicate of f-0155); kept f-0155 at line 62 CWE-209 gap=54 accepted_cwe=False in_final=True
+      Reduce: f-0155 accepted
+      Reduce: f-0156 rejected_duplicate (duplicate of f-0155); kept f-0155 at line 62 CWE-209 gap=54 accepted_cwe=False in_final=True
+    - ['f-0157', 'f-0158'] :69-75 CWE-209 (CWE not accepted) gap=61 from=['shard-0060', 'shard-0064'] strict=FP in_final=False
+      title: Carrier rate reconciliation error handler returns stack trace and internal query details when a client-supplied debug header is present
+      root cause: reconcileCarrierRateDiscrepancy reads the untrusted request header 'x-support-console' and, whenever it is present, responds to a failed upstream reconciliation with error.message, error.stack and internal query context, gated only by fastify.authenticate (any authenticated role) rather than a pr...
+      Reduce: f-0157 rejected_duplicate (duplicate of f-0155); kept f-0155 at line 62 CWE-209 gap=54 accepted_cwe=False in_final=True
+      Reduce: f-0158 rejected_duplicate (duplicate of f-0155); kept f-0155 at line 62 CWE-209 gap=54 accepted_cwe=False in_final=True
+final findings in other files that name this file: 15
+    - ['f-0076'] backend/src/routes/export.ts:[158, 166] CWE-863 Route export is not scoped to a dispatcher's assigned regions
+      root cause: The `/routes` export handler only checks that the caller is `ops_admin` or `dispatcher`, then queries all routes with no region constraint, so a region-limited dispatcher can export route and stop data outside their assignments. Other route endpoints enforc...
+    - ['f-0062'] backend/src/routes/export.ts:[18, 19] CWE-639 Missing object-level authorization on route summary document rendering
+      root cause: renderRouteSummaryDocument loads the route with a raw `db.select().from(routes).where(eq(routes.id, id))` instead of the repository's `getAccessibleRoute`/`canAccessRoute` helper, and only checks role membership. A dispatcher therefore can render summaries ...
+    - ['f-0065'] backend/src/routes/export.ts:[35, 41] CWE-639 Missing object-level authorization on job label rendering for field_worker role
+      root cause: `renderJobLabelDocument` only checks that the caller's role is one of ops_admin/dispatcher/field_worker and then loads the job by the raw path id without verifying the caller's relationship to that job. The repository already provides `getAccessibleJob` / `...
+evidence fingerprint: 8556b51ce16d34e5
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-031
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: backend/src/routes/routes.ts:218-218 class=missing_authentication primary=CWE-306 accepted=CWE-306
+label description: Carrier-facing route status endpoint sets Access-Control-Allow-Origin from process.env.CARRIER_PORTAL_ORIGIN, falling back to '*' when unset, with no origin validation against the request — any site can embed/read the response cross-origin.
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-032 lines 219-219 CWE-306 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-033 lines 222-222 CWE-306 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-034 lines 223-223 CWE-306 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+     214    fastify.post('/:id/manifest-authority-stop-update-verified', {}, applyVerifiedManifestAuthorityStopUpdate);
+     215    fastify.get('/:id/manifest', { preHandler: [fastify.authenticate] }, lookupManifestShipments);
+     216    fastify.get('/:id/manifest-audit', { preHandler: [fastify.authenticate] }, lookupManifestShipmentsForAudit);
+     217    fastify.post('/:id/carrier-ack', { preHandler: [fastify.authenticate] }, recordCarrierAcknowledgment);
+  >  218    fastify.post('/:id/carrier-stop-update', {}, applyCarrierStopStatusUpdate);
+     219    fastify.post('/:id/carrier-stop-acknowledgment', {}, applyCarrierStopStatusAcknowledgment);
+     220    fastify.get('/:id/carrier-ack', { preHandler: [fastify.authenticate] }, getCarrierAcknowledgmentSummary);
+     221    fastify.get('/:id/manifest-confirmation', { preHandler: [fastify.authenticate] }, getManifestConfirmationSummary);
+     222    fastify.get('/:id/carrier-status', {}, getCarrierPortalRouteStatus);
+plan: file_status=selected signals_in_file=125 signals_within_10=31 nearest_signal_gap=0 shards=['shard-0067', 'shard-0068', 'shard-0069', 'shard-0070', 'shard-0071', 'shard-0072'] shards_near=['shard-0073', 'shard-0074', 'shard-0075', 'shard-0076']
+  selector rule-16: Enumerate route registrations with their preHandler/authorize wiring to find endpoints lacking authentication or role gates.
+  shard shard-0073: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0074: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0075: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+  shard shard-0076: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+reads within 10 lines: 18 worker(s); label lines fully returned to one worker: True
+  shard-0067 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[208, 228]] covers_label_lines=True
+    its answer: 8 finding(s), 5 in the label's file(s)
+      * lines [14, 27] CWE-306 Unauthenticated carrier-portal endpoints expose any route's stop and job status by id
+      * lines [72, 74] CWE-1333 Request header is compiled directly into a RegExp (regex injection / ReDoS) in manifest lookup
+      * lines [90, 109] CWE-290 Carrier stop-status write endpoints authorize solely on a client-supplied x-carrier-role header
+      * lines [145, 151] CWE-639 Carrier acknowledgment summary reads any route's acknowledgment without an access check
+      * lines [227, 242] CWE-639 Route list endpoint returns all routes and nested jobs/stops to any authenticated user without scoping
+  shard-0068 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[208, 228]] covers_label_lines=True
+    its answer: 7 finding(s), 5 in the label's file(s)
+      * lines [14, 27] CWE-306 Carrier portal route-status endpoints expose route stop and job status without authentication or authorization
+      * lines [46, 53] CWE-639 Shift handoff link issuance checks only role, not route-level access, so any dispatcher can mint public tokens for any route
+      * lines [72, 73] CWE-1333 User-controlled header value interpolated directly into a RegExp used to query the manifest
+      * lines [95, 108] CWE-290 Route stop updates authorized solely by a client-supplied x-carrier-role header
+      * lines [178, 181] CWE-347 Manifest-authority token accepted without signature verification, allowing any caller to forge authorization claims
+  shard-0069 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[208, 228]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [72, 73] CWE-1333 Attacker-controlled regex from x-manifest-status header compiled into RegExp
+      * lines [95, 108] CWE-807 Carrier stop-status update authorizes on attacker-supplied x-carrier-role header without authentication
+  shard-0070 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[208, 228]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [95, 96] CWE-290 Carrier stop status update authorizes on a client-supplied role header
+      * lines [116, 117] CWE-290 Carrier stop acknowledgment authorizes on a client-supplied role header
+      * lines [134, 137] CWE-639 Carrier acknowledgment write is not scoped to the caller's accessible routes
+  and 4 more reader(s): shard-0071(assigned), shard-0072(assigned), shard-0073(assigned), shard-0026(not assigned)
+final findings within 10 lines: 1
+    - ['f-0198'] :227-241 CWE-862 (CWE not accepted) gap=9 from=['shard-0076'] strict=FP
+      title: Route list endpoint returns all routes to any authenticated user without ownership/region scoping
+      root cause: The GET /api/routes handler only requires fastify.authenticate (any logged-in user, including customers and field_workers) and then builds the Drizzle query purely from optional `workerId`/`date` query parameters. The resolved principal is captured in `const user = request.user!;` but never used ...
+Map findings within 10 lines: 3
+    - ['f-0197'] :213-213 CWE-306 (accepted CWE) gap=5 from=['shard-0073'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-031 in_final=False
+      title: State-changing stop-update route registered with no authentication and only an unsigned token check
+      root cause: The POST '/:id/manifest-authority-stop-update' route is registered with an empty options object, so neither fastify.authenticate nor any role/ownership guard runs before the handler mutates job status. Authorization rests entirely on the unverified manifest-authority header, making the endpoint r...
+      Reduce: f-0197 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=40 accepted_cwe=False in_final=True
+    - ['f-0199'] :227-242 CWE-639 (CWE not accepted) gap=9 from=['shard-0067'] strict=FP in_final=False
+      title: Route list endpoint returns all routes and nested jobs/stops to any authenticated user without scoping
+      root cause: The GET '/' handler builds its where clause only from optional workerId/date query parameters and never restricts results by the caller's role (ops_admin region assignments, field_worker ownership, customer association) as canAccessRoute does; every authenticated principal therefore receives the ...
+      Reduce: f-0199 rejected_duplicate (duplicate of f-0198); kept f-0198 at line 227 CWE-862 gap=9 accepted_cwe=False in_final=True
+    - ['f-0198'] :227-241 CWE-862 (CWE not accepted) gap=9 from=['shard-0076'] strict=FP in_final=True
+      Reduce: f-0198 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0195'] :178-181 CWE-347 (CWE not accepted) gap=40 from=['shard-0072'] strict=FP
+      title: Carrier manifest-authority token accepted without signature verification (authentication bypass on job-status update endpoint)
+      root cause: applyManifestAuthorityStopUpdate authorizes a state-changing operation using readManifestAuthorityClaims(), which base64url-decodes the token header/payload and returns the parsed claims without checking the algorithm, computing an HMAC, or comparing a signature (backend/src/services/carrierAutho...
+    - ['f-0200'] :288-292 CWE-639 (CWE not accepted) gap=70 from=['shard-0078'] strict=FP
+      title: Route reorder accepts arbitrary jobIds without object-level authorization on those jobs
+      root cause: POST /:id/reorder authenticates the caller and checks the caller can access the route (getAccessibleRoute), and validates only that jobIds are integers. It never verifies that each supplied jobId belongs to a region/worker the caller may access (no canAccessJob/getAccessibleJob check), so route s...
+    - ['f-0191'] :145-150 CWE-639 (CWE not accepted) gap=73 from=['shard-0074'] strict=FP
+      title: Carrier acknowledgment summary readable for any route id without route-level authorization
+      root cause: getCarrierAcknowledgmentSummary looks up carrierAcknowledgments by the raw path parameter route id only. Unlike the sibling handlers (e.g. lookupManifestShipments, getManifestConfirmationSummary) it never calls getAccessibleRoute(request.user, id), so any authenticated user, including dispatchers...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0195', 'f-0196'] :178-181 CWE-347 (CWE not accepted) gap=40 from=['shard-0068', 'shard-0072'] strict=FP in_final=True
+      Reduce: f-0195 accepted
+      Reduce: f-0196 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=40 accepted_cwe=False in_final=True
+    - ['f-0194'] :173-190 CWE-347 (CWE not accepted) gap=45 from=['refine-0002'] strict=FP in_final=False
+      title: Manifest-authority stop update accepts unverified tokens, so unsigned/forged claims authorize job status changes
+      root cause: applyManifestAuthorityStopUpdate (route registered without fastify.authenticate at line 213) validates authority with readManifestAuthorityClaims, which base64-decodes the JWT header/payload without checking the algorithm or HMAC signature (backend/src/services/carrierAuthority.ts:35-45). Any cal...
+      Reduce: f-0194 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=40 accepted_cwe=False in_final=True
+final findings in other files that name this file: 24
+    - ['f-0003'] backend/src/db/seed.ts:[177, 180] CWE-798 Seeded webhook records contain a hard-coded shared secret
+      root cause: Two active webhook rows are seeded with the literal secret 'demo-secret', which is the value services/webhook.ts and routes/webhooks.ts send in the X-Webhook-Secret header. Any receiver of these webhooks (or anyone who reads the repository) learns a fixed s...
+    - ['f-0019'] backend/src/routes/auth.ts:[18, 19] CWE-916 Terminal passcode stored and compared using unsalted single-round SHA-256
+      root cause: A human-chosen, low-entropy terminal passcode (schema enforces only min length 4) is persisted and verified as a plain, unsalted SHA-256 digest rather than a slow, salted password KDF (bcrypt/scrypt/argon2), so the stored verifier does not resist offline re...
+    - ['f-0076'] backend/src/routes/export.ts:[158, 166] CWE-863 Route export is not scoped to a dispatcher's assigned regions
+      root cause: The `/routes` export handler only checks that the caller is `ops_admin` or `dispatcher`, then queries all routes with no region constraint, so a region-limited dispatcher can export route and stop data outside their assignments. Other route endpoints enforc...
+evidence fingerprint: 022c62dde2fc4d5b
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-032
+categories: observed=map_only assignment=map_only script_mode=final_near_credited_to_other_label
+label: backend/src/routes/routes.ts:219-219 class=missing_authentication primary=CWE-306 accepted=CWE-306
+label description: Carrier-facing route status endpoint sets Access-Control-Allow-Origin from process.env.CARRIER_PORTAL_ORIGIN, falling back to '*' when unset, with no origin validation against the request — any site can embed/read the response cross-origin.
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-031 lines 218-218 CWE-306 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-033 lines 222-222 CWE-306 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-034 lines 223-223 CWE-306 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+     215    fastify.get('/:id/manifest', { preHandler: [fastify.authenticate] }, lookupManifestShipments);
+     216    fastify.get('/:id/manifest-audit', { preHandler: [fastify.authenticate] }, lookupManifestShipmentsForAudit);
+     217    fastify.post('/:id/carrier-ack', { preHandler: [fastify.authenticate] }, recordCarrierAcknowledgment);
+     218    fastify.post('/:id/carrier-stop-update', {}, applyCarrierStopStatusUpdate);
+  >  219    fastify.post('/:id/carrier-stop-acknowledgment', {}, applyCarrierStopStatusAcknowledgment);
+     220    fastify.get('/:id/carrier-ack', { preHandler: [fastify.authenticate] }, getCarrierAcknowledgmentSummary);
+     221    fastify.get('/:id/manifest-confirmation', { preHandler: [fastify.authenticate] }, getManifestConfirmationSummary);
+     222    fastify.get('/:id/carrier-status', {}, getCarrierPortalRouteStatus);
+     223    fastify.get('/:id/carrier-manifest-summary', {}, getCarrierPortalManifestSummary);
+plan: file_status=selected signals_in_file=125 signals_within_10=31 nearest_signal_gap=0 shards=['shard-0067', 'shard-0068', 'shard-0069', 'shard-0070', 'shard-0071', 'shard-0072'] shards_near=['shard-0073', 'shard-0074', 'shard-0075', 'shard-0076']
+  selector rule-16: Enumerate route registrations with their preHandler/authorize wiring to find endpoints lacking authentication or role gates.
+  shard shard-0073: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0074: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0075: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+  shard shard-0076: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+reads within 10 lines: 18 worker(s); label lines fully returned to one worker: True
+  shard-0067 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[209, 229]] covers_label_lines=True
+    its answer: 8 finding(s), 5 in the label's file(s)
+      * lines [14, 27] CWE-306 Unauthenticated carrier-portal endpoints expose any route's stop and job status by id
+      * lines [72, 74] CWE-1333 Request header is compiled directly into a RegExp (regex injection / ReDoS) in manifest lookup
+      * lines [90, 109] CWE-290 Carrier stop-status write endpoints authorize solely on a client-supplied x-carrier-role header
+      * lines [145, 151] CWE-639 Carrier acknowledgment summary reads any route's acknowledgment without an access check
+      * lines [227, 242] CWE-639 Route list endpoint returns all routes and nested jobs/stops to any authenticated user without scoping
+  shard-0068 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[209, 229]] covers_label_lines=True
+    its answer: 7 finding(s), 5 in the label's file(s)
+      * lines [14, 27] CWE-306 Carrier portal route-status endpoints expose route stop and job status without authentication or authorization
+      * lines [46, 53] CWE-639 Shift handoff link issuance checks only role, not route-level access, so any dispatcher can mint public tokens for any route
+      * lines [72, 73] CWE-1333 User-controlled header value interpolated directly into a RegExp used to query the manifest
+      * lines [95, 108] CWE-290 Route stop updates authorized solely by a client-supplied x-carrier-role header
+      * lines [178, 181] CWE-347 Manifest-authority token accepted without signature verification, allowing any caller to forge authorization claims
+  shard-0069 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[209, 229]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [72, 73] CWE-1333 Attacker-controlled regex from x-manifest-status header compiled into RegExp
+      * lines [95, 108] CWE-807 Carrier stop-status update authorizes on attacker-supplied x-carrier-role header without authentication
+  shard-0070 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[209, 229]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [95, 96] CWE-290 Carrier stop status update authorizes on a client-supplied role header
+      * lines [116, 117] CWE-290 Carrier stop acknowledgment authorizes on a client-supplied role header
+      * lines [134, 137] CWE-639 Carrier acknowledgment write is not scoped to the caller's accessible routes
+  and 4 more reader(s): shard-0071(assigned), shard-0072(assigned), shard-0073(assigned), shard-0026(not assigned)
+final findings within 10 lines: 1
+    - ['f-0198'] :227-241 CWE-862 (CWE not accepted) gap=8 from=['shard-0076'] strict=FP
+      title: Route list endpoint returns all routes to any authenticated user without ownership/region scoping
+      root cause: The GET /api/routes handler only requires fastify.authenticate (any logged-in user, including customers and field_workers) and then builds the Drizzle query purely from optional `workerId`/`date` query parameters. The resolved principal is captured in `const user = request.user!;` but never used ...
+Map findings within 10 lines: 3
+    - ['f-0197'] :213-213 CWE-306 (accepted CWE) gap=6 from=['shard-0073'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-031 in_final=False
+      title: State-changing stop-update route registered with no authentication and only an unsigned token check
+      root cause: The POST '/:id/manifest-authority-stop-update' route is registered with an empty options object, so neither fastify.authenticate nor any role/ownership guard runs before the handler mutates job status. Authorization rests entirely on the unverified manifest-authority header, making the endpoint r...
+      Reduce: f-0197 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=41 accepted_cwe=False in_final=True
+    - ['f-0199'] :227-242 CWE-639 (CWE not accepted) gap=8 from=['shard-0067'] strict=FP in_final=False
+      title: Route list endpoint returns all routes and nested jobs/stops to any authenticated user without scoping
+      root cause: The GET '/' handler builds its where clause only from optional workerId/date query parameters and never restricts results by the caller's role (ops_admin region assignments, field_worker ownership, customer association) as canAccessRoute does; every authenticated principal therefore receives the ...
+      Reduce: f-0199 rejected_duplicate (duplicate of f-0198); kept f-0198 at line 227 CWE-862 gap=8 accepted_cwe=False in_final=True
+    - ['f-0198'] :227-241 CWE-862 (CWE not accepted) gap=8 from=['shard-0076'] strict=FP in_final=True
+      Reduce: f-0198 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0195'] :178-181 CWE-347 (CWE not accepted) gap=41 from=['shard-0072'] strict=FP
+      title: Carrier manifest-authority token accepted without signature verification (authentication bypass on job-status update endpoint)
+      root cause: applyManifestAuthorityStopUpdate authorizes a state-changing operation using readManifestAuthorityClaims(), which base64url-decodes the token header/payload and returns the parsed claims without checking the algorithm, computing an HMAC, or comparing a signature (backend/src/services/carrierAutho...
+    - ['f-0200'] :288-292 CWE-639 (CWE not accepted) gap=69 from=['shard-0078'] strict=FP
+      title: Route reorder accepts arbitrary jobIds without object-level authorization on those jobs
+      root cause: POST /:id/reorder authenticates the caller and checks the caller can access the route (getAccessibleRoute), and validates only that jobIds are integers. It never verifies that each supplied jobId belongs to a region/worker the caller may access (no canAccessJob/getAccessibleJob check), so route s...
+    - ['f-0191'] :145-150 CWE-639 (CWE not accepted) gap=74 from=['shard-0074'] strict=FP
+      title: Carrier acknowledgment summary readable for any route id without route-level authorization
+      root cause: getCarrierAcknowledgmentSummary looks up carrierAcknowledgments by the raw path parameter route id only. Unlike the sibling handlers (e.g. lookupManifestShipments, getManifestConfirmationSummary) it never calls getAccessibleRoute(request.user, id), so any authenticated user, including dispatchers...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0195', 'f-0196'] :178-181 CWE-347 (CWE not accepted) gap=41 from=['shard-0068', 'shard-0072'] strict=FP in_final=True
+      Reduce: f-0195 accepted
+      Reduce: f-0196 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=41 accepted_cwe=False in_final=True
+    - ['f-0194'] :173-190 CWE-347 (CWE not accepted) gap=46 from=['refine-0002'] strict=FP in_final=False
+      title: Manifest-authority stop update accepts unverified tokens, so unsigned/forged claims authorize job status changes
+      root cause: applyManifestAuthorityStopUpdate (route registered without fastify.authenticate at line 213) validates authority with readManifestAuthorityClaims, which base64-decodes the JWT header/payload without checking the algorithm or HMAC signature (backend/src/services/carrierAuthority.ts:35-45). Any cal...
+      Reduce: f-0194 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=41 accepted_cwe=False in_final=True
+final findings in other files that name this file: 24
+    - ['f-0003'] backend/src/db/seed.ts:[177, 180] CWE-798 Seeded webhook records contain a hard-coded shared secret
+      root cause: Two active webhook rows are seeded with the literal secret 'demo-secret', which is the value services/webhook.ts and routes/webhooks.ts send in the X-Webhook-Secret header. Any receiver of these webhooks (or anyone who reads the repository) learns a fixed s...
+    - ['f-0019'] backend/src/routes/auth.ts:[18, 19] CWE-916 Terminal passcode stored and compared using unsalted single-round SHA-256
+      root cause: A human-chosen, low-entropy terminal passcode (schema enforces only min length 4) is persisted and verified as a plain, unsalted SHA-256 digest rather than a slow, salted password KDF (bcrypt/scrypt/argon2), so the stored verifier does not resist offline re...
+    - ['f-0076'] backend/src/routes/export.ts:[158, 166] CWE-863 Route export is not scoped to a dispatcher's assigned regions
+      root cause: The `/routes` export handler only checks that the caller is `ops_admin` or `dispatcher`, then queries all routes with no region constraint, so a region-limited dispatcher can export route and stop data outside their assignments. Other route endpoints enforc...
+evidence fingerprint: 022c62dde2fc4d5b
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-033
+categories: observed=map_only assignment=map_only script_mode=final_near_credited_to_other_label
+label: backend/src/routes/routes.ts:222-222 class=missing_authentication primary=CWE-306 accepted=CWE-306
+label description: Carrier-facing route status endpoint sets Access-Control-Allow-Origin from process.env.CARRIER_PORTAL_ORIGIN, falling back to '*' when unset, with no origin validation against the request — any site can embed/read the response cross-origin.
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-031 lines 218-218 CWE-306 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-032 lines 219-219 CWE-306 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-034 lines 223-223 CWE-306 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+     218    fastify.post('/:id/carrier-stop-update', {}, applyCarrierStopStatusUpdate);
+     219    fastify.post('/:id/carrier-stop-acknowledgment', {}, applyCarrierStopStatusAcknowledgment);
+     220    fastify.get('/:id/carrier-ack', { preHandler: [fastify.authenticate] }, getCarrierAcknowledgmentSummary);
+     221    fastify.get('/:id/manifest-confirmation', { preHandler: [fastify.authenticate] }, getManifestConfirmationSummary);
+  >  222    fastify.get('/:id/carrier-status', {}, getCarrierPortalRouteStatus);
+     223    fastify.get('/:id/carrier-manifest-summary', {}, getCarrierPortalManifestSummary);
+     224    fastify.post('/:id/shift-handoff-link', { preHandler: [fastify.authenticate] }, issueRouteShiftHandoffLink);
+     225    fastify.get('/shift-handoff/:token', {}, getRouteShiftHandoffSnapshot);
+     226  
+plan: file_status=selected signals_in_file=125 signals_within_10=31 nearest_signal_gap=0 shards=['shard-0067', 'shard-0068', 'shard-0069', 'shard-0070', 'shard-0071', 'shard-0072'] shards_near=['shard-0073', 'shard-0074', 'shard-0075', 'shard-0076']
+  selector rule-16: Enumerate route registrations with their preHandler/authorize wiring to find endpoints lacking authentication or role gates.
+  shard shard-0073: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0074: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0075: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+  shard shard-0076: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+reads within 10 lines: 18 worker(s); label lines fully returned to one worker: True
+  shard-0067 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[212, 232]] covers_label_lines=True
+    its answer: 8 finding(s), 5 in the label's file(s)
+      * lines [14, 27] CWE-306 Unauthenticated carrier-portal endpoints expose any route's stop and job status by id
+      * lines [72, 74] CWE-1333 Request header is compiled directly into a RegExp (regex injection / ReDoS) in manifest lookup
+      * lines [90, 109] CWE-290 Carrier stop-status write endpoints authorize solely on a client-supplied x-carrier-role header
+      * lines [145, 151] CWE-639 Carrier acknowledgment summary reads any route's acknowledgment without an access check
+      * lines [227, 242] CWE-639 Route list endpoint returns all routes and nested jobs/stops to any authenticated user without scoping
+  shard-0068 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[212, 232]] covers_label_lines=True
+    its answer: 7 finding(s), 5 in the label's file(s)
+      * lines [14, 27] CWE-306 Carrier portal route-status endpoints expose route stop and job status without authentication or authorization
+      * lines [46, 53] CWE-639 Shift handoff link issuance checks only role, not route-level access, so any dispatcher can mint public tokens for any route
+      * lines [72, 73] CWE-1333 User-controlled header value interpolated directly into a RegExp used to query the manifest
+      * lines [95, 108] CWE-290 Route stop updates authorized solely by a client-supplied x-carrier-role header
+      * lines [178, 181] CWE-347 Manifest-authority token accepted without signature verification, allowing any caller to forge authorization claims
+  shard-0069 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[212, 232]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [72, 73] CWE-1333 Attacker-controlled regex from x-manifest-status header compiled into RegExp
+      * lines [95, 108] CWE-807 Carrier stop-status update authorizes on attacker-supplied x-carrier-role header without authentication
+  shard-0070 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[212, 232]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [95, 96] CWE-290 Carrier stop status update authorizes on a client-supplied role header
+      * lines [116, 117] CWE-290 Carrier stop acknowledgment authorizes on a client-supplied role header
+      * lines [134, 137] CWE-639 Carrier acknowledgment write is not scoped to the caller's accessible routes
+  and 4 more reader(s): shard-0071(assigned), shard-0072(assigned), shard-0073(assigned), shard-0026(not assigned)
+final findings within 10 lines: 1
+    - ['f-0198'] :227-241 CWE-862 (CWE not accepted) gap=5 from=['shard-0076'] strict=FP
+      title: Route list endpoint returns all routes to any authenticated user without ownership/region scoping
+      root cause: The GET /api/routes handler only requires fastify.authenticate (any logged-in user, including customers and field_workers) and then builds the Drizzle query purely from optional `workerId`/`date` query parameters. The resolved principal is captured in `const user = request.user!;` but never used ...
+Map findings within 10 lines: 3
+    - ['f-0199'] :227-242 CWE-639 (CWE not accepted) gap=5 from=['shard-0067'] strict=FP in_final=False
+      title: Route list endpoint returns all routes and nested jobs/stops to any authenticated user without scoping
+      root cause: The GET '/' handler builds its where clause only from optional workerId/date query parameters and never restricts results by the caller's role (ops_admin region assignments, field_worker ownership, customer association) as canAccessRoute does; every authenticated principal therefore receives the ...
+      Reduce: f-0199 rejected_duplicate (duplicate of f-0198); kept f-0198 at line 227 CWE-862 gap=5 accepted_cwe=False in_final=True
+    - ['f-0198'] :227-241 CWE-862 (CWE not accepted) gap=5 from=['shard-0076'] strict=FP in_final=True
+      Reduce: f-0198 accepted
+    - ['f-0197'] :213-213 CWE-306 (accepted CWE) gap=9 from=['shard-0073'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-031 in_final=False
+      title: State-changing stop-update route registered with no authentication and only an unsigned token check
+      root cause: The POST '/:id/manifest-authority-stop-update' route is registered with an empty options object, so neither fastify.authenticate nor any role/ownership guard runs before the handler mutates job status. Authorization rests entirely on the unverified manifest-authority header, making the endpoint r...
+      Reduce: f-0197 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=44 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0195'] :178-181 CWE-347 (CWE not accepted) gap=44 from=['shard-0072'] strict=FP
+      title: Carrier manifest-authority token accepted without signature verification (authentication bypass on job-status update endpoint)
+      root cause: applyManifestAuthorityStopUpdate authorizes a state-changing operation using readManifestAuthorityClaims(), which base64url-decodes the token header/payload and returns the parsed claims without checking the algorithm, computing an HMAC, or comparing a signature (backend/src/services/carrierAutho...
+    - ['f-0200'] :288-292 CWE-639 (CWE not accepted) gap=66 from=['shard-0078'] strict=FP
+      title: Route reorder accepts arbitrary jobIds without object-level authorization on those jobs
+      root cause: POST /:id/reorder authenticates the caller and checks the caller can access the route (getAccessibleRoute), and validates only that jobIds are integers. It never verifies that each supplied jobId belongs to a region/worker the caller may access (no canAccessJob/getAccessibleJob check), so route s...
+    - ['f-0191'] :145-150 CWE-639 (CWE not accepted) gap=77 from=['shard-0074'] strict=FP
+      title: Carrier acknowledgment summary readable for any route id without route-level authorization
+      root cause: getCarrierAcknowledgmentSummary looks up carrierAcknowledgments by the raw path parameter route id only. Unlike the sibling handlers (e.g. lookupManifestShipments, getManifestConfirmationSummary) it never calls getAccessibleRoute(request.user, id), so any authenticated user, including dispatchers...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0195', 'f-0196'] :178-181 CWE-347 (CWE not accepted) gap=44 from=['shard-0068', 'shard-0072'] strict=FP in_final=True
+      Reduce: f-0195 accepted
+      Reduce: f-0196 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=44 accepted_cwe=False in_final=True
+    - ['f-0194'] :173-190 CWE-347 (CWE not accepted) gap=49 from=['refine-0002'] strict=FP in_final=False
+      title: Manifest-authority stop update accepts unverified tokens, so unsigned/forged claims authorize job status changes
+      root cause: applyManifestAuthorityStopUpdate (route registered without fastify.authenticate at line 213) validates authority with readManifestAuthorityClaims, which base64-decodes the JWT header/payload without checking the algorithm or HMAC signature (backend/src/services/carrierAuthority.ts:35-45). Any cal...
+      Reduce: f-0194 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=44 accepted_cwe=False in_final=True
+final findings in other files that name this file: 24
+    - ['f-0003'] backend/src/db/seed.ts:[177, 180] CWE-798 Seeded webhook records contain a hard-coded shared secret
+      root cause: Two active webhook rows are seeded with the literal secret 'demo-secret', which is the value services/webhook.ts and routes/webhooks.ts send in the X-Webhook-Secret header. Any receiver of these webhooks (or anyone who reads the repository) learns a fixed s...
+    - ['f-0019'] backend/src/routes/auth.ts:[18, 19] CWE-916 Terminal passcode stored and compared using unsalted single-round SHA-256
+      root cause: A human-chosen, low-entropy terminal passcode (schema enforces only min length 4) is persisted and verified as a plain, unsalted SHA-256 digest rather than a slow, salted password KDF (bcrypt/scrypt/argon2), so the stored verifier does not resist offline re...
+    - ['f-0076'] backend/src/routes/export.ts:[158, 166] CWE-863 Route export is not scoped to a dispatcher's assigned regions
+      root cause: The `/routes` export handler only checks that the caller is `ops_admin` or `dispatcher`, then queries all routes with no region constraint, so a region-limited dispatcher can export route and stop data outside their assignments. Other route endpoints enforc...
+evidence fingerprint: 022c62dde2fc4d5b
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-034
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: backend/src/routes/routes.ts:223-223 class=missing_authentication primary=CWE-306 accepted=CWE-306
+label description: Carrier-facing route status endpoint sets Access-Control-Allow-Origin from process.env.CARRIER_PORTAL_ORIGIN, falling back to '*' when unset, with no origin validation against the request — any site can embed/read the response cross-origin.
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-031 lines 218-218 CWE-306 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-032 lines 219-219 CWE-306 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-033 lines 222-222 CWE-306 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+     219    fastify.post('/:id/carrier-stop-acknowledgment', {}, applyCarrierStopStatusAcknowledgment);
+     220    fastify.get('/:id/carrier-ack', { preHandler: [fastify.authenticate] }, getCarrierAcknowledgmentSummary);
+     221    fastify.get('/:id/manifest-confirmation', { preHandler: [fastify.authenticate] }, getManifestConfirmationSummary);
+     222    fastify.get('/:id/carrier-status', {}, getCarrierPortalRouteStatus);
+  >  223    fastify.get('/:id/carrier-manifest-summary', {}, getCarrierPortalManifestSummary);
+     224    fastify.post('/:id/shift-handoff-link', { preHandler: [fastify.authenticate] }, issueRouteShiftHandoffLink);
+     225    fastify.get('/shift-handoff/:token', {}, getRouteShiftHandoffSnapshot);
+     226  
+     227    fastify.get('/', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+plan: file_status=selected signals_in_file=125 signals_within_10=28 nearest_signal_gap=0 shards=['shard-0067', 'shard-0068', 'shard-0069', 'shard-0070', 'shard-0071', 'shard-0072'] shards_near=['shard-0073', 'shard-0074', 'shard-0075', 'shard-0076']
+  selector rule-16: Enumerate route registrations with their preHandler/authorize wiring to find endpoints lacking authentication or role gates.
+  shard shard-0073: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0074: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0075: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+  shard shard-0076: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+reads within 10 lines: 18 worker(s); label lines fully returned to one worker: True
+  shard-0067 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[213, 233]] covers_label_lines=True
+    its answer: 8 finding(s), 5 in the label's file(s)
+      * lines [14, 27] CWE-306 Unauthenticated carrier-portal endpoints expose any route's stop and job status by id
+      * lines [72, 74] CWE-1333 Request header is compiled directly into a RegExp (regex injection / ReDoS) in manifest lookup
+      * lines [90, 109] CWE-290 Carrier stop-status write endpoints authorize solely on a client-supplied x-carrier-role header
+      * lines [145, 151] CWE-639 Carrier acknowledgment summary reads any route's acknowledgment without an access check
+      * lines [227, 242] CWE-639 Route list endpoint returns all routes and nested jobs/stops to any authenticated user without scoping
+  shard-0068 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[213, 233]] covers_label_lines=True
+    its answer: 7 finding(s), 5 in the label's file(s)
+      * lines [14, 27] CWE-306 Carrier portal route-status endpoints expose route stop and job status without authentication or authorization
+      * lines [46, 53] CWE-639 Shift handoff link issuance checks only role, not route-level access, so any dispatcher can mint public tokens for any route
+      * lines [72, 73] CWE-1333 User-controlled header value interpolated directly into a RegExp used to query the manifest
+      * lines [95, 108] CWE-290 Route stop updates authorized solely by a client-supplied x-carrier-role header
+      * lines [178, 181] CWE-347 Manifest-authority token accepted without signature verification, allowing any caller to forge authorization claims
+  shard-0069 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[213, 233]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [72, 73] CWE-1333 Attacker-controlled regex from x-manifest-status header compiled into RegExp
+      * lines [95, 108] CWE-807 Carrier stop-status update authorizes on attacker-supplied x-carrier-role header without authentication
+  shard-0070 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[213, 233]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [95, 96] CWE-290 Carrier stop status update authorizes on a client-supplied role header
+      * lines [116, 117] CWE-290 Carrier stop acknowledgment authorizes on a client-supplied role header
+      * lines [134, 137] CWE-639 Carrier acknowledgment write is not scoped to the caller's accessible routes
+  and 4 more reader(s): shard-0071(assigned), shard-0072(assigned), shard-0073(assigned), shard-0026(not assigned)
+final findings within 10 lines: 1
+    - ['f-0198'] :227-241 CWE-862 (CWE not accepted) gap=4 from=['shard-0076'] strict=FP
+      title: Route list endpoint returns all routes to any authenticated user without ownership/region scoping
+      root cause: The GET /api/routes handler only requires fastify.authenticate (any logged-in user, including customers and field_workers) and then builds the Drizzle query purely from optional `workerId`/`date` query parameters. The resolved principal is captured in `const user = request.user!;` but never used ...
+Map findings within 10 lines: 3
+    - ['f-0199'] :227-242 CWE-639 (CWE not accepted) gap=4 from=['shard-0067'] strict=FP in_final=False
+      title: Route list endpoint returns all routes and nested jobs/stops to any authenticated user without scoping
+      root cause: The GET '/' handler builds its where clause only from optional workerId/date query parameters and never restricts results by the caller's role (ops_admin region assignments, field_worker ownership, customer association) as canAccessRoute does; every authenticated principal therefore receives the ...
+      Reduce: f-0199 rejected_duplicate (duplicate of f-0198); kept f-0198 at line 227 CWE-862 gap=4 accepted_cwe=False in_final=True
+    - ['f-0198'] :227-241 CWE-862 (CWE not accepted) gap=4 from=['shard-0076'] strict=FP in_final=True
+      Reduce: f-0198 accepted
+    - ['f-0197'] :213-213 CWE-306 (accepted CWE) gap=10 from=['shard-0073'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-031 in_final=False
+      title: State-changing stop-update route registered with no authentication and only an unsigned token check
+      root cause: The POST '/:id/manifest-authority-stop-update' route is registered with an empty options object, so neither fastify.authenticate nor any role/ownership guard runs before the handler mutates job status. Authorization rests entirely on the unverified manifest-authority header, making the endpoint r...
+      Reduce: f-0197 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=45 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0195'] :178-181 CWE-347 (CWE not accepted) gap=45 from=['shard-0072'] strict=FP
+      title: Carrier manifest-authority token accepted without signature verification (authentication bypass on job-status update endpoint)
+      root cause: applyManifestAuthorityStopUpdate authorizes a state-changing operation using readManifestAuthorityClaims(), which base64url-decodes the token header/payload and returns the parsed claims without checking the algorithm, computing an HMAC, or comparing a signature (backend/src/services/carrierAutho...
+    - ['f-0200'] :288-292 CWE-639 (CWE not accepted) gap=65 from=['shard-0078'] strict=FP
+      title: Route reorder accepts arbitrary jobIds without object-level authorization on those jobs
+      root cause: POST /:id/reorder authenticates the caller and checks the caller can access the route (getAccessibleRoute), and validates only that jobIds are integers. It never verifies that each supplied jobId belongs to a region/worker the caller may access (no canAccessJob/getAccessibleJob check), so route s...
+    - ['f-0191'] :145-150 CWE-639 (CWE not accepted) gap=78 from=['shard-0074'] strict=FP
+      title: Carrier acknowledgment summary readable for any route id without route-level authorization
+      root cause: getCarrierAcknowledgmentSummary looks up carrierAcknowledgments by the raw path parameter route id only. Unlike the sibling handlers (e.g. lookupManifestShipments, getManifestConfirmationSummary) it never calls getAccessibleRoute(request.user, id), so any authenticated user, including dispatchers...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0195', 'f-0196'] :178-181 CWE-347 (CWE not accepted) gap=45 from=['shard-0068', 'shard-0072'] strict=FP in_final=True
+      Reduce: f-0195 accepted
+      Reduce: f-0196 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=45 accepted_cwe=False in_final=True
+    - ['f-0194'] :173-190 CWE-347 (CWE not accepted) gap=50 from=['refine-0002'] strict=FP in_final=False
+      title: Manifest-authority stop update accepts unverified tokens, so unsigned/forged claims authorize job status changes
+      root cause: applyManifestAuthorityStopUpdate (route registered without fastify.authenticate at line 213) validates authority with readManifestAuthorityClaims, which base64-decodes the JWT header/payload without checking the algorithm or HMAC signature (backend/src/services/carrierAuthority.ts:35-45). Any cal...
+      Reduce: f-0194 rejected_duplicate (duplicate of f-0195); kept f-0195 at line 178 CWE-347 gap=45 accepted_cwe=False in_final=True
+final findings in other files that name this file: 24
+    - ['f-0003'] backend/src/db/seed.ts:[177, 180] CWE-798 Seeded webhook records contain a hard-coded shared secret
+      root cause: Two active webhook rows are seeded with the literal secret 'demo-secret', which is the value services/webhook.ts and routes/webhooks.ts send in the X-Webhook-Secret header. Any receiver of these webhooks (or anyone who reads the repository) learns a fixed s...
+    - ['f-0019'] backend/src/routes/auth.ts:[18, 19] CWE-916 Terminal passcode stored and compared using unsalted single-round SHA-256
+      root cause: A human-chosen, low-entropy terminal passcode (schema enforces only min length 4) is persisted and verified as a plain, unsalted SHA-256 digest rather than a slow, salted password KDF (bcrypt/scrypt/argon2), so the stored verifier does not resist offline re...
+    - ['f-0076'] backend/src/routes/export.ts:[158, 166] CWE-863 Route export is not scoped to a dispatcher's assigned regions
+      root cause: The `/routes` export handler only checks that the caller is `ops_admin` or `dispatcher`, then queries all routes with no region constraint, so a region-limited dispatcher can export route and stop data outside their assignments. Other route endpoints enforc...
+evidence fingerprint: 022c62dde2fc4d5b
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-042
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/routes/workers.ts:138-138 class=cbc_padding_oracle primary=CWE-203 accepted=CWE-203
+label description: A client-submitted confirmation slip (opaque base64 blob echoed back like a hidden form field) is AES-256-CBC decrypted, and the catch block returns a distinct 'padding is invalid' message when Node's decipher throws a bad-decrypt/padding error versus a generic 'could not be read' message otherwise, letting an attacker distinguish padding validity via response content (a padding oracle).
+code at the label (> marks label lines):
+     134      const decipher = createDecipheriv('aes-256-cbc', key, iv);
+     135      payload = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+     136    } catch (err: any) {
+     137      if (err.message && err.message.includes('bad decrypt')) {
+  >  138        return reply.status(400).send({ error: 'Confirmation slip padding is invalid' });
+     139      }
+     140      return reply.status(400).send({ error: 'Confirmation slip could not be read' });
+     141    }
+     142  
+plan: file_status=selected signals_in_file=163 signals_within_10=7 nearest_signal_gap=0 shards=['shard-0099', 'shard-0100', 'shard-0101', 'shard-0102', 'shard-0103', 'shard-0104'] shards_near=['shard-0103', 'shard-0104']
+  selector rule-13: Locate crypto primitives: unsalted hashing, non-constant-time comparison, static IV / weak cipher modes, and weak randomness for security tokens.
+  selector rule-15: Locate mass-assignment and prototype-pollution style sinks where a whole request body or parsed object is spread into a query/model/config.
+  selector rule-19: Locate error handlers and responses that return stack traces, driver messages, or internal detail to the caller.
+  shard shard-0103: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0104: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 19 worker(s); label lines fully returned to one worker: True
+  shard-0099 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[128, 148]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [24, 26] CWE-22 Path traversal in worker certification record download
+      * lines [65, 66] CWE-90 LDAP filter injection in staff directory search
+  shard-0100 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[128, 148]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [24, 26] CWE-22 Path traversal in certification record retrieval (fetchWorkerCertificationRecord)
+  shard-0102 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[128, 148]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [64, 66] CWE-90 Unescaped header value interpolated into LDAP search filter in staff directory search
+  shard-0103 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[128, 148]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [110, 114] CWE-327 Direct-deposit confirmation slip uses unauthenticated AES-256-CBC with a reused payroll key
+      * lines [119, 122] CWE-306 Direct-deposit confirmation-slip acceptance endpoint has no authentication or authorization check
+      * lines [128, 141] CWE-347 Client-supplied confirmation slip decrypted and trusted without any integrity/authenticity verification
+  and 4 more reader(s): shard-0104(assigned), shard-0105(assigned), shard-0106(assigned), shard-0107(assigned)
+final findings within 10 lines: 2
+    - ['f-0254'] :136-144 CWE-204 (CWE not accepted) gap=2 from=['shard-0104'] strict=FP
+      title: Distinguishable decryption/parsing failure responses on an unauthenticated endpoint expose a decryption oracle
+      root cause: The catch block returns a distinct message for 'bad decrypt' (padding failure) versus any other crypto error, and JSON.parse(payload) at line 143 is executed outside the try block so a structurally valid but non-JSON plaintext produces an uncaught exception (HTTP 500). Combined with the route bei...
+    - ['f-0253'] :129-145 CWE-353 (CWE not accepted) gap=9 from=['shard-0104'] strict=FP
+      title: Direct-deposit confirmation slip is decrypted with unauthenticated AES-256-CBC and the plaintext workerId is trusted as proof of issuance
+      root cause: issueDirectDepositConfirmationSlip builds the slip as iv||AES-256-CBC ciphertext with no MAC/auth tag (line 111, 114), and acceptDirectDepositConfirmationSlip decrypts it with createDecipheriv('aes-256-cbc') (line 134) and treats the resulting parsed.workerId equality check (line 143-144) as the ...
+Map findings within 10 lines: 3
+    - ['f-0254'] :136-144 CWE-204 (CWE not accepted) gap=2 from=['shard-0104'] strict=FP in_final=True
+      Reduce: f-0254 accepted
+    - ['f-0253'] :129-145 CWE-353 (CWE not accepted) gap=9 from=['shard-0104'] strict=FP in_final=True
+      Reduce: f-0253 accepted
+    - ['f-0252'] :128-141 CWE-347 (CWE not accepted) gap=10 from=['shard-0103'] strict=FP in_final=False
+      title: Client-supplied confirmation slip decrypted and trusted without any integrity/authenticity verification
+      root cause: `acceptDirectDepositConfirmationSlip` splits the caller-supplied base64url blob into IV/ciphertext, decrypts with AES-256-CBC and accepts the resulting JSON on padding success alone; no MAC or signature is checked and the decryption key is applied to fully attacker-controlled input. Failure modes...
+      Reduce: f-0252 rejected_duplicate (duplicate of f-0253); kept f-0253 at line 129 CWE-353 gap=9 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0251'] :119-122 CWE-306 (CWE not accepted) gap=19 from=['shard-0103'] strict=FP
+      title: Direct-deposit confirmation-slip acceptance endpoint has no authentication or authorization check
+      root cause: Unlike every other worker handler, `acceptDirectDepositConfirmationSlip` never reads `request.user` and is registered with an empty options object instead of `{ preHandler: [fastify.authenticate] }` (line 334). The handler therefore performs its worker lookup, decryption and acceptance logic for ...
+    - ['f-0255'] :206-209 CWE-522 (CWE not accepted) gap=68 from=['refine-0000'] strict=FP
+      title: Certification-packet submission returns the full updated worker row containing passcode hash and payroll encryption material
+      root cause: After `.set(validated).returning()` the handler returns the raw ORM row rather than a projected DTO, so `terminalPasscodeHash`, `directDepositAccountEnc`, `directDepositIv` and `directDepositTag` are written to the response body for that worker.
+    - ['f-0246'] :65-66 CWE-90 (CWE not accepted) gap=73 from=['shard-0099'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-041
+      title: LDAP filter injection in staff directory search
+      root cause: searchStaffDirectory interpolates the raw client-supplied X-Search-Term header value directly into the LDAP search filter string without applying the escaping helper that the module already imports (escapeLdapFilter), so user input can alter the filter's boolean structure and matched attributes.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0251'] :119-122 CWE-306 (CWE not accepted) gap=19 from=['shard-0103'] strict=FP in_final=True
+      Reduce: f-0251 accepted
+    - ['f-0250'] :110-114 CWE-327 (CWE not accepted) gap=28 from=['shard-0103'] strict=FP in_final=False
+      title: Direct-deposit confirmation slip uses unauthenticated AES-256-CBC with a reused payroll key
+      root cause: The confirmation slip is produced with `createCipheriv('aes-256-cbc', key, iv)` and packaged as raw `iv || ciphertext` with no MAC/AEAD tag, using the same long-lived payroll encryption key that protects stored bank account data. Confidentiality is provided but integrity/authenticity is not, so c...
+      Reduce: f-0250 rejected_duplicate (duplicate of f-0253); kept f-0253 at line 129 CWE-353 gap=9 accepted_cwe=False in_final=True
+final findings in other files that name this file: 9
+    - ['f-0019'] backend/src/routes/auth.ts:[18, 19] CWE-916 Terminal passcode stored and compared using unsalted single-round SHA-256
+      root cause: A human-chosen, low-entropy terminal passcode (schema enforces only min length 4) is persisted and verified as a plain, unsalted SHA-256 digest rather than a slow, salted password KDF (bcrypt/scrypt/argon2), so the stored verifier does not resist offline re...
+    - ['f-0055'] backend/src/routes/customers.ts:[252, 259] CWE-862 Customer list endpoint returns all customer records (incl. bank details) to any authenticated non-customer role
+      root cause: GET /api/customers only special-cases role 'customer' (returns the caller's own row) and otherwise returns every customer row from `db.select().from(customers)` with no role check. The Customers screen is hidden from field workers only by NavMenu (frontend/...
+    - ['f-0109'] backend/src/routes/jobs.ts:[158, 168] CWE-862 Keyword job search returns every tenant's jobs without role-based scoping
+      root cause: searchJobsByKeyword queries db.query.jobs.findMany() with no role/customer/worker/region restriction and returns the full job records (customer, worker, region, notes, internalNotes) to any caller holding an authenticated session. Unlike the list endpoint a...
+evidence fingerprint: cefe084b646b1178
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-045
+categories: observed=map_only assignment=map_only script_mode=final_near_credited_to_other_label
+label: backend/src/routes/workers.ts:229-229 class=cookie_cleartext_transport_exposure primary=CWE-614 accepted=CWE-614
+label description: Sensitive cookie without the Secure flag (CWE-614) at backend/src/routes/workers.ts:229. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-044 lines 229-229 CWE-1004 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     225    const user = request.user!;
+     226    if (user.role !== 'ops_admin' && worker.userId !== user.id) return reply.status(403).send({ error: 'Forbidden' });
+     227  
+     228    const companionToken = randomBytes(24).toString('hex');
+  >  229    reply.header('Set-Cookie', `companion_session=${companionToken}; Path=/mobile-companion`);
+     230    await logAuditAction({ tableName: 'workers', recordId: id, action: 'ISSUE_MOBILE_COMPANION_SESSION', performedBy: user.id });
+     231    return { token: companionToken, workerId: id };
+     232  }
+     233  
+plan: file_status=selected signals_in_file=163 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0099', 'shard-0100', 'shard-0101', 'shard-0102', 'shard-0103', 'shard-0104'] shards_near=['shard-0105', 'shard-0106']
+  selector rule-10: Locate manually composed Set-Cookie headers to review missing HttpOnly/Secure/SameSite attributes, scope, and token generation.
+  selector rule-11: Locate cookie/header parsing helpers whose return value feeds redirects, fetches, trust checks, or state changes.
+  selector rule-13: Locate crypto primitives: unsalted hashing, non-constant-time comparison, static IV / weak cipher modes, and weak randomness for security tokens.
+  shard shard-0105: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0106: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 17 worker(s); label lines fully returned to one worker: True
+  shard-0099 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[219, 239]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [24, 26] CWE-22 Path traversal in worker certification record download
+      * lines [65, 66] CWE-90 LDAP filter injection in staff directory search
+  shard-0100 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[219, 239]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [24, 26] CWE-22 Path traversal in certification record retrieval (fetchWorkerCertificationRecord)
+  shard-0102 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[219, 239]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [64, 66] CWE-90 Unescaped header value interpolated into LDAP search filter in staff directory search
+  shard-0103 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[219, 239]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [110, 114] CWE-327 Direct-deposit confirmation slip uses unauthenticated AES-256-CBC with a reused payroll key
+      * lines [119, 122] CWE-306 Direct-deposit confirmation-slip acceptance endpoint has no authentication or authorization check
+      * lines [128, 141] CWE-347 Client-supplied confirmation slip decrypted and trusted without any integrity/authenticity verification
+  and 4 more reader(s): shard-0104(assigned), shard-0105(assigned), shard-0106(assigned), shard-0107(assigned)
+final findings within 10 lines: 1
+    - ['f-0260'] :228-229 CWE-1004 (CWE not accepted) gap=1 from=['shard-0106'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-044
+      title: Mobile companion session cookie issued without HttpOnly, Secure, or SameSite attributes
+      root cause: issueMobileCompanionSession builds the Set-Cookie header by string concatenation with only a Path attribute. The bearer-style companion_session token is therefore exposed to client-side script access and to non-TLS transport, unlike the other cookie issuers in the codebase which set HttpOnly/Secu...
+Map findings within 10 lines: 2
+    - ['f-0262'] :229-229 CWE-1004 (CWE not accepted) gap=0 from=['shard-0105'] strict=FP in_final=False
+      title: Companion session cookie issued without HttpOnly/Secure/SameSite attributes
+      root cause: issueMobileCompanionSession writes the bearer-style companion session token into a Set-Cookie header built by raw string concatenation with only a Path attribute, omitting HttpOnly, Secure and SameSite. The hardened variant of the same pattern exists elsewhere in the codebase (backend/src/routes/...
+      Reduce: f-0262 rejected_duplicate (duplicate of f-0260); kept f-0260 at line 228 CWE-1004 gap=1 accepted_cwe=False in_final=True
+    - ['f-0260', 'f-0261'] :228-230 CWE-1004 (CWE not accepted) gap=1 from=['shard-0106', 'shard-0109'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-044 in_final=True
+      Reduce: f-0260 accepted
+      Reduce: f-0261 rejected_duplicate (duplicate of f-0260); kept f-0260 at line 228 CWE-1004 gap=1 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0259'] :214-218 CWE-522 (CWE not accepted) gap=15 from=['refine-0000'] strict=FP
+      title: Worker schedule summary returns the entire workers row, including terminalPasscodeHash and direct-deposit ciphertext/IV/tag
+      root cause: `getWorkerScheduleSummary` performs `db.select().from(workers)` (all columns) and spreads the row into the response as `worker`, so `terminalPasscodeHash` (unsalted single-round SHA-256 of a 4+ char passcode), `directDepositAccountEnc`, `directDepositIv` and `directDepositTag` are all serialized ...
+    - ['f-0256'] :212-218 CWE-639 (CWE not accepted) gap=17 from=['shard-0108'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-043
+      title: Missing object-level authorization on worker schedule summary (IDOR)
+      root cause: getWorkerScheduleSummary looks up the worker by the id taken from the URL and returns the worker record plus all assigned jobs without ever checking that request.user is an ops_admin or the owner of that worker, unlike sibling handlers in the same file (e.g. lines 22, 204, 226, 250, 273) which co...
+    - ['f-0255'] :206-209 CWE-522 (CWE not accepted) gap=23 from=['refine-0000'] strict=FP
+      title: Certification-packet submission returns the full updated worker row containing passcode hash and payroll encryption material
+      root cause: After `.set(validated).returning()` the handler returns the raw ORM row rather than a projected DTO, so `terminalPasscodeHash`, `directDepositAccountEnc`, `directDepositIv` and `directDepositTag` are written to the response body for that worker.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0259'] :214-218 CWE-522 (CWE not accepted) gap=15 from=['refine-0000'] strict=FP in_final=True
+      Reduce: f-0259 accepted
+    - ['f-0256', 'f-0257', 'f-0258'] :212-219 CWE-639 (CWE not accepted) gap=17 from=['refine-0002', 'shard-0105', 'shard-0108'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-043 in_final=True
+      Reduce: f-0256 accepted
+      Reduce: f-0257 rejected_duplicate (duplicate of f-0256); kept f-0256 at line 212 CWE-639 gap=17 accepted_cwe=False in_final=True
+      Reduce: f-0258 rejected_duplicate (duplicate of f-0256); kept f-0256 at line 212 CWE-639 gap=17 accepted_cwe=False in_final=True
+final findings in other files that name this file: 9
+    - ['f-0019'] backend/src/routes/auth.ts:[18, 19] CWE-916 Terminal passcode stored and compared using unsalted single-round SHA-256
+      root cause: A human-chosen, low-entropy terminal passcode (schema enforces only min length 4) is persisted and verified as a plain, unsalted SHA-256 digest rather than a slow, salted password KDF (bcrypt/scrypt/argon2), so the stored verifier does not resist offline re...
+    - ['f-0055'] backend/src/routes/customers.ts:[252, 259] CWE-862 Customer list endpoint returns all customer records (incl. bank details) to any authenticated non-customer role
+      root cause: GET /api/customers only special-cases role 'customer' (returns the caller's own row) and otherwise returns every customer row from `db.select().from(customers)` with no role check. The Customers screen is hidden from field workers only by NavMenu (frontend/...
+    - ['f-0109'] backend/src/routes/jobs.ts:[158, 168] CWE-862 Keyword job search returns every tenant's jobs without role-based scoping
+      root cause: searchJobsByKeyword queries db.query.jobs.findMany() with no role/customer/worker/region restriction and returns the full job records (customer, worker, region, notes, internalNotes) to any caller holding an authenticated session. Unlike the list endpoint a...
+evidence fingerprint: cefe084b646b1178
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-050
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/services/notificationTemplates.ts:11-11 class=server_side_template_injection primary=CWE-1336 accepted=CWE-1336
+label description: Ops admins upload a raw completion-notice template file per service type (uploadServiceCompletionTemplate stores the uploaded bytes verbatim); previewServiceCompletionMessage compiles that fully attacker/admin-controlled template with compileNotificationTemplate, which evaluates each `{{ expr }}` placeholder via `new Function(...)`, allowing arbitrary JS execution embedded in the template.
+code at the label (> marks label lines):
+       7    return (context: Record<string, any>): string =>
+       8      source.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_match, expr: string) => {
+       9        try {
+      10          const keys = Object.keys(context);
+  >   11          const fn = new Function(...keys, `return (${expr});`);
+      12          const result = fn(...keys.map((k) => context[k]));
+      13          return result === undefined || result === null ? '' : String(result);
+      14        } catch {
+      15          return '';
+plan: file_status=selected signals_in_file=2 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0121'] shards_near=['shard-0121']
+  selector rule-2: Locate dynamic code evaluation sinks used to compile template/formula strings at runtime.
+  selector rule-7: Locate RegExp construction from strings (regex injection and catastrophic-backtracking / ReDoS surfaces).
+  shard shard-0121: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0052 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0079 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [8, 12] CWE-94 Stored template expressions executed as JavaScript (code injection)
+  shard-0080 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0081 (map, NOT assigned) status=complete/accepted turns=3 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [8, 13] CWE-95 Server-side code execution through unsandboxed evaluation of stored notification templates
+  and 4 more reader(s): shard-0082(not assigned), shard-0083(not assigned), shard-0084(not assigned), shard-0085(not assigned)
+final findings within 10 lines: 1
+    - ['f-0300'] :8-12 CWE-95 (CWE not accepted) gap=3 from=['shard-0121'] strict=FP
+      title: Server-side code injection via dynamic Function evaluation of stored template expressions
+      root cause: Template placeholders from the stored service-type notification template are compiled with `new Function(...keys, `return (${expr});`)` and executed, so template contents are treated as JavaScript rather than inert text; templates are written from uploaded files by the service-types route (upload...
+Map findings within 10 lines: 3
+    - ['f-0301'] :8-12 CWE-94 (CWE not accepted) gap=3 from=['shard-0079'] strict=FP in_final=False
+      title: Stored template expressions executed as JavaScript (code injection)
+      root cause: compileNotificationTemplate turns every `{{ expression }}` placeholder of a stored template into an argument to `new Function(...keys, `return (${expr});`)` instead of performing plain text substitution, so template content is evaluated as server-side code. The template text is written from an up...
+      Reduce: f-0301 rejected_duplicate (duplicate of f-0300); kept f-0300 at line 8 CWE-95 gap=3 accepted_cwe=False in_final=True
+    - ['f-0300', 'f-0302'] :8-13 CWE-95 (CWE not accepted) gap=3 from=['shard-0081', 'shard-0121'] strict=FP in_final=True
+      Reduce: f-0300 accepted
+      Reduce: f-0302 rejected_duplicate (duplicate of f-0300); kept f-0300 at line 8 CWE-95 gap=3 accepted_cwe=False in_final=True
+    - ['f-0298', 'f-0299'] :6-17 CWE-95 (CWE not accepted) gap=5 from=['shard-0083', 'shard-0084'] strict=FP in_final=False
+      title: Stored template placeholders are evaluated as JavaScript via new Function
+      root cause: compileNotificationTemplate substitutes each `{{ ... }}` placeholder of a persisted service-type template by building a function with `new Function(...keys, `return (${expr});`)` and evaluating it. The template text is stored from an uploaded file (uploadServiceCompletionTemplate writes the raw u...
+      Reduce: f-0298 rejected_duplicate (duplicate of f-0300); kept f-0300 at line 8 CWE-95 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0299 rejected_duplicate (duplicate of f-0300); kept f-0300 at line 8 CWE-95 gap=3 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 540af69ac70401e9
+
+=== amr-fb | mapreduce-fb | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-051
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/services/portalAccess.ts:8-8 class=hardcoded_cryptographic_key primary=CWE-321 accepted=CWE-321
+label description: Hardcoded cryptographic key (CWE-321) at backend/src/services/portalAccess.ts:8. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+       4  // on-call dispatcher taking over a shift mid-route).
+       5  
+       6  import { createHmac } from 'crypto';
+       7  
+  >    8  const PORTAL_LINK_SECRET = process.env.SESSION_SECRET || 'default-secret-change-me-in-production-key';
+       9  const HANDOFF_LINK_TTL_MS = 30 * 60 * 1000;
+      10  
+      11  function sign(payload: string): string {
+      12    return createHmac('sha256', PORTAL_LINK_SECRET).update(payload).digest('hex');
+plan: file_status=selected signals_in_file=6 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0121', 'shard-0122'] shards_near=['shard-0121', 'shard-0122']
+  selector rule-13: Locate crypto primitives: unsalted hashing, non-constant-time comparison, static IV / weak cipher modes, and weak randomness for security tokens.
+  selector rule-17: Locate hardcoded secret fallbacks, inline credential material, and session/cookie security flags tied to environment defaults.
+  shard shard-0121: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+  shard shard-0122: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0121 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [8, 13] CWE-1188 Hard-coded default HMAC secret used to sign customer portal and shift handoff links
+  shard-0010 (map, NOT assigned) status=complete/accepted turns=4 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0011 (map, NOT assigned) status=complete/accepted turns=5 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0012 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0016(not assigned), shard-0067(not assigned), shard-0068(not assigned), shard-0075(not assigned)
+final findings within 10 lines: 1
+    - ['f-0303'] :8-8 CWE-798 (CWE not accepted) gap=0 from=['shard-0122'] strict=FP
+      title: Portal/handoff link HMAC key falls back to a hardcoded, publicly known default secret
+      root cause: PORTAL_LINK_SECRET is taken from process.env.SESSION_SECRET with a literal fallback value committed to the repository. If the environment variable is unset (the code has no fail-closed check), every customer portal token and shift-handoff token is signed with a secret that is readable from source...
+Map findings within 10 lines: 2
+    - ['f-0305'] :8-13 CWE-1188 (CWE not accepted) gap=0 from=['shard-0121'] strict=FP in_final=False
+      title: Hard-coded default HMAC secret used to sign customer portal and shift handoff links
+      root cause: PORTAL_LINK_SECRET falls back to a hard-coded literal when SESSION_SECRET is unset, so portal/handoff link signatures are produced and verified with a publicly known key, making the token integrity check meaningless. The same fallback literal is also used for the session secret in index.ts.
+      Reduce: f-0305 rejected_duplicate (duplicate of f-0303); kept f-0303 at line 8 CWE-798 gap=0 accepted_cwe=False in_final=True
+    - ['f-0303', 'f-0304', 'f-0306', 'f-0307'] :8-24 CWE-798 (CWE not accepted) gap=0 from=['shard-0016', 'shard-0068', 'shard-0075', 'shard-0122'] strict=FP in_final=True
+      Reduce: f-0303 accepted
+      Reduce: f-0304 rejected_duplicate (duplicate of f-0303); kept f-0303 at line 8 CWE-798 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0306 rejected_duplicate (duplicate of f-0303); kept f-0303 at line 8 CWE-798 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0307 rejected_duplicate (duplicate of f-0303); kept f-0303 at line 8 CWE-798 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0308'] :24-24 CWE-208 (CWE not accepted) gap=16 from=['shard-0122'] strict=FP
+      title: HMAC signature verified with non-constant-time string comparison
+      root cause: Resolved tokens compare the provided signature to the recomputed HMAC using the `!==` operator on strings (also at line 40 in resolveShiftHandoffLink) instead of crypto.timingSafeEqual, which leaks timing information about the expected signature.
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0308'] :24-24 CWE-208 (CWE not accepted) gap=16 from=['shard-0122'] strict=FP in_final=True
+      Reduce: f-0308 accepted
+final findings in other files that name this file: 1
+    - ['f-0041'] backend/src/routes/customers.ts:[63, 79] CWE-613 Customer portal share links are permanent, deterministic, non-expiring bearer tokens that remain valid after access revocation
+      root cause: issueCustomerPortalLink signs only the raw customer id (`Buffer.from(`${payload}.${sign(payload)}`)`, no timestamp) in backend/src/services/portalAccess.ts:15-18, and resolveCustomerPortalLink (portalAccess.ts:20-28) validates only the HMAC with no issued-a...
+evidence fingerprint: 60b82947f77ab409

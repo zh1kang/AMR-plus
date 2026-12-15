@@ -1,0 +1,181 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-shopizer-4/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/repositories/merchant/MerchantRepositoryImpl.java\",\n    \"start_line\": 52,\n    \"end_line\": 55,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"HQL injection through unvalidated order-by field in store listing query\",\n    \"evidence\": \"The JPQL is assembled with string concatenation: req.append(\\\" order by m.\\\").append(criteria.getCriteriaOrderByField()) before em.createQuery(hql), and that field is populated from the attacker-controlled request parameter columns[<n>][data].\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/repositories/user/UserRepositoryImpl.java\",\n    \"start_line\": 45,\n    \"end_line\": 48,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"HQL injection through unvalidated order-by field in user listing query\",\n    \"evidence\": \"req.append(\\\" order by u.\\\" + criteria.getCriteriaOrderByField() + \\\" \\\" + ...) concatenates a caller-supplied value into the JPQL statement that is later passed to this.em.createQuery(hql).\"\n  },\n  {\n    \"file\": \"sm-core/src/main/resources/authentication.properties\",\n    \"start_line\": 6,\n    \"end_line\": 6,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded JWT signing secret shipped with the application\",\n    \"evidence\": \"jwt.secret=aSecret is a static, publicly known value that JWTTokenUtil injects as the HS512 key used to sign and verify every admin and customer token.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java\",\n    \"start_line\": 140,\n    \"end_line\": 151,\n    \"cwe\": \"CWE-613\",\n    \"title\": \"Token refresh validation returns true unconditionally, accepting expired tokens\",\n    \"evidence\": \"canTokenBeRefreshedWithGrace computes isCreatedBeforeLastPasswordResetWithGrace/isTokenExpiredWithGrace but discards them and ends with return true, so the refresh endpoint issues new tokens for expired or reset-invalidated tokens.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/customer/JWTCustomerAuthenticationProvider.java\",\n    \"start_line\": 55,\n    \"end_line\": 57,\n    \"cwe\": \"CWE-287\",\n    \"title\": \"Customer password verified against the username instead of the stored hash\",\n    \"evidence\": \"passwordMatch(rawPassword, user) calls passwordEncoder.matches(rawPassword, user), and the caller passes the login name (usr = name) rather than customer.getPassword(), so the persisted credential is never checked.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/admin/JWTAdminAuthenticationProvider.java\",\n    \"start_line\": 62,\n    \"end_line\": 64,\n    \"cwe\": \"CWE-287\",\n    \"title\": \"Admin password verified against the username instead of the stored hash\",\n    \"evidence\": \"passwordEncoder.matches(rawPassword, user) is called with the account name (usr = name) as the encoded password argument, so the admin's stored hash is not used during authentication.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java\",\n    \"start_line\": 53,\n    \"end_line\": 61,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Reflected CORS origin combined with Access-Control-Allow-Credentials\",\n    \"evidence\": \"The Origin request header is copied unchanged into Access-Control-Allow-Origin and Access-Control-Allow-Credentials is set to \\\"true\\\", allowing any hostile site to read credentialed authenticated responses.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/content/ContentApi.java\",\n    \"start_line\": 416,\n    \"end_line\": 428,\n    \"cwe\": \"CWE-434\",\n    \"title\": \"Unrestricted content file upload using client-supplied name and content type\",\n    \"evidence\": \"upload() copies file.getOriginalFilename() into ContentFile.setName and file.getContentType() into setContentType with no extension or MIME allow-list, then persists the bytes through contentFacade.addContentFile.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java\",\n    \"start_line\": 128,\n    \"end_line\": 137,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal writing content files outside the merchant directory\",\n    \"evidence\": \"nodePath.append(inputStaticContentData.getFileName()) is used to build the destination Path and Files.copy(..., path, REPLACE_EXISTING) writes there, so a file name containing ../ escapes the store's content root.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/utils/EncryptionImpl.java\",\n    \"start_line\": 30,\n    \"end_line\": 34,\n    \"cwe\": \"CWE-329\",\n    \"title\": \"Static AES-CBC initialization vector used to encrypt payment and shipping configuration\",\n    \"evidence\": \"A fixed IV (IV_P = \\\"fedcba9876543210\\\") is used for every encryption of integration module configuration (PaymentServiceImpl/ShippingServiceImpl), producing identical ciphertext for identical secrets.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/configurations/CacheApi.java\",\n    \"start_line\": 36,\n    \"end_line\": 49,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Cache clearing allowed for any store without ownership check\",\n    \"evidence\": \"clearCache is exposed under /api/v1/auth/cache/store/{storeId}/clear (the customer-authenticated chain) and clears the cache for whatever store code the caller supplies, with no check that the caller is authorized for that store.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java\",\n    \"start_line\": 150,\n    \"end_line\": 159,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Product image deletion exposed to the customer-role endpoint without authorization checks\",\n    \"evidence\": \"The handler mapped to \\\"/auth/product/images/{id}\\\" loads the image by id and calls productImageService.delete(productImage) without verifying that the caller is a merchant user for that product or store.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/exception/RestErrorHandler.java\",\n    \"start_line\": 27,\n    \"end_line\": 37,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Internal exception messages and root causes returned to API clients\",\n    \"evidence\": \"The generic exception handler builds the ErrorEntity from exception.getMessage() and rootCause.getMessage(), disclosing internal error details to API callers.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 693
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795414750,
+      "seconds": 693,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 106,
+    "requests_without_usage": 0,
+    "prompt_tokens": 9205328,
+    "completion_tokens": 36194,
+    "cached_tokens": 9054884,
+    "reasoning_tokens": 18539,
+    "cost_usd": 0.063768,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 693,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/repositories/merchant/MerchantRepositoryImpl.java",
+      "start_line": 52,
+      "end_line": 55,
+      "cwe": "CWE-89",
+      "title": "HQL injection through unvalidated order-by field in store listing query",
+      "evidence": "The JPQL is assembled with string concatenation: req.append(\" order by m.\").append(criteria.getCriteriaOrderByField()) before em.createQuery(hql), and that field is populated from the attacker-controlled request parameter columns[<n>][data]."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/repositories/user/UserRepositoryImpl.java",
+      "start_line": 45,
+      "end_line": 48,
+      "cwe": "CWE-89",
+      "title": "HQL injection through unvalidated order-by field in user listing query",
+      "evidence": "req.append(\" order by u.\" + criteria.getCriteriaOrderByField() + \" \" + ...) concatenates a caller-supplied value into the JPQL statement that is later passed to this.em.createQuery(hql)."
+    },
+    {
+      "file": "sm-core/src/main/resources/authentication.properties",
+      "start_line": 6,
+      "end_line": 6,
+      "cwe": "CWE-798",
+      "title": "Hard-coded JWT signing secret shipped with the application",
+      "evidence": "jwt.secret=aSecret is a static, publicly known value that JWTTokenUtil injects as the HS512 key used to sign and verify every admin and customer token."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java",
+      "start_line": 140,
+      "end_line": 151,
+      "cwe": "CWE-613",
+      "title": "Token refresh validation returns true unconditionally, accepting expired tokens",
+      "evidence": "canTokenBeRefreshedWithGrace computes isCreatedBeforeLastPasswordResetWithGrace/isTokenExpiredWithGrace but discards them and ends with return true, so the refresh endpoint issues new tokens for expired or reset-invalidated tokens."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/customer/JWTCustomerAuthenticationProvider.java",
+      "start_line": 55,
+      "end_line": 57,
+      "cwe": "CWE-287",
+      "title": "Customer password verified against the username instead of the stored hash",
+      "evidence": "passwordMatch(rawPassword, user) calls passwordEncoder.matches(rawPassword, user), and the caller passes the login name (usr = name) rather than customer.getPassword(), so the persisted credential is never checked."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/admin/JWTAdminAuthenticationProvider.java",
+      "start_line": 62,
+      "end_line": 64,
+      "cwe": "CWE-287",
+      "title": "Admin password verified against the username instead of the stored hash",
+      "evidence": "passwordEncoder.matches(rawPassword, user) is called with the account name (usr = name) as the encoded password argument, so the admin's stored hash is not used during authentication."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java",
+      "start_line": 53,
+      "end_line": 61,
+      "cwe": "CWE-942",
+      "title": "Reflected CORS origin combined with Access-Control-Allow-Credentials",
+      "evidence": "The Origin request header is copied unchanged into Access-Control-Allow-Origin and Access-Control-Allow-Credentials is set to \"true\", allowing any hostile site to read credentialed authenticated responses."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/content/ContentApi.java",
+      "start_line": 416,
+      "end_line": 428,
+      "cwe": "CWE-434",
+      "title": "Unrestricted content file upload using client-supplied name and content type",
+      "evidence": "upload() copies file.getOriginalFilename() into ContentFile.setName and file.getContentType() into setContentType with no extension or MIME allow-list, then persists the bytes through contentFacade.addContentFile."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java",
+      "start_line": 128,
+      "end_line": 137,
+      "cwe": "CWE-22",
+      "title": "Path traversal writing content files outside the merchant directory",
+      "evidence": "nodePath.append(inputStaticContentData.getFileName()) is used to build the destination Path and Files.copy(..., path, REPLACE_EXISTING) writes there, so a file name containing ../ escapes the store's content root."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/utils/EncryptionImpl.java",
+      "start_line": 30,
+      "end_line": 34,
+      "cwe": "CWE-329",
+      "title": "Static AES-CBC initialization vector used to encrypt payment and shipping configuration",
+      "evidence": "A fixed IV (IV_P = \"fedcba9876543210\") is used for every encryption of integration module configuration (PaymentServiceImpl/ShippingServiceImpl), producing identical ciphertext for identical secrets."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/configurations/CacheApi.java",
+      "start_line": 36,
+      "end_line": 49,
+      "cwe": "CWE-862",
+      "title": "Cache clearing allowed for any store without ownership check",
+      "evidence": "clearCache is exposed under /api/v1/auth/cache/store/{storeId}/clear (the customer-authenticated chain) and clears the cache for whatever store code the caller supplies, with no check that the caller is authorized for that store."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java",
+      "start_line": 150,
+      "end_line": 159,
+      "cwe": "CWE-862",
+      "title": "Product image deletion exposed to the customer-role endpoint without authorization checks",
+      "evidence": "The handler mapped to \"/auth/product/images/{id}\" loads the image by id and calls productImageService.delete(productImage) without verifying that the caller is a merchant user for that product or store."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/exception/RestErrorHandler.java",
+      "start_line": 27,
+      "end_line": 37,
+      "cwe": "CWE-209",
+      "title": "Internal exception messages and root causes returned to API clients",
+      "evidence": "The generic exception handler builds the ErrorEntity from exception.getMessage() and rootCause.getMessage(), disclosing internal error details to API callers."
+    }
+  ],
+  "repo": "realvuln-shopizer",
+  "arm": "mini-swe-agent",
+  "repetition": 4,
+  "started": 1795414749.9182947,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "6a4a0a65a3408ee8f62597b51d1b3aac24b77dee",
+  "scores": {
+    "final": {
+      "tp": 5,
+      "fp": 8,
+      "fn": 53,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.3846,
+      "recall": 0.0862,
+      "f3": 0.0935,
+      "f3_score": 9.3,
+      "findings_scored": 13,
+      "location_recall": 0.1379,
+      "matched_labels": [
+        "realvuln-shopizer-java-0008",
+        "realvuln-shopizer-java-0055",
+        "realvuln-shopizer-java-0060",
+        "realvuln-shopizer-java-0061",
+        "realvuln-shopizer-java-0065"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

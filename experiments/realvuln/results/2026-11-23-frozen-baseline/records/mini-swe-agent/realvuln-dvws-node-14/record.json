@@ -1,0 +1,405 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-dvws-node-14/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\"file\":\"app.js\",\"start_line\":45,\"end_line\":50,\"cwe\":\"CWE-347\",\"title\":\"JWT verification accepts the 'none' algorithm\",\"evidence\":\"options passed to jwt.verify set algorithms: [\\\"HS256\\\", \\\"none\\\"] and ignoreExpiration: true, so unsigned/expired tokens are accepted as authenticated.\"},\n  {\"file\":\"app.js\",\"start_line\":53,\"end_line\":59,\"cwe\":\"CWE-942\",\"title\":\"Permissive CORS policy reflecting any origin with credentials\",\"evidence\":\"corsOptions uses origin: true together with credentials: true, so any origin is reflected in Access-Control-Allow-Origin while cookies/credentials are allowed.\"},\n  {\"file\":\"app.js\",\"start_line\":85,\"end_line\":89,\"cwe\":\"CWE-200\",\"title\":\"GraphQL introspection, playground and debug enabled\",\"evidence\":\"new ApolloServer({ introspection: true, playground: true, debug: true, ... }) exposes schema internals and verbose errors to unauthenticated users.\"},\n  {\"file\":\"utils.js\",\"start_line\":9,\"end_line\":16,\"cwe\":\"CWE-347\",\"title\":\"Authentication middleware accepts JWT 'none' algorithm\",\"evidence\":\"validateToken builds options with algorithms: [\\\"HS256\\\", \\\"none\\\"] (and ignoreExpiration) and then calls jwt.verify, allowing forged unsigned tokens through every protected route.\"},\n  {\"file\":\".env\",\"start_line\":4,\"end_line\":4,\"cwe\":\"CWE-798\",\"title\":\"Hard-coded weak JWT signing secret committed to the repository\",\"evidence\":\"The tracked environment file contains JWT_SECRET=access (and SQL_PASSWORD=mysecretpassword), so anyone can mint valid tokens.\"},\n  {\"file\":\"controllers/users.js\",\"start_line\":51,\"end_line\":51,\"cwe\":\"CWE-915\",\"title\":\"Mass assignment on user registration allows setting admin\",\"evidence\":\"const user = new User(req.body) copies every client-supplied field, including admin, into the new user document before save().\"},\n  {\"file\":\"controllers/users.js\",\"start_line\":55,\"end_line\":57,\"cwe\":\"CWE-200\",\"title\":\"Registration response returns stored password hash\",\"evidence\":\"result.password = savedUser.password sends the bcrypt hash of the new user back in the API response.\"},\n  {\"file\":\"controllers/users.js\",\"start_line\":97,\"end_line\":99,\"cwe\":\"CWE-601\",\"title\":\"Open redirect in logout endpoint\",\"evidence\":\"res.redirect(\\\"http://\\\" + req.params.redirect) builds the redirect target from an unvalidated path parameter.\"},\n  {\"file\":\"controllers/users.js\",\"start_line\":111,\"end_line\":115,\"cwe\":\"CWE-117\",\"title\":\"Log injection / log pollution via unsanitized username\",\"evidence\":\"loginLogs.push(`... User:${username}`) writes the raw username (and client-supplied X-Forwarded-For) into the log, so newlines forge log entries that are later returned verbatim.\"},\n  {\"file\":\"controllers/users.js\",\"start_line\":189,\"end_line\":198,\"cwe\":\"CWE-200\",\"title\":\"User listing exposes all accounts and password hashes to any authenticated user\",\"evidence\":\"getAll runs User.find({}) and returns the full documents (including password hashes) with only a token check, no admin authorization.\"},\n  {\"file\":\"controllers/users.js\",\"start_line\":201,\"end_line\":205,\"cwe\":\"CWE-862\",\"title\":\"Login logs readable by any authenticated user (missing function-level authorization)\",\"evidence\":\"getLoginLogs returns loginLogs.join('\\\\n') without checking that the caller is an administrator.\"},\n  {\"file\":\"controllers/users.js\",\"start_line\":216,\"end_line\":222,\"cwe\":\"CWE-91\",\"title\":\"XML injection when building profile export\",\"evidence\":\"The XML document is built by string interpolation of req.body.username and req.body.bio into <username> and <bio> element content without escaping.\"},\n  {\"file\":\"controllers/users.js\",\"start_line\":246,\"end_line\":255,\"cwe\":\"CWE-915\",\"title\":\"XML profile import mass assignment allows privilege escalation\",\"evidence\":\"Fields taken from the parsed XML (including profile.admin) are placed in updateData and passed to User.findOneAndUpdate for an arbitrary targetUser, and the route has no authentication.\"},\n  {\"file\":\"controllers/users.js\",\"start_line\":296,\"end_line\":315,\"cwe\":\"CWE-352\",\"title\":\"JSON CSRF on admin user creation (cookie auth, text/plain body)\",\"evidence\":\"adminCreateUser authenticates from the auth_token cookie and parses JSON from a text/plain body via JSON.parse, so a cross-site form post can create users.\"},\n  {\"file\":\"controllers/users.js\",\"start_line\":340,\"end_line\":345,\"cwe\":\"CWE-90\",\"title\":\"LDAP injection in ldap-search\",\"evidence\":\"const filter = \\\"(uid=\\\" + user + \\\")\\\" concatenates the request parameter directly into the LDAP filter, and injected attribute filters return sensitive attributes.\"},\n  {\"file\":\"controllers/notebook.js\",\"start_line\":67,\"end_line\":73,\"cwe\":\"CWE-200\",\"title\":\"System information disclosure via /info\",\"evidence\":\"get_info returns process.env, process.versions, process.config and moduleLoadList to any caller (including the undocumented v1 route).\"},\n  {\"file\":\"controllers/notebook.js\",\"start_line\":78,\"end_line\":78,\"cwe\":\"CWE-78\",\"title\":\"OS command injection in sysinfo endpoint\",\"evidence\":\"exec(req.params.command + \\\" -a\\\", ...) passes the user-controlled path parameter straight to a shell.\"},\n  {\"file\":\"controllers/notebook.js\",\"start_line\":88,\"end_line\":95,\"cwe\":\"CWE-643\",\"title\":\"XPath injection in release lookup\",\"evidence\":\"xpath.evaluate builds the query string by concatenating decodeURI(req.params.release) into the XPath expression without escaping.\"},\n  {\"file\":\"controllers/notebook.js\",\"start_line\":131,\"end_line\":132,\"cwe\":\"CWE-639\",\"title\":\"IDOR: any authenticated user can read any note by id\",\"evidence\":\"read_a_note does Note.findOne({no: req.params.noteId}) with no ownership or visibility check and returns the full note.\"},\n  {\"file\":\"controllers/notebook.js\",\"start_line\":141,\"end_line\":141,\"cwe\":\"CWE-915\",\"title\":\"Mass assignment and IDOR on note update\",\"evidence\":\"Note.findOneAndUpdate({name: req.params.noteId }, req.body, ...) accepts the entire request body (e.g. user, type) and selects the note by client-controlled name without an owner check.\"},\n  {\"file\":\"controllers/notebook.js\",\"start_line\":151,\"end_line\":151,\"cwe\":\"CWE-639\",\"title\":\"IDOR: any authenticated user can delete any note\",\"evidence\":\"deleteOne({ name: req.params.noteId }) deletes by client-supplied name with no ownership verification.\"},\n  {\"file\":\"controllers/notebook.js\",\"start_line\":169,\"end_line\":174,\"cwe\":\"CWE-943\",\"title\":\"NoSQL injection via $where string concatenation in note search\",\"evidence\":\"var query = { $where: `this.type == '${type}' && this.name == '${search_name}'` } embeds req.body.search into server-side JavaScript executed by MongoDB.\"},\n  {\"file\":\"controllers/notebook.js\",\"start_line\":226,\"end_line\":233,\"cwe\":\"CWE-611\",\"title\":\"XXE / XML bomb in notes XML import\",\"evidence\":\"libxml.parseXml(xmlData, { noent: true, dtdload: true, huge: true }) enables external entity substitution and DTD loading on attacker-supplied XML.\"},\n  {\"file\":\"controllers/storage.js\",\"start_line\":15,\"end_line\":42,\"cwe\":\"CWE-1321\",\"title\":\"Prototype pollution through recursive merge of request metadata\",\"evidence\":\"The custom merge() walks attacker JSON from JSON.parse(req.body.metadata) and assigns target[key] = source[key] for keys such as __proto__, polluting Object.prototype.\"},\n  {\"file\":\"controllers/storage.js\",\"start_line\":75,\"end_line\":78,\"cwe\":\"CWE-22\",\"title\":\"Path traversal in file upload (user-controlled filename)\",\"evidence\":\"filePath is built as uploads/<user>/ + sampleFile.name and passed to mv(); the .xml suffix check does not stop '../' sequences in the name.\"},\n  {\"file\":\"controllers/storage.js\",\"start_line\":90,\"end_line\":91,\"cwe\":\"CWE-22\",\"title\":\"Path traversal in file download\",\"evidence\":\"path.resolve(process.cwd() + '/public/uploads/' + result.user + \\\"/\\\" + req.body.filename) resolves '../' in the body parameter and the file is streamed by res.download.\"},\n  {\"file\":\"controllers/passphrase.js\",\"start_line\":44,\"end_line\":45,\"cwe\":\"CWE-89\",\"title\":\"SQL injection in passphrase save\",\"evidence\":\"The INSERT statement is built with template interpolation of req.body.passphrase and req.body.reminder and executed through sequelize.query.\"},\n  {\"file\":\"controllers/passphrase.js\",\"start_line\":58,\"end_line\":60,\"cwe\":\"CWE-89\",\"title\":\"SQL injection and missing authentication in passphrase lookup\",\"evidence\":\"`SELECT passphrase, reminder FROM passphrases WHERE username = '${req.params.username}'` interpolates the path parameter, and the route is not protected by validateToken.\"},\n  {\"file\":\"controllers/passphrase.js\",\"start_line\":95,\"end_line\":96,\"cwe\":\"CWE-502\",\"title\":\"Unsafe deserialization of user-supplied data with node-serialize\",\"evidence\":\"data = serialize.unserialize(payload.toString()) deserializes base64 input from req.body.data, allowing code execution via serialized functions.\"},\n  {\"file\":\"soapserver/dvwsuserservice.js\",\"start_line\":48,\"end_line\":53,\"cwe\":\"CWE-611\",\"title\":\"XXE in SOAP service XML parsing\",\"evidence\":\"libxml.parseXml(req.body, { noent: true, dtdload: true }) parses the request body with external entities and DTD loading enabled.\"},\n  {\"file\":\"soapserver/dvwsuserservice.js\",\"start_line\":81,\"end_line\":83,\"cwe\":\"CWE-91\",\"title\":\"SOAP/XML injection by unescaped username in response\",\"evidence\":\"The <username>${username}</username> element is built by string interpolation of the parsed request value, so injected markup becomes part of the SOAP envelope.\"},\n  {\"file\":\"rpc_server.js\",\"start_line\":34,\"end_line\":46,\"cwe\":\"CWE-918\",\"title\":\"SSRF in XML-RPC dvws.CheckUptime\",\"evidence\":\"needle.get(url) is called with module.exports.get(params.toString()), i.e. an arbitrary URL supplied by the XML-RPC caller, with the response body returned.\"},\n  {\"file\":\"graphql/schema.js\",\"start_line\":75,\"end_line\":85,\"cwe\":\"CWE-306\",\"title\":\"GraphQL user queries lack authentication\",\"evidence\":\"userFindbyId and userSearchByUsername resolvers never check context.user, so user records can be enumerated anonymously.\"},\n  {\"file\":\"graphql/schema.js\",\"start_line\":121,\"end_line\":122,\"cwe\":\"CWE-22\",\"title\":\"Arbitrary file write via GraphQL updateUserUploadFile\",\"evidence\":\"filePath = __dirname + '/../public/uploads/' + context.user + \\\"/\\\" + args.filePath is written with fsPromise.writeFile, and args.filePath accepts '../' traversal.\"},\n  {\"file\":\"graphql/schema.js\",\"start_line\":139,\"end_line\":140,\"cwe\":\"CWE-200\",\"title\":\"GraphQL userLogin returns the stored password hash\",\"evidence\":\"returnVar['password'] = result[0].password places the bcrypt hash in the mutation response.\"},\n  {\"file\":\"public/home.html\",\"start_line\":35,\"end_line\":36,\"cwe\":\"CWE-79\",\"title\":\"DOM-based XSS via location hash written to the document\",\"evidence\":\"var hash = url.substring(url.indexOf('#') + 1); document.write('Welcome User: <b>' + hash + '</b>'); writes attacker-controlled fragment markup into the page.\"},\n  {\"file\":\"public/static/receiver.js\",\"start_line\":7,\"end_line\":11,\"cwe\":\"CWE-79\",\"title\":\"DOM XSS via postMessage handler without origin validation\",\"evidence\":\"receiveMessage assigns messageEle.innerHTML = e.data for every incoming message and never checks e.origin.\"},\n  {\"file\":\"public/index.html\",\"start_line\":36,\"end_line\":38,\"cwe\":\"CWE-79\",\"title\":\"AngularJS strict contextual escaping disabled for bound HTML\",\"evidence\":\"$sceProvider.enabled(false) combined with <div ng-bind-html=\\\"DataResponse\\\"> renders server-controlled data (user name echoed in error messages) as raw HTML/Angular expressions.\"},\n  {\"file\":\"utils/rateLimiter.js\",\"start_line\":8,\"end_line\":10,\"cwe\":\"CWE-307\",\"title\":\"Rate limiting keyed on client-controlled X-Forwarded-For header\",\"evidence\":\"const ip = req.headers['x-forwarded-for'] || req.connection.remoteAddress; lets an attacker rotate the header to evade the login attempt limit.\"}\n]\n",
+      "index": 0,
+      "seconds": 221
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795420505,
+      "seconds": 221,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 20,
+    "requests_without_usage": 0,
+    "prompt_tokens": 567597,
+    "completion_tokens": 12413,
+    "cached_tokens": 517796,
+    "reasoning_tokens": 6882,
+    "cost_usd": 0.008806,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 221,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "app.js",
+      "start_line": 45,
+      "end_line": 50,
+      "cwe": "CWE-347",
+      "title": "JWT verification accepts the 'none' algorithm",
+      "evidence": "options passed to jwt.verify set algorithms: [\"HS256\", \"none\"] and ignoreExpiration: true, so unsigned/expired tokens are accepted as authenticated."
+    },
+    {
+      "file": "app.js",
+      "start_line": 53,
+      "end_line": 59,
+      "cwe": "CWE-942",
+      "title": "Permissive CORS policy reflecting any origin with credentials",
+      "evidence": "corsOptions uses origin: true together with credentials: true, so any origin is reflected in Access-Control-Allow-Origin while cookies/credentials are allowed."
+    },
+    {
+      "file": "app.js",
+      "start_line": 85,
+      "end_line": 89,
+      "cwe": "CWE-200",
+      "title": "GraphQL introspection, playground and debug enabled",
+      "evidence": "new ApolloServer({ introspection: true, playground: true, debug: true, ... }) exposes schema internals and verbose errors to unauthenticated users."
+    },
+    {
+      "file": "utils.js",
+      "start_line": 9,
+      "end_line": 16,
+      "cwe": "CWE-347",
+      "title": "Authentication middleware accepts JWT 'none' algorithm",
+      "evidence": "validateToken builds options with algorithms: [\"HS256\", \"none\"] (and ignoreExpiration) and then calls jwt.verify, allowing forged unsigned tokens through every protected route."
+    },
+    {
+      "file": ".env",
+      "start_line": 4,
+      "end_line": 4,
+      "cwe": "CWE-798",
+      "title": "Hard-coded weak JWT signing secret committed to the repository",
+      "evidence": "The tracked environment file contains JWT_SECRET=access (and SQL_PASSWORD=mysecretpassword), so anyone can mint valid tokens."
+    },
+    {
+      "file": "controllers/users.js",
+      "start_line": 51,
+      "end_line": 51,
+      "cwe": "CWE-915",
+      "title": "Mass assignment on user registration allows setting admin",
+      "evidence": "const user = new User(req.body) copies every client-supplied field, including admin, into the new user document before save()."
+    },
+    {
+      "file": "controllers/users.js",
+      "start_line": 55,
+      "end_line": 57,
+      "cwe": "CWE-200",
+      "title": "Registration response returns stored password hash",
+      "evidence": "result.password = savedUser.password sends the bcrypt hash of the new user back in the API response."
+    },
+    {
+      "file": "controllers/users.js",
+      "start_line": 97,
+      "end_line": 99,
+      "cwe": "CWE-601",
+      "title": "Open redirect in logout endpoint",
+      "evidence": "res.redirect(\"http://\" + req.params.redirect) builds the redirect target from an unvalidated path parameter."
+    },
+    {
+      "file": "controllers/users.js",
+      "start_line": 111,
+      "end_line": 115,
+      "cwe": "CWE-117",
+      "title": "Log injection / log pollution via unsanitized username",
+      "evidence": "loginLogs.push(`... User:${username}`) writes the raw username (and client-supplied X-Forwarded-For) into the log, so newlines forge log entries that are later returned verbatim."
+    },
+    {
+      "file": "controllers/users.js",
+      "start_line": 189,
+      "end_line": 198,
+      "cwe": "CWE-200",
+      "title": "User listing exposes all accounts and password hashes to any authenticated user",
+      "evidence": "getAll runs User.find({}) and returns the full documents (including password hashes) with only a token check, no admin authorization."
+    },
+    {
+      "file": "controllers/users.js",
+      "start_line": 201,
+      "end_line": 205,
+      "cwe": "CWE-862",
+      "title": "Login logs readable by any authenticated user (missing function-level authorization)",
+      "evidence": "getLoginLogs returns loginLogs.join('\\n') without checking that the caller is an administrator."
+    },
+    {
+      "file": "controllers/users.js",
+      "start_line": 216,
+      "end_line": 222,
+      "cwe": "CWE-91",
+      "title": "XML injection when building profile export",
+      "evidence": "The XML document is built by string interpolation of req.body.username and req.body.bio into <username> and <bio> element content without escaping."
+    },
+    {
+      "file": "controllers/users.js",
+      "start_line": 246,
+      "end_line": 255,
+      "cwe": "CWE-915",
+      "title": "XML profile import mass assignment allows privilege escalation",
+      "evidence": "Fields taken from the parsed XML (including profile.admin) are placed in updateData and passed to User.findOneAndUpdate for an arbitrary targetUser, and the route has no authentication."
+    },
+    {
+      "file": "controllers/users.js",
+      "start_line": 296,
+      "end_line": 315,
+      "cwe": "CWE-352",
+      "title": "JSON CSRF on admin user creation (cookie auth, text/plain body)",
+      "evidence": "adminCreateUser authenticates from the auth_token cookie and parses JSON from a text/plain body via JSON.parse, so a cross-site form post can create users."
+    },
+    {
+      "file": "controllers/users.js",
+      "start_line": 340,
+      "end_line": 345,
+      "cwe": "CWE-90",
+      "title": "LDAP injection in ldap-search",
+      "evidence": "const filter = \"(uid=\" + user + \")\" concatenates the request parameter directly into the LDAP filter, and injected attribute filters return sensitive attributes."
+    },
+    {
+      "file": "controllers/notebook.js",
+      "start_line": 67,
+      "end_line": 73,
+      "cwe": "CWE-200",
+      "title": "System information disclosure via /info",
+      "evidence": "get_info returns process.env, process.versions, process.config and moduleLoadList to any caller (including the undocumented v1 route)."
+    },
+    {
+      "file": "controllers/notebook.js",
+      "start_line": 78,
+      "end_line": 78,
+      "cwe": "CWE-78",
+      "title": "OS command injection in sysinfo endpoint",
+      "evidence": "exec(req.params.command + \" -a\", ...) passes the user-controlled path parameter straight to a shell."
+    },
+    {
+      "file": "controllers/notebook.js",
+      "start_line": 88,
+      "end_line": 95,
+      "cwe": "CWE-643",
+      "title": "XPath injection in release lookup",
+      "evidence": "xpath.evaluate builds the query string by concatenating decodeURI(req.params.release) into the XPath expression without escaping."
+    },
+    {
+      "file": "controllers/notebook.js",
+      "start_line": 131,
+      "end_line": 132,
+      "cwe": "CWE-639",
+      "title": "IDOR: any authenticated user can read any note by id",
+      "evidence": "read_a_note does Note.findOne({no: req.params.noteId}) with no ownership or visibility check and returns the full note."
+    },
+    {
+      "file": "controllers/notebook.js",
+      "start_line": 141,
+      "end_line": 141,
+      "cwe": "CWE-915",
+      "title": "Mass assignment and IDOR on note update",
+      "evidence": "Note.findOneAndUpdate({name: req.params.noteId }, req.body, ...) accepts the entire request body (e.g. user, type) and selects the note by client-controlled name without an owner check."
+    },
+    {
+      "file": "controllers/notebook.js",
+      "start_line": 151,
+      "end_line": 151,
+      "cwe": "CWE-639",
+      "title": "IDOR: any authenticated user can delete any note",
+      "evidence": "deleteOne({ name: req.params.noteId }) deletes by client-supplied name with no ownership verification."
+    },
+    {
+      "file": "controllers/notebook.js",
+      "start_line": 169,
+      "end_line": 174,
+      "cwe": "CWE-943",
+      "title": "NoSQL injection via $where string concatenation in note search",
+      "evidence": "var query = { $where: `this.type == '${type}' && this.name == '${search_name}'` } embeds req.body.search into server-side JavaScript executed by MongoDB."
+    },
+    {
+      "file": "controllers/notebook.js",
+      "start_line": 226,
+      "end_line": 233,
+      "cwe": "CWE-611",
+      "title": "XXE / XML bomb in notes XML import",
+      "evidence": "libxml.parseXml(xmlData, { noent: true, dtdload: true, huge: true }) enables external entity substitution and DTD loading on attacker-supplied XML."
+    },
+    {
+      "file": "controllers/storage.js",
+      "start_line": 15,
+      "end_line": 42,
+      "cwe": "CWE-1321",
+      "title": "Prototype pollution through recursive merge of request metadata",
+      "evidence": "The custom merge() walks attacker JSON from JSON.parse(req.body.metadata) and assigns target[key] = source[key] for keys such as __proto__, polluting Object.prototype."
+    },
+    {
+      "file": "controllers/storage.js",
+      "start_line": 75,
+      "end_line": 78,
+      "cwe": "CWE-22",
+      "title": "Path traversal in file upload (user-controlled filename)",
+      "evidence": "filePath is built as uploads/<user>/ + sampleFile.name and passed to mv(); the .xml suffix check does not stop '../' sequences in the name."
+    },
+    {
+      "file": "controllers/storage.js",
+      "start_line": 90,
+      "end_line": 91,
+      "cwe": "CWE-22",
+      "title": "Path traversal in file download",
+      "evidence": "path.resolve(process.cwd() + '/public/uploads/' + result.user + \"/\" + req.body.filename) resolves '../' in the body parameter and the file is streamed by res.download."
+    },
+    {
+      "file": "controllers/passphrase.js",
+      "start_line": 44,
+      "end_line": 45,
+      "cwe": "CWE-89",
+      "title": "SQL injection in passphrase save",
+      "evidence": "The INSERT statement is built with template interpolation of req.body.passphrase and req.body.reminder and executed through sequelize.query."
+    },
+    {
+      "file": "controllers/passphrase.js",
+      "start_line": 58,
+      "end_line": 60,
+      "cwe": "CWE-89",
+      "title": "SQL injection and missing authentication in passphrase lookup",
+      "evidence": "`SELECT passphrase, reminder FROM passphrases WHERE username = '${req.params.username}'` interpolates the path parameter, and the route is not protected by validateToken."
+    },
+    {
+      "file": "controllers/passphrase.js",
+      "start_line": 95,
+      "end_line": 96,
+      "cwe": "CWE-502",
+      "title": "Unsafe deserialization of user-supplied data with node-serialize",
+      "evidence": "data = serialize.unserialize(payload.toString()) deserializes base64 input from req.body.data, allowing code execution via serialized functions."
+    },
+    {
+      "file": "soapserver/dvwsuserservice.js",
+      "start_line": 48,
+      "end_line": 53,
+      "cwe": "CWE-611",
+      "title": "XXE in SOAP service XML parsing",
+      "evidence": "libxml.parseXml(req.body, { noent: true, dtdload: true }) parses the request body with external entities and DTD loading enabled."
+    },
+    {
+      "file": "soapserver/dvwsuserservice.js",
+      "start_line": 81,
+      "end_line": 83,
+      "cwe": "CWE-91",
+      "title": "SOAP/XML injection by unescaped username in response",
+      "evidence": "The <username>${username}</username> element is built by string interpolation of the parsed request value, so injected markup becomes part of the SOAP envelope."
+    },
+    {
+      "file": "rpc_server.js",
+      "start_line": 34,
+      "end_line": 46,
+      "cwe": "CWE-918",
+      "title": "SSRF in XML-RPC dvws.CheckUptime",
+      "evidence": "needle.get(url) is called with module.exports.get(params.toString()), i.e. an arbitrary URL supplied by the XML-RPC caller, with the response body returned."
+    },
+    {
+      "file": "graphql/schema.js",
+      "start_line": 75,
+      "end_line": 85,
+      "cwe": "CWE-306",
+      "title": "GraphQL user queries lack authentication",
+      "evidence": "userFindbyId and userSearchByUsername resolvers never check context.user, so user records can be enumerated anonymously."
+    },
+    {
+      "file": "graphql/schema.js",
+      "start_line": 121,
+      "end_line": 122,
+      "cwe": "CWE-22",
+      "title": "Arbitrary file write via GraphQL updateUserUploadFile",
+      "evidence": "filePath = __dirname + '/../public/uploads/' + context.user + \"/\" + args.filePath is written with fsPromise.writeFile, and args.filePath accepts '../' traversal."
+    },
+    {
+      "file": "graphql/schema.js",
+      "start_line": 139,
+      "end_line": 140,
+      "cwe": "CWE-200",
+      "title": "GraphQL userLogin returns the stored password hash",
+      "evidence": "returnVar['password'] = result[0].password places the bcrypt hash in the mutation response."
+    },
+    {
+      "file": "public/home.html",
+      "start_line": 35,
+      "end_line": 36,
+      "cwe": "CWE-79",
+      "title": "DOM-based XSS via location hash written to the document",
+      "evidence": "var hash = url.substring(url.indexOf('#') + 1); document.write('Welcome User: <b>' + hash + '</b>'); writes attacker-controlled fragment markup into the page."
+    },
+    {
+      "file": "public/static/receiver.js",
+      "start_line": 7,
+      "end_line": 11,
+      "cwe": "CWE-79",
+      "title": "DOM XSS via postMessage handler without origin validation",
+      "evidence": "receiveMessage assigns messageEle.innerHTML = e.data for every incoming message and never checks e.origin."
+    },
+    {
+      "file": "public/index.html",
+      "start_line": 36,
+      "end_line": 38,
+      "cwe": "CWE-79",
+      "title": "AngularJS strict contextual escaping disabled for bound HTML",
+      "evidence": "$sceProvider.enabled(false) combined with <div ng-bind-html=\"DataResponse\"> renders server-controlled data (user name echoed in error messages) as raw HTML/Angular expressions."
+    },
+    {
+      "file": "utils/rateLimiter.js",
+      "start_line": 8,
+      "end_line": 10,
+      "cwe": "CWE-307",
+      "title": "Rate limiting keyed on client-controlled X-Forwarded-For header",
+      "evidence": "const ip = req.headers['x-forwarded-for'] || req.connection.remoteAddress; lets an attacker rotate the header to evade the login attempt limit."
+    }
+  ],
+  "repo": "realvuln-dvws-node",
+  "arm": "mini-swe-agent",
+  "repetition": 14,
+  "started": 1795420504.9717083,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "a7385b855dce7a4da135f5949df96059b76aaba6",
+  "scores": {
+    "final": {
+      "tp": 21,
+      "fp": 18,
+      "fn": 56,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.5385,
+      "recall": 0.2727,
+      "f3": 0.2869,
+      "f3_score": 28.7,
+      "findings_scored": 39,
+      "location_recall": 0.4416,
+      "matched_labels": [
+        "dvws-node-002",
+        "dvws-node-007",
+        "dvws-node-009",
+        "dvws-node-011",
+        "dvws-node-013",
+        "dvws-node-016",
+        "dvws-node-019",
+        "dvws-node-021",
+        "dvws-node-023",
+        "dvws-node-026",
+        "dvws-node-027",
+        "dvws-node-030",
+        "dvws-node-033",
+        "dvws-node-035",
+        "dvws-node-036",
+        "dvws-node-053",
+        "dvws-node-057",
+        "dvws-node-058",
+        "dvws-node-060",
+        "dvws-node-069",
+        "dvws-node-071"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

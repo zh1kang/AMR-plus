@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "b7facebf9df7c7f6ea81e78cd6dfc40f1fd021e89d7d32a7d833bd4566519b53",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Core project restriction enforcement: restricted.* config keys (containers nesting/lowlevel/privilege, devices, VM lowlevel) decide whether an agent may create privileged, low-level, or host-device-bearing instances — the privilege boundary for project-scoped actors.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/project",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "restricted\\.(containers|devices|virtual-machines)\\.[a-z-]+"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Allow/block/managed decision logic that converts restriction config values into errors, including privilege defaults and device-class allowlists; also validates restriction keys accepted from callers.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/project",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(isContainerLowLevelOptionForbidden|isVMLowLevelOptionForbidden|checkRestrictions|checkRestrictionsOnVolatileConfig|allowContainerLowLevel|allowVMLowLevel)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Project API handler that validates and applies restricted/restricted.* settings, including the rule that restricted projects must own their profiles (otherwise restrictions can be bypassed via shared profiles).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\"restricted(\\.|\"|\\])"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Privilege-relevant instance config keys that restriction logic must gate: privileged containers, idmap base/size/isolated, raw.idmap, raw.lxc/apparmor/seccomp and syscall interception.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "security\\.(privileged|idmap\\.[a-z]+|nesting|devlxd[.a-z]*)|raw\\.(idmap|lxc|apparmor|seccomp|qemu)|security\\.syscalls\\.intercept"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Endpoint-level access control wiring: RBAC admin shortcut, per-project permission checks, and allowAuthenticated/allowProjectPermission handlers that decide which actor may reach privileged handlers.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(rbac\\.UserIsAdmin|rbac\\.UserHasPermission|allowProjectPermission|allowAuthenticated)"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Authentication/trusted-client gates: trust determination, untrusted-allowed endpoints, and cluster-notification classification that grant elevated trust or skip authorization.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(checkTrustedClient|AllowUntrusted|isClusterNotification|func \\(d \\*Daemon\\) Authenticate)"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Certificate trust-store management: client certificates, restricted certificate project scoping, and trust password based enrollment define who becomes a trusted actor.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(CertificateTypeClient|doCertificateUpdate|certificatesPost|getTrustedCertificates|core\\.trust_password)"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "API certificate payload fields representing privilege scoping (Restricted flag and allowed Projects list) that must be enforced at request time.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "shared/api",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(Restricted bool|Projects \\[\\]string|CertificateType(Client|Metrics|Server))"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Instance-level privileged-mode application points where security.privileged/idmap expansion actually changes container capability and ownership handling.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/instance",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(IsPrivileged\\(\\)|expandedConfig\\[\"security\\.privileged\"\\]|AllowedUnprivilegedOnlyMap)"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Event/operation visibility privilege gates: privileged event types, admin-only logging events, and per-operation permission checks that restrict what a limited actor may observe or control.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(privilegedEventTypes|op\\.Permission\\(\\)|UserHasPermission\\(r, projectName)"
+        }
+      }
+    ],
+    "limitations": "Lexical selectors cannot establish whether every restricted.* key is enforced on all mutation paths (create/copy/migrate/patch/profile/instance-type updates); data-flow confirmation (e.g. whether a stripped or defaulted config bypasses checkRestrictionsAndAggregateLimits) is left to MAP. External authorization systems (RBAC server responses, macaroon/Candid external auth in lxd/rbac and test/macaroon-identity), generated db mapper code, and devlxd socket credential handling are only partially covered. Non-Go artifacts (doc/*.md API descriptions, swagger annotations) are not selected. Test files (permissions_test.go, instance_test.go) will match some patterns and must be excluded downstream."
+  }
+}

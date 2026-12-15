@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-940: Improper Verification of Source of a Communication Channel — The product establishes a communication channel to handle an incoming request that has been initiated by an actor, but it does not properly verify that the request is coming from the expected origin.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b82fa5dfe7fa9bdfb47bf5d5cb39371aac2621167e5a086faeef9d57e774864b",
+  "snapshot_sha256": "c636f31dd8affcbb88d77ad3a433a699b792b1c0e95ec1bb16809b853b9fe5da",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Finds servers that accept connections on Unix-domain sockets (Envoy xDS, access-log, Cilium monitor, hubble peer/relay local target). These are the incoming channels whose caller identity is normally not checked, so they anchor source-verification review.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(ListenUnix|ListenUnixgram|AcceptUnix|ReadMsgUnix|ListenPacket\\(\"udp)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Finds the file-mode/ownership gating (Chmod 0660, chgrp CiliumGroupName/ProxyGID, SetDefaultPermissions) that is the only mechanism used to restrict who may connect to those local sockets; documents whether 'expected origin' is enforced at all.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/api",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SetDefaultPermissions|SocketFileMode|SocketFileGroup"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Finds Unix-socket creation sites in daemon packages together with their permission tightening, to correlate channel creation with (missing) peer-credential verification.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Chmod\\([^)]*0660|os\\.Chown\\([^)]*ProxyGID|SetUnlinkOnClose"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Finds inbound gRPC servers and service registrations (hubble observer/peer/recorder, relay, envoy xDS). These are channel handlers that must decide whether the caller is an expected node/proxy.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "grpc\\.NewServer|Register[A-Za-z]+Server\\(|grpc\\.Creds\\("
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Finds gRPC dial/channel construction that disables transport security, i.e. channels where neither certificate nor caller identity can be verified.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "grpc\\.WithInsecure\\(|insecure\\.NewCredentials\\(|WithInsecureClient|WithInsecureServer"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Finds propagation of client-supplied gRPC metadata from an inbound stream to outbound peer calls, where caller context travels across a channel boundary without being re-validated at the far end.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/hubble/relay",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "metadata\\.(FromIncomingContext|NewOutgoingContext|AppendToOutgoingContext)"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Finds mutual-TLS configuration that establishes or waives verification of the connecting party (client CAs, ClientAuth mode, custom peer-cert verification).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ClientAuth|RequireAndVerifyClientCert|ClientCAs|VerifyPeerCertificate|InsecureSkipVerify"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Finds plain HTTP request entrypoints (docker plugin driver, health probe responder, metrics/health endpoints) where the request has no cryptographically or credential-checkable origin.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "http\\.Server\\{|ListenAndServe|http\\.Serve\\(|ServeHTTP|http\\.HandlerFunc"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Finds reads of client-controlled request headers/host/authority values that could be trusted as an assertion about where the request came from.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\.Header\\.Get\\(|\\.Header\\[|X-Forwarded-For|X-Real-IP|:authority"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Finds the DNS proxy request path where the request's origin endpoint is inferred from the socket source address and then used to select policy/allowed-rule state.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/fqdn/dnsproxy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ServeDNS|RemoteAddr\\(\\)|LookupEndpoint|lookupTargetDNSServer"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Finds fields in the Envoy access-log/xDS message handling that are taken verbatim from the peer payload (policy name, security IDs, endpoint ID) and used to attribute the reported flow to a local endpoint.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/envoy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "PolicyName|SourceSecurityId|DestinationSecurityId|getLocalEndpoint|proto\\.Unmarshal"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Finds TCP listeners that expose an API/gRPC surface beyond the local socket, to check whether requests arriving on them carry any origin verification.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "net\\.Listen\\(\"tcp\"|net\\.JoinHostPort\\(s\\.(Host|TLSHost)"
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical and repository-wide for the Go implementation of Cilium; they do not exclude *_test.go, *mock*, *fake*, or test/integration helper files, so MAP must drop those. Vendored and generated code (vendor/, api/v1/**/restapi, zz_generated.*, Documentation/) is matched by some patterns and is not the intended target. BPF C sources (bpf/**) and Helm/docs were not scoped, so datapath-level channel handling in eBPF is a blind spot. Call-graph resolution, which handler a given listener is actually wired to, and whether a proxy/relay front-end normalizes requests are not expressed here; line-oriented matching cannot tell a verification helper that exists from one that is invoked. Extension points such as operator subcommands (operator/, clustermesh-apiserver/, hubble-relay/cmd) are only reached indirectly through the gRPC/HTTP selector hits. Non-Go language channels (shell/Helm templates setting proxy headers) are uncovered."
+  }
+}

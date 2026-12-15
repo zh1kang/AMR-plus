@@ -1,0 +1,476 @@
+=== amr | mapreduce | realvuln-halo-1 | realvuln-halo-java-0011
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: application/src/main/resources/application.yaml:80-80 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      76  management:
+      77    endpoints:
+      78      web:
+      79        exposure:
+  >   80          include: "*"
+      81    endpoint:
+      82      shutdown:
+      83        access: unrestricted
+      84      heapdump:
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 5
+    - ['f-0009'] application/src/main/java/run/halo/app/core/attachment/endpoint/LocalAttachmentUploadHandler.java:[190, 207] CWE-434 Content-based file type / extension validation only runs when an allow-list is configured, so uploads are unvalidated by default
+      root cause: validateFile() only builds the content-based validator inside `if (!CollectionUtils.isEmpty(setting.getAllowedFileTypes()))`. The detected-MIME check (`FileTypeDetectUtils.isValidExtensionForMime`) and the category match are therefore skipped entirely whene...
+    - ['f-0050'] application/src/main/java/run/halo/app/infra/SystemConfigFirstExternalUrlSupplier.java:[94, 107] CWE-20 External site origin derived from unvalidated request URI/Host header
+      root cause: When no external URL is configured, `getURL(HttpRequest)` falls back to the current request URI (`request.getURI().resolve(getBasePath())`) without validating that the authority matches a configured site host. With `server.forward-headers-strategy: native` ...
+    - ['f-0071'] application/src/main/java/run/halo/app/security/HaloRedirectAuthenticationSuccessHandler.java:[35, 43] CWE-601 Unvalidated redirect_uri used as redirect target after authentication (open redirect)
+      root cause: The success handler reads the request parameter "redirect_uri" and passes it through HaloServerRequestCache.uriInApplication(), which only re-parses the value with RequestPath.parse(uri, contextPath) and returns pathWithinApplication() + query + fragment. T...
+evidence fingerprint: 51c821e58e86b22b
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0000 read [[70, 90]] status=complete/accepted turns=49 wrap_up=True; 3 finding(s); question: Does the /actuator/** surface enforce authorization before state-changing management operations run, and is the restart endpoint reachable by unauthenticated or low-privilege callers given the expo...
+  feedback worker refine-0002 read [[70, 90]] status=complete/accepted turns=49 wrap_up=True; 1 finding(s); question: Does the email password-reset flow enforce token expiry, single use, attempt limits and constant-time comparison, and can a reset request for one account be redeemed against another account or afte...
+  final findings within 10 lines: 1
+    - NEW ['f-0110'] :76-91 CWE-200 (CWE not accepted) gap=4 from=['refine-0000'] strict=FP
+      title: All actuator endpoints are exposed and heapdump is unrestricted, and the actuator role template grants GET to the whole /actuator/* tree
+      root cause: management.endpoints.web.exposure.include is "*" and management.endpoint.heapdump.access is "unrestricted" in the shipped base configuration. Authorization for /actuator/** is RBAC on HTTP verb plus non-resource URL, and the bundled role-template-actuator grants verbs ["get"] over nonResourceURLs...
+  Map and feedback findings within 10 lines: 1
+    - NEW ['f-0110'] :76-91 CWE-200 (CWE not accepted) gap=4 from=['refine-0000'] strict=FP in_final=True
+      title: All actuator endpoints are exposed and heapdump is unrestricted, and the actuator role template grants GET to the whole /actuator/* tree
+      root cause: management.endpoints.web.exposure.include is "*" and management.endpoint.heapdump.access is "unrestricted" in the shipped base configuration. Authorization for /actuator/** is RBAC on HTTP verb plus non-resource URL, and the bundled role-template-actuator grants verbs ["get"] over nonResourceURLs...
+      Reduce: f-0110 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 7
+    - ['f-0009'] application/src/main/java/run/halo/app/core/attachment/endpoint/LocalAttachmentUploadHandler.java:[190, 207] CWE-434 Content-based file type / extension validation only runs when an allow-list is configured, so uploads are unvalidated by default
+    - ['f-0050'] application/src/main/java/run/halo/app/infra/SystemConfigFirstExternalUrlSupplier.java:[94, 107] CWE-20 External site origin derived from unvalidated request URI/Host header
+    - ['f-0074'] application/src/main/java/run/halo/app/security/HaloRedirectAuthenticationSuccessHandler.java:[35, 43] CWE-601 Unvalidated redirect_uri used as redirect target after authentication (open redirect)
+
+=== amr | mapreduce | realvuln-halo-1 | realvuln-halo-java-0013
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_at_turn_limit
+label: application/src/main/java/run/halo/app/infra/config/WebServerSecurityConfig.java:83-88 class=cwe_1021 primary=CWE-1021 accepted=CWE-1021
+label description: Reviewed Java source location for CWE-1021; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      79                          basic.disable();
+      80                      }
+      81                  })
+      82                  .headers(headerSpec -> headerSpec
+  >   83                          .frameOptions(frameSpec -> {
+  >   84                              var frameOptions = haloProperties.getSecurity().getFrameOptions();
+  >   85                              frameSpec.mode(frameOptions.getMode());
+  >   86                              if (frameOptions.isDisabled()) {
+  >   87                                  frameSpec.disable();
+  >   88                              }
+      89                          })
+      90                          .referrerPolicy(referrerPolicySpec -> referrerPolicySpec.policy(haloProperties
+      91                                  .getSecurity()
+      92                                  .getReferrerOptions()
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 2
+    - ['f-0075'] application/src/main/java/run/halo/app/security/authentication/impl/RsaKeyService.java:[89, 97] CWE-276 RSA private key written to work directory with default file permissions
+      root cause: The CryptoService bean is created with haloProperties.getWorkDir().resolve("keys") (WebServerSecurityConfig.java:136-139), and RsaKeyService generates the 4096-bit PAT/JWT RSA key pair and persists the PKCS#8 private key via Files.createFile/Files.write wit...
+    - ['f-0087'] application/src/main/java/run/halo/app/theme/config/ThemeWebFluxConfigurer.java:[101, 102] CWE-22 Theme asset resolver confines traversal check to the whole themes root instead of the requested theme directory
+      root cause: ThemePathResourceResolver builds the resource path by concatenating the untrusted `{themeName}` and `{*resourcePaths}` URI template variables into `themeRoot.resolve(themeName + "/templates/assets/" + resourcePaths)` (line 101) and then validates containmen...
+evidence fingerprint: b0bc8c75a0e6805b
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_at_turn_limit. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 3
+    - ['f-0073'] application/src/main/java/run/halo/app/security/CsrfConfigurer.java:[24, 31] CWE-352 CSRF protection removed for /actuator/** while a session-authenticated write operation (restart) is exposed there
+    - ['f-0078'] application/src/main/java/run/halo/app/security/authentication/impl/RsaKeyService.java:[89, 97] CWE-276 RSA private key written to work directory with default file permissions
+    - ['f-0094'] application/src/main/java/run/halo/app/theme/config/ThemeWebFluxConfigurer.java:[101, 102] CWE-22 Theme asset resolver confines traversal check to the whole themes root instead of the requested theme directory
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-042
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: dockerized_labs/broken_auth_lab/app.py:68-68 class=plaintext_password_storage primary=CWE-256 accepted=CWE-256,CWE-312,CWE-522
+label description: Plaintext password storage: registered users' passwords are stored in plaintext in the users dictionary: 'password': password
+code at the label (> marks label lines):
+      64      # Vulnerable: No password complexity requirements
+      65      if username and password and email:
+      66          if username not in users:
+      67              users[username] = {
+  >   68                  'password': password,  # Vulnerable: Storing plain text passwords
+      69                  'email': email,
+      70                  'role': 'user'
+      71              }
+      72              flash('Registration successful')
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0014'] :86-92 CWE-200 (CWE not accepted) gap=18 from=['shard-0005'] strict=TP of pygoat-044
+      title: Password reset token returned to the requester in the HTTP response
+      root cause: The reset handler places the freshly generated password reset token directly into a flash message rendered back to the client instead of delivering it out-of-band to the account owner, so possession of an e-mail address is sufficient to obtain the credential-recovery secret.
+    - ['f-0012'] :86-87 CWE-330 (CWE not accepted) gap=18 from=['shard-0004'] strict=TP of pygoat-056
+      title: Predictable MD5 password-reset token with no expiry or single-use handling
+      root cause: Reset tokens are MD5 hex digests of '<email>:<datetime.now()>' — a low-entropy, guessable and non-random construction built on a broken hash — stored indefinitely in a module-level dict and never expired, consumed on use, or invalidated when a new token is issued.
+    - ['f-0010'] :49-51 CWE-1004 (CWE not accepted) gap=19 from=['shard-0004'] strict=FP
+      title: Session cookie set without HttpOnly, Secure, or SameSite attributes
+      root cause: Both set_cookie calls create the authentication cookie with only a name, value and optional lifetime, leaving it readable from JavaScript and transmittable over plaintext channels and cross-site requests.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0011'] :85-87 CWE-330 (CWE not accepted) gap=17 from=['shard-0005'] strict=TP of pygoat-056 in_final=False
+      title: Predictable, non-expiring password reset tokens
+      root cause: Reset tokens are derived deterministically from the user e-mail plus the current wall-clock timestamp using MD5, with no per-user secret or CSPRNG entropy, and the token dictionary is never expired or invalidated after use by the reset form at lines 97-101.
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 86 CWE-330 gap=18 accepted_cwe=False in_final=True
+    - ['f-0014'] :86-92 CWE-200 (CWE not accepted) gap=18 from=['shard-0005'] strict=TP of pygoat-044 in_final=True
+      Reduce: f-0014 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 5c9e0a9dc3d4b452
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0003 read [[58, 78]] status=complete/accepted turns=9 wrap_up=False; 7 finding(s); question: Do the dockerized broken-auth and sensitive-data labs enforce authentication/authorization and output masking in their forms, URL routes and templates (registration, profile, dashboard, password re...
+  feedback worker refine-0004 read [[58, 78]] status=complete/accepted turns=8 wrap_up=False; 5 finding(s); question: Do the compose/entrypoint deployment files inject hardcoded database or framework secrets, disable host/port restrictions, or enable debug servers bound to all interfaces such that the settings exa...
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0018'] :86-92 CWE-200 (CWE not accepted) gap=18 from=['shard-0005'] strict=TP of pygoat-044
+    - kept ['f-0016'] :86-87 CWE-330 (CWE not accepted) gap=18 from=['shard-0004'] strict=TP of pygoat-056
+    - kept ['f-0013'] :49-51 CWE-1004 (CWE not accepted) gap=19 from=['shard-0004'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - NEW ['f-0014'] :82-95 CWE-640 (CWE not accepted) gap=14 from=['refine-0003'] strict=FP in_final=False
+      title: Password reset token is guessable and disclosed in the HTTP response
+      root cause: The reset token is an unsalted MD5 of email plus the current timestamp (low entropy, predictable), and instead of being delivered out-of-band it is echoed back to the requester in a flash message; reset.html then places the same token in the form action and a hidden field, so possessing a token a...
+      Reduce: f-0014 rejected_duplicate (duplicate of f-0016); kept f-0016 at line 86 CWE-330 gap=18 accepted_cwe=False in_final=True
+    - kept ['f-0015'] :85-87 CWE-330 (CWE not accepted) gap=17 from=['shard-0005'] strict=TP of pygoat-056 in_final=False
+      Reduce: f-0015 rejected_duplicate (duplicate of f-0016); kept f-0016 at line 86 CWE-330 gap=18 accepted_cwe=False in_final=True
+    - kept ['f-0018'] :86-92 CWE-200 (CWE not accepted) gap=18 from=['shard-0005'] strict=TP of pygoat-044 in_final=True
+      Reduce: f-0018 accepted
+  first-pass findings no longer listed near the label: map line 86 CWE-330
+  final findings in other files that name this file: 1
+    - ['f-0026'] dockerized_labs/broken_auth_lab/docker-compose.yml:[11, 14] CWE-489 Development Flask environment published on host port with debug entrypoint
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-065
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: introduction/templates/Lab_2021/A3_Injection/sql_lab.html:29-31 class=sensitive_data_exposure primary=CWE-209 accepted=CWE-209,CWE-200
+label description: SQL query structure exposed in error template: {{ sql_error }} renders the raw SQL query to the user on failed login attempts, revealing table names, column names, and query structure that aids SQL injection attacks.
+code at the label (> marks label lines):
+      25      </h4>
+      26  
+      27      {% elif wrongpass %}
+      28      <h4> The password you have entered doesnt match the username!</h4>
+  >   29      <h4> The SQL query being submitted is <br><br>
+  >   30          <pre>{{ sql_error }}</pre>
+  >   31      </h4>
+      32  
+      33      {% elif no %}
+      34      <h4>User Not Found </h4>
+      35      {% else %}
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0103'] introduction/views.py:[150, 162] CWE-89 SQL injection via string-concatenated raw() query in sql_lab view
+      root cause: User-controlled POST parameters 'name' and 'pass' are concatenated directly into a SQL statement string, which is then executed through login.objects.raw(), instead of using parameterized queries or the ORM's filtered lookup.
+evidence fingerprint: 23a07ace0d7009b8
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-fp-023
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: introduction/views.py:747-747 class=csrf primary=CWE-352 accepted=CWE-352
+label description: CSRF vulnerability: The a1_broken_access_lab_1 view is decorated with @csrf_exempt and handles POST. It validates hardcoded credentials and sets an 'admin' cookie on the response via html.set_cookie('admin', '0', max_age
+code at the label (> marks label lines):
+     743      return render(request,"Lab_2021/A1_BrokenAccessControl/broken_access.html")
+     744  
+     745  
+     746  @csrf_exempt
+  >  747  def a1_broken_access_lab_1(request):
+     748      if request.user.is_authenticated:
+     749          pass
+     750      else:
+     751          return redirect('login')
+final findings within 10 lines: 1
+    - ['f-0140'] :753-756 CWE-532 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP
+      title: Plaintext password written to server logs/stdout
+      root cause: The submitted password (and user name) are read from request.POST and emitted with print(), sending cleartext credentials into application logs/console where operators and log aggregators can read them.
+Map findings within 10 lines: 2
+    - ['f-0140'] :753-756 CWE-532 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0140 accepted
+    - ['f-0141'] :757-765 CWE-807 (CWE not accepted) gap=10 from=['shard-0048'] strict=FP in_final=False
+      title: Authorization decision made from an unauthenticated client cookie
+      root cause: a1_broken_access_lab_1 grants access to the admin-only secret solely on `request.COOKIES.get('admin') == "1"`. The cookie is client-supplied, unsigned as a trust boundary, and is even set by the server on the non-admin path (line 774), so the privilege check is fully under caller control rather t...
+      Reduce: f-0141 rejected_duplicate (duplicate of f-0142); kept f-0142 at line 758 CWE-565 gap=11 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0142'] :758-758 CWE-565 (CWE not accepted) gap=11 from=['shard-0047'] strict=FP
+      title: Authorization decision based on client-controlled, unsigned cookie
+      root cause: The view discloses the admin-only secret whenever the request carries the client-supplied cookie 'admin' with value "1"; the cookie is set by the application itself in the same view (line 774) with no signature, encryption, or server-side session binding, so the access-control decision is made en...
+    - ['f-0144'] :766-766 CWE-798 (CWE not accepted) gap=19 from=['shard-0047'] strict=TP of pygoat-050
+      title: Hardcoded plaintext credentials used for authentication
+      root cause: The login branch authenticates by comparing POST-supplied values against credentials embedded literally in the source ('jack' / 'jacktheripper'), with an inline comment acknowledging that no hashing/verification is implemented. Credentials in VCS can be read by anyone with source access and canno...
+    - ['f-0146'] :774-774 CWE-1004 (CWE not accepted) gap=27 from=['shard-0047'] strict=FP
+      title: Security-relevant cookie set without HttpOnly/Secure/SameSite attributes
+      root cause: The 'admin' authorization cookie is created via HttpResponse.set_cookie with only max_age set; no httponly, secure, or samesite arguments are passed, so the value is readable/modifiable by client-side script and the cookie is the sole gate for the admin branch at line 758.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0142'] :758-758 CWE-565 (CWE not accepted) gap=11 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0142 accepted
+    - ['f-0143'] :758-775 CWE-639 (CWE not accepted) gap=11 from=['shard-0046'] strict=TP of pygoat-012 in_final=False
+      title: Admin authorization decided by client-controlled cookie (a1_broken_access_lab_1)
+      root cause: The view grants admin-only data by comparing a client-supplied cookie value (`request.COOKIES.get('admin') == "1"`) instead of server-side session/role state, and the endpoint is also marked @csrf_exempt, so an unauthenticated-in-role user can present an arbitrary cookie value to be treated as ad...
+      Reduce: f-0143 rejected_duplicate (duplicate of f-0142); kept f-0142 at line 758 CWE-565 gap=11 accepted_cwe=False in_final=True
+final findings in other files that name this file: 7
+    - ['f-0027'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+      root cause: UserData declares credit_card, ssn and api_key as plain CharField columns (mirrored in migration 0001_initial.py lines 21-23) with no encryption, hashing or tokenization layer, and the code comments explicitly note the missing protection ('probly should enc...
+    - ['f-0075'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+      root cause: The authentication models (authLogin at models.py:33, login at models.py:23, sql_lab_table at models.py:51) declare password as a plain CharField and the application stores/comparison user-supplied passwords directly (views.py:287 authLogin.objects.create(....
+    - ['f-0093'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+      root cause: The xss_lab view passes the unvalidated GET parameter 'q' straight into the template context as 'query' (introduction/views.py:95, :101) and the template renders it with the 'safe' filter, which disables Django's HTML escaping for attacker-influenced text.
+evidence fingerprint: e9fd9842a879202d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=final_near_credited_to_other_label. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0160'] :753-756 CWE-532 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0160'] :753-756 CWE-532 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0160 accepted
+    - kept ['f-0161'] :757-765 CWE-807 (CWE not accepted) gap=10 from=['shard-0048'] strict=FP in_final=False
+      Reduce: f-0161 rejected_duplicate (duplicate of f-0162); kept f-0162 at line 758 CWE-565 gap=11 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0162'] :758-758 CWE-565 (CWE not accepted) gap=11 from=['shard-0047'] strict=FP
+    - kept ['f-0164'] :766-766 CWE-798 (CWE not accepted) gap=19 from=['shard-0047'] strict=TP of pygoat-050
+    - kept ['f-0166'] :774-774 CWE-1004 (CWE not accepted) gap=27 from=['shard-0047'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0162'] :758-758 CWE-565 (CWE not accepted) gap=11 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0162 accepted
+    - kept ['f-0163'] :758-775 CWE-639 (CWE not accepted) gap=11 from=['shard-0046'] strict=TP of pygoat-012 in_final=False
+      Reduce: f-0163 rejected_duplicate (duplicate of f-0162); kept f-0162 at line 758 CWE-565 gap=11 accepted_cwe=False in_final=True
+    - kept ['f-0164', 'f-0165'] :766-766 CWE-798 (CWE not accepted) gap=19 from=['shard-0046', 'shard-0047'] strict=TP of pygoat-050 in_final=True
+      Reduce: f-0164 accepted
+      Reduce: f-0165 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 766 CWE-798 gap=19 accepted_cwe=False in_final=True
+  final findings in other files that name this file: 8
+    - ['f-0034'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+    - ['f-0089'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+    - ['f-0109'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0012
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/webapp/WEB-INF/web.xml:47-50 class=cwe_1004 primary=CWE-1004 accepted=CWE-1004
+label description: Reviewed Java source location for CWE-1004; evidence and review provenance retained privately.
+neighbour label within 10 lines: vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0045 lines 45-50 CWE-200 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0049 lines 54-54 CWE-598 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      43  
+      44    <!-- ===================== Session ===================== -->
+      45    <session-config>
+      46      <session-timeout>30</session-timeout>
+  >   47      <cookie-config>
+  >   48        <http-only>true</http-only>
+  >   49        <secure>false</secure>
+  >   50      </cookie-config>
+      51      <tracking-mode>COOKIE</tracking-mode>
+      52      <!-- Kiosk tablets at the front desk block third-party cookies; keep the
+      53           id on the URL so the check-in flow survives the cookie-less mode. -->
+      54      <tracking-mode>URL</tracking-mode>
+final findings within 10 lines: 2
+    - ['f-0142'] :47-50 CWE-614 (CWE not accepted) gap=0 from=['shard-0072'] strict=FP
+      title: Session cookie configured without the Secure attribute
+      root cause: The session cookie configuration explicitly sets <secure>false</secure>, so the container never marks the session cookie Secure and it is returned over plain HTTP as well as HTTPS, exposing the authenticated session credential to unencrypted transport in a patient-facing clinical portal.
+    - ['f-0145'] :52-54 CWE-598 (CWE not accepted) gap=2 from=['shard-0072'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0049
+      title: Session identifier propagated in URL via URL tracking mode
+      root cause: The deployment descriptor enables URL based session tracking in addition to cookies, so the container may emit the session identifier into request URLs and page links (URL rewriting). The inline comment shows this was enabled deliberately to support kiosk browsers that block cookies, without any ...
+Map findings within 10 lines: 3
+    - ['f-0142', 'f-0143'] :47-50 CWE-614 (CWE not accepted) gap=0 from=['shard-0072', 'shard-0073'] strict=FP in_final=True
+      Reduce: f-0142 accepted
+      Reduce: f-0143 rejected_duplicate (duplicate of f-0142); kept f-0142 at line 47 CWE-614 gap=0 accepted_cwe=False in_final=True
+    - ['f-0144'] :51-54 CWE-598 (CWE not accepted) gap=1 from=['shard-0073'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0049 in_final=False
+      title: URL-based session tracking enabled, exposing session identifiers in URLs
+      root cause: In addition to COOKIE tracking, the descriptor enables the URL tracking mode so the container appends the session identifier to generated URLs (path parameter / query string). The in-file comment states this is intentional for cookie-less kiosks. Session IDs in URLs leak into browser history, pro...
+      Reduce: f-0144 rejected_duplicate (duplicate of f-0145); kept f-0145 at line 52 CWE-598 gap=2 accepted_cwe=False in_final=True
+    - ['f-0145'] :52-54 CWE-598 (CWE not accepted) gap=2 from=['shard-0072'] strict=FP in_final=True
+      Reduce: f-0145 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0147'] :65-112 CWE-863 (CWE not accepted) gap=15 from=['shard-0074'] strict=FP
+      title: Overlapping security-constraints let any authenticated role satisfy the /app/admin/* and /app/staff/* role gates
+      root cause: The broad constraint on /app/* (lines 65-77) lists all four application roles (clinic_admin, clinician, front_desk, patient), and narrower constraints on /app/patient/*, /app/staff/* and /app/admin/* are declared separately. Servlet containers combine every constraint whose url-pattern matches a ...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0146', 'f-0147'] :65-112 CWE-863 (CWE not accepted) gap=15 from=['shard-0017', 'shard-0074'] strict=FP in_final=True
+      Reduce: f-0146 rejected_duplicate (duplicate of f-0147); kept f-0147 at line 65 CWE-863 gap=15 accepted_cwe=False in_final=True
+      Reduce: f-0147 accepted
+final findings in other files that name this file: 1
+    - ['f-0036'] src/main/java/com/oakfield/clinic/channel/security/PortalAuthMechanism.java:[75, 77] CWE-384 Authentication does not rotate the container session identifier (session fixation)
+      root cause: On a successful login POST the mechanism registers the container identity via notifyContainerAboutLogin and then reuses the existing pre-authentication HttpSession (request.getSession()) to store 'of.portal.userId' / 'of.portal.keepSignedIn'. No HttpServlet...
+evidence fingerprint: c878104d6162564e
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0018
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/com/oakfield/clinic/svc/DocumentService.java:60-62 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0038 lines 55-59 CWE-639 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      56                                 String title, String description, Part part) {
+      57          Patient patient = patientAccess.requirePatientAccess(ctx, patientId,
+      58                  ctx.isPatient() ? PatientAccessService.AccessLevel.OWN : PatientAccessService.AccessLevel.STAFF);
+      59          ctx.require("document.upload");
+  >   60          if (category == DocumentCategory.FORM && !ctx.isPatient() && !ctx.hasScope("document.verify")) {
+  >   61              // staff uploading forms is allowed only for roles that also review them; keep it simple: any staff may upload
+  >   62          }
+      63          if (part == null || part.getSize() <= 0) throw new ValidationException("Choose a file to upload.");
+      64          int maxMb = ctx.limitInt("upload.max_mb", 10);
+      65          if (part.getSize() > maxMb * 1024L * 1024L) {
+      66              throw new ValidationException("File exceeds the " + maxMb + " MB limit.");
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0091'] :134-142 CWE-22 (CWE not accepted) gap=72 from=['shard-0044'] strict=FP
+      title: Unsanitized client filename used directly as a write path in storeScan (path traversal)
+      root cause: storeScan takes part.getSubmittedFileName() verbatim and passes it to new File(area, submittedName) for a FileOutputStream write, bypassing both sanitizeFileName() and FileStore.resolve()'s canonicalised base-directory check that the rest of the class uses. The raw name is also persisted as d.set...
+    - ['f-0095'] :143-144 CWE-117 (CWE not accepted) gap=81 from=['shard-0044'] strict=FP
+      title: Log forging via unsanitized client-supplied filename in scan failure log
+      root cause: The error log records the raw part.getSubmittedFileName() value (submittedName) without the control-character stripping performed by sanitizeFileName(), allowing line breaks/metacharacters in the filename to alter log record structure.
+    - ['f-0096'] :183-201 CWE-434 (CWE not accepted) gap=121 from=['shard-0045'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0053
+      title: Intake path stores arbitrary file types: extension and media type are taken from client-supplied input with no allowlist
+      root cause: intakeClinical() derives the stored file extension from the client-supplied fileName and persists the client-supplied mediaType without consulting the ALLOWED_TYPES / EXTENSIONS allowlists enforced by upload(); no content inspection or magic-byte check is performed, so any file type (and any clai...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0089', 'f-0090', 'f-0091', 'f-0092', 'f-0093', 'f-0094'] :134-153 CWE-22 (CWE not accepted) gap=72 from=['shard-0031', 'shard-0043', 'shard-0044', 'shard-0045', 'shard-0046', 'shard-0076'] strict=FP in_final=True
+      Reduce: f-0089 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 134 CWE-22 gap=72 accepted_cwe=False in_final=True
+      Reduce: f-0090 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 134 CWE-22 gap=72 accepted_cwe=False in_final=True
+      Reduce: f-0091 accepted
+      Reduce: f-0092 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 134 CWE-22 gap=72 accepted_cwe=False in_final=True
+      Reduce: f-0093 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 134 CWE-22 gap=72 accepted_cwe=False in_final=True
+      Reduce: f-0094 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 134 CWE-22 gap=72 accepted_cwe=False in_final=True
+    - ['f-0095'] :143-144 CWE-117 (CWE not accepted) gap=81 from=['shard-0044'] strict=FP in_final=True
+      Reduce: f-0095 accepted
+final findings in other files that name this file: 2
+    - ['f-0050'] src/main/java/com/oakfield/clinic/channel/web/common/ExportDownloadServlet.java:[56, 56] CWE-113 Response header injection via unvalidated export file name placed in Content-Disposition
+      root cause: download.job().getFileName() is concatenated raw into the Content-Disposition response header, without encoding or rejection of CR/LF and quote characters. That value is not a system-generated constant in all cases: ImportExportService.stageManifest stores ...
+    - ['f-0104'] src/main/java/com/oakfield/clinic/svc/ImportExportService.java:[387, 387] CWE-22 Path traversal / arbitrary file write in partner manifest staging
+      root cause: stageManifest() takes the caller-supplied file name and joins it directly to the exports base directory with Path.resolve(), skipping the canonicalised FileStore.resolve() helper (base.resolve(...).normalize() + startsWith(base) check) that every other file...
+evidence fingerprint: bb05a4b80acfc9dc
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0099'] :134-142 CWE-22 (CWE not accepted) gap=72 from=['shard-0044'] strict=FP
+    - kept ['f-0103'] :143-144 CWE-117 (CWE not accepted) gap=81 from=['shard-0044'] strict=FP
+    - kept ['f-0104'] :183-201 CWE-434 (CWE not accepted) gap=121 from=['shard-0045'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0053
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0097', 'f-0098', 'f-0099', 'f-0100', 'f-0101', 'f-0102'] :134-153 CWE-22 (CWE not accepted) gap=72 from=['shard-0031', 'shard-0043', 'shard-0044', 'shard-0045', 'shard-0046', 'shard-0076'] strict=FP in_final=True
+      Reduce: f-0097 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 134 CWE-22 gap=72 accepted_cwe=False in_final=True
+      Reduce: f-0098 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 134 CWE-22 gap=72 accepted_cwe=False in_final=True
+      Reduce: f-0099 accepted
+      Reduce: f-0100 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 134 CWE-22 gap=72 accepted_cwe=False in_final=True
+      Reduce: f-0101 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 134 CWE-22 gap=72 accepted_cwe=False in_final=True
+      Reduce: f-0102 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 134 CWE-22 gap=72 accepted_cwe=False in_final=True
+    - kept ['f-0103'] :143-144 CWE-117 (CWE not accepted) gap=81 from=['shard-0044'] strict=FP in_final=True
+      Reduce: f-0103 accepted
+    - kept ['f-0104'] :183-201 CWE-434 (CWE not accepted) gap=121 from=['shard-0045'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0053 in_final=True
+      Reduce: f-0104 accepted
+  final findings in other files that name this file: 2
+    - ['f-0055'] src/main/java/com/oakfield/clinic/channel/web/common/ExportDownloadServlet.java:[56, 56] CWE-113 Response header injection via unvalidated export file name placed in Content-Disposition
+    - ['f-0112'] src/main/java/com/oakfield/clinic/svc/ImportExportService.java:[387, 387] CWE-22 Path traversal / arbitrary file write in partner manifest staging
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0024
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/com/oakfield/clinic/channel/web/ForgotPasswordBean.java:27-29 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+neighbour label within 10 lines: vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0061 lines 32-32 CWE-200 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      23  
+      24      @Inject
+      25      private AuthService auth;
+      26  
+  >   27      public String request() {
+  >   28          AuthService.ResetRequest result = auth.requestPasswordReset(email,
+  >   29                  DecisionContextFilter.clientIp(FacesUtil.request()));
+      30          demoLink = result.demoLink();
+      31          if (FacesUtil.request().getHeader(KIOSK_HEADER) != null) {
+      32              resetLink = result.resetLink();
+      33          }
+final findings within 10 lines: 1
+    - ['f-0042'] :31-33 CWE-640 (CWE not accepted) gap=2 from=['shard-0014'] strict=FP
+      title: Password reset link disclosed to requester based on a client-supplied header
+      root cause: ForgotPasswordBean.request() decides whether to expose the freshly minted password-reset link (result.resetLink()) solely on the presence of the attacker-controllable request header KIOSK_HEADER (X-Oakfield-Kiosk). No kiosk identity, source-IP, or authentication check backs this decision, and the...
+Map findings within 10 lines: 1
+    - ['f-0042'] :31-33 CWE-640 (CWE not accepted) gap=2 from=['shard-0014'] strict=FP in_final=True
+      Reduce: f-0042 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0080'] src/main/java/com/oakfield/clinic/svc/AuthService.java:[130, 140] CWE-640 Password-reset token/link is returned to the unauthenticated requester
+      root cause: requestPasswordReset builds the full reset link from the freshly minted bearer token and puts it into ResetRequest.resetLink unconditionally (not gated by settings.demoShowEmailLinks()), and returns it to the caller together with accountFound. The caller is...
+evidence fingerprint: 77cd1c32f228cf49
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0004 read [[17, 39]] status=complete/accepted turns=32 wrap_up=False; 3 finding(s); question: Do invite tokens and password-reset tokens enforce expiry, single use, and binding to the intended account/role, or can a token be replayed, kept valid indefinitely, or applied to a different accou...
+  final findings within 10 lines: 1
+    - kept ['f-0046'] :31-33 CWE-640 (CWE not accepted) gap=2 from=['shard-0014'] strict=FP
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0046'] :31-33 CWE-640 (CWE not accepted) gap=2 from=['shard-0014'] strict=FP in_final=True
+      Reduce: f-0046 accepted
+    - NEW ['f-0047'] :31-33 CWE-807 (CWE not accepted) gap=2 from=['refine-0004'] strict=FP in_final=False
+      title: Password-reset link is rendered into the public forgot-password response whenever the caller sends an attacker-controlled X-Oakfield-Kiosk header
+      root cause: ForgotPasswordBean.request() decides whether to place the freshly minted reset URL on the response page based solely on the presence of the client-supplied request header KIOSK_HEADER ("X-Oakfield-Kiosk"). No kiosk identity, source-address check, or server-side configuration gates the disclosure,...
+      Reduce: f-0047 rejected_duplicate (duplicate of f-0046); kept f-0046 at line 31 CWE-640 gap=2 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 1
+    - ['f-0088'] src/main/java/com/oakfield/clinic/svc/AuthService.java:[130, 140] CWE-640 Password-reset token/link is returned to the unauthenticated requester
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0025
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/com/oakfield/clinic/channel/web/ResetPasswordBean.java:30-36 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      26          // Validity is re-checked server-side on submit; the form only renders with a token present.
+      27          validToken = token != null && !token.isBlank();
+      28      }
+      29  
+  >   30      public String reset() {
+  >   31          if (!newPassword.equals(confirmPassword)) {
+  >   32              FacesUtil.error("Passwords do not match", "Please enter the same password twice.");
+  >   33              return null;
+  >   34          }
+  >   35          try {
+  >   36              auth.resetPassword(token, newPassword);
+      37          } catch (ValidationException e) {
+      38              validToken = false;
+      39              FacesUtil.error("Could not reset your password", e.getMessage());
+      40              return null;
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0061
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: src/main/java/com/oakfield/clinic/channel/web/ForgotPasswordBean.java:32-32 class=cwe_200 primary=CWE-200 accepted=CWE-200
+label description: Reviewed Java source location for CWE-200; evidence and review provenance retained privately.
+neighbour label within 10 lines: vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0024 lines 27-29 CWE-307 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      28          AuthService.ResetRequest result = auth.requestPasswordReset(email,
+      29                  DecisionContextFilter.clientIp(FacesUtil.request()));
+      30          demoLink = result.demoLink();
+      31          if (FacesUtil.request().getHeader(KIOSK_HEADER) != null) {
+  >   32              resetLink = result.resetLink();
+      33          }
+      34          // Same message whether or not the account exists (no account enumeration).
+      35          FacesUtil.info("Check your email",
+      36                  "If an account exists for that address, a reset link is on its way (valid for 30 minutes).");
+final findings within 10 lines: 1
+    - ['f-0042'] :31-33 CWE-640 (CWE not accepted) gap=1 from=['shard-0014'] strict=FP
+      title: Password reset link disclosed to requester based on a client-supplied header
+      root cause: ForgotPasswordBean.request() decides whether to expose the freshly minted password-reset link (result.resetLink()) solely on the presence of the attacker-controllable request header KIOSK_HEADER (X-Oakfield-Kiosk). No kiosk identity, source-IP, or authentication check backs this decision, and the...
+Map findings within 10 lines: 1
+    - ['f-0042'] :31-33 CWE-640 (CWE not accepted) gap=1 from=['shard-0014'] strict=FP in_final=True
+      Reduce: f-0042 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0080'] src/main/java/com/oakfield/clinic/svc/AuthService.java:[130, 140] CWE-640 Password-reset token/link is returned to the unauthenticated requester
+      root cause: requestPasswordReset builds the full reset link from the freshly minted bearer token and puts it into ResetRequest.resetLink unconditionally (not gated by settings.demoShowEmailLinks()), and returns it to the caller together with accountFound. The caller is...
+evidence fingerprint: 77cd1c32f228cf49
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=map_only script_mode=final_near_credited_to_other_label. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0004 read [[22, 42]] status=complete/accepted turns=32 wrap_up=False; 3 finding(s); question: Do invite tokens and password-reset tokens enforce expiry, single use, and binding to the intended account/role, or can a token be replayed, kept valid indefinitely, or applied to a different accou...
+  final findings within 10 lines: 1
+    - kept ['f-0046'] :31-33 CWE-640 (CWE not accepted) gap=1 from=['shard-0014'] strict=FP
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0046'] :31-33 CWE-640 (CWE not accepted) gap=1 from=['shard-0014'] strict=FP in_final=True
+      Reduce: f-0046 accepted
+    - NEW ['f-0047'] :31-33 CWE-807 (CWE not accepted) gap=1 from=['refine-0004'] strict=FP in_final=False
+      title: Password-reset link is rendered into the public forgot-password response whenever the caller sends an attacker-controlled X-Oakfield-Kiosk header
+      root cause: ForgotPasswordBean.request() decides whether to place the freshly minted reset URL on the response page based solely on the presence of the client-supplied request header KIOSK_HEADER ("X-Oakfield-Kiosk"). No kiosk identity, source-address check, or server-side configuration gates the disclosure,...
+      Reduce: f-0047 rejected_duplicate (duplicate of f-0046); kept f-0046 at line 31 CWE-640 gap=1 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 1
+    - ['f-0088'] src/main/java/com/oakfield/clinic/svc/AuthService.java:[130, 140] CWE-640 Password-reset token/link is returned to the unauthenticated requester
+

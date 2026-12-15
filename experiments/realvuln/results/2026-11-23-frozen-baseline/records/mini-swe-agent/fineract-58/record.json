@@ -1,0 +1,111 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-58/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 241,\n    \"end_line\": 248,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection through report parameter values substituted as display string literals\",\n    \"evidence\": \"In getSQLtoRun, when a report placeholder is used in a display-literal position the caller-supplied value is pasted directly into the SQL text: `sql = sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\");` (line 248). Matcher.quoteReplacement only escapes regex replacement metacharacters, not SQL quoting, and castParamValue (which type-checks number/date values) is bypassed on this path, so the value is concatenated into the query executed by GenericDataService.fillGenericResultSet.\"\n  },\n  {\n    \"file\": \"fineract-command-jdbc/src/main/java/org/apache/fineract/command/jdbc/store/JdbcCommandStore.java\",\n    \"start_line\": 145,\n    \"end_line\": 151,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal when writing command dead-letter files from the idempotency-key header\",\n    \"evidence\": \"write() builds the output path with `Path.of(properties.getFileDeadLetterQueuePath(), command.getCreatedAt().toEpochMilli() + \\\"-\\\" + Optional.ofNullable(command.getIdempotencyKey())... + \\\".json\\\")` and passes it to FileUtils.write. The idempotency key is taken straight from the request header/parameter (ServletHeadersCommandHook#setIdempotencyKey), so a value containing '../' sequences writes files outside the configured dead-letter queue directory.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java\",\n    \"start_line\": 48,\n    \"end_line\": 66,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS certificate and hostname verification permanently disabled for template mapper HTTP connections\",\n    \"evidence\": \"relaxHostChecking() installs a socket factory built from `new AlwaysTrustManager()` (empty checkServerTrusted) and a TrustingHostnameVerifier whose verify() always returns true, and it is invoked unconditionally on every connection created in TemplateMergeServiceImpl#getConnection (line 174). Any HTTPS response consumed by the template module is therefore accepted without validating the server certificate or hostname, enabling MITM.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java\",\n    \"start_line\": 83,\n    \"end_line\": 88,\n    \"cwe\": \"CWE-113\",\n    \"title\": \"Unsanitized report parameter values injected into export file name used in HTTP headers\",\n    \"evidence\": \"The report name is stripped of special characters with `replaceAll(\\\"[^a-zA-Z0-9!\\\\\\\\-_.'()$]\\\", \\\"_\\\")`, but every user-supplied report parameter value is then appended verbatim (`+ \\\"_\\\" + entry.getValue()`) to build the export file name. That value originates from the request query string and is emitted into the Content-Disposition response header by CsvDatatableReportExportServiceImpl (line 42-43) and into the S3 object key in S3DatatableReportExportServiceImpl, allowing header content injection / unintended object keys.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java\",\n    \"start_line\": 95,\n    \"end_line\": 97,\n    \"cwe\": \"CWE-532\",\n    \"title\": \"Cleartext password written to error message and logs on malformed authentication requests\",\n    \"evidence\": \"When username or password is missing the endpoint throws `new IllegalArgumentException(... + \\\"; username=\\\" + request.username + \\\", password=\\\" + request.password)`, embedding the submitted password in the exception message. That message is logged and returned to the caller (and to log aggregation via the exception mappers), exposing credentials in clear text.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 964
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795416501,
+      "seconds": 964,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 148,
+    "requests_without_usage": 0,
+    "prompt_tokens": 17701212,
+    "completion_tokens": 45109,
+    "cached_tokens": 17474724,
+    "reasoning_tokens": 26760,
+    "cost_usd": 0.113152,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 964,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 241,
+      "end_line": 248,
+      "cwe": "CWE-89",
+      "title": "SQL injection through report parameter values substituted as display string literals",
+      "evidence": "In getSQLtoRun, when a report placeholder is used in a display-literal position the caller-supplied value is pasted directly into the SQL text: `sql = sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\");` (line 248). Matcher.quoteReplacement only escapes regex replacement metacharacters, not SQL quoting, and castParamValue (which type-checks number/date values) is bypassed on this path, so the value is concatenated into the query executed by GenericDataService.fillGenericResultSet."
+    },
+    {
+      "file": "fineract-command-jdbc/src/main/java/org/apache/fineract/command/jdbc/store/JdbcCommandStore.java",
+      "start_line": 145,
+      "end_line": 151,
+      "cwe": "CWE-22",
+      "title": "Path traversal when writing command dead-letter files from the idempotency-key header",
+      "evidence": "write() builds the output path with `Path.of(properties.getFileDeadLetterQueuePath(), command.getCreatedAt().toEpochMilli() + \"-\" + Optional.ofNullable(command.getIdempotencyKey())... + \".json\")` and passes it to FileUtils.write. The idempotency key is taken straight from the request header/parameter (ServletHeadersCommandHook#setIdempotencyKey), so a value containing '../' sequences writes files outside the configured dead-letter queue directory."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java",
+      "start_line": 48,
+      "end_line": 66,
+      "cwe": "CWE-295",
+      "title": "TLS certificate and hostname verification permanently disabled for template mapper HTTP connections",
+      "evidence": "relaxHostChecking() installs a socket factory built from `new AlwaysTrustManager()` (empty checkServerTrusted) and a TrustingHostnameVerifier whose verify() always returns true, and it is invoked unconditionally on every connection created in TemplateMergeServiceImpl#getConnection (line 174). Any HTTPS response consumed by the template module is therefore accepted without validating the server certificate or hostname, enabling MITM."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java",
+      "start_line": 83,
+      "end_line": 88,
+      "cwe": "CWE-113",
+      "title": "Unsanitized report parameter values injected into export file name used in HTTP headers",
+      "evidence": "The report name is stripped of special characters with `replaceAll(\"[^a-zA-Z0-9!\\\\-_.'()$]\", \"_\")`, but every user-supplied report parameter value is then appended verbatim (`+ \"_\" + entry.getValue()`) to build the export file name. That value originates from the request query string and is emitted into the Content-Disposition response header by CsvDatatableReportExportServiceImpl (line 42-43) and into the S3 object key in S3DatatableReportExportServiceImpl, allowing header content injection / unintended object keys."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java",
+      "start_line": 95,
+      "end_line": 97,
+      "cwe": "CWE-532",
+      "title": "Cleartext password written to error message and logs on malformed authentication requests",
+      "evidence": "When username or password is missing the endpoint throws `new IllegalArgumentException(... + \"; username=\" + request.username + \", password=\" + request.password)`, embedding the submitted password in the exception message. That message is logged and returned to the caller (and to log aggregation via the exception mappers), exposing credentials in clear text."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 58,
+  "started": 1795416501.057485,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 124,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 5,
+      "location_recall": 0.0081,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

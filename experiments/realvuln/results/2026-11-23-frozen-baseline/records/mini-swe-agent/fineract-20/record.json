@@ -1,0 +1,143 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-20/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 235,\n    \"end_line\": 248,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection: report parameter value concatenated verbatim into a quoted SQL literal (display/alias position)\",\n    \"evidence\": \"For a report parameter used in the '${param} AS ...' position the raw request value is written into the SQL string: sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\"). Matcher.quoteReplacement only escapes '$' and '\\\\' for regex-replacement syntax, so single quotes/injected SQL in the value end up inside the executed query.\"\n  },\n  {\n    \"file\": \"fineract-report/src/main/java/org/apache/fineract/infrastructure/report/service/AbstractReportingProcessService.java\",\n    \"start_line\": 46,\n    \"end_line\": 77,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"Report parameter type validation is skipped entirely for reports without registered parameters and for every format type other than number/date\",\n    \"evidence\": \"validateParamByType only handles 'number' and 'date' (lines 73-77), and the whole validation block is guarded by `if (hasRegisteredParams)` (line 55); when a report registers no parameter types, any R_* value is passed through to the SQL builder unvalidated.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java\",\n    \"start_line\": 92,\n    \"end_line\": 97,\n    \"cwe\": \"CWE-532\",\n    \"title\": \"Plaintext password and full credential-bearing request body written into exception message / logs\",\n    \"evidence\": \"Both IllegalArgumentException messages embed the raw request body (\\\"... of POST to /authentication: \\\" + apiRequestBodyAsJson) and the submitted password (\\\"+ \\\"; password=\\\" + request.password), so credentials are exposed in API error responses and server logs.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/OidcTenantAwareFilter.java\",\n    \"start_line\": 92,\n    \"end_line\": 96,\n    \"cwe\": \"CWE-347\",\n    \"title\": \"Tenant resolution from a JWT whose signature is never verified\",\n    \"evidence\": \"Tenant selection is derived from JWTParser.parse(token).getJWTClaimsSet() (unsigned/unverified parse) reading the 'iss' claim, so an attacker-supplied, unsigned or foreign-key token determines which tenant/schema the request is mapped to before any signature validation happens.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java\",\n    \"start_line\": 65,\n    \"end_line\": 74,\n    \"cwe\": \"CWE-290\",\n    \"title\": \"Account takeover: external IdP identity matched to an existing user by unverified email claim\",\n    \"evidence\": \"resolveOrCreate() falls back to appUserRepository.findActiveUserByEmail(email) where email comes straight from the JWT 'email' claim (FineractOidcUserService.resolveUser), so a token with someone else's (self-asserted) email authenticates as that Fineract user without any email_verified check.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java\",\n    \"start_line\": 48,\n    \"end_line\": 80,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS certificate and hostname verification disabled for outbound template/mapper HTTP connections\",\n    \"evidence\": \"relaxHostChecking() installs an AlwaysTrustManager whose checkServerTrusted() is empty and a TrustingHostnameVerifier that returns true; it is invoked unconditionally on every connection built in TemplateMergeServiceImpl.getConnection().\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java\",\n    \"start_line\": 54,\n    \"end_line\": 71,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"Global OkHttpClient built with an all-trusting X509TrustManager and accept-all HostnameVerifier\",\n    \"evidence\": \"When fineract.insecure-http-client is set, checkServerTrusted is a no-op, getAcceptedIssuers returns an empty array and hostnameVerifier is (hostname, session) -> true, so every outbound call (hooks, credit bureau, SMS gateways) is open to MITM.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/service/SqlInjectionPreventerServiceImpl.java\",\n    \"start_line\": 51,\n    \"end_line\": 56,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL literal escaping helper silently returns the input unchanged for unrecognised database types\",\n    \"evidence\": \"encodeSql() ends with 'For unknown database types, return the input unchanged' and an unconditional `return literal;`, so any call site relying on this method for quoting emits unescaped attacker-controlled text into SQL when the dialect is not detected.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/resources/application.properties\",\n    \"start_line\": 31,\n    \"end_line\": 35,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Permissive CORS default: wildcard allowed origins with credentials enabled\",\n    \"evidence\": \"Defaults are fineract.security.cors.allowed-origin-patterns=* together with fineract.security.cors.allow-credentials=true, which is applied verbatim to CorsConfiguration (allowedOriginPatterns + allowCredentials) for all paths (\\\"/**\\\").\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 823
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795420435,
+      "seconds": 823,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 95,
+    "requests_without_usage": 0,
+    "prompt_tokens": 9087210,
+    "completion_tokens": 40704,
+    "cached_tokens": 8891044,
+    "reasoning_tokens": 24763,
+    "cost_usd": 0.067142,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 823,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 235,
+      "end_line": 248,
+      "cwe": "CWE-89",
+      "title": "SQL injection: report parameter value concatenated verbatim into a quoted SQL literal (display/alias position)",
+      "evidence": "For a report parameter used in the '${param} AS ...' position the raw request value is written into the SQL string: sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\"). Matcher.quoteReplacement only escapes '$' and '\\' for regex-replacement syntax, so single quotes/injected SQL in the value end up inside the executed query."
+    },
+    {
+      "file": "fineract-report/src/main/java/org/apache/fineract/infrastructure/report/service/AbstractReportingProcessService.java",
+      "start_line": 46,
+      "end_line": 77,
+      "cwe": "CWE-89",
+      "title": "Report parameter type validation is skipped entirely for reports without registered parameters and for every format type other than number/date",
+      "evidence": "validateParamByType only handles 'number' and 'date' (lines 73-77), and the whole validation block is guarded by `if (hasRegisteredParams)` (line 55); when a report registers no parameter types, any R_* value is passed through to the SQL builder unvalidated."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java",
+      "start_line": 92,
+      "end_line": 97,
+      "cwe": "CWE-532",
+      "title": "Plaintext password and full credential-bearing request body written into exception message / logs",
+      "evidence": "Both IllegalArgumentException messages embed the raw request body (\"... of POST to /authentication: \" + apiRequestBodyAsJson) and the submitted password (\"+ \"; password=\" + request.password), so credentials are exposed in API error responses and server logs."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/OidcTenantAwareFilter.java",
+      "start_line": 92,
+      "end_line": 96,
+      "cwe": "CWE-347",
+      "title": "Tenant resolution from a JWT whose signature is never verified",
+      "evidence": "Tenant selection is derived from JWTParser.parse(token).getJWTClaimsSet() (unsigned/unverified parse) reading the 'iss' claim, so an attacker-supplied, unsigned or foreign-key token determines which tenant/schema the request is mapped to before any signature validation happens."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java",
+      "start_line": 65,
+      "end_line": 74,
+      "cwe": "CWE-290",
+      "title": "Account takeover: external IdP identity matched to an existing user by unverified email claim",
+      "evidence": "resolveOrCreate() falls back to appUserRepository.findActiveUserByEmail(email) where email comes straight from the JWT 'email' claim (FineractOidcUserService.resolveUser), so a token with someone else's (self-asserted) email authenticates as that Fineract user without any email_verified check."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java",
+      "start_line": 48,
+      "end_line": 80,
+      "cwe": "CWE-295",
+      "title": "TLS certificate and hostname verification disabled for outbound template/mapper HTTP connections",
+      "evidence": "relaxHostChecking() installs an AlwaysTrustManager whose checkServerTrusted() is empty and a TrustingHostnameVerifier that returns true; it is invoked unconditionally on every connection built in TemplateMergeServiceImpl.getConnection()."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java",
+      "start_line": 54,
+      "end_line": 71,
+      "cwe": "CWE-295",
+      "title": "Global OkHttpClient built with an all-trusting X509TrustManager and accept-all HostnameVerifier",
+      "evidence": "When fineract.insecure-http-client is set, checkServerTrusted is a no-op, getAcceptedIssuers returns an empty array and hostnameVerifier is (hostname, session) -> true, so every outbound call (hooks, credit bureau, SMS gateways) is open to MITM."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/service/SqlInjectionPreventerServiceImpl.java",
+      "start_line": 51,
+      "end_line": 56,
+      "cwe": "CWE-89",
+      "title": "SQL literal escaping helper silently returns the input unchanged for unrecognised database types",
+      "evidence": "encodeSql() ends with 'For unknown database types, return the input unchanged' and an unconditional `return literal;`, so any call site relying on this method for quoting emits unescaped attacker-controlled text into SQL when the dialect is not detected."
+    },
+    {
+      "file": "fineract-provider/src/main/resources/application.properties",
+      "start_line": 31,
+      "end_line": 35,
+      "cwe": "CWE-942",
+      "title": "Permissive CORS default: wildcard allowed origins with credentials enabled",
+      "evidence": "Defaults are fineract.security.cors.allowed-origin-patterns=* together with fineract.security.cors.allow-credentials=true, which is applied verbatim to CorsConfiguration (allowedOriginPatterns + allowCredentials) for all paths (\"/**\")."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 20,
+  "started": 1795420434.838318,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 124,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 9,
+      "location_recall": 0.0161,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

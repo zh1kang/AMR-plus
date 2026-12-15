@@ -1,0 +1,146 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "/HOME/amrpp-runs/heldout/pooled/runs/mini-swe-agent/realvuln-mall-1/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsPortalOrderServiceImpl.java\",\n    \"start_line\": 396,\n    \"end_line\": 404,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Missing ownership check when reading an order by id (IDOR)\",\n    \"evidence\": \"detail(Long orderId) loads the order with orderMapper.selectByPrimaryKey(orderId) and returns it without comparing the order's memberId against memberService.getCurrentMember(), unlike deleteOrder()/confirmReceiveOrder() which do enforce that check.\"\n  },\n  {\n    \"file\": \"mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsPortalOrderServiceImpl.java\",\n    \"start_line\": 253,\n    \"end_line\": 264,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Order can be marked as paid for an arbitrary orderId without ownership or payment verification\",\n    \"evidence\": \"paySuccess(Long orderId, Integer payType) sets status=1 and deducts stock for whatever id is supplied by the caller, with no check that the order belongs to the current member or that a payment actually occurred.\"\n  },\n  {\n    \"file\": \"mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsPortalOrderServiceImpl.java\",\n    \"start_line\": 297,\n    \"end_line\": 325,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Any authenticated member can cancel an arbitrary unpaid order (IDOR)\",\n    \"evidence\": \"cancelOrder(Long orderId) queries only by id/status/deleteStatus and then closes the order, releases its stock and returns its coupon and points without verifying the order's memberId.\"\n  },\n  {\n    \"file\": \"mall-portal/src/main/java/com/macro/mall/portal/controller/UmsMemberController.java\",\n    \"start_line\": 74,\n    \"end_line\": 78,\n    \"cwe\": \"CWE-640\",\n    \"title\": \"SMS verification code is returned to the caller and is the only credential for password reset\",\n    \"evidence\": \"getAuthCode() returns the generated code in the HTTP response, and that same code is the sole proof accepted by UmsMemberServiceImpl.updatePassword(telephone, password, authCode), so knowing a phone number is enough to reset that account's password.\"\n  },\n  {\n    \"file\": \"mall-portal/src/main/java/com/macro/mall/portal/service/impl/MemberReadHistoryServiceImpl.java\",\n    \"start_line\": 62,\n    \"end_line\": 70,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Browsing-history records of other members can be deleted by id (IDOR)\",\n    \"evidence\": \"delete(List<String> ids) builds MemberReadHistory objects from client-supplied ids and calls memberReadHistoryRepository.deleteAll(deleteList) without filtering on the current member id.\"\n  },\n  {\n    \"file\": \"mall-common/src/main/java/com/macro/mall/common/config/BaseRedisConfig.java\",\n    \"start_line\": 45,\n    \"end_line\": 45,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Unsafe polymorphic Jackson deserialization for Redis cache values\",\n    \"evidence\": \"objectMapper.activateDefaultTyping(LaissezFaireSubTypeValidator.instance, ObjectMapper.DefaultTyping.NON_FINAL) is enabled, so any class present on the classpath can be instantiated when deserializing untrusted cache data via Jackson2JsonRedisSerializer.\"\n  },\n  {\n    \"file\": \"mall-admin/src/main/java/com/macro/mall/controller/MinioController.java\",\n    \"start_line\": 64,\n    \"end_line\": 67,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Client-supplied upload filename is used as the object key without sanitization\",\n    \"evidence\": \"String filename = file.getOriginalFilename() is concatenated directly into objectName (\\\"date/\\\" + filename) and passed to PutObjectArgs.object(), allowing path traversal/overwrite of arbitrary object keys; the /minio/upload endpoint is also listed in the security whitelist.\"\n  },\n  {\n    \"file\": \"mall-admin/src/main/resources/application.yml\",\n    \"start_line\": 21,\n    \"end_line\": 21,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded JWT signing secret for the admin API\",\n    \"evidence\": \"jwt.secret is hardcoded to the well-known value 'mall-admin-secret' in the packaged configuration, so anyone with the source can forge valid admin tokens.\"\n  },\n  {\n    \"file\": \"mall-portal/src/main/resources/application.yml\",\n    \"start_line\": 17,\n    \"end_line\": 17,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded JWT signing secret for the portal API\",\n    \"evidence\": \"jwt.secret is hardcoded to the well-known value 'mall-portal-secret' in the packaged configuration, allowing forged member tokens.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 393
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1796184002,
+      "seconds": 393,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 81,
+    "requests_without_usage": 0,
+    "prompt_tokens": 5338858,
+    "completion_tokens": 30238,
+    "cached_tokens": 5197568,
+    "reasoning_tokens": 21848,
+    "cost_usd": 0.042531,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 393,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsPortalOrderServiceImpl.java",
+      "start_line": 396,
+      "end_line": 404,
+      "cwe": "CWE-639",
+      "title": "Missing ownership check when reading an order by id (IDOR)",
+      "evidence": "detail(Long orderId) loads the order with orderMapper.selectByPrimaryKey(orderId) and returns it without comparing the order's memberId against memberService.getCurrentMember(), unlike deleteOrder()/confirmReceiveOrder() which do enforce that check."
+    },
+    {
+      "file": "mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsPortalOrderServiceImpl.java",
+      "start_line": 253,
+      "end_line": 264,
+      "cwe": "CWE-639",
+      "title": "Order can be marked as paid for an arbitrary orderId without ownership or payment verification",
+      "evidence": "paySuccess(Long orderId, Integer payType) sets status=1 and deducts stock for whatever id is supplied by the caller, with no check that the order belongs to the current member or that a payment actually occurred."
+    },
+    {
+      "file": "mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsPortalOrderServiceImpl.java",
+      "start_line": 297,
+      "end_line": 325,
+      "cwe": "CWE-639",
+      "title": "Any authenticated member can cancel an arbitrary unpaid order (IDOR)",
+      "evidence": "cancelOrder(Long orderId) queries only by id/status/deleteStatus and then closes the order, releases its stock and returns its coupon and points without verifying the order's memberId."
+    },
+    {
+      "file": "mall-portal/src/main/java/com/macro/mall/portal/controller/UmsMemberController.java",
+      "start_line": 74,
+      "end_line": 78,
+      "cwe": "CWE-640",
+      "title": "SMS verification code is returned to the caller and is the only credential for password reset",
+      "evidence": "getAuthCode() returns the generated code in the HTTP response, and that same code is the sole proof accepted by UmsMemberServiceImpl.updatePassword(telephone, password, authCode), so knowing a phone number is enough to reset that account's password."
+    },
+    {
+      "file": "mall-portal/src/main/java/com/macro/mall/portal/service/impl/MemberReadHistoryServiceImpl.java",
+      "start_line": 62,
+      "end_line": 70,
+      "cwe": "CWE-639",
+      "title": "Browsing-history records of other members can be deleted by id (IDOR)",
+      "evidence": "delete(List<String> ids) builds MemberReadHistory objects from client-supplied ids and calls memberReadHistoryRepository.deleteAll(deleteList) without filtering on the current member id."
+    },
+    {
+      "file": "mall-common/src/main/java/com/macro/mall/common/config/BaseRedisConfig.java",
+      "start_line": 45,
+      "end_line": 45,
+      "cwe": "CWE-502",
+      "title": "Unsafe polymorphic Jackson deserialization for Redis cache values",
+      "evidence": "objectMapper.activateDefaultTyping(LaissezFaireSubTypeValidator.instance, ObjectMapper.DefaultTyping.NON_FINAL) is enabled, so any class present on the classpath can be instantiated when deserializing untrusted cache data via Jackson2JsonRedisSerializer."
+    },
+    {
+      "file": "mall-admin/src/main/java/com/macro/mall/controller/MinioController.java",
+      "start_line": 64,
+      "end_line": 67,
+      "cwe": "CWE-22",
+      "title": "Client-supplied upload filename is used as the object key without sanitization",
+      "evidence": "String filename = file.getOriginalFilename() is concatenated directly into objectName (\"date/\" + filename) and passed to PutObjectArgs.object(), allowing path traversal/overwrite of arbitrary object keys; the /minio/upload endpoint is also listed in the security whitelist."
+    },
+    {
+      "file": "mall-admin/src/main/resources/application.yml",
+      "start_line": 21,
+      "end_line": 21,
+      "cwe": "CWE-798",
+      "title": "Hardcoded JWT signing secret for the admin API",
+      "evidence": "jwt.secret is hardcoded to the well-known value 'mall-admin-secret' in the packaged configuration, so anyone with the source can forge valid admin tokens."
+    },
+    {
+      "file": "mall-portal/src/main/resources/application.yml",
+      "start_line": 17,
+      "end_line": 17,
+      "cwe": "CWE-798",
+      "title": "Hardcoded JWT signing secret for the portal API",
+      "evidence": "jwt.secret is hardcoded to the well-known value 'mall-portal-secret' in the packaged configuration, allowing forged member tokens."
+    }
+  ],
+  "repo": "realvuln-mall",
+  "arm": "mini-swe-agent",
+  "repetition": 1,
+  "started": 1796184002.204849,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "ebe0fcbc3732d415f9e132bb7514c2b42986f0a6",
+  "harness_dirty": true,
+  "runner_sha256": "31223f65a50a89488254cfbc9147579719d06be345d72f06f5b66d0b17e2ec55",
+  "agent_sha256": "977f8a2ca2ff04a032081ea07db7e7bda889e789420be9c90a553f3b2c3cb9c4",
+  "snapshot_commit": "0504e86b1f1b6f1b8aa6a734d37a90fb67346be7",
+  "scores": {
+    "final": {
+      "tp": 2,
+      "fp": 6,
+      "fn": 45,
+      "tn": 0,
+      "ns": 1,
+      "precision": 0.25,
+      "recall": 0.0426,
+      "f3": 0.0464,
+      "f3_score": 4.6,
+      "findings_scored": 9,
+      "location_recall": 0.1489,
+      "matched_labels": [
+        "realvuln-mall-java-0002",
+        "realvuln-mall-java-0014"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

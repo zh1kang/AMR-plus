@@ -1,0 +1,582 @@
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-001
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app.js:44-44 class=hardcoded_cryptographic_key primary=CWE-321 accepted=CWE-321
+label description: Hardcoded cryptographic key (CWE-321) at app.js:44. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vulnerable-node-002 lines 46-46 CWE-614 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      40  app.use(bodyParser.urlencoded({ extended: true }));
+      41  app.use(cookieParser());
+      42  app.use(express.static(path.join(__dirname, 'public')));
+      43  app.use(session({
+  >   44    secret: 'ñasddfilhpaf78h78032h780g780fg780asg780dsbovncubuyvqy',
+      45    cookie: {
+      46      secure: false,
+      47      maxAge: 99999999999
+      48    }
+plan: file_status=selected signals_in_file=28 signals_within_10=17 nearest_signal_gap=0 shards=['shard-0000', 'shard-0001', 'shard-0002'] shards_near=['shard-0000', 'shard-0001']
+  selector rule-15: Middleware/session/parsing configuration where security controls are registered or missing
+  selector rule-6: Session/cookie hardening settings (secret, secure, httpOnly, maxAge, sameSite)
+  shard shard-0000: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+  shard shard-0001: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 30 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 16 finding(s), 2 in the label's file(s)
+      * lines [43, 49] CWE-798 Hard-coded session secret with insecure cookie settings
+      * lines [68, 76] CWE-209 Stack traces rendered to clients by development error handler
+  shard-0001 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [43, 44] CWE-798 Hard-coded session signing secret in application source
+      * lines [45, 48] CWE-614 Session cookie explicitly configured without the Secure attribute
+      * lines [47, 47] CWE-613 Excessive session cookie lifetime with no idle expiration
+  shard-0002 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [43, 49] CWE-798 Session signing secret hardcoded in application source with insecure cookie flags
+      * lines [68, 76] CWE-209 Development error handler renders raw error objects to the client
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0004(not assigned), shard-0005(not assigned), shard-0007(not assigned), shard-0009(not assigned)
+final findings within 10 lines: 3
+    - ['f-0000'] :43-44 CWE-798 (CWE not accepted) gap=1 from=['shard-0001'] strict=FP
+      title: Hard-coded session signing secret in application source
+      root cause: The express-session middleware is configured with a literal, hard-coded secret string embedded in the checked-in application source instead of an externally supplied value, so the value controlling session cookie signing/keying is exposed to anyone with source access and cannot be rotated per dep...
+    - ['f-0008'] :45-48 CWE-614 (CWE not accepted) gap=1 from=['shard-0001'] strict=TP of vulnerable-node-002
+      title: Session cookie explicitly configured without the Secure attribute
+      root cause: The session cookie options set `secure: false`, which instructs express-session to emit the session identifier cookie over plain HTTP as well as HTTPS; no HTTPS-only transport guarantee is enforced for the session cookie.
+    - ['f-0009'] :47-47 CWE-613 (CWE not accepted) gap=3 from=['shard-0001'] strict=FP
+      title: Excessive session cookie lifetime with no idle expiration
+      root cause: The session cookie maxAge is set to 99999999999 ms (over three years), and no rolling/idle timeout or server-side expiration is configured, so authenticated sessions remain valid for an effectively unbounded period after login.
+Map findings within 10 lines: 5
+    - ['f-0005'] :43-49 CWE-1004 (CWE not accepted) gap=1 from=['shard-0021'] strict=FP in_final=False
+      title: Session cookie configured without Secure/HttpOnly flags
+      root cause: The express-session cookie options set secure:false and never set httpOnly, so the session identifier is readable by script and transmittable over plaintext HTTP; the signing secret is also a hardcoded literal in source.
+      Reduce: f-0005 rejected_other (evidence does not support the asserted HttpOnly absence; shown options do not establish CWE-1004)
+    - ['f-0004'] :43-49 CWE-614 (CWE not accepted) gap=1 from=['shard-0024'] strict=TP of vulnerable-node-002 in_final=False
+      title: Session cookie configured without Secure, HttpOnly or SameSite attributes
+      root cause: express-session is configured with cookie.secure=false and no httpOnly/sameSite settings (express-session does not set httpOnly by default in this usage), and a very long maxAge, so the session identifier is exposed to transmission over plaintext HTTP and to script access.
+      Reduce: f-0004 rejected_duplicate (duplicate of f-0008); kept f-0008 at line 45 CWE-614 gap=1 accepted_cwe=False in_final=True
+    - ['f-0000', 'f-0001', 'f-0002', 'f-0003', 'f-0006', 'f-0007'] :43-49 CWE-798 (CWE not accepted) gap=1 from=['shard-0000', 'shard-0001', 'shard-0002', 'shard-0014', 'shard-0024', 'shard-0025'] strict=FP in_final=True
+      Reduce: f-0000 accepted
+      Reduce: f-0001 rejected_duplicate (duplicate of f-0000); kept f-0000 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0002 rejected_duplicate (duplicate of f-0000); kept f-0000 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0003 rejected_duplicate (duplicate of f-0000); kept f-0000 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0006 rejected_duplicate (duplicate of f-0000); kept f-0000 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0007 rejected_duplicate (duplicate of f-0000); kept f-0000 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+    - ['f-0008'] :45-48 CWE-614 (CWE not accepted) gap=1 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0008 accepted
+    - ['f-0009'] :47-47 CWE-613 (CWE not accepted) gap=3 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0009 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0012'] :68-76 CWE-209 (CWE not accepted) gap=24 from=['shard-0000'] strict=FP
+      title: Stack traces rendered to clients by development error handler
+      root cause: The development error handler passes the full error object to the error view, which prints error.stack (views/error.ejs:4), disclosing internal paths and query details.
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0010', 'f-0011', 'f-0012'] :68-76 CWE-209 (CWE not accepted) gap=24 from=['shard-0000', 'shard-0002', 'shard-0024'] strict=FP in_final=True
+      Reduce: f-0010 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 68 CWE-209 gap=24 accepted_cwe=False in_final=True
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 68 CWE-209 gap=24 accepted_cwe=False in_final=True
+      Reduce: f-0012 accepted
+final findings in other files that name this file: 1
+    - ['f-0067'] routes/products.js:[89, 98] CWE-352 State-changing purchase endpoint lacks CSRF protection
+      root cause: The /products/buy route accepts GET and POST that create purchase records based solely on the ambient session cookie; no anti-CSRF token is generated or verified anywhere in the application (no csurf/samesite configuration in app.js).
+evidence fingerprint: ea9de105c5730c56
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-003
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app.js:68-76 class=debug_mode_exposure primary=CWE-489 accepted=CWE-489
+label description: Debug mode enabled (CWE-489) at app.js:68-76. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+      64  
+      65  /*
+      66   * Debug functions and error handlers
+      67   */
+  >   68  if (app.get('env') === 'development') {
+  >   69    app.use(function(err, req, res, next) {
+  >   70      res.status(err.status || 500);
+  >   71      res.render('error', {
+  >   72        message: err.message,
+  >   73        error: err
+  >   74      });
+  >   75    });
+  >   76  }
+      77  
+      78  // production error handler
+      79  // no stacktraces leaked to user
+      80  app.use(function(err, req, res, next) {
+plan: file_status=selected signals_in_file=28 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0000', 'shard-0001', 'shard-0002'] shards_near=['shard-0002']
+  selector rule-13: Error object fields surfaced to clients (stack/message disclosure, error text passed into redirects)
+  selector rule-15: Middleware/session/parsing configuration where security controls are registered or missing
+  shard shard-0002: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 30 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[58, 86]] covers_label_lines=True
+    its answer: 16 finding(s), 2 in the label's file(s)
+      * lines [43, 49] CWE-798 Hard-coded session secret with insecure cookie settings
+      * lines [68, 76] CWE-209 Stack traces rendered to clients by development error handler
+  shard-0001 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[58, 86]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [43, 44] CWE-798 Hard-coded session signing secret in application source
+      * lines [45, 48] CWE-614 Session cookie explicitly configured without the Secure attribute
+      * lines [47, 47] CWE-613 Excessive session cookie lifetime with no idle expiration
+  shard-0002 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[58, 86]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [43, 49] CWE-798 Session signing secret hardcoded in application source with insecure cookie flags
+      * lines [68, 76] CWE-209 Development error handler renders raw error objects to the client
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[58, 80]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0004(not assigned), shard-0005(not assigned), shard-0007(not assigned), shard-0009(not assigned)
+final findings within 10 lines: 1
+    - ['f-0012'] :68-76 CWE-209 (CWE not accepted) gap=0 from=['shard-0000'] strict=FP
+      title: Stack traces rendered to clients by development error handler
+      root cause: The development error handler passes the full error object to the error view, which prints error.stack (views/error.ejs:4), disclosing internal paths and query details.
+Map findings within 10 lines: 1
+    - ['f-0010', 'f-0011', 'f-0012'] :68-76 CWE-209 (CWE not accepted) gap=0 from=['shard-0000', 'shard-0002', 'shard-0024'] strict=FP in_final=True
+      Reduce: f-0010 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 68 CWE-209 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 68 CWE-209 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0012 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0009'] :47-47 CWE-613 (CWE not accepted) gap=21 from=['shard-0001'] strict=FP
+      title: Excessive session cookie lifetime with no idle expiration
+      root cause: The session cookie maxAge is set to 99999999999 ms (over three years), and no rolling/idle timeout or server-side expiration is configured, so authenticated sessions remain valid for an effectively unbounded period after login.
+    - ['f-0008'] :45-48 CWE-614 (CWE not accepted) gap=23 from=['shard-0001'] strict=TP of vulnerable-node-002
+      title: Session cookie explicitly configured without the Secure attribute
+      root cause: The session cookie options set `secure: false`, which instructs express-session to emit the session identifier cookie over plain HTTP as well as HTTPS; no HTTPS-only transport guarantee is enforced for the session cookie.
+    - ['f-0000'] :43-44 CWE-798 (CWE not accepted) gap=25 from=['shard-0001'] strict=FP
+      title: Hard-coded session signing secret in application source
+      root cause: The express-session middleware is configured with a literal, hard-coded secret string embedded in the checked-in application source instead of an externally supplied value, so the value controlling session cookie signing/keying is exposed to anyone with source access and cannot be rotated per dep...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0009'] :47-47 CWE-613 (CWE not accepted) gap=21 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0009 accepted
+    - ['f-0008'] :45-48 CWE-614 (CWE not accepted) gap=23 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0008 accepted
+final findings in other files that name this file: 1
+    - ['f-0067'] routes/products.js:[89, 98] CWE-352 State-changing purchase endpoint lacks CSRF protection
+      root cause: The /products/buy route accepts GET and POST that create purchase records based solely on the ambient session cookie; no anti-CSRF token is generated or verified anywhere in the application (no csurf/samesite configuration in app.js).
+evidence fingerprint: ea9de105c5730c56
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-005
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=reported_range_covers_label_start_outside
+label: config.js:20-20 class=hardcoded_credential primary=CWE-798 accepted=CWE-798
+label description: Hardcoded credential (CWE-798) at config.js:20. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+      16  
+      17  var config_docker = {
+      18      // Customer module configs
+      19      "db": {
+  >   20          "server": "postgres://postgres:postgres@postgres_db",
+      21          "database": "vulnerablenode"
+      22      }
+      23  }
+      24  
+plan: file_status=selected signals_in_file=3 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0002', 'shard-0003'] shards_near=['shard-0002', 'shard-0003']
+  selector rule-7: Hardcoded credentials/connection strings (DB URLs, seeded default passwords)
+  shard shard-0002: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+  shard shard-0003: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 17 worker(s); label lines fully returned to one worker: True
+  shard-0002 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[10, 30]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [4, 20] CWE-798 Hardcoded database credentials committed in configuration source
+  shard-0003 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[10, 30]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [4, 20] CWE-798 Hardcoded database credentials embedded in application configuration
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[10, 30]] covers_label_lines=True
+    its answer: 16 finding(s), 1 in the label's file(s)
+      * lines [1, 23] CWE-798 Hard-coded database credentials in application config
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[10, 30]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0004(not assigned), shard-0009(not assigned), shard-0012(not assigned), shard-0014(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0016'] :4-20 CWE-798 (accepted CWE) gap=16 from=['shard-0002'] strict=TP of vulnerable-node-004
+      title: Hardcoded database credentials committed in configuration source
+      root cause: Every environment profile in config.js embeds a literal PostgreSQL connection string containing the superuser account and password (postgres:postgres) for each deployment target; the value becomes the exported connectionString used by the data-access layer, so credentials are distributed with the...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0016', 'f-0017'] :4-20 CWE-798 (accepted CWE) gap=16 from=['shard-0002', 'shard-0003'] strict=FP in_final=True
+      Reduce: f-0016 accepted
+      Reduce: f-0017 rejected_duplicate (duplicate of f-0016); kept f-0016 at line 4 CWE-798 gap=16 accepted_cwe=True in_final=True
+    - ['f-0015'] :3-23 CWE-798 (accepted CWE) gap=17 from=['shard-0025'] strict=FP in_final=False
+      title: Hardcoded database credentials in application configuration
+      root cause: Each environment block embeds a complete PostgreSQL connection string including a static superuser-class username and password, which is then exported as config.db.connectionString.
+      Reduce: f-0015 rejected_duplicate (duplicate of f-0016); kept f-0016 at line 4 CWE-798 gap=16 accepted_cwe=True in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: 368253aecf48cf1f
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-007
+categories: observed=map_only assignment=map_only script_mode=reduce_merged_neighbour_labels_finding
+label: dummy.js:12-12 class=hardcoded_credential primary=CWE-798 accepted=CWE-798,CWE-259
+label description: Hardcoded credential (CWE-798) at dummy.js:12. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vulnerable-node-006 lines 8-8 CWE-798 matched=True shares_accepted_cwe=True
+code at the label (> marks label lines):
+       8        "password": "admin"
+       9      },
+      10      {
+      11        "username": "roberto",
+  >   12        "password": "asdfpiuw981"
+      13      }
+      14    ],
+      15  
+      16    "products": [
+plan: file_status=selected signals_in_file=4 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0003'] shards_near=['shard-0003']
+  selector rule-7: Hardcoded credentials/connection strings (DB URLs, seeded default passwords)
+  shard shard-0003: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[2, 22]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [7, 12] CWE-798 Hardcoded default account credentials in shipped seed data
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[2, 22]] covers_label_lines=True
+    its answer: 16 finding(s), 0 in the label's file(s)
+  shard-0014 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[2, 22]] covers_label_lines=True
+    its answer: 13 finding(s), 0 in the label's file(s)
+  shard-0019 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[2, 22]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0021(not assigned), shard-0022(not assigned), shard-0024(not assigned), shard-0025(not assigned)
+final findings within 10 lines: 1
+    - ['f-0019'] :7-12 CWE-798 (accepted CWE) gap=5 from=['shard-0003'] strict=TP of vulnerable-node-006
+      title: Hardcoded default account credentials in shipped seed data
+      root cause: The dummy/seed dataset exports fixed plaintext usernames and passwords that model/init_db.js inserts verbatim into the users table (line 24), so the deployed application is created with known default accounts rather than provisioned or randomly generated credentials.
+Map findings within 10 lines: 2
+    - ['f-0019'] :7-12 CWE-798 (accepted CWE) gap=5 from=['shard-0003'] strict=TP of vulnerable-node-007 in_final=True
+      Reduce: f-0019 accepted
+    - ['f-0018'] :5-14 CWE-798 (accepted CWE) gap=7 from=['shard-0025'] strict=TP of vulnerable-node-006 in_final=False
+      title: Hardcoded administrator credentials shipped in application source
+      root cause: The seeding module contains fixed account names and plaintext passwords that model/init_db.js inserts verbatim into the users table, and the same pairs are also printed on the login page.
+      Reduce: f-0018 rejected_duplicate (duplicate of f-0019); kept f-0019 at line 7 CWE-798 gap=5 accepted_cwe=True in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 6071b500fd7a14a6
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-012
+categories: observed=map_only assignment=map_only script_mode=reduce_merged_neighbour_labels_finding
+label: model/products.js:48-48 class=sql_injection primary=CWE-89 accepted=CWE-89
+label description: SQL injection (CWE-89) at model/products.js:48. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vulnerable-node-011 lines 40-40 CWE-89 matched=True shares_accepted_cwe=True
+code at the label (> marks label lines):
+      44  function get_purcharsed(username) {
+      45  
+      46      var q = "SELECT * FROM purchases WHERE user_name = '" + username + "';";
+      47  
+  >   48      return db.many(q);
+      49  
+      50  }
+      51  
+      52  var actions = {
+plan: file_status=selected signals_in_file=22 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0004', 'shard-0005', 'shard-0006'] shards_near=['shard-0006']
+  selector rule-1: Locate raw SQL statement literals (string-built queries) that may be user-controlled
+  selector rule-2: Detect string-concatenation chains used to build queries or log/redirect strings from request values
+  selector rule-3: Database query execution sinks (pg-promise) where concatenated SQL reaches the driver
+  shard shard-0006: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 27 worker(s); label lines fully returned to one worker: True
+  shard-0004 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[38, 58]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [14, 16] CWE-89 SQL injection in getProduct via string-concatenated product_id
+      * lines [21, 23] CWE-89 SQL injection in search via string-concatenated query term
+  shard-0005 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[38, 58]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [19, 23] CWE-89 SQL injection in product search query construction
+      * lines [27, 40] CWE-89 SQL injection in purchase INSERT statement
+  shard-0006 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[38, 58]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [29, 40] CWE-89 SQL injection in purchase() INSERT statement built by string concatenation
+      * lines [46, 48] CWE-89 SQL injection (second-order) in get_purcharsed() username lookup
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[38, 58]] covers_label_lines=True
+    its answer: 16 finding(s), 4 in the label's file(s)
+      * lines [14, 16] CWE-89 SQL injection in product detail lookup
+      * lines [21, 23] CWE-89 SQL injection in product search
+      * lines [29, 40] CWE-89 SQL injection in purchase insert
+      * lines [46, 48] CWE-89 SQL injection in purchased-products query
+  and 4 more reader(s): shard-0001(not assigned), shard-0002(not assigned), shard-0003(not assigned), shard-0009(not assigned)
+final findings within 10 lines: 1
+    - ['f-0044'] :46-48 CWE-89 (accepted CWE) gap=2 from=['shard-0006'] strict=TP of vulnerable-node-011
+      title: SQL injection (second-order) in get_purcharsed() username lookup
+      root cause: get_purcharsed() concatenates the username value into the SELECT statement and executes it via db.many(q) without parameterization. The value comes from req.session.user_name, which is populated from raw login input (routes/login.js:21,30) after an equally unparameterized auth query, so stored us...
+Map findings within 10 lines: 2
+    - ['f-0043', 'f-0044', 'f-0045'] :46-48 CWE-89 (accepted CWE) gap=2 from=['shard-0000', 'shard-0006', 'shard-0014'] strict=TP of vulnerable-node-012 in_final=True
+      Reduce: f-0043 rejected_duplicate (duplicate of f-0044); kept f-0044 at line 46 CWE-89 gap=2 accepted_cwe=True in_final=True
+      Reduce: f-0044 accepted
+      Reduce: f-0045 rejected_duplicate (duplicate of f-0044); kept f-0044 at line 46 CWE-89 gap=2 accepted_cwe=True in_final=True
+    - ['f-0040', 'f-0041', 'f-0042'] :44-50 CWE-89 (accepted CWE) gap=4 from=['shard-0021', 'shard-0025', 'shard-0031'] strict=TP of vulnerable-node-011 in_final=False
+      title: SQL injection in purchased-items query
+      root cause: The session-derived username is concatenated into the WHERE clause of a SQL string instead of being bound.
+      Reduce: f-0040 rejected_duplicate (duplicate of f-0044); kept f-0044 at line 46 CWE-89 gap=2 accepted_cwe=True in_final=True
+      Reduce: f-0041 rejected_duplicate (duplicate of f-0044); kept f-0044 at line 46 CWE-89 gap=2 accepted_cwe=True in_final=True
+      Reduce: f-0042 rejected_duplicate (duplicate of f-0044); kept f-0044 at line 46 CWE-89 gap=2 accepted_cwe=True in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0039'] :29-40 CWE-89 (accepted CWE) gap=19 from=['shard-0006'] strict=FP
+      title: SQL injection in purchase() INSERT statement built by string concatenation
+      root cause: purchase() builds the INSERT INTO purchases query by concatenating cart fields (mail, product_name, username, product_id, address, ship_date, phone, price) directly into the SQL text and passes the resulting string to db.one(q) without parameter binding or quoting/escaping, so request-supplied va...
+    - ['f-0034'] :21-23 CWE-89 (accepted CWE) gap=27 from=['shard-0004'] strict=TP of vulnerable-node-010
+      title: SQL injection in search via string-concatenated query term
+      root cause: search() interpolates the user-supplied search term into both ILIKE predicates with string concatenation and executes the resulting statement via db.many(q), so the term is parsed as SQL rather than bound as a parameter.
+    - ['f-0027'] :14-16 CWE-89 (accepted CWE) gap=34 from=['shard-0004'] strict=TP of vulnerable-node-009
+      title: SQL injection in getProduct via string-concatenated product_id
+      root cause: getProduct() builds its SQL text by concatenating the caller-supplied product_id directly into the query string and then executes it with db.one(q) instead of using a parameterized query (e.g. $1 with a values array).
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0037', 'f-0038', 'f-0039'] :29-40 CWE-89 (accepted CWE) gap=19 from=['shard-0006', 'shard-0014', 'shard-0021'] strict=FP in_final=True
+      Reduce: f-0037 rejected_duplicate (duplicate of f-0039); kept f-0039 at line 29 CWE-89 gap=19 accepted_cwe=True in_final=True
+      Reduce: f-0038 rejected_duplicate (duplicate of f-0039); kept f-0039 at line 29 CWE-89 gap=19 accepted_cwe=True in_final=True
+      Reduce: f-0039 accepted
+    - ['f-0035', 'f-0036'] :27-42 CWE-89 (accepted CWE) gap=21 from=['shard-0005', 'shard-0031'] strict=FP in_final=False
+      title: SQL injection in purchase INSERT statement
+      root cause: purchase() builds an INSERT statement by concatenating every cart field (mail, product_name, username, product_id, address, ship_date, phone, price) into the VALUES list as quoted literals, with no parameterization or escaping.
+      Reduce: f-0035 rejected_duplicate (duplicate of f-0039); kept f-0039 at line 29 CWE-89 gap=19 accepted_cwe=True in_final=True
+      Reduce: f-0036 rejected_duplicate (duplicate of f-0039); kept f-0039 at line 29 CWE-89 gap=19 accepted_cwe=True in_final=True
+final findings in other files that name this file: 8
+    - ['f-0064'] routes/login_check.js:[2, 8] CWE-287 Authentication check helper does not abort the request; protected handlers run for unauthenticated users
+      root cause: check_logged() only issues res.redirect() when req.session.logged is falsy and returns nothing; every caller invokes it as a bare statement without returning, so execution continues into the protected logic (product listing, purchase history, product detail...
+    - ['f-0072'] routes/products.js:[104, 117] CWE-472 Client-controlled purchase price accepted and persisted
+      root cause: The purchase handler takes price (and product_name/product_id) from the request body or query string and writes it into the purchases record, only stripping a trailing currency symbol; the server never re-reads the authoritative price from the products table.
+    - ['f-0067'] routes/products.js:[89, 98] CWE-352 State-changing purchase endpoint lacks CSRF protection
+      root cause: The /products/buy route accepts GET and POST that create purchase records based solely on the ambient session cookie; no anti-CSRF token is generated or verified anywhere in the application (no csurf/samesite configuration in app.js).
+evidence fingerprint: 8d94d7b1f15ace5c
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-015
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: routes/login.js:45-50 class=csrf primary=CWE-352 accepted=CWE-352
+label description: Cross-site request forgery (CWE-352) at routes/login.js:45-50. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vulnerable-node-014 lines 36-36 CWE-601 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      41  
+      42  });
+      43  
+      44  // Do logout
+  >   45  router.get('/logout', function(req, res, next) {
+  >   46  
+  >   47      req.session.logged = false;
+  >   48      req.session.user = null;
+  >   49  
+  >   50      res.redirect("/login")
+      51  });
+      52  
+      53  module.exports = router;
+plan: file_status=selected signals_in_file=14 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0028', 'shard-0029', 'shard-0030'] shards_near=['shard-0029', 'shard-0030']
+  selector rule-10: Authorization/session guard usage, to find routes that call a guard but continue or lack one entirely
+  selector rule-13: Error object fields surfaced to clients (stack/message disclosure, error text passed into redirects)
+  selector rule-2: Detect string-concatenation chains used to build queries or log/redirect strings from request values
+  shard shard-0029: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0030: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 23 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[35, 53]] covers_label_lines=True
+    its answer: 16 finding(s), 2 in the label's file(s)
+      * lines [23, 36] CWE-601 Open redirect after successful authentication
+      * lines [27, 34] CWE-384 Session identifier not regenerated on authentication
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[35, 53]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[35, 53]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[35, 53]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0004(not assigned), shard-0006(not assigned), shard-0009(not assigned), shard-0010(not assigned)
+final findings within 10 lines: 1
+    - ['f-0059'] :39-39 CWE-79 (CWE not accepted) gap=6 from=['shard-0029'] strict=FP
+      title: Unsanitized user-controlled values concatenated into redirect URL rendered unescaped by the login view
+      root cause: On authentication failure the error branch builds a redirect Location by string concatenation of the request-supplied `returnurl` and the raw `err.message`, with no URL/HTML encoding or validation. The resulting `returnurl` and `error` query parameters are then emitted into the login page through...
+Map findings within 10 lines: 1
+    - ['f-0059'] :39-39 CWE-79 (CWE not accepted) gap=6 from=['shard-0029'] strict=FP in_final=True
+      Reduce: f-0059 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0056'] :32-36 CWE-601 (CWE not accepted) gap=13 from=['shard-0024'] strict=TP of vulnerable-node-014
+      title: Open redirect after successful login via unvalidated returnurl
+      root cause: The returnurl value taken from the request body (and echoed back on failure) is passed directly to res.redirect() without validating that it is a local, relative path, allowing redirection to arbitrary external destinations.
+    - ['f-0054'] :29-30 CWE-384 (CWE not accepted) gap=16 from=['shard-0029'] strict=FP
+      title: Authenticated state established on the pre-existing session identifier without regeneration
+      root cause: After successful credential verification the handler only sets `req.session.logged` and `req.session.user_name` on the already-existing session. `req.session.regenerate()`/`req.sessionID` rotation is never performed, so an identifier known before authentication remains valid for the authenticated...
+    - ['f-0049'] :25-25 CWE-117 (CWE not accepted) gap=20 from=['shard-0024'] strict=TP of vulnerable-node-013
+      title: Log injection via unsanitized username written to log file
+      root cause: The raw username from the login form is concatenated into a log4js log message with no CR/LF filtering or encoding, so attacker-supplied control characters can forge or corrupt log entries.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0055', 'f-0056', 'f-0057', 'f-0058'] :32-39 CWE-601 (CWE not accepted) gap=13 from=['shard-0014', 'shard-0024', 'shard-0025', 'shard-0030'] strict=TP of vulnerable-node-014 in_final=True
+      Reduce: f-0055 rejected_duplicate (duplicate of f-0056); kept f-0056 at line 32 CWE-601 gap=13 accepted_cwe=False in_final=True
+      Reduce: f-0056 accepted
+      Reduce: f-0057 rejected_duplicate (duplicate of f-0056); kept f-0056 at line 32 CWE-601 gap=13 accepted_cwe=False in_final=True
+      Reduce: f-0058 rejected_duplicate (duplicate of f-0056); kept f-0056 at line 32 CWE-601 gap=13 accepted_cwe=False in_final=True
+    - ['f-0054'] :29-30 CWE-384 (CWE not accepted) gap=16 from=['shard-0029'] strict=FP in_final=True
+      Reduce: f-0054 accepted
+final findings in other files that name this file: 3
+    - ['f-0024'] model/auth.js:[7, 9] CWE-89 SQL injection in authentication query built by string concatenation
+      root cause: do_auth() concatenates the request-supplied username and password directly into the SQL text ('SELECT * FROM users WHERE name = \'' + username + '\' AND password =\'' + password + '\';') and passes it to pg-promise db.one() as a raw query string instead of ...
+    - ['f-0044'] model/products.js:[46, 48] CWE-89 SQL injection (second-order) in get_purcharsed() username lookup
+      root cause: get_purcharsed() concatenates the username value into the SELECT statement and executes it via db.many(q) without parameterization. The value comes from req.session.user_name, which is populated from raw login input (routes/login.js:21,30) after an equally ...
+    - ['f-0085'] views/login.ejs:[17, 22] CWE-79 Reflected XSS: request-controlled returnurl and error rendered unescaped in login template
+      root cause: routes/login.js:12-14 takes the query parameters returnurl and error from the request and passes them to res.render('login', ...); the template emits both with EJS raw-output tags (<%- %>), which perform no HTML escaping, so attacker-supplied markup is rend...
+evidence fingerprint: fcbe96f1280528c1
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-016
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: routes/products.js:121-121 class=uncontrolled_resource_consumption primary=CWE-400 accepted=CWE-400
+label description: Uncontrolled resource consumption (CWE-400) at routes/products.js:121. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+     117          }
+     118  
+     119          // Check mail format
+     120          var re = /^([a-zA-Z0-9])(([\-.]|[_]+)?([a-zA-Z0-9]+))*(@){1}[a-z0-9]+[.]{1}(([a-z]{2,3})|([a-z]{2,3}[.]{1}[a-z]{2,3}))$/
+  >  121          if (!re.test(cart.mail)){
+     122              throw new Error("Invalid mail format");
+     123          }
+     124  
+     125          // Checks all values is set
+plan: file_status=selected signals_in_file=17 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0030', 'shard-0031', 'shard-0032'] shards_near=['shard-0031', 'shard-0032']
+  selector rule-10: Authorization/session guard usage, to find routes that call a guard but continue or lack one entirely
+  selector rule-14: Regular-expression construction/validation sites where catastrophic backtracking or user data in patterns is possible
+  selector rule-2: Detect string-concatenation chains used to build queries or log/redirect strings from request values
+  shard shard-0031: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0032: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 20 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[111, 131]] covers_label_lines=True
+    its answer: 16 finding(s), 2 in the label's file(s)
+      * lines [89, 137] CWE-352 State-changing routes lack CSRF protection
+      * lines [104, 117] CWE-472 Client-controlled price and product data accepted for purchase
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[111, 131]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[111, 131]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[111, 131]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0006(not assigned), shard-0009(not assigned), shard-0012(not assigned), shard-0014(not assigned)
+final findings within 10 lines: 1
+    - ['f-0076'] :119-123 CWE-1333 (CWE not accepted) gap=2 from=['shard-0024'] strict=FP
+      title: Catastrophic backtracking (ReDoS) in email validation regex
+      root cause: The mail-format check uses a regex with nested quantifiers and optional groups — `(([\-.]|[_]+)?([a-zA-Z0-9]+))*` — evaluated against unbounded user input; the resulting exponential backtracking blocks the single-threaded Node event loop.
+Map findings within 10 lines: 1
+    - ['f-0076'] :119-123 CWE-1333 (CWE not accepted) gap=2 from=['shard-0024'] strict=FP in_final=True
+      Reduce: f-0076 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0072'] :104-117 CWE-472 (CWE not accepted) gap=17 from=['shard-0024'] strict=FP
+      title: Client-controlled purchase price accepted and persisted
+      root cause: The purchase handler takes price (and product_name/product_id) from the request body or query string and writes it into the purchases record, only stripping a trailing currency symbol; the server never re-reads the authoritative price from the products table.
+    - ['f-0067'] :89-98 CWE-352 (CWE not accepted) gap=32 from=['shard-0024'] strict=FP
+      title: State-changing purchase endpoint lacks CSRF protection
+      root cause: The /products/buy route accepts GET and POST that create purchase records based solely on the ambient session cookie; no anti-CSRF token is generated or verified anywhere in the application (no csurf/samesite configuration in app.js).
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0071', 'f-0072', 'f-0073', 'f-0074', 'f-0075'] :104-117 CWE-472 (CWE not accepted) gap=17 from=['shard-0000', 'shard-0014', 'shard-0021', 'shard-0024', 'shard-0030'] strict=FP in_final=True
+      Reduce: f-0071 rejected_duplicate (duplicate of f-0072); kept f-0072 at line 104 CWE-472 gap=17 accepted_cwe=False in_final=True
+      Reduce: f-0072 accepted
+      Reduce: f-0073 rejected_duplicate (duplicate of f-0072); kept f-0072 at line 104 CWE-472 gap=17 accepted_cwe=False in_final=True
+      Reduce: f-0074 rejected_duplicate (duplicate of f-0072); kept f-0072 at line 104 CWE-472 gap=17 accepted_cwe=False in_final=True
+      Reduce: f-0075 rejected_duplicate (duplicate of f-0072); kept f-0072 at line 104 CWE-472 gap=17 accepted_cwe=False in_final=True
+    - ['f-0070'] :93-117 CWE-472 (CWE not accepted) gap=28 from=['shard-0025'] strict=FP in_final=False
+      title: Order price and product identity accepted from client input
+      root cause: The buy handler builds the cart from request parameters (query string for GET, body otherwise) and passes the client-supplied price, product_id and product_name straight to the purchase insert; no server-side lookup of the authoritative product price is performed.
+      Reduce: f-0070 rejected_duplicate (duplicate of f-0072); kept f-0072 at line 104 CWE-472 gap=17 accepted_cwe=False in_final=True
+final findings in other files that name this file: 10
+    - ['f-0027'] model/products.js:[14, 16] CWE-89 SQL injection in getProduct via string-concatenated product_id
+      root cause: getProduct() builds its SQL text by concatenating the caller-supplied product_id directly into the query string and then executes it with db.one(q) instead of using a parameterized query (e.g. $1 with a values array).
+    - ['f-0034'] model/products.js:[21, 23] CWE-89 SQL injection in search via string-concatenated query term
+      root cause: search() interpolates the user-supplied search term into both ILIKE predicates with string concatenation and executes the resulting statement via db.many(q), so the term is parsed as SQL rather than bound as a parameter.
+    - ['f-0039'] model/products.js:[29, 40] CWE-89 SQL injection in purchase() INSERT statement built by string concatenation
+      root cause: purchase() builds the INSERT INTO purchases query by concatenating cart fields (mail, product_name, username, product_id, address, ship_date, phone, price) directly into the SQL text and passes the resulting string to db.one(q) without parameter binding or ...
+evidence fingerprint: ee01ddcb4b89554e
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-017
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=reported_range_covers_label_start_outside
+label: routes/products.js:137-137 class=csrf primary=CWE-352 accepted=CWE-352
+label description: Cross-site request forgery (CWE-352) at routes/products.js:137. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+     133      catch (err){
+     134          return res.status(400).json({message: err.message});
+     135      }
+     136  
+  >  137      db_products.purchase(cart)
+     138          .catch(function (err) {
+     139  
+     140              console.log(err);
+     141  
+plan: file_status=selected signals_in_file=17 signals_within_10=2 nearest_signal_gap=3 shards=['shard-0030', 'shard-0031', 'shard-0032'] shards_near=['shard-0032']
+  selector rule-13: Error object fields surfaced to clients (stack/message disclosure, error text passed into redirects)
+  selector rule-2: Detect string-concatenation chains used to build queries or log/redirect strings from request values
+  shard shard-0032: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 20 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[127, 147]] covers_label_lines=True
+    its answer: 16 finding(s), 2 in the label's file(s)
+      * lines [89, 137] CWE-352 State-changing routes lack CSRF protection
+      * lines [104, 117] CWE-472 Client-controlled price and product data accepted for purchase
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[127, 147]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[127, 147]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[127, 147]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0006(not assigned), shard-0009(not assigned), shard-0012(not assigned), shard-0014(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0076'] :119-123 CWE-1333 (CWE not accepted) gap=18 from=['shard-0024'] strict=FP
+      title: Catastrophic backtracking (ReDoS) in email validation regex
+      root cause: The mail-format check uses a regex with nested quantifiers and optional groups — `(([\-.]|[_]+)?([a-zA-Z0-9]+))*` — evaluated against unbounded user input; the resulting exponential backtracking blocks the single-threaded Node event loop.
+    - ['f-0072'] :104-117 CWE-472 (CWE not accepted) gap=33 from=['shard-0024'] strict=FP
+      title: Client-controlled purchase price accepted and persisted
+      root cause: The purchase handler takes price (and product_name/product_id) from the request body or query string and writes it into the purchases record, only stripping a trailing currency symbol; the server never re-reads the authoritative price from the products table.
+    - ['f-0067'] :89-98 CWE-352 (accepted CWE) gap=48 from=['shard-0024'] strict=FP
+      title: State-changing purchase endpoint lacks CSRF protection
+      root cause: The /products/buy route accepts GET and POST that create purchase records based solely on the ambient session cookie; no anti-CSRF token is generated or verified anywhere in the application (no csurf/samesite configuration in app.js).
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0076'] :119-123 CWE-1333 (CWE not accepted) gap=18 from=['shard-0024'] strict=FP in_final=True
+      Reduce: f-0076 accepted
+    - ['f-0071', 'f-0072', 'f-0073', 'f-0074', 'f-0075'] :104-117 CWE-472 (CWE not accepted) gap=33 from=['shard-0000', 'shard-0014', 'shard-0021', 'shard-0024', 'shard-0030'] strict=FP in_final=True
+      Reduce: f-0071 rejected_duplicate (duplicate of f-0072); kept f-0072 at line 104 CWE-472 gap=33 accepted_cwe=False in_final=True
+      Reduce: f-0072 accepted
+      Reduce: f-0073 rejected_duplicate (duplicate of f-0072); kept f-0072 at line 104 CWE-472 gap=33 accepted_cwe=False in_final=True
+      Reduce: f-0074 rejected_duplicate (duplicate of f-0072); kept f-0072 at line 104 CWE-472 gap=33 accepted_cwe=False in_final=True
+      Reduce: f-0075 rejected_duplicate (duplicate of f-0072); kept f-0072 at line 104 CWE-472 gap=33 accepted_cwe=False in_final=True
+final findings in other files that name this file: 10
+    - ['f-0027'] model/products.js:[14, 16] CWE-89 SQL injection in getProduct via string-concatenated product_id
+      root cause: getProduct() builds its SQL text by concatenating the caller-supplied product_id directly into the query string and then executes it with db.one(q) instead of using a parameterized query (e.g. $1 with a values array).
+    - ['f-0034'] model/products.js:[21, 23] CWE-89 SQL injection in search via string-concatenated query term
+      root cause: search() interpolates the user-supplied search term into both ILIKE predicates with string concatenation and executes the resulting statement via db.many(q), so the term is parsed as SQL rather than bound as a parameter.
+    - ['f-0039'] model/products.js:[29, 40] CWE-89 SQL injection in purchase() INSERT statement built by string concatenation
+      root cause: purchase() builds the INSERT INTO purchases query by concatenating cart fields (mail, product_name, username, product_id, address, ship_date, phone, price) directly into the SQL text and passes the resulting string to db.one(q) without parameter binding or ...
+evidence fingerprint: ee01ddcb4b89554e
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-020
+categories: observed=map_only assignment=map_only script_mode=reduce_dropped_strict_match_as_duplicate
+label: views/login.ejs:22-22 class=cross_site_scripting primary=CWE-79 accepted=CWE-79
+label description: Cross-site scripting (CWE-79) at views/login.ejs:22. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vulnerable-node-019 lines 17-17 CWE-79 matched=True shares_accepted_cwe=True
+code at the label (> marks label lines):
+      18  
+      19              <button class="btn btn-lg btn-primary btn-block" type="submit">Sign in</button>
+      20  
+      21              <% if (auth_error != undefined) { %>
+  >   22              <span class="label label-danger"><%-auth_error%></span>
+      23              <% } %>
+      24              <hr />
+      25              <p><b>Users:</b></p>
+      26              <p class="text-left">admin : admin</p>
+plan: file_status=selected signals_in_file=2 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0033'] shards_near=['shard-0033']
+  selector rule-8: Unescaped EJS output tags, the classic reflected/stored XSS sink in templates
+  shard shard-0033: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 13 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[12, 30]] covers_label_lines=True
+    its answer: 16 finding(s), 2 in the label's file(s)
+      * lines [17, 17] CWE-79 Reflected XSS via unescaped returnurl in login form
+      * lines [22, 22] CWE-79 Reflected XSS via unescaped authentication error message
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[12, 30]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0012 (map, NOT assigned) status=complete/accepted turns=10 wrap_up=False read [[12, 30]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0014 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[12, 30]] covers_label_lines=True
+    its answer: 13 finding(s), 1 in the label's file(s)
+      * lines [17, 22] CWE-79 XSS via unescaped returnurl/error rendering on login page
+  and 4 more reader(s): shard-0021(not assigned), shard-0024(not assigned), shard-0025(not assigned), shard-0026(not assigned)
+final findings within 10 lines: 1
+    - ['f-0085'] :17-22 CWE-79 (accepted CWE) gap=5 from=['shard-0028'] strict=TP of vulnerable-node-019
+      title: Reflected XSS: request-controlled returnurl and error rendered unescaped in login template
+      root cause: routes/login.js:12-14 takes the query parameters returnurl and error from the request and passes them to res.render('login', ...); the template emits both with EJS raw-output tags (<%- %>), which perform no HTML escaping, so attacker-supplied markup is rendered into the page.
+Map findings within 10 lines: 2
+    - ['f-0089', 'f-0090'] :22-22 CWE-79 (accepted CWE) gap=0 from=['shard-0000', 'shard-0033'] strict=TP of vulnerable-node-020 in_final=False
+      title: Reflected XSS via error query parameter rendered as auth_error
+      root cause: The login view outputs the auth_error variable with the unescaped <%- %> tag. auth_error is populated directly from the URL query string parameter `error` in routes/login.js and is never escaped or constrained, so markup supplied in the link is rendered as HTML.
+      Reduce: f-0089 rejected_duplicate (duplicate of f-0085); kept f-0085 at line 17 CWE-79 gap=5 accepted_cwe=True in_final=True
+      Reduce: f-0090 rejected_duplicate (duplicate of f-0085); kept f-0085 at line 17 CWE-79 gap=5 accepted_cwe=True in_final=True
+    - ['f-0082', 'f-0083', 'f-0084', 'f-0085', 'f-0086', 'f-0087', 'f-0088'] :17-23 CWE-79 (accepted CWE) gap=5 from=['shard-0000', 'shard-0014', 'shard-0021', 'shard-0025', 'shard-0028', 'shard-0030', 'shard-0033'] strict=TP of vulnerable-node-019 in_final=True
+      Reduce: f-0082 rejected_duplicate (duplicate of f-0085); kept f-0085 at line 17 CWE-79 gap=5 accepted_cwe=True in_final=True
+      Reduce: f-0083 rejected_duplicate (duplicate of f-0085); kept f-0085 at line 17 CWE-79 gap=5 accepted_cwe=True in_final=True
+      Reduce: f-0084 rejected_duplicate (duplicate of f-0085); kept f-0085 at line 17 CWE-79 gap=5 accepted_cwe=True in_final=True
+      Reduce: f-0085 accepted
+      Reduce: f-0086 rejected_duplicate (duplicate of f-0085); kept f-0085 at line 17 CWE-79 gap=5 accepted_cwe=True in_final=True
+      Reduce: f-0087 rejected_duplicate (duplicate of f-0085); kept f-0085 at line 17 CWE-79 gap=5 accepted_cwe=True in_final=True
+      Reduce: f-0088 rejected_duplicate (duplicate of f-0085); kept f-0085 at line 17 CWE-79 gap=5 accepted_cwe=True in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0059'] routes/login.js:[39, 39] CWE-79 Unsanitized user-controlled values concatenated into redirect URL rendered unescaped by the login view
+      root cause: On authentication failure the error branch builds a redirect Location by string concatenation of the request-supplied `returnurl` and the raw `err.message`, with no URL/HTML encoding or validation. The resulting `returnurl` and `error` query parameters are ...
+evidence fingerprint: e27779fdc63039eb

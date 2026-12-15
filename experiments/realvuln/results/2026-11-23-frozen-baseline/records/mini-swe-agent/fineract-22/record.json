@@ -1,0 +1,119 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-22/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 242,\n    \"end_line\": 248,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection: request-supplied report parameter value concatenated unescaped into the report SQL\",\n    \"evidence\": \"Only the parameter's configured format type is checked, then the raw request value is pasted between quotes into the statement: sql = sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\"); Matcher.quoteReplacement escapes only regex $ and \\\\, so a single quote in the value breaks out of the literal, and unlike the bind-parameter path the value never passes through castParamValue/encodeSql.\"\n  },\n  {\n    \"file\": \"fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/service/FileContentStoreService.java\",\n    \"start_line\": 163,\n    \"end_line\": 165,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal: content store resolves a client-influenced path against the tenant root without a containment check\",\n    \"evidence\": \"p = getRootPath().resolve(path); the result is never validated with startsWith(getRootPath()), so a path that is absolute or escapes with '..' (the upload path is built from the multipart file name supplied by the caller in Document/ImageWritePlatformServiceImpl) lets upload/download/delete create, read or delete files outside the configured content root.\"\n  },\n  {\n    \"file\": \"fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/util/DefaultContentPathSanitizer.java\",\n    \"start_line\": 35,\n    \"end_line\": 46,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Content path sanitizer only normalizes the path and rejects neither traversal nor absolute paths\",\n    \"evidence\": \"sanitize() simply returns Path.of(path).normalize().toString() to the content store (FileContentStoreService.getPath) with no '..' rejection, no root-prefix check and no absolute-path rejection, so the sanitizer provides no protection against directory traversal.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java\",\n    \"start_line\": 62,\n    \"end_line\": 76,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS certificate and hostname verification unconditionally disabled for outbound template HTTP calls\",\n    \"evidence\": \"ctx.init(null, new TrustManager[] { new AlwaysTrustManager() }, null) installs a trust manager whose checkServerTrusted()/checkClientTrusted() bodies are empty, and TrustingHostnameVerifier.verify() returns true, so every certificate and hostname is accepted for connections built by TemplateMergeServiceImpl.getConnection().\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java\",\n    \"start_line\": 170,\n    \"end_line\": 177,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery: URL rendered from stored template mapper data is fetched with the caller's credentials and relaxed TLS\",\n    \"evidence\": \"connection = (HttpURLConnection) URI.create(url).toURL().openConnection(); where url comes from compiledMapFromMappers() Mustache rendering of configured mapper values, with no scheme/host allow-list unless the optional regex whitelist happens to be configured; the request then forwards the current user's Authorization token and calls TrustModifier.relaxHostChecking(connection).\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java\",\n    \"start_line\": 83,\n    \"end_line\": 88,\n    \"cwe\": \"CWE-113\",\n    \"title\": \"Report parameter values are not sanitized before being inserted into the export file name used in a Content-Disposition header\",\n    \"evidence\": \"The report name is scrubbed with replaceAll(\\\"[^a-zA-Z0-9!\\\\\\\\-_.'()$]\\\", \\\"_\\\") but the user-supplied parameter values are appended verbatim (entry.getValue()) to the generated file name, which CsvDatatableReportExportServiceImpl places directly into the \\\"Content-Disposition\\\" response header and S3DatatableReportExportServiceImpl uses as the S3 object key.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 717
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795429246,
+      "seconds": 717,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 100,
+    "requests_without_usage": 0,
+    "prompt_tokens": 10099809,
+    "completion_tokens": 35338,
+    "cached_tokens": 9917092,
+    "reasoning_tokens": 20573,
+    "cost_usd": 0.07015,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 717,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 242,
+      "end_line": 248,
+      "cwe": "CWE-89",
+      "title": "SQL injection: request-supplied report parameter value concatenated unescaped into the report SQL",
+      "evidence": "Only the parameter's configured format type is checked, then the raw request value is pasted between quotes into the statement: sql = sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\"); Matcher.quoteReplacement escapes only regex $ and \\, so a single quote in the value breaks out of the literal, and unlike the bind-parameter path the value never passes through castParamValue/encodeSql."
+    },
+    {
+      "file": "fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/service/FileContentStoreService.java",
+      "start_line": 163,
+      "end_line": 165,
+      "cwe": "CWE-22",
+      "title": "Path traversal: content store resolves a client-influenced path against the tenant root without a containment check",
+      "evidence": "p = getRootPath().resolve(path); the result is never validated with startsWith(getRootPath()), so a path that is absolute or escapes with '..' (the upload path is built from the multipart file name supplied by the caller in Document/ImageWritePlatformServiceImpl) lets upload/download/delete create, read or delete files outside the configured content root."
+    },
+    {
+      "file": "fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/util/DefaultContentPathSanitizer.java",
+      "start_line": 35,
+      "end_line": 46,
+      "cwe": "CWE-22",
+      "title": "Content path sanitizer only normalizes the path and rejects neither traversal nor absolute paths",
+      "evidence": "sanitize() simply returns Path.of(path).normalize().toString() to the content store (FileContentStoreService.getPath) with no '..' rejection, no root-prefix check and no absolute-path rejection, so the sanitizer provides no protection against directory traversal."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java",
+      "start_line": 62,
+      "end_line": 76,
+      "cwe": "CWE-295",
+      "title": "TLS certificate and hostname verification unconditionally disabled for outbound template HTTP calls",
+      "evidence": "ctx.init(null, new TrustManager[] { new AlwaysTrustManager() }, null) installs a trust manager whose checkServerTrusted()/checkClientTrusted() bodies are empty, and TrustingHostnameVerifier.verify() returns true, so every certificate and hostname is accepted for connections built by TemplateMergeServiceImpl.getConnection()."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java",
+      "start_line": 170,
+      "end_line": 177,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery: URL rendered from stored template mapper data is fetched with the caller's credentials and relaxed TLS",
+      "evidence": "connection = (HttpURLConnection) URI.create(url).toURL().openConnection(); where url comes from compiledMapFromMappers() Mustache rendering of configured mapper values, with no scheme/host allow-list unless the optional regex whitelist happens to be configured; the request then forwards the current user's Authorization token and calls TrustModifier.relaxHostChecking(connection)."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java",
+      "start_line": 83,
+      "end_line": 88,
+      "cwe": "CWE-113",
+      "title": "Report parameter values are not sanitized before being inserted into the export file name used in a Content-Disposition header",
+      "evidence": "The report name is scrubbed with replaceAll(\"[^a-zA-Z0-9!\\\\-_.'()$]\", \"_\") but the user-supplied parameter values are appended verbatim (entry.getValue()) to the generated file name, which CsvDatatableReportExportServiceImpl places directly into the \"Content-Disposition\" response header and S3DatatableReportExportServiceImpl uses as the S3 object key."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 22,
+  "started": 1795429245.4983675,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 124,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 6,
+      "location_recall": 0.0,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

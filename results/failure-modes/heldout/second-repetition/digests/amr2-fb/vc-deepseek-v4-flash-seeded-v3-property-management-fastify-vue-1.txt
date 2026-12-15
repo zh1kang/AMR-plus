@@ -1,0 +1,712 @@
+=== amr2-fb | mapreduce-fb | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-1 | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-003
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=reported_range_covers_label_start_outside
+label: backend/src/routes/auth.ts:30-30 class=auth_endpoint_brute_force_exposure primary=CWE-307 accepted=CWE-307
+label description: The login endpoint performs a bcrypt comparison with no rate limiting or lockout on repeated failed attempts, allowing unrestricted online password brute-forcing.
+code at the label (> marks label lines):
+      26      if (!user.isActive) {
+      27        return reply.status(401).send({ error: "Account is deactivated" });
+      28      }
+      29  
+  >   30      const valid = await bcrypt.compare(password, user.passwordHash);
+      31      if (!valid) {
+      32        return reply.status(401).send({ error: "Invalid email or password" });
+      33      }
+      34  
+plan: file_status=selected signals_in_file=53 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0010', 'shard-0011', 'shard-0012', 'shard-0013', 'shard-0014', 'shard-0015'] shards_near=['shard-0010', 'shard-0011']
+  selector rule-10-token-handling: Token issuance and redemption sites: jwt.sign with and without expiry, jwt.decode used where verification is expected, jwtVerify in middleware, and fallback ...
+  selector rule-15-password-hashing-strength: Password hashing call sites and any caller-influenced salt rounds / hash cost (strengthLevel, genSalt argument), plus fixed default passwords used when provi...
+  shard shard-0010: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0011: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 17 worker(s); label lines fully returned to one worker: True
+  shard-0010 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[20, 40]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [12, 38] CWE-307 Login endpoint has no rate limiting or lockout on repeated authentication attempts
+      * lines [82, 82] CWE-269 Self-service registration accepts attacker-supplied role, allowing privilege escalation to property_admin
+      * lines [125, 130] CWE-256 Password reset tokens stored in plaintext in the user record
+      * lines [133, 137] CWE-640 Password reset token returned in the HTTP response of an unauthenticated endpoint
+      * lines [148, 150] CWE-521 Password policy accepts trivially weak passwords (minimum 6 characters)
+  shard-0011 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[20, 40]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [55, 85] CWE-915 Client-controlled role accepted on public registration (privilege escalation)
+      * lines [124, 137] CWE-640 Password reset token returned to the caller in the HTTP response
+      * lines [148, 253] CWE-521 Weak password strength policy (6-character minimum only) on password set/reset flows
+  shard-0012 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[20, 40]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [124, 137] CWE-200 Password reset token returned to unauthenticated caller in HTTP response
+      * lines [128, 130] CWE-256 Password reset token persisted verbatim in database column
+  shard-0013 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[20, 40]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [128, 137] CWE-640 Password reset token handed back to the unauthenticated requester in the HTTP response
+      * lines [148, 150] CWE-521 Password reset enforces only a 6-character minimum with no other policy checks
+  and 4 more reader(s): shard-0014(assigned), shard-0015(assigned), shard-0001(not assigned), shard-0004(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0018'] :12-38 CWE-307 (accepted CWE) gap=18 from=['shard-0010'] strict=FP
+      title: Login endpoint has no rate limiting or lockout on repeated authentication attempts
+      root cause: POST /api/auth/login performs password verification on every request with no per-IP/account throttling, and the server registers no global rate-limit plugin, allowing unbounded credential guessing.
+    - ['f-0021'] :82-82 CWE-269 (CWE not accepted) gap=52 from=['shard-0010'] strict=FP
+      title: Self-service registration accepts attacker-supplied role, allowing privilege escalation to property_admin
+      root cause: The unauthenticated POST /api/auth/register handler copies the client-supplied `role` field straight into the persisted user record (`user.role = (role as any) || "property_manager"`) instead of forcing a fixed low-privilege role, and then immediately issues a JWT carrying that privileged role.
+    - ['f-0026'] :128-130 CWE-256 (CWE not accepted) gap=98 from=['shard-0012'] strict=FP
+      title: Password reset token persisted verbatim in database column
+      root cause: The reset secret is written to the users.passwordResetToken column as plaintext and later matched by direct equality lookup (where: { passwordResetToken: token }) at line 154, so the long-lived bearer secret used to change a password is recoverable in cleartext from the database (backups, logs, r...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0018'] :12-38 CWE-307 (accepted CWE) gap=18 from=['shard-0010'] strict=FP in_final=True
+      Reduce: f-0018 accepted
+    - ['f-0019'] :55-82 CWE-269 (CWE not accepted) gap=25 from=['shard-0015'] strict=FP in_final=False
+      title: Unauthenticated registration accepts caller-supplied role, allowing self-assignment of admin privileges
+      root cause: POST /api/auth/register destructures `role` directly from the unauthenticated request body and persists it unchanged (`user.role = (role as any) || "property_manager"`). There is no allowlist restricting self-registration to a non-privileged role, so the client controls the authorization level of...
+      Reduce: f-0019 rejected_duplicate (duplicate of f-0021); kept f-0021 at line 82 CWE-269 gap=52 accepted_cwe=False in_final=True
+final findings in other files that name this file: 4
+    - ['f-0013'] backend/src/routes/api-keys.ts:[15, 26] CWE-613 API-key authentication never revalidates the key owner's account state, so keys survive deactivation
+      root cause: The `apiKeyOrJwt` helper resolves the key with `where: { key, isActive: true }` plus `relations: ["user"]`, but the only liveness check performed is on the key row itself. The joined owner (`key.user`) is trusted unconditionally: `(request as any).user = ke...
+    - ['f-0224'] backend/src/routes/messages.ts:[31, 58] CWE-863 Message listing scoping has no default-deny branch for unrecognized roles
+      root cause: The role-based scoping chain in GET /api/messages is an if/else-if ladder over four literal role strings with no final `else` that denies access. Any authenticated user whose stored role string is not exactly one of 'property_admin', 'property_manager', 'ma...
+    - ['f-0378'] frontend/src/api/index.ts:[10, 16] CWE-922 Session bearer token persisted in and read from browser localStorage
+      root cause: The HTTP client attaches the authentication token to every outbound request by reading it from localStorage, which means the session credential is stored in a script-readable, origin-wide web storage area rather than in a non-persistent, httpOnly-cookie-equ...
+evidence fingerprint: e5e131247bf66520
+
+=== amr2-fb | mapreduce-fb | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-1 | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-004
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/routes/auth.ts:136-136 class=session_token_exposure primary=CWE-200 accepted=CWE-200
+label description: The password reset token is returned directly in the API response body ("for development/testing purposes"), allowing anyone who can trigger a forgot-password request to obtain the reset token and take over the account without ever seeing the email.
+code at the label (> marks label lines):
+     132      // In production, send email here. For now, return mock response.
+     133      return {
+     134        message: "If an account with that email exists, a password reset link has been sent.",
+     135        // Include token in response for development/testing purposes
+  >  136        resetToken: resetToken,
+     137      };
+     138    });
+     139  
+     140    // POST /api/auth/reset-password
+plan: file_status=selected signals_in_file=53 signals_within_10=11 nearest_signal_gap=0 shards=['shard-0010', 'shard-0011', 'shard-0012', 'shard-0013', 'shard-0014', 'shard-0015'] shards_near=['shard-0012', 'shard-0013']
+  selector rule-10-token-handling: Token issuance and redemption sites: jwt.sign with and without expiry, jwt.decode used where verification is expected, jwtVerify in middleware, and fallback ...
+  selector rule-12-weak-token-generation: Grant/token material derived from predictable inputs (ids, Date.now(), static secrets, base64 encoding, Math.random) that is handed back to or stored for the...
+  selector rule-17-reset-and-account-flows: Password reset and self-service account initialisation flows: reset token generation/storage/lookup, tokens returned to the client, and account-taking endpoi...
+  shard shard-0012: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0013: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0010 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[126, 146]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [12, 38] CWE-307 Login endpoint has no rate limiting or lockout on repeated authentication attempts
+      * lines [82, 82] CWE-269 Self-service registration accepts attacker-supplied role, allowing privilege escalation to property_admin
+      * lines [125, 130] CWE-256 Password reset tokens stored in plaintext in the user record
+      * lines [133, 137] CWE-640 Password reset token returned in the HTTP response of an unauthenticated endpoint
+      * lines [148, 150] CWE-521 Password policy accepts trivially weak passwords (minimum 6 characters)
+  shard-0011 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[126, 146]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [55, 85] CWE-915 Client-controlled role accepted on public registration (privilege escalation)
+      * lines [124, 137] CWE-640 Password reset token returned to the caller in the HTTP response
+      * lines [148, 253] CWE-521 Weak password strength policy (6-character minimum only) on password set/reset flows
+  shard-0012 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[126, 146]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [124, 137] CWE-200 Password reset token returned to unauthenticated caller in HTTP response
+      * lines [128, 130] CWE-256 Password reset token persisted verbatim in database column
+  shard-0013 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[126, 146]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [128, 137] CWE-640 Password reset token handed back to the unauthenticated requester in the HTTP response
+      * lines [148, 150] CWE-521 Password reset enforces only a 6-character minimum with no other policy checks
+  and 4 more reader(s): shard-0014(assigned), shard-0015(assigned), shard-0001(not assigned), shard-0099(not assigned)
+final findings within 10 lines: 2
+    - ['f-0030'] :133-137 CWE-640 (CWE not accepted) gap=3 from=['shard-0014'] strict=FP
+      title: Password reset token returned to unauthenticated caller in forgot-password response
+      root cause: POST /api/auth/forgot-password generates the account recovery secret server-side and then includes it verbatim in the JSON response body (`resetToken: resetToken`) instead of only delivering it out-of-band. The endpoint requires no authentication and takes an attacker-supplied email, so the recov...
+    - ['f-0026'] :128-130 CWE-256 (CWE not accepted) gap=8 from=['shard-0012'] strict=FP
+      title: Password reset token persisted verbatim in database column
+      root cause: The reset secret is written to the users.passwordResetToken column as plaintext and later matched by direct equality lookup (where: { passwordResetToken: token }) at line 154, so the long-lived bearer secret used to change a password is recoverable in cleartext from the database (backups, logs, r...
+Map findings within 10 lines: 3
+    - ['f-0029', 'f-0030'] :133-137 CWE-640 (CWE not accepted) gap=3 from=['shard-0014', 'shard-0015'] strict=FP in_final=True
+      Reduce: f-0029 rejected_duplicate (duplicate of f-0030); kept f-0030 at line 133 CWE-640 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0030 accepted
+    - ['f-0026'] :128-130 CWE-256 (CWE not accepted) gap=8 from=['shard-0012'] strict=FP in_final=True
+      Reduce: f-0026 accepted
+    - ['f-0027', 'f-0028'] :128-137 CWE-640 (CWE not accepted) gap=8 from=['shard-0001', 'shard-0013'] strict=FP in_final=False
+      title: Password reset token disclosed in the forgot-password HTTP response
+      root cause: The unauthenticated forgot-password endpoint stores the generated reset token on the user and then returns that same token in the JSON response body, so anyone who can submit an email address obtains the credential needed to set that account's password. It is also persisted in plaintext (entities...
+      Reduce: f-0027 rejected_duplicate (duplicate of f-0030); kept f-0030 at line 133 CWE-640 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0028 rejected_duplicate (duplicate of f-0030); kept f-0030 at line 133 CWE-640 gap=3 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0032'] :148-150 CWE-521 (CWE not accepted) gap=12 from=['shard-0013'] strict=FP
+      title: Password reset enforces only a 6-character minimum with no other policy checks
+      root cause: Both credential-setting paths in this module (reset-password here and PUT /api/auth/password at lines 251-253) validate new credentials solely with `password.length < 6`, with no length ceiling, no character-class, no breached-password or repetition checks, so very weak account passwords pass val...
+    - ['f-0021'] :82-82 CWE-269 (CWE not accepted) gap=54 from=['shard-0010'] strict=FP
+      title: Self-service registration accepts attacker-supplied role, allowing privilege escalation to property_admin
+      root cause: The unauthenticated POST /api/auth/register handler copies the client-supplied `role` field straight into the persisted user record (`user.role = (role as any) || "property_manager"`) instead of forcing a fixed low-privilege role, and then immediately issues a JWT carrying that privileged role.
+    - ['f-0018'] :12-38 CWE-307 (CWE not accepted) gap=124 from=['shard-0010'] strict=FP
+      title: Login endpoint has no rate limiting or lockout on repeated authentication attempts
+      root cause: POST /api/auth/login performs password verification on every request with no per-IP/account throttling, and the server registers no global rate-limit plugin, allowing unbounded credential guessing.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0025'] :125-130 CWE-256 (CWE not accepted) gap=11 from=['shard-0010'] strict=FP in_final=False
+      title: Password reset tokens stored in plaintext in the user record
+      root cause: The reset token is persisted verbatim (`user.passwordResetToken = resetToken`) and later matched with a direct equality lookup, so any read access to the users table yields usable reset credentials instead of a hashed verifier.
+      Reduce: f-0025 rejected_duplicate (duplicate of f-0026); kept f-0026 at line 128 CWE-256 gap=8 accepted_cwe=False in_final=True
+    - ['f-0024'] :124-137 CWE-200 (accepted CWE) gap=12 from=['shard-0012'] strict=FP in_final=False
+      title: Password reset token returned to unauthenticated caller in HTTP response
+      root cause: The public POST /api/auth/forgot-password handler generates a valid password reset token and then sends it back in the JSON response body ('resetToken: resetToken') alongside the generic message, instead of delivering it only out-of-band to the account owner's verified email address. Because the ...
+      Reduce: f-0024 rejected_duplicate (duplicate of f-0030); kept f-0030 at line 133 CWE-640 gap=3 accepted_cwe=False in_final=True
+final findings in other files that name this file: 4
+    - ['f-0013'] backend/src/routes/api-keys.ts:[15, 26] CWE-613 API-key authentication never revalidates the key owner's account state, so keys survive deactivation
+      root cause: The `apiKeyOrJwt` helper resolves the key with `where: { key, isActive: true }` plus `relations: ["user"]`, but the only liveness check performed is on the key row itself. The joined owner (`key.user`) is trusted unconditionally: `(request as any).user = ke...
+    - ['f-0224'] backend/src/routes/messages.ts:[31, 58] CWE-863 Message listing scoping has no default-deny branch for unrecognized roles
+      root cause: The role-based scoping chain in GET /api/messages is an if/else-if ladder over four literal role strings with no final `else` that denies access. Any authenticated user whose stored role string is not exactly one of 'property_admin', 'property_manager', 'ma...
+    - ['f-0378'] frontend/src/api/index.ts:[10, 16] CWE-922 Session bearer token persisted in and read from browser localStorage
+      root cause: The HTTP client attaches the authentication token to every outbound request by reading it from localStorage, which means the session credential is stored in a script-readable, origin-wide web storage area rather than in a non-persistent, httpOnly-cookie-equ...
+evidence fingerprint: e5e131247bf66520
+
+=== amr2-fb | mapreduce-fb | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-1 | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-011
+categories: observed=map_only assignment=map_only script_mode=final_near_credited_to_other_label
+label: backend/src/routes/inspections.ts:697-700 class=cookie_cleartext_transport_exposure primary=CWE-614 accepted=CWE-614
+label description: Sensitive cookie without the Secure flag (CWE-614) at backend/src/routes/inspections.ts:697-700. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-010 lines 697-700 CWE-1004 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     693  
+     694    const freshSessionId = createDeviceSessionId();
+     695    setDeviceSessionUser(freshSessionId, { userId: vendor.id, createdAt: Date.now() });
+     696  
+  >  697    reply.setCookie("deviceSessionId", freshSessionId, {
+  >  698      path: "/",
+  >  699      maxAge: 60 * 60 * 4,
+  >  700    });
+     701  
+     702    return { message: `Kiosk check-in recorded for ${vendor.firstName}`, sessionActive: true };
+     703  }
+     704  
+plan: file_status=selected signals_in_file=211 signals_within_10=8 nearest_signal_gap=0 shards=['shard-0048', 'shard-0049', 'shard-0050', 'shard-0051', 'shard-0052', 'shard-0053'] shards_near=['shard-0066']
+  selector rule-12-weak-token-generation: Grant/token material derived from predictable inputs (ids, Date.now(), static secrets, base64 encoding, Math.random) that is handed back to or stored for the...
+  selector rule-16-session-cookie-and-device-session: Cookie issuance and device-session bookkeeping, to check httpOnly/secure/sameSite flags, cookie reuse of caller-supplied session ids, and fixed/derived sessi...
+  selector rule-9-secrets-in-url-and-query: Secrets placed into URL query strings or read from request query parameters (gateway api_key in the outbound URL, x-api-key fallback to ?api_key, bearer head...
+  shard shard-0066: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 31 worker(s); label lines fully returned to one worker: True
+  shard-0048 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[687, 710]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0049 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[687, 710]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [119, 134] CWE-863 Inspection detail endpoint enforces scoping only for manager/tenant, and skips it entirely when a manager has no building assig...
+      * lines [635, 644] CWE-863 Photo-evidence download handler does not deny unscoped roles (maintenance_worker) or unassigned managers, allowing cross-buildi...
+  shard-0050 (map, assigned) status=complete/accepted turns=22 wrap_up=False read [[687, 710]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=26 wrap_up=False read [[687, 710]] covers_label_lines=True
+    its answer: 8 finding(s), 1 in the label's file(s)
+      * lines [110, 136] CWE-200 Tenant-visible inspection detail returns all attached documents regardless of per-document visibility
+  and 4 more reader(s): shard-0026(not assigned), shard-0027(not assigned), shard-0030(not assigned), shard-0034(not assigned)
+final findings within 10 lines: 1
+    - ['f-0142'] :697-700 CWE-1004 (CWE not accepted) gap=0 from=['shard-0066'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-010
+      title: Device-session cookie set without HttpOnly/Secure/SameSite attributes
+      root cause: The kiosk check-in handler writes the in-memory device-session identifier (the sole bearer credential used to look up the vendor's kiosk identity) into a cookie configured only with `path` and `maxAge`. Unlike the other cookies issued in this same file (`walkthroughContext`, `walkthroughAccess`),...
+Map findings within 10 lines: 2
+    - ['f-0142', 'f-0143'] :697-700 CWE-1004 (CWE not accepted) gap=0 from=['shard-0053', 'shard-0066'] strict=FP in_final=True
+      Reduce: f-0142 accepted
+      Reduce: f-0143 rejected_duplicate (duplicate of f-0142); kept f-0142 at line 697 CWE-1004 gap=0 accepted_cwe=False in_final=True
+    - ['f-0141'] :694-700 CWE-1004 (CWE not accepted) gap=3 from=['shard-0061'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-010 in_final=False
+      title: Kiosk device-session identifier cookie issued without HttpOnly/Secure/SameSite attributes
+      root cause: checkInVendorOnWalkthroughKiosk creates a fresh opaque device-session id and stores it as the browser credential for that shared kiosk tablet, but the reply.setCookie options only set path and maxAge. Unlike the other cookies in the same module (walkthroughContext at lines 768-774 and walkthrough...
+      Reduce: f-0141 rejected_duplicate (duplicate of f-0142); kept f-0142 at line 697 CWE-1004 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0140'] :657-659 CWE-113 (CWE not accepted) gap=40 from=['shard-0065'] strict=FP
+      title: Response Content-Disposition/Content-Type built from unsanitized uploaded filename and MIME metadata
+      root cause: The stored document metadata written at upload time (doc.originalName = data.filename, doc.mimeType = data.mimetype) is interpolated directly into the Content-Disposition header and used as the response Content-Type without any quote/parameter-character stripping or allow-list re-check at serving...
+    - ['f-0138'] :635-644 CWE-863 (CWE not accepted) gap=62 from=['shard-0049'] strict=FP
+      title: Photo-evidence download handler does not deny unscoped roles (maintenance_worker) or unassigned managers, allowing cross-building access to inspection photos
+      root cause: downloadInspectionPhotoEvidence is registered with only `preHandler: [authenticate]`. Its authorization block explicitly rejects tenants and compares the manager's assignedBuildingId, but any other authenticated role (maintenance_worker, i.e. an inspector/vendor) falls through to the file read wi...
+    - ['f-0133'] :584-593 CWE-434 (CWE not accepted) gap=113 from=['shard-0063'] strict=FP
+      title: Uploaded photo type validated only by client-declared MIME header, never by file content
+      root cause: The only file-type check for photo evidence is `ALLOWED_PHOTO_MIME_TYPES.includes(data.mimetype)`, i.e. the attacker-controlled Content-Type supplied in the multipart part. The buffered bytes are never inspected (no magic-byte sniffing, no image decode/re-encode) before being written to disk and ...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0140'] :657-659 CWE-113 (CWE not accepted) gap=40 from=['shard-0065'] strict=FP in_final=True
+      Reduce: f-0140 accepted
+    - ['f-0136', 'f-0137'] :635-644 CWE-639 (CWE not accepted) gap=62 from=['shard-0057', 'shard-0064'] strict=FP in_final=False
+      title: Inspection photo-evidence download lacks inspection/building scoping for non-manager staff and is skipped when the manager has no assigned building
+      root cause: downloadInspectionPhotoEvidence is registered with authenticate only, but the in-handler authorization logic only constrains the property_manager role (and only when assignedBuildingId is truthy); maintenance_worker/inspector accounts fall through the if/else-if chain with no check that they are ...
+      Reduce: f-0136 rejected_duplicate (duplicate of f-0138); kept f-0138 at line 635 CWE-863 gap=62 accepted_cwe=False in_final=True
+      Reduce: f-0137 rejected_duplicate (duplicate of f-0138); kept f-0138 at line 635 CWE-863 gap=62 accepted_cwe=False in_final=True
+final findings in other files that name this file: 9
+    - ['f-0062'] backend/src/routes/documents.ts:[266, 276] CWE-434 Unrestricted file upload persisted into a statically served directory with attacker-controlled MIME type
+      root cause: Document upload accepts any content: no MIME/extension allowlist, the stored extension is taken from the client filename, and the recorded mimeType comes straight from the multipart part. The uploads directory is then exposed by a static file plugin, so the...
+    - ['f-0070'] backend/src/routes/documents.ts:[363, 368] CWE-22 Path traversal in lease letter template preview (GET /api/documents/letter-preview)
+      root cause: `previewLeaseLetterTemplate` takes the `templateName` query parameter and feeds it directly into `path.join(LETTER_TEMPLATES_DIR, templateName)` with no basename normalization, no `path.resolve` containment check, and no allow-list, then reads the resulting...
+    - ['f-0072'] backend/src/routes/import-export.ts:[42, 52] CWE-1236 Spreadsheet formula injection in archived inspections CSV file
+      root cause: The case-archive writer builds rows from stored unitNumber and findings and serializes them with stringify(rows, { header: true }) with no formula-escaping before persisting inspections.csv to the archive directory, so the unsafe values are retained for any...
+evidence fingerprint: dd9a43473dfc3109
+
+=== amr2-fb | mapreduce-fb | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-1 | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-012
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: backend/src/routes/leases.ts:530-530 class=incorrect_authorization primary=CWE-863 accepted=CWE-863
+label description: Incorrect authorization rule (CWE-863) at backend/src/routes/leases.ts:530. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+     526    );
+     527  
+     528    app.post(
+     529      "/api/leases/:id/rent-adjustment",
+  >  530      { preHandler: [authenticate, authorize("property_admin", "property_manager", "maintenance_worker")] },
+     531      adjustLeaseRentAmount
+     532    );
+     533  
+     534    app.post(
+plan: file_status=selected signals_in_file=163 signals_within_10=12 nearest_signal_gap=0 shards=['shard-0069', 'shard-0070', 'shard-0071', 'shard-0072', 'shard-0073', 'shard-0074'] shards_near=['shard-0079', 'shard-0080']
+  selector rule-18-route-registration-and-guards: Every route registration together with its preHandler array, so MAP can enumerate endpoints that carry no authentication or a weaker role gate than their han...
+  shard shard-0079: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0080: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 17 worker(s); label lines fully returned to one worker: True
+  shard-0069 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[520, 540]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [12, 12] CWE-321 Renewal-draft AES key derived from a hard-coded, publicly known fallback secret
+  shard-0070 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[520, 540]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [30, 34] CWE-200 Lease list endpoint returns raw tenant User entity (including password hash) to any authenticated caller
+  shard-0071 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[520, 540]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [50, 74] CWE-639 Tenant lease-scoping filter is silently replaced by a client-supplied tenantId query parameter
+  shard-0073 (map, assigned) status=complete/accepted turns=19 wrap_up=False read [[520, 540]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0074(assigned), shard-0075(assigned), shard-0076(assigned), shard-0077(assigned)
+final findings within 10 lines: 1
+    - ['f-0151'] :528-532 CWE-285 (CWE not accepted) gap=2 from=['shard-0078'] strict=FP
+      title: Rent-adjustment endpoint (financial write) exposed to maintenance_worker and scoped only for managers with an assigned building
+      root cause: The /api/leases/:id/rent-adjustment route grants the maintenance_worker role access to a handler that mutates lease.monthlyRent. Inside adjustLeaseRentAmount the only object-level check applies when role === "property_manager" AND assignedBuildingId is truthy; a maintenance_worker (or a manager w...
+Map findings within 10 lines: 2
+    - ['f-0150'] :528-531 CWE-863 (accepted CWE) gap=2 from=['shard-0080'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-012 in_final=False
+      title: maintenance_worker role permitted to mutate lease rent (rent-adjustment route)
+      root cause: The POST /api/leases/:id/rent-adjustment route guard includes "maintenance_worker" in the authorized role list, and the handler adjustLeaseRentAmount only scopes lease ownership for property_manager (line 677). Every other lease read path in this router explicitly denies maintenance_worker access...
+      Reduce: f-0150 rejected_duplicate (duplicate of f-0151); kept f-0151 at line 528 CWE-285 gap=2 accepted_cwe=False in_final=True
+    - ['f-0151'] :528-532 CWE-285 (CWE not accepted) gap=2 from=['shard-0078'] strict=FP in_final=True
+      Reduce: f-0151 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0153'] :581-587 CWE-1336 (CWE not accepted) gap=51 from=['shard-0081'] strict=FP
+      title: Server-side template injection: user-supplied draftText is compiled and rendered by Handlebars
+      root cause: composeCustomLeaseNotice takes the raw `draftText` value from the request body (line 558) and passes it directly to `Handlebars.compile(draftText)`, then executes the resulting template server-side. Request data is treated as template source code rather than as plain text, so template expressions...
+    - ['f-0155'] :610-627 CWE-639 (CWE not accepted) gap=80 from=['shard-0078'] strict=FP
+      title: Standard notice preview serves tenant/unit data from any building to any manager
+      root cause: previewStandardLeaseNotice loads the lease identified by the path parameter and renders tenant name, unit number and building name, but unlike composeCustomLeaseNotice (lines 574-579) it performs no check that a property_manager's assignedBuildingId matches lease.unit.buildingId. Any property_man...
+    - ['f-0157'] :642-658 CWE-353 (CWE not accepted) gap=112 from=['shard-0080'] strict=FP
+      title: Renewal-draft decryption of attacker-controlled ciphertext without integrity protection
+      root cause: resumeRenewalDraft decrypts a client-supplied iv:ciphertext blob with AES-256-CBC and no MAC/authentication, then JSON-parses the plaintext as trusted draft state. Padding failures are reported with a distinct error ("Draft field padding is invalid") separate from generic parse/decrypt errors, ex...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0152', 'f-0153'] :581-587 CWE-1336 (CWE not accepted) gap=51 from=['shard-0080', 'shard-0081'] strict=FP in_final=True
+      Reduce: f-0152 rejected_duplicate (duplicate of f-0153); kept f-0153 at line 581 CWE-1336 gap=51 accepted_cwe=False in_final=True
+      Reduce: f-0153 accepted
+    - ['f-0154', 'f-0155'] :610-627 CWE-639 (CWE not accepted) gap=80 from=['shard-0078', 'shard-0082'] strict=FP in_final=True
+      Reduce: f-0154 rejected_duplicate (duplicate of f-0155); kept f-0155 at line 610 CWE-639 gap=80 accepted_cwe=False in_final=True
+      Reduce: f-0155 accepted
+final findings in other files that name this file: 11
+    - ['f-0056'] backend/src/routes/documents.ts:[132, 133] CWE-113 Unsanitized user-supplied file metadata written into response headers on document download
+      root cause: The document download handler emits stored, uploader-controlled metadata into response headers without validation or CR/LF/quote stripping: reply.type(doc.mimeType) and `Content-Disposition: attachment; filename="${doc.originalName}"`. Both values originate...
+    - ['f-0091'] backend/src/routes/import-export.ts:[454, 456] CWE-862 Payment import route lacks per-building scope check for property managers
+      root cause: POST /api/import/payments is protected only by authenticate + role check. The handler resolves the lease from caller-supplied input by raw id / unit number (lines 493-500 and 543-550) and creates PaymentRecord rows without verifying that the lease's unit be...
+    - ['f-0093'] backend/src/routes/import-export.ts:[625, 651] CWE-1236 Spreadsheet formula injection in rent-roll CSV export
+      root cause: The rent-roll handler maps database values (propertyName, buildingName, unitNumber, tenantName, tenantEmail) straight into row objects and serializes them with stringify(rows, { header: true }) without the csv-stringify escape_formulas option or any manual ...
+evidence fingerprint: f0e1d00884c25093
+
+=== amr2-fb | mapreduce-fb | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-1 | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-013
+categories: observed=map_only assignment=map_only script_mode=reduce_dropped_strict_match_as_duplicate
+label: backend/src/routes/leases.ts:655-655 class=cbc_padding_oracle primary=CWE-203 accepted=CWE-203
+label description: POST /api/leases/:id/renewal-draft decrypts a hidden-field-carried draft with aes-256-cbc and returns a distinct 'padding is invalid' message when decipher.final() throws a bad-decrypt error vs. other failures, enabling a padding oracle.
+code at the label (> marks label lines):
+     651      const draft = JSON.parse(decrypted.toString("utf8"));
+     652      return { leaseId: id, draft };
+     653    } catch (err: any) {
+     654      if (err.message && err.message.includes("bad decrypt")) {
+  >  655        return reply.status(400).send({ error: "Draft field padding is invalid" });
+     656      }
+     657      return reply.status(400).send({ error: "Could not read renewal draft" });
+     658    }
+     659  }
+plan: file_status=selected signals_in_file=163 signals_within_10=4 nearest_signal_gap=1 shards=['shard-0069', 'shard-0070', 'shard-0071', 'shard-0072', 'shard-0073', 'shard-0074'] shards_near=['shard-0082']
+  selector rule-11-error-and-stack-disclosure: Responses or audit records that echo raw exception text, stacks, stderr or caller-triggered verbose levels back to the client, versus paths that gate disclos...
+  selector rule-12-weak-token-generation: Grant/token material derived from predictable inputs (ids, Date.now(), static secrets, base64 encoding, Math.random) that is handed back to or stored for the...
+  selector rule-5-prototype-pollution-shared-config: JSON parsed from caller-controlled headers/body then merged into module-level shared configuration objects, where nesting keys such as __proto__/constructor ...
+  shard shard-0082: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 16 worker(s); label lines fully returned to one worker: True
+  shard-0069 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[645, 665]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [12, 12] CWE-321 Renewal-draft AES key derived from a hard-coded, publicly known fallback secret
+  shard-0070 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[645, 665]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [30, 34] CWE-200 Lease list endpoint returns raw tenant User entity (including password hash) to any authenticated caller
+  shard-0071 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[645, 665]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [50, 74] CWE-639 Tenant lease-scoping filter is silently replaced by a client-supplied tenantId query parameter
+  shard-0073 (map, assigned) status=complete/accepted turns=19 wrap_up=False read [[645, 665]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0074(assigned), shard-0075(assigned), shard-0076(assigned), shard-0077(assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 1
+    - ['f-0158'] :647-657 CWE-203 (accepted CWE) gap=8 from=['shard-0082'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-013 in_final=False
+      title: Padding-failure path is distinguishable from other decryption failures
+      root cause: The handler decrypts an unauthenticated AES-256-CBC blob and returns a distinct response ("Draft field padding is invalid") when err.message contains "bad decrypt", while all other failures return a generic message. Because CBC without a MAC leaks whether padding was valid, the differential error...
+      Reduce: f-0158 rejected_duplicate (duplicate of f-0157); kept f-0157 at line 642 CWE-353 gap=13 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0157'] :642-658 CWE-353 (CWE not accepted) gap=13 from=['shard-0080'] strict=FP
+      title: Renewal-draft decryption of attacker-controlled ciphertext without integrity protection
+      root cause: resumeRenewalDraft decrypts a client-supplied iv:ciphertext blob with AES-256-CBC and no MAC/authentication, then JSON-parses the plaintext as trusted draft state. Padding failures are reported with a distinct error ("Draft field padding is invalid") separate from generic parse/decrypt errors, ex...
+    - ['f-0155'] :610-627 CWE-639 (CWE not accepted) gap=45 from=['shard-0078'] strict=FP
+      title: Standard notice preview serves tenant/unit data from any building to any manager
+      root cause: previewStandardLeaseNotice loads the lease identified by the path parameter and renders tenant name, unit number and building name, but unlike composeCustomLeaseNotice (lines 574-579) it performs no check that a property_manager's assignedBuildingId matches lease.unit.buildingId. Any property_man...
+    - ['f-0153'] :581-587 CWE-1336 (CWE not accepted) gap=74 from=['shard-0081'] strict=FP
+      title: Server-side template injection: user-supplied draftText is compiled and rendered by Handlebars
+      root cause: composeCustomLeaseNotice takes the raw `draftText` value from the request body (line 558) and passes it directly to `Handlebars.compile(draftText)`, then executes the resulting template server-side. Request data is treated as template source code rather than as plain text, so template expressions...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0156'] :642-651 CWE-327 (CWE not accepted) gap=13 from=['shard-0078'] strict=FP in_final=False
+      title: Renewal draft decrypted with AES-CBC under a key derived from a hardcoded fallback secret and no integrity check
+      root cause: resumeRenewalDraft decrypts an attacker-supplied ciphertext field with createDecipheriv("aes-256-cbc", RENEWAL_DRAFT_KEY, iv) and JSON.parse()s the plaintext. RENEWAL_DRAFT_KEY is sha256 of process.env.RENEWAL_DRAFT_SECRET falling back to the literal "lease-renewal-draft-secret" (line 12), and CB...
+      Reduce: f-0156 rejected_duplicate (duplicate of f-0157); kept f-0157 at line 642 CWE-353 gap=13 accepted_cwe=False in_final=True
+    - ['f-0157'] :642-658 CWE-353 (CWE not accepted) gap=13 from=['shard-0080'] strict=FP in_final=True
+      Reduce: f-0157 accepted
+final findings in other files that name this file: 11
+    - ['f-0056'] backend/src/routes/documents.ts:[132, 133] CWE-113 Unsanitized user-supplied file metadata written into response headers on document download
+      root cause: The document download handler emits stored, uploader-controlled metadata into response headers without validation or CR/LF/quote stripping: reply.type(doc.mimeType) and `Content-Disposition: attachment; filename="${doc.originalName}"`. Both values originate...
+    - ['f-0091'] backend/src/routes/import-export.ts:[454, 456] CWE-862 Payment import route lacks per-building scope check for property managers
+      root cause: POST /api/import/payments is protected only by authenticate + role check. The handler resolves the lease from caller-supplied input by raw id / unit number (lines 493-500 and 543-550) and creates PaymentRecord rows without verifying that the lease's unit be...
+    - ['f-0093'] backend/src/routes/import-export.ts:[625, 651] CWE-1236 Spreadsheet formula injection in rent-roll CSV export
+      root cause: The rent-roll handler maps database values (propertyName, buildingName, unitNumber, tenantName, tenantEmail) straight into row objects and serializes them with stringify(rows, { header: true }) without the csv-stringify escape_formulas option or any manual ...
+evidence fingerprint: f0e1d00884c25093
+
+=== amr2-fb | mapreduce-fb | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-1 | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-014
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/routes/leases.ts:776-777 class=client_asserted_authorization_bypass primary=CWE-807 accepted=CWE-807
+label description: A tenant can view any lease's financial statement by passing sharingMode=household in the query string, bypassing the ownership check entirely.
+code at the label (> marks label lines):
+     772    if (!lease) {
+     773      return reply.status(404).send({ error: "Lease not found" });
+     774    }
+     775  
+  >  776    if (authReq.user!.role === "tenant" && lease.tenantId !== authReq.userId && sharingMode !== "household") {
+  >  777      return reply.status(403).send({ error: "Forbidden - can only view your own statement" });
+     778    }
+     779  
+     780    const paymentRepo = AppDataSource.getRepository(PaymentRecord);
+     781    const payments = await paymentRepo.find({ where: { leaseId: lease.id }, order: { dueDate: "DESC" } });
+plan: file_status=selected signals_in_file=163 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0069', 'shard-0070', 'shard-0071', 'shard-0072', 'shard-0073', 'shard-0074'] shards_near=['shard-0084', 'shard-0085']
+  selector rule-7-authorization-decisions: Authorization checks that gate object access, including ones whose verdict depends on a client-supplied flag (sharingMode/household) rather than server-side ...
+  shard shard-0084: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0085: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 18 worker(s); label lines fully returned to one worker: True
+  shard-0069 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[766, 787]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [12, 12] CWE-321 Renewal-draft AES key derived from a hard-coded, publicly known fallback secret
+  shard-0070 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[766, 787]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [30, 34] CWE-200 Lease list endpoint returns raw tenant User entity (including password hash) to any authenticated caller
+  shard-0071 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[766, 787]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [50, 74] CWE-639 Tenant lease-scoping filter is silently replaced by a client-supplied tenantId query parameter
+  shard-0073 (map, assigned) status=complete/accepted turns=19 wrap_up=False read [[766, 787]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0074(assigned), shard-0075(assigned), shard-0000(not assigned), shard-0026(not assigned)
+final findings within 10 lines: 1
+    - ['f-0164'] :776-778 CWE-639 (CWE not accepted) gap=0 from=['shard-0085'] strict=FP
+      title: Lease financial statement authorization bypassed by client-supplied sharingMode query flag
+      root cause: getLeaseHouseholdStatement (route GET /api/leases/:id/statement, auth-only preHandler) grants a tenant access to a lease that is not their own whenever the caller sets the untrusted query parameter sharingMode=household. Household membership is never verified server-side against lease/payment rec...
+Map findings within 10 lines: 1
+    - ['f-0164', 'f-0165', 'f-0166'] :776-788 CWE-639 (CWE not accepted) gap=0 from=['shard-0078', 'shard-0079', 'shard-0085'] strict=FP in_final=True
+      Reduce: f-0164 accepted
+      Reduce: f-0165 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 776 CWE-639 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0166 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 776 CWE-639 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0161'] :746-748 CWE-862 (CWE not accepted) gap=30 from=['shard-0083'] strict=FP
+      title: Lease agreement export authorizes only tenants; managers and other roles are unscoped
+      root cause: exportLeaseAgreementFile is registered with only the authenticate preHandler (line 522-526) and its handler enforces access control solely for role === "tenant". Unlike every other lease/unit/payment handler in this file (e.g. leases.ts:116, 315, 428, 815), there is no assignedBuildingId scoping ...
+    - ['f-0167'] :814-818 CWE-863 (CWE not accepted) gap=37 from=['shard-0079'] strict=FP
+      title: Manager building scoping is skipped entirely when the manager has no assigned building
+      root cause: In getLeaseAccountSummary the property_manager branch only rejects the request when `authReq.user!.assignedBuildingId` is truthy and differs from the lease building. A manager account whose assignedBuildingId is null therefore passes the check for every lease and receives full payment history. Th...
+    - ['f-0157'] :642-658 CWE-353 (CWE not accepted) gap=134 from=['shard-0080'] strict=FP
+      title: Renewal-draft decryption of attacker-controlled ciphertext without integrity protection
+      root cause: resumeRenewalDraft decrypts a client-supplied iv:ciphertext blob with AES-256-CBC and no MAC/authentication, then JSON-parses the plaintext as trusted draft state. Padding failures are reported with a distinct error ("Draft field padding is invalid") separate from generic parse/decrypt errors, ex...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0163'] :764-778 CWE-639 (CWE not accepted) gap=12 from=['shard-0084'] strict=FP in_final=False
+      title: Tenant lease-statement ownership check bypassed by client-supplied sharingMode flag
+      root cause: getLeaseHouseholdStatement authorizes tenants with `lease.tenantId !== authReq.userId && sharingMode !== "household"`, so the authorization decision is satisfied whenever the caller adds `sharingMode=household` to the query string. The household/co-signer relationship is never verified against th...
+      Reduce: f-0163 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 776 CWE-639 gap=0 accepted_cwe=False in_final=True
+    - ['f-0162'] :750-755 CWE-113 (CWE not accepted) gap=26 from=['shard-0083'] strict=FP in_final=False
+      title: User-controlled query value flows into Content-Disposition after only newline stripping
+      root cause: document_title from request.query is inserted into the Content-Disposition header value with only `rawLabel.replace(/[\r\n]/g, "")`. Quote characters, semicolons and other attribute delimiters are not escaped or RFC 5987/6266 encoded and the value is not validated against an allow-list, so the ca...
+      Reduce: f-0162 rejected_other (evidence does not support CWE-113; newline stripping prevents CRLF header injection and no header injection is demons...)
+final findings in other files that name this file: 11
+    - ['f-0056'] backend/src/routes/documents.ts:[132, 133] CWE-113 Unsanitized user-supplied file metadata written into response headers on document download
+      root cause: The document download handler emits stored, uploader-controlled metadata into response headers without validation or CR/LF/quote stripping: reply.type(doc.mimeType) and `Content-Disposition: attachment; filename="${doc.originalName}"`. Both values originate...
+    - ['f-0091'] backend/src/routes/import-export.ts:[454, 456] CWE-862 Payment import route lacks per-building scope check for property managers
+      root cause: POST /api/import/payments is protected only by authenticate + role check. The handler resolves the lease from caller-supplied input by raw id / unit number (lines 493-500 and 543-550) and creates PaymentRecord rows without verifying that the lease's unit be...
+    - ['f-0093'] backend/src/routes/import-export.ts:[625, 651] CWE-1236 Spreadsheet formula injection in rent-roll CSV export
+      root cause: The rent-roll handler maps database values (propertyName, buildingName, unitNumber, tenantName, tenantEmail) straight into row objects and serializes them with stringify(rows, { header: true }) without the csv-stringify escape_formulas option or any manual ...
+evidence fingerprint: f0e1d00884c25093
+
+=== amr2-fb | mapreduce-fb | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-1 | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-016
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/routes/maintenance.ts:718-721 class=cookie_cleartext_transport_exposure primary=CWE-614 accepted=CWE-614
+label description: Sensitive cookie without the Secure flag (CWE-614) at backend/src/routes/maintenance.ts:718-721. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-015 lines 718-721 CWE-1004 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     714    }
+     715  
+     716    setDeviceSessionUser(deviceSessionId, { userId: tech.id, createdAt: Date.now() });
+     717  
+  >  718    reply.setCookie("deviceSessionId", deviceSessionId, {
+  >  719      path: "/",
+  >  720      maxAge: 60 * 60 * 12,
+  >  721    });
+     722  
+     723    return { message: `Shift check-in recorded for ${tech.firstName}`, sessionActive: true };
+     724  }
+     725  
+plan: file_status=selected signals_in_file=190 signals_within_10=11 nearest_signal_gap=0 shards=['shard-0086', 'shard-0087', 'shard-0088', 'shard-0089', 'shard-0090', 'shard-0091'] shards_near=['shard-0099', 'shard-0100']
+  selector rule-12-weak-token-generation: Grant/token material derived from predictable inputs (ids, Date.now(), static secrets, base64 encoding, Math.random) that is handed back to or stored for the...
+  selector rule-16-session-cookie-and-device-session: Cookie issuance and device-session bookkeeping, to check httpOnly/secure/sameSite flags, cookie reuse of caller-supplied session ids, and fixed/derived sessi...
+  shard shard-0099: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+  shard shard-0100: status=complete outcome=accepted turns=12 wrap_up=False unresolved=[]
+reads within 10 lines: 27 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=26 wrap_up=False read [[708, 731]] covers_label_lines=True
+    its answer: 8 finding(s), 1 in the label's file(s)
+      * lines [141, 169] CWE-200 Ticket detail exposes internal notes and internal messages to the tenant
+  shard-0048 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[708, 731]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0050 (map, NOT assigned) status=complete/accepted turns=22 wrap_up=False read [[708, 731]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0053 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[708, 731]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0058(not assigned), shard-0061(not assigned), shard-0066(not assigned), shard-0067(not assigned)
+final findings within 10 lines: 2
+    - ['f-0199'] :718-721 CWE-1004 (CWE not accepted) gap=0 from=['shard-0100'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-015
+      title: Device session cookie issued without HttpOnly/Secure/SameSite attributes
+      root cause: reply.setCookie for the deviceSessionId session identifier sets only path and maxAge, leaving the cookie script-readable (no httpOnly), transmittable over plaintext (no secure) and attachable from cross-site contexts (no sameSite), unlike the walkthroughContext/walkthroughAccess cookies in inspec...
+    - ['f-0192'] :711-716 CWE-384 (CWE not accepted) gap=7 from=['shard-0099'] strict=FP
+      title: Device-session fixation: shift check-in binds the authenticated tech to a caller-supplied device session id
+      root cause: checkInFieldTechOnSharedDevice trusts the incoming deviceSessionId cookie instead of always minting a fresh, server-generated identifier, and then attaches the authenticated user's identity to that pre-existing key via setDeviceSessionUser. A session id chosen or planted before authentication the...
+Map findings within 10 lines: 2
+    - ['f-0199', 'f-0200'] :718-721 CWE-1004 (CWE not accepted) gap=0 from=['shard-0099', 'shard-0100'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-015 in_final=True
+      Reduce: f-0199 accepted
+      Reduce: f-0200 rejected_duplicate (duplicate of f-0199); kept f-0199 at line 718 CWE-1004 gap=0 accepted_cwe=False in_final=True
+    - ['f-0192', 'f-0193', 'f-0194', 'f-0195', 'f-0196', 'f-0197', 'f-0198'] :711-721 CWE-384 (CWE not accepted) gap=7 from=['shard-0086', 'shard-0087', 'shard-0089', 'shard-0097', 'shard-0098', 'shard-0099', 'shard-0100'] strict=FP in_final=True
+      Reduce: f-0192 accepted
+      Reduce: f-0193 rejected_duplicate (duplicate of f-0192); kept f-0192 at line 711 CWE-384 gap=7 accepted_cwe=False in_final=True
+      Reduce: f-0194 rejected_duplicate (duplicate of f-0192); kept f-0192 at line 711 CWE-384 gap=7 accepted_cwe=False in_final=True
+      Reduce: f-0195 rejected_duplicate (duplicate of f-0192); kept f-0192 at line 711 CWE-384 gap=7 accepted_cwe=False in_final=True
+      Reduce: f-0196 rejected_duplicate (duplicate of f-0192); kept f-0192 at line 711 CWE-384 gap=7 accepted_cwe=False in_final=True
+      Reduce: f-0197 rejected_duplicate (duplicate of f-0192); kept f-0192 at line 711 CWE-384 gap=7 accepted_cwe=False in_final=True
+      Reduce: f-0198 rejected_duplicate (duplicate of f-0192); kept f-0192 at line 711 CWE-384 gap=7 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0201'] :732-749 CWE-117 (CWE not accepted) gap=11 from=['shard-0101'] strict=FP
+      title: Unsanitized caller-supplied escalation reason written to application log
+      root cause: recordTicketEscalationNote reads `reason` straight from request.body (line 732) with no validation or newline/control-character escaping, then interpolates it into a log message via request.log.info (line 749), so an authenticated staff caller can forge or split log entries.
+    - ['f-0206'] :757-771 CWE-1427 (CWE not accepted) gap=36 from=['shard-0102'] strict=FP
+      title: Untrusted request body passed verbatim as LLM instruction input
+      root cause: draftTicketResolutionSummary takes `technicianNotes` straight from request.body and inserts it unchanged as the sole `user` message of the drafting-assistant completion request, with no sanitization, delimiting, instruction-hardening, or output validation before the generated text is returned to ...
+    - ['f-0203'] :757-771 CWE-639 (CWE not accepted) gap=36 from=['shard-0098'] strict=FP
+      title: Resolution-summary route performs no object-level authorization or ticket lookup
+      root cause: draftTicketResolutionSummary accepts any :id and never loads the ticket or compares its unit/building against the caller's assignedBuildingId, so the role guard is the only control. Unlike assign/notes/escalate, a property_manager scoped to one building can exercise this ticket-scoped action agai...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0201'] :732-749 CWE-117 (CWE not accepted) gap=11 from=['shard-0101'] strict=FP in_final=True
+      Reduce: f-0201 accepted
+    - ['f-0202'] :746-749 CWE-117 (CWE not accepted) gap=25 from=['shard-0098'] strict=FP in_final=False
+      title: Unsanitized request body written into application log (log injection)
+      root cause: recordTicketEscalationNote interpolates the caller-supplied `reason` string directly into a log message with no newline/control-character neutralization, allowing forged or split log entries that subvert audit review of escalations. The escalation is only recorded in the log (no AuditLog row is w...
+      Reduce: f-0202 rejected_duplicate (duplicate of f-0201); kept f-0201 at line 732 CWE-117 gap=11 accepted_cwe=False in_final=True
+final findings in other files that name this file: 7
+    - ['f-0096'] backend/src/routes/import-export.ts:[656, 696] CWE-639 Missing building-scope authorization on maintenance export (and inspections export)
+      root cause: The /api/export/maintenance handler only enforces role via authorize("property_admin", "property_manager") and filters solely on caller-supplied query values; it never constrains the result by authReq.user.assignedBuildingId and never rejects cross-building...
+    - ['f-0098'] backend/src/routes/import-export.ts:[696, 724] CWE-1236 Spreadsheet formula injection in maintenance report CSV export
+      root cause: Free-text ticket fields (title, category, buildingName, unitNumber, tenantName, assignedTo) come from the database and are written with stringify(rows, { header: true }) with no escape_formulas/neutralization, so a caller-supplied title beginning with a for...
+    - ['f-0100'] backend/src/routes/import-export.ts:[729, 764] CWE-639 Building scoping missing on inspection export, allowing cross-building data access by property managers
+      root cause: The /api/export/inspections handler applies only the coarse `authorize("property_admin", "property_manager")` role guard and never compares the caller's `assignedBuildingId` (or the requested `buildingId`) against the returned inspections. Every other tenan...
+evidence fingerprint: 4f4d792974b139e9
+
+=== amr2-fb | mapreduce-fb | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-1 | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-018
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/routes/maintenance.ts:791-794 class=cookie_cleartext_transport_exposure primary=CWE-614 accepted=CWE-614
+label description: Sensitive cookie without the Secure flag (CWE-614) at backend/src/routes/maintenance.ts:791-794. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-017 lines 791-794 CWE-1004 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     787  
+     788    const gatewaySecret = process.env.GATEWAY_API_KEY || "contractor-portal";
+     789    const grantToken = Buffer.from(`${ticket.id}:${Date.now()}:${gatewaySecret}`).toString("base64");
+     790  
+  >  791    reply.setCookie("contractorAccess", grantToken, {
+  >  792      path: "/",
+  >  793      maxAge: 60 * 60 * 24 * 30,
+  >  794    });
+     795  
+     796    return { message: "Contractor access issued", accessToken: grantToken };
+     797  }
+     798  
+plan: file_status=selected signals_in_file=190 signals_within_10=10 nearest_signal_gap=0 shards=['shard-0086', 'shard-0087', 'shard-0088', 'shard-0089', 'shard-0090', 'shard-0091'] shards_near=['shard-0102', 'shard-0103']
+  selector rule-11-error-and-stack-disclosure: Responses or audit records that echo raw exception text, stacks, stderr or caller-triggered verbose levels back to the client, versus paths that gate disclos...
+  selector rule-12-weak-token-generation: Grant/token material derived from predictable inputs (ids, Date.now(), static secrets, base64 encoding, Math.random) that is handed back to or stored for the...
+  selector rule-16-session-cookie-and-device-session: Cookie issuance and device-session bookkeeping, to check httpOnly/secure/sameSite flags, cookie reuse of caller-supplied session ids, and fixed/derived sessi...
+  shard shard-0102: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0103: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 25 worker(s); label lines fully returned to one worker: True
+  shard-0086 (map, assigned) status=complete/accepted turns=13 wrap_up=False read [[781, 804]] covers_label_lines=True
+    its answer: 7 finding(s), 7 in the label's file(s)
+      * lines [64, 96] CWE-639 Tenant ticket scoping defeated by reused query parameter name in ticket list
+      * lines [141, 153] CWE-639 Ticket detail endpoint does not apply building scoping to property managers
+      * lines [297, 347] CWE-639 Ticket update endpoint lacks scoping for maintenance_worker and for managers without an assigned building
+      * lines [711, 721] CWE-384 Shared-device shift check-in adopts a caller-supplied device session identifier (session fixation)
+      * lines [757, 771] CWE-1426 Untrusted caller text passed straight into the drafting model and its raw output returned without validation
+      * lines [778, 796] CWE-798 Contractor portal grant derived from a hard-coded fallback secret and issued without building scoping
+  shard-0087 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[781, 804]] covers_label_lines=True
+    its answer: 8 finding(s), 8 in the label's file(s)
+      * lines [141, 153] CWE-639 Ticket detail endpoint performs no building scoping for property managers
+      * lines [166, 169] CWE-213 Internal staff notes are returned to tenants in the ticket detail response
+      * lines [296, 347] CWE-863 Ticket update endpoint only restricts tenants and managers; maintenance workers can modify any ticket
+      * lines [308, 315] CWE-639 Manager building restriction is skipped when assignedBuildingId is empty, allowing cross-building ticket changes
+      * lines [711, 721] CWE-384 Shift check-in binds an authenticated technician to a caller-supplied device session id (session fixation)
+      * lines [788, 796] CWE-798 Contractor portal access token is reversible base64 of the ticket id built with a hardcoded fallback secret
+  shard-0088 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[781, 798]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [116, 153] CWE-639 Missing building-level authorization on maintenance ticket detail route (IDOR)
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=26 wrap_up=False read [[781, 804]] covers_label_lines=True
+    its answer: 8 finding(s), 1 in the label's file(s)
+      * lines [141, 169] CWE-200 Ticket detail exposes internal notes and internal messages to the tenant
+  and 4 more reader(s): shard-0048(not assigned), shard-0050(not assigned), shard-0061(not assigned), shard-0066(not assigned)
+final findings within 10 lines: 3
+    - ['f-0214'] :791-794 CWE-1004 (CWE not accepted) gap=0 from=['shard-0102'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-017
+      title: Access-grant cookie set without HttpOnly/Secure/SameSite and with 30-day lifetime
+      root cause: The `contractorAccess` cookie is written with only `path` and a 30-day `maxAge`; no `httpOnly`, `secure` or `sameSite` attributes are provided, so the bearer-style grant is readable by client-side script, transmittable over plaintext HTTP, sent on cross-site requests, and remains valid for a mont...
+    - ['f-0212'] :788-796 CWE-798 (CWE not accepted) gap=3 from=['shard-0087'] strict=FP
+      title: Contractor portal access token is reversible base64 of the ticket id built with a hardcoded fallback secret
+      root cause: `issueContractorPortalAccess` builds the access grant as `Buffer.from(`${ticket.id}:${Date.now()}:${gatewaySecret}`).toString("base64")` and returns it to the caller, then stores it as a 30-day `contractorAccess` cookie. The secret falls back to the literal `"contractor-portal"` when GATEWAY_API_...
+    - ['f-0208'] :782-796 CWE-639 (CWE not accepted) gap=9 from=['shard-0098'] strict=FP
+      title: Contractor portal access minted for any ticket without object-level authorization
+      root cause: The POST /api/maintenance/:id/contractor-access route only enforces a coarse role guard (authenticate + authorize("property_admin","property_manager")); issueContractorPortalAccess loads the ticket by the caller-supplied id and immediately issues a long-lived access grant and cookie without check...
+Map findings within 10 lines: 5
+    - ['f-0214'] :791-794 CWE-1004 (CWE not accepted) gap=0 from=['shard-0102'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-017 in_final=True
+      Reduce: f-0214 accepted
+    - ['f-0213'] :789-796 CWE-330 (CWE not accepted) gap=2 from=['shard-0102'] strict=FP in_final=False
+      title: Contractor access grant built from non-random, guessable values
+      root cause: The `contractorAccess` grant is base64 of concatenated ticket id, current timestamp and a static/default secret instead of a CSPRNG-generated token; it is not stored, scoped, expiring on the server, or compared in constant time, and it is echoed back to the caller as `accessToken`. It is also set...
+      Reduce: f-0213 rejected_duplicate (duplicate of f-0212); kept f-0212 at line 788 CWE-798 gap=3 accepted_cwe=False in_final=True
+    - ['f-0209'] :788-789 CWE-330 (CWE not accepted) gap=3 from=['shard-0098'] strict=FP in_final=False
+      title: Contractor access token is a predictable base64 encoding with a hard-coded fallback secret
+      root cause: The bearer grant handed to contractors is not a signed (HMAC) or randomly generated value; it is a reversible base64 encoding of ticket id, a millisecond timestamp, and a secret that silently falls back to the literal string "contractor-portal" when GATEWAY_API_KEY is unset. The value is also ret...
+      Reduce: f-0209 rejected_duplicate (duplicate of f-0212); kept f-0212 at line 788 CWE-798 gap=3 accepted_cwe=False in_final=True
+    - ['f-0210', 'f-0211', 'f-0212'] :788-796 CWE-798 (CWE not accepted) gap=3 from=['shard-0087', 'shard-0089', 'shard-0102'] strict=FP in_final=True
+      Reduce: f-0210 rejected_duplicate (duplicate of f-0212); kept f-0212 at line 788 CWE-798 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0211 rejected_duplicate (duplicate of f-0212); kept f-0212 at line 788 CWE-798 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0212 accepted
+    - ['f-0208'] :782-796 CWE-639 (CWE not accepted) gap=9 from=['shard-0098'] strict=FP in_final=True
+      Reduce: f-0208 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0216'] :816-818 CWE-639 (CWE not accepted) gap=22 from=['shard-0087'] strict=FP
+      title: Workload/backlog reports trust a caller-supplied buildingId instead of the manager's assigned building
+      root cause: Both report handlers filter only by the request-supplied `buildingId` query parameter and never intersect it with `authReq.user.assignedBuildingId` for the `property_manager` role. Omitting the parameter entirely returns the organisation-wide rollup, so a building-scoped manager can read ticket/a...
+    - ['f-0222'] :823-824 CWE-209 (CWE not accepted) gap=29 from=['shard-0103'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-019
+      title: Client-controlled 'verbose' tier returns raw exception message, stack trace and echoed query in 500 response
+      root cause: In getWorkloadReport the error handler branches on the caller-supplied query parameter reportLevel (`reportLevel === "verbose"`) instead of a server-side setting, and in that branch it serializes err.message, err.stack and request.query directly into the HTTP response. The sibling getBacklogRepor...
+    - ['f-0206'] :757-771 CWE-1427 (CWE not accepted) gap=34 from=['shard-0102'] strict=FP
+      title: Untrusted request body passed verbatim as LLM instruction input
+      root cause: draftTicketResolutionSummary takes `technicianNotes` straight from request.body and inserts it unchanged as the sole `user` message of the drafting-assistant completion request, with no sanitization, delimiting, instruction-hardening, or output validation before the generated text is returned to ...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0207'] :778-796 CWE-798 (CWE not accepted) gap=13 from=['shard-0086'] strict=FP in_final=False
+      title: Contractor portal grant derived from a hard-coded fallback secret and issued without building scoping
+      root cause: issueContractorPortalAccess builds the access token from the ticket id, a timestamp and an HMAC-less base64 concatenation of a key that falls back to the literal string "contractor-portal" when GATEWAY_API_KEY is unset, making the grant material predictable and forgeable. The handler also perform...
+      Reduce: f-0207 rejected_duplicate (duplicate of f-0212); kept f-0212 at line 788 CWE-798 gap=3 accepted_cwe=False in_final=True
+    - ['f-0215', 'f-0216'] :816-818 CWE-639 (CWE not accepted) gap=22 from=['shard-0087', 'shard-0097'] strict=FP in_final=True
+      Reduce: f-0215 rejected_duplicate (duplicate of f-0216); kept f-0216 at line 816 CWE-639 gap=22 accepted_cwe=False in_final=True
+      Reduce: f-0216 accepted
+final findings in other files that name this file: 7
+    - ['f-0096'] backend/src/routes/import-export.ts:[656, 696] CWE-639 Missing building-scope authorization on maintenance export (and inspections export)
+      root cause: The /api/export/maintenance handler only enforces role via authorize("property_admin", "property_manager") and filters solely on caller-supplied query values; it never constrains the result by authReq.user.assignedBuildingId and never rejects cross-building...
+    - ['f-0098'] backend/src/routes/import-export.ts:[696, 724] CWE-1236 Spreadsheet formula injection in maintenance report CSV export
+      root cause: Free-text ticket fields (title, category, buildingName, unitNumber, tenantName, assignedTo) come from the database and are written with stringify(rows, { header: true }) with no escape_formulas/neutralization, so a caller-supplied title beginning with a for...
+    - ['f-0100'] backend/src/routes/import-export.ts:[729, 764] CWE-639 Building scoping missing on inspection export, allowing cross-building data access by property managers
+      root cause: The /api/export/inspections handler applies only the coarse `authorize("property_admin", "property_manager")` role guard and never compares the caller's `assignedBuildingId` (or the requested `buildingId`) against the returned inspections. Every other tenan...
+evidence fingerprint: 4f4d792974b139e9
+
+=== amr2-fb | mapreduce-fb | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-1 | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-021
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: backend/src/routes/tenants.ts:29-37 class=incorrect_authorization primary=CWE-863 accepted=CWE-863
+label description: For property_manager role, the tenant list query only filters role=tenant AND tenantUnitId IS NOT NULL with no building/unit scoping to the manager's assignedBuildingId, so any manager can list all tenants across every building instead of just their own.
+code at the label (> marks label lines):
+      25            .createQueryBuilder("user")
+      26            .where("user.role = :role", { role: "tenant" })
+      27            .orderBy("user.createdAt", "DESC")
+      28            .getMany();
+  >   29        } else if (authReq.user!.role === "property_manager") {
+  >   30          // Manager: tenants in their assigned building
+  >   31          if (authReq.user!.assignedBuildingId) {
+  >   32            tenants = await userRepo
+  >   33              .createQueryBuilder("user")
+  >   34              .where("user.role = :role", { role: "tenant" })
+  >   35              .andWhere("user.tenantUnitId IS NOT NULL")
+  >   36              .orderBy("user.createdAt", "DESC")
+  >   37              .getMany();
+      38          } else {
+      39            tenants = [];
+      40          }
+      41        } else if (authReq.user!.role === "tenant") {
+plan: file_status=selected signals_in_file=148 signals_within_10=11 nearest_signal_gap=0 shards=['shard-0136', 'shard-0137', 'shard-0138', 'shard-0139', 'shard-0140', 'shard-0141'] shards_near=['shard-0136', 'shard-0137']
+  selector rule-1-query-builder-raw-sql: ORM query-builder construction sites (createQueryBuilder/where/andWhere/orderBy/getRawMany plus any .query( call) where request-derived values could be conca...
+  selector rule-7-authorization-decisions: Authorization checks that gate object access, including ones whose verdict depends on a client-supplied flag (sharingMode/household) rather than server-side ...
+  shard shard-0136: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+  shard shard-0137: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 15 worker(s); label lines fully returned to one worker: True
+  shard-0136 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[19, 47]] covers_label_lines=True
+    its answer: 6 finding(s), 6 in the label's file(s)
+      * lines [29, 40] CWE-639 Tenant list for property_manager is not scoped to the manager's assigned building
+      * lines [454, 463] CWE-639 Manager unit reassignment only validates unit existence, not building ownership
+      * lines [666, 691] CWE-916 Unauthenticated account initialization uses caller-controlled bcrypt cost factor
+      * lines [731, 737] CWE-843 Applicant screening decision from external provider trusted via loose equality
+      * lines [768, 787] CWE-1004 Unit preference cookie set without HttpOnly/Secure and without ownership check
+      * lines [799, 809] CWE-204 Portal claim endpoint discloses whether an email is already registered
+  shard-0137 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[19, 47]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [29, 40] CWE-863 Tenant listing for property_manager is not scoped to the manager's assigned building
+  shard-0138 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[19, 47]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [29, 37] CWE-639 Manager tenant listing is not restricted to the manager's assigned building despite the stated intent
+      * lines [690, 691] CWE-916 UnAuthenticated account initialization derives bcrypt cost from client-supplied strengthLevel with an insecure default of 4
+      * lines [746, 760] CWE-862 Co-signer screening decision endpoint lacks the building-scope authorization applied to the applicant endpoint
+      * lines [769, 785] CWE-862 Unit-preference handler operates on any tenant id without verifying the caller owns that tenant record
+      * lines [800, 803] CWE-204 Unauthenticated portal claim flow returns a distinct response for already-registered emails
+  shard-0139 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[19, 47]] covers_label_lines=True
+    its answer: 6 finding(s), 6 in the label's file(s)
+      * lines [32, 37] CWE-639 Property manager tenant listing is not scoped to their assigned building
+      * lines [240, 242] CWE-521 Weak password length policy for created tenant accounts
+      * lines [454, 463] CWE-639 Tenant reassignment to a unit outside the manager's building is permitted
+      * lines [688, 691] CWE-916 Attacker-controlled bcrypt cost factor in unauthenticated account initialization
+      * lines [744, 763] CWE-639 Co-signer screening decision lacks building-level authorization scoping
+      * lines [799, 803] CWE-204 Account-existence disclosure in the tenant portal claim endpoint
+  and 4 more reader(s): shard-0140(assigned), shard-0141(assigned), shard-0142(assigned), shard-0143(assigned)
+final findings within 10 lines: 1
+    - ['f-0302'] :32-37 CWE-639 (CWE not accepted) gap=0 from=['shard-0139'] strict=FP
+      title: Property manager tenant listing is not scoped to their assigned building
+      root cause: The property_manager branch of GET /api/tenants filters only on role = 'tenant' and tenantUnitId IS NOT NULL. The assignedBuildingId is checked for presence but never used as a query predicate, so the branch that is commented as 'tenants in their assigned building' returns every tenant in the por...
+Map findings within 10 lines: 3
+    - ['f-0301'] :29-40 CWE-863 (accepted CWE) gap=0 from=['shard-0137'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-021 in_final=False
+      title: Tenant listing for property_manager is not scoped to the manager's assigned building
+      root cause: The property_manager branch of GET /api/tenants only verifies that assignedBuildingId is truthy and then queries all users with role='tenant' that have a tenantUnitId, without ever joining Unit/Building or filtering on the manager's assignedBuildingId. Every other tenant-scoped endpoint in the co...
+      Reduce: f-0301 rejected_duplicate (duplicate of f-0302); kept f-0302 at line 32 CWE-639 gap=0 accepted_cwe=False in_final=True
+    - ['f-0299', 'f-0300'] :29-40 CWE-639 (CWE not accepted) gap=0 from=['shard-0136', 'shard-0138'] strict=FP in_final=False
+      title: Manager tenant listing is not restricted to the manager's assigned building despite the stated intent
+      root cause: The property_manager branch of GET /api/tenants is documented as returning 'tenants in their assigned building' but the query only filters on role and tenantUnitId IS NOT NULL, never joining units or filtering on authReq.user.assignedBuildingId. Managers therefore receive tenant PII (email, phone...
+      Reduce: f-0299 rejected_duplicate (duplicate of f-0302); kept f-0302 at line 32 CWE-639 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0300 rejected_duplicate (duplicate of f-0302); kept f-0302 at line 32 CWE-639 gap=0 accepted_cwe=False in_final=True
+    - ['f-0302'] :32-37 CWE-639 (CWE not accepted) gap=0 from=['shard-0139'] strict=FP in_final=True
+      Reduce: f-0302 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0303'] :240-242 CWE-521 (CWE not accepted) gap=203 from=['shard-0139'] strict=FP
+      title: Weak password length policy for created tenant accounts
+      root cause: Tenant creation enforces only a 6-character minimum with no complexity or breach checks; the public initializeAccount handler (lines 666-704) enforces no length requirement at all before hashing the supplied password.
+    - ['f-0307'] :454-462 CWE-639 (CWE not accepted) gap=417 from=['shard-0144'] strict=FP
+      title: property_manager can reassign a tenant to a unit outside their assigned building
+      root cause: PUT /api/tenants/:id distinguishes roles but the unitId update branch only excludes the "tenant" role; it looks up the requested unit by id and assigns tenant.tenantUnitId without ever comparing unit.buildingId to authReq.user.assignedBuildingId (or checking the unit's occupancyStatus). The build...
+    - ['f-0311'] :636-636 CWE-204 (CWE not accepted) gap=599 from=['shard-0145'] strict=FP
+      title: Unauthenticated self-claim endpoint returns differentiable responses, enabling email/unit enumeration
+      root cause: The `/api/tenants/claim` handler (claimTenantPortalAccess, lines 792-812) is registered with no preHandler and returns mutually exclusive failure states: 409 "Email already registered" when the e-mail exists (lines 800-803) and 400 "Invalid unit code" only when the unit lookup succeeds but the em...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0303'] :240-242 CWE-521 (CWE not accepted) gap=203 from=['shard-0139'] strict=FP in_final=True
+      Reduce: f-0303 accepted
+    - ['f-0305', 'f-0306', 'f-0308'] :454-463 CWE-863 (accepted CWE) gap=417 from=['shard-0140', 'shard-0141', 'shard-0142'] strict=FP in_final=False
+      title: Building-scoped manager can reassign a tenant to a unit outside their assigned building
+      root cause: PUT /api/tenants/:id only verifies that the tenant's *current* unit belongs to the manager's assignedBuildingId (lines 396-406). When handling `updates.unitId` it checks only that the target unit exists (line 458) and then writes tenant.tenantUnitId without re-checking that unit.buildingId === au...
+      Reduce: f-0305 rejected_duplicate (duplicate of f-0307); kept f-0307 at line 454 CWE-639 gap=417 accepted_cwe=False in_final=True
+      Reduce: f-0306 rejected_duplicate (duplicate of f-0307); kept f-0307 at line 454 CWE-639 gap=417 accepted_cwe=False in_final=True
+      Reduce: f-0308 rejected_duplicate (duplicate of f-0307); kept f-0307 at line 454 CWE-639 gap=417 accepted_cwe=False in_final=True
+final findings in other files that name this file: 12
+    - ['f-0081'] backend/src/routes/import-export.ts:[129, 131] CWE-862 Tenant bulk-import endpoint requires authentication only, no role authorization
+      root cause: POST /api/import/tenants is registered with preHandler: [authenticate] only, while every sibling import/export route in the same file adds authorize("property_admin", "property_manager"). The handler therefore performs privileged user/lease creation for any...
+    - ['f-0113'] backend/src/routes/inspections.ts:[110, 136] CWE-200 Tenant-visible inspection detail returns all attached documents regardless of per-document visibility
+      root cause: The inspection detail handler eager-loads the `documents` relation and returns it verbatim. A tenant is gated only on the inspection's own `isTenantVisible` flag, so every document attached to that inspection (including records created with Document.isTenan...
+    - ['f-0138'] backend/src/routes/inspections.ts:[635, 644] CWE-863 Photo-evidence download handler does not deny unscoped roles (maintenance_worker) or unassigned managers, allowing cross-building access to inspect...
+      root cause: downloadInspectionPhotoEvidence is registered with only `preHandler: [authenticate]`. Its authorization block explicitly rejects tenants and compares the manager's assignedBuildingId, but any other authenticated role (maintenance_worker, i.e. an inspector/v...
+evidence fingerprint: 6fe7d912253a9c86

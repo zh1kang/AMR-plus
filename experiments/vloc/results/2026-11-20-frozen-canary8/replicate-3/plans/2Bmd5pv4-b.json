@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-61: UNIX Symbolic Link (Symlink) Following — The product, when opening a file or directory, does not sufficiently account for when the file is a symbolic link that resolves to a target outside of the intended control sphere. This could allow an attacker to cause the product to operate on unauthorized files.\n\nCWE-363: Race Condition Enabling Link Following — The product checks the status of a file or directory before accessing it, which produces a race condition in which the file can be replaced with a link before the access is performed, causing the product to access the wrong file.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "602964ef991ed554d9df463202728a8ad831866a0f7ba643e55d6b3ff721f0eb",
+  "snapshot_sha256": "340e1d86723924c5f6d4ab45233b806d3dc75a3402e9b61caea896512d31d5a7",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Path-based extended-attribute get/set primitives: these are the actual syscall sinks where a caller-supplied path is resolved by the kernel. Named *xattr vs *l*xattr distinguishes follow-symlink (Setxattr/Getxattr) from no-follow (Lsetxattr/Lgetxattr) behavior, which is the core CWE-61 distinction for this repo.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "unix\\.(L|)setxattr|unix\\.(L|)getxattr|doLgetxattr|dogetxattr"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Label setter/getter wrappers that document and encode the follow-vs-not-follow contract (setFileLabel/fileLabel follow symlinks; lSetFileLabel/lFileLabel do not). These are the exported API surfaces through which symlink-following label operations reach callers.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SetFileLabel|setFileLabel|fileLabel|LfileLabel|LsetFileLabel"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "chcon/rchcon apply labels to a caller-provided path and gate it with a hardcoded excludePaths map compared by raw string equality. A path that reaches a sensitive location through a symlinked component is not resolved before the comparison, so the guard operates on an unverified name rather than the resolved object (CWE-61 control-sphere bypass).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "excludePaths|relabeling of|func chcon|func rchcon|TrimSuffix\\(fpath"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Check-then-use on the same path: rchcon reads the current label and then sets a label on that same string path (fastMode branch); chcon similarly calls lSetFileLabel and inspects the error/label afterwards. Between the check and the use the name can be swapped for a link, which is the CWE-363 pattern.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "fastMode|cLabel|lFileLabel\\(p\\)|lSetFileLabel\\(p"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Generic path-open/write sinks (os.Open, os.OpenFile, os.ReadFile, os.WriteFile) used on config, policy, selinuxfs and /proc paths. These follow symlinks by default and are the places where a hostile parent directory or replaced name can redirect the operation outside the intended control sphere.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.(Open|OpenFile|ReadFile|WriteFile)\\(|readWriteCon|openContextFile|readConfig"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Path composition for policy/context files from policyRoot() and mount-point strings; identifies which subpaths are joined onto an externally influenced root and later opened, i.e. the join sites feeding rule-5 sinks.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "filepath\\.Join\\(|policyRoot\\(\\)|getSelinuxMountPoint\\(\\)|selinuxUsersDir|defaultContexts|contextFile"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Mitigation/contrast sites: handle-based, race-free opens via pathrs and procfs (Reopen/OpenThreadSelf/OpenSelf/OpenPid) and the accompanying guarantees comment. Comparing these against the raw path-based callers shows which code paths deliberately avoid symlink-following races.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "pathrs\\.Reopen|OpenThreadSelf|OpenSelf|OpenPid|no tricky mounts or symlinks|O_CLOEXEC"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "concurrent walker that stats entries first and then hands the name plus cached metadata to goroutines running user callbacks. Callbacks (e.g. label setters) then act on a path whose status was checked earlier on another goroutine's timeline, which is the CWE-363 window; also shows where SkipDir-style control is unavailable so callers cannot re-validate.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/pwalkdir",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "filepath\\.WalkDir|WalkDirFunc|files <- |walkFn\\(|fs\\.DirEntry|ErrNotExist"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Deprecated filepath.Walk-based parallel walker with the same stat-then-dispatch pattern (os.FileInfo captured by the walker goroutine, path consumed later by worker goroutines).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/pwalk",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "filepath\\.Walk|WalkFunc|os\\.FileInfo|files <- |walkFn\\(|ErrNotExist"
+        }
+      }
+    ],
+    "limitations": "Lexical selectors only locate text; they cannot confirm whether a symlink actually resolves outside the intended control sphere, nor whether a caller-supplied path is attacker-reachable. Syscall semantics matter and are not modeled: lsetxattr/lgetxattr/lstat do not follow a final symlink but do follow intermediate directory components, so a flag on a *l* variant is not by itself a finding, and the reverse (parent-directory symlink traversal) is invisible to these patterns. The excludePaths allowlist match is found textually but proving a bypass requires path-resolution reasoning left to MAP. Test files under the same prefixes (e.g. selinux_linux_test.go, pwalkdir_test.go, pwalk_test.go) will match several patterns and are out of scope. Dependency internals (filepath-securejoin pathrs-lite, golang.org/x/sys/unix) are not present in this snapshot and cannot be inspected, so any weakness entirely inside those libraries is a blind spot. go.mod/go.sum, Makefile and markdown docs are not covered by any selector."
+  }
+}

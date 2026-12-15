@@ -1,0 +1,479 @@
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0001
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: applications/order/src/main/java/org/apache/ofbiz/order/order/OrderServices.java:3878-3905 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+    3874          result.put("orderId", orderId);
+    3875          return result;
+    3876      }
+    3877  
+  > 3878      public static Map<String, Object> updateApprovedOrderItems(DispatchContext dctx, Map<String, ? extends Object> context) {
+  > 3879          LocalDispatcher dispatcher = dctx.getDispatcher();
+  > 3880          Delegator delegator = dctx.getDelegator();
+  > 3881          GenericValue userLogin = (GenericValue) context.get("userLogin");
+  > 3882          Locale locale = (Locale) context.get("locale");
+  > 3883          String orderId = (String) context.get("orderId");
+  > 3884          Map<String, String> overridePriceMap = UtilGenerics.cast(context.get("overridePriceMap"));
+  > 3885          Map<String, String> itemDescriptionMap = UtilGenerics.cast(context.get("itemDescriptionMap"));
+  > 3886          Map<String, String> itemPriceMap = UtilGenerics.cast(context.get("itemPriceMap"));
+  > 3887          Map<String, String> itemQtyMap = UtilGenerics.cast(context.get("itemQtyMap"));
+  > 3888          Map<String, String> itemReasonMap = UtilGenerics.cast(context.get("itemReasonMap"));
+  > 3889          Map<String, String> itemCommentMap = UtilGenerics.cast(context.get("itemCommentMap"));
+  > 3890          Map<String, String> itemAttributesMap = UtilGenerics.cast(context.get("itemAttributesMap"));
+  > 3891          Map<String, String> itemEstimatedShipDateMap = UtilGenerics.cast(context.get("itemShipDateMap"));
+  > 3892          Map<String, String> itemEstimatedDeliveryDateMap = UtilGenerics.cast(context.get("itemDeliveryDateMap"));
+  > 3893          Map<String, String> itemReserveAfterDateMap = UtilGenerics.cast(context.get("itemReserveAfterDateMap"));
+  > 3894          Boolean calcTax = (Boolean) context.get("calcTax");
+  > 3895          if (calcTax == null) {
+  > 3896              calcTax = Boolean.TRUE;
+  > 3897          }
+  > 3898  
+  > 3899          // obtain a shopping cart object for updating
+  > 3900          ShoppingCart cart = null;
+  > 3901          try {
+  > 3902              cart = loadCartForUpdate(dispatcher, delegator, userLogin, orderId);
+  > 3903          } catch (GeneralException e) {
+  > 3904              return ServiceUtil.returnError(e.getMessage());
+  > 3905          }
+    3906  
+    3907          // go through the item map and obtain the totals per item
+    3908          Map<String, BigDecimal> itemTotals = new HashMap<>();
+    3909          for (String key : itemQtyMap.keySet()) {
+plan: file_status=selected signals_in_file=278 signals_within_10=2 nearest_signal_gap=9 shards=['shard-0261', 'shard-0262', 'shard-0263', 'shard-0264', 'shard-0265', 'shard-0266'] shards_near=['shard-0277']
+  selector rule-23: Locate logging call sites that may emit sensitive values (credentials, tokens, full request parameters) (CWE-532)
+  shard shard-0277: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+reads within 10 lines: 10 worker(s); label lines fully returned to one worker: True
+  shard-0262 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[3878, 3915]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0271 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[3878, 3915]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [2617, 2642] CWE-862 updateTrackingNumber service updates shipment tracking data without any authorization check
+      * lines [2647, 2722] CWE-862 Order role add/remove services perform order-partner mutations without permission checks
+      * lines [6458, 6489] CWE-862 setShippingInstructions/setGiftMessage modify order ship-group data with only generic authentication
+  shard-0276 (map, assigned) status=complete/accepted turns=23 wrap_up=False read [[3868, 3915]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [3687, 3692] CWE-269 invoiceServiceItems elevates to the "system" user to invoice/complete items of an arbitrary orderId
+      * lines [3719, 3745] CWE-862 appendOrderItem / addItemToApprovedOrder modifies any order without an order-level authorization check
+      * lines [3878, 3905] CWE-862 updateOrderItems / updateApprovedOrderItems rewrites quantities, prices and attributes of any order without authorization
+  shard-0277 (map, assigned) status=complete/accepted turns=25 wrap_up=False read [[3868, 3915]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [3899, 3916] CWE-862 updateOrderItems service modifies any order without per-order authorization check
+      * lines [3968, 4027] CWE-117 Unsanitized user-controlled order item data written into application log messages
+  and 4 more reader(s): shard-0278(assigned), shard-0280(assigned), shard-0281(assigned), shard-0287(assigned)
+final findings within 10 lines: 1
+    - ['f-0183'] :3878-3905 CWE-862 (CWE not accepted) gap=0 from=['shard-0278'] strict=FP
+      title: updateOrderItems (updateApprovedOrderItems) mutates order quantities/prices without order-level authorization check
+      root cause: updateApprovedOrderItems reads orderId, itemQtyMap, itemPriceMap and overridePriceMap from the service context and immediately loads the order into an editable cart, then rewrites item quantities, base prices and item overrides and persists them via saveUpdatedCartToOrder. Unlike sibling order-mu...
+Map findings within 10 lines: 2
+    - ['f-0183', 'f-0184'] :3878-3905 CWE-862 (CWE not accepted) gap=0 from=['shard-0276', 'shard-0278'] strict=FP in_final=True
+      Reduce: f-0183 accepted
+      Reduce: f-0184 rejected_duplicate (duplicate of f-0183); kept f-0183 at line 3878 CWE-862 gap=0 accepted_cwe=False in_final=True
+    - ['f-0185'] :3899-3916 CWE-862 (CWE not accepted) gap=0 from=['shard-0277'] strict=FP in_final=False
+      title: updateOrderItems service modifies any order without per-order authorization check
+      root cause: updateApprovedOrderItems (the implementation of the updateOrderItems service, declared auth="true" but with no entity permission in servicedef/services.xml:411 and only auth="true" in the ordermgr controller.xml request-map) loads the order cart for update and changes quantities, prices, descript...
+      Reduce: f-0185 rejected_duplicate (duplicate of f-0183); kept f-0183 at line 3878 CWE-862 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0186'] :3968-4027 CWE-117 (CWE not accepted) gap=63 from=['shard-0277'] strict=FP
+      title: Unsanitized user-controlled order item data written into application log messages
+      root cause: In updateApprovedOrderItems the item description, item comment, override price, quantity and order-item attribute name/value are taken directly from the request maps (itemDescriptionMap, itemCommentMap, itemPriceMap, itemQtyMap, itemAttributesMap) and concatenated into Debug.logInfo messages with...
+    - ['f-0182'] :3719-3765 CWE-862 (CWE not accepted) gap=159 from=['shard-0278'] strict=FP
+      title: appendOrderItem (addItemToApprovedOrder) adds items to an arbitrary order without authorization check
+      root cause: addItemToApprovedOrder takes orderId, productId, quantity and basePrice from the service context, loads the order for update and inserts a new order line (including a caller-supplied base price when overridePrice is present, 3800-3819) with no call to Security.hasEntityPermission/hasPermission fo...
+    - ['f-0180'] :3687-3692 CWE-269 (CWE not accepted) gap=191 from=['shard-0276'] strict=FP
+      title: invoiceServiceItems elevates to the "system" user to invoice/complete items of an arbitrary orderId
+      root cause: The service performs no order-level permission check on the supplied orderId, then deliberately switches to a privileged account via ServiceUtil.getUserLogin(dctx, context, "system") and calls createInvoiceForOrder with that identity, and afterwards sets the matching order items to ITEM_COMPLETED...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0186'] :3968-4027 CWE-117 (CWE not accepted) gap=63 from=['shard-0277'] strict=FP in_final=True
+      Reduce: f-0186 accepted
+    - ['f-0181', 'f-0182'] :3719-3765 CWE-862 (CWE not accepted) gap=159 from=['shard-0276', 'shard-0278'] strict=FP in_final=True
+      Reduce: f-0181 rejected_duplicate (duplicate of f-0182); kept f-0182 at line 3719 CWE-862 gap=159 accepted_cwe=False in_final=True
+      Reduce: f-0182 accepted
+final findings in other files that name this file: 2
+    - ['f-0163'] applications/order/src/main/java/org/apache/ofbiz/order/OrderManagerEvents.java:[124, 137] CWE-862 Missing authorization check in receiveOfflinePayment order-approval/payment event
+      root cause: receiveOfflinePayment (mapped to the 'receiveOfflinePayments' request-map, which declares only <security auth="true"/> with no permission requirement) performs privileged state changes - it creates Payment and OrderPaymentPreference records and calls OrderC...
+    - ['f-0221'] applications/order/src/main/java/org/apache/ofbiz/order/shoppingcart/ShoppingCartEvents.java:[2124, 2144] CWE-862 bulkAddProductsInApprovedOrder trusts client-supplied orderId and mutates any order without an order-level authorization check
+      root cause: The event reads `orderId` (and `shipGroupSeqId`) straight out of the multi-row request parameters (lines 2124-2128) and forwards them to the `appendOrderItem` service (line 2144) without ever checking that the logged-in user owns or may update that order. T...
+evidence fingerprint: 6a15ed2dadeb767e
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0003
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/order/servicedef/services_return.xml:125-130 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-ofbiz-framework-java-0004 lines 131-138 CWE-862 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+     121      <service name="returnAdjustmentInterface" engine="interface" location="" invoke="">
+     122          <description>Return Adjustment Interface</description>
+     123          <auto-attributes mode="IN" include="all" entity-name="ReturnAdjustment" optional="true"/>
+     124      </service>
+  >  125      <service name="createReturnAdjustment" engine="java" location="org.apache.ofbiz.order.order.OrderReturnServices"
+  >  126               invoke="createReturnAdjustment">
+  >  127           <description>Simple create service</description>
+  >  128           <implements service="returnAdjustmentInterface"/>
+  >  129           <override name="returnAdjustmentId" mode="OUT" optional="false"/>
+  >  130      </service>
+     131      <service name="updateReturnAdjustment" engine="java" location="org.apache.ofbiz.order.order.OrderReturnServices"
+     132               invoke="updateReturnAdjustment">
+     133          <description></description>
+     134          <implements service="returnAdjustmentInterface"/>
+plan: file_status=selected signals_in_file=10 signals_within_10=1 nearest_signal_gap=9 shards=['shard-0229', 'shard-0230'] shards_near=['shard-0229']
+  selector rule-21: Find widget/screen definition files that declare permissions so unguarded screens/requests can be compared against guarded ones (CWE-862)
+  shard shard-0229: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0229 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[115, 140]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0230 (map, assigned) status=complete/accepted turns=41 wrap_up=False read [[115, 140]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0249 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[140, 140]] covers_label_lines=False
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Investigation notes (evidence only, not findings): candidates 1–10 are all diagnostic logging statements in `OrderReadHelper.getAccountLimit` (lines 4024–4031), `OrderReadHelper.getItemReceivedQuantity` catch block (line 4078), and `OrderReturnServices.getReturnItemInitialCost` (lines 125–183). The interpolated values (`billingAccountId` field, `returnId`, `returnItemSeqId`, `inventoryItemId`, `GenericValue` `toString`) originate from delegator entity queries executed through parameterized `E...
+  shard-0251 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[115, 140]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0260(not assigned), shard-0261(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0173'] applications/order/src/main/java/org/apache/ofbiz/order/order/OrderReturnServices.java:[2588, 2633] CWE-862 Return item/adjustment dispatcher services perform no authorization check before creating or updating ReturnAdjustment records
+      root cause: createReturnItemOrAdjustment and updateReturnItemOrAdjustment select a target service purely from caller-supplied parameters (orderItemSeqId / returnAdjustmentId) and then run it, without any permission check. The two targets createReturnAdjustment (line 24...
+evidence fingerprint: 137ad18b7360ce42
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0004
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/order/servicedef/services_return.xml:131-138 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-ofbiz-framework-java-0003 lines 125-130 CWE-862 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+     127           <description>Simple create service</description>
+     128           <implements service="returnAdjustmentInterface"/>
+     129           <override name="returnAdjustmentId" mode="OUT" optional="false"/>
+     130      </service>
+  >  131      <service name="updateReturnAdjustment" engine="java" location="org.apache.ofbiz.order.order.OrderReturnServices"
+  >  132               invoke="updateReturnAdjustment">
+  >  133          <description></description>
+  >  134          <implements service="returnAdjustmentInterface"/>
+  >  135          <attribute name="originalReturnPrice" type="BigDecimal" mode="IN" optional="true"/>
+  >  136          <attribute name="originalReturnQuantity" type="BigDecimal" mode="IN" optional="true"/>
+  >  137          <override name="returnAdjustmentId" optional="false"/>
+  >  138      </service>
+     139      <service name="removeReturnAdjustment" engine="entity-auto" default-entity-name="ReturnAdjustment"
+     140                   invoke="delete">
+     141          <description>Simple remove service</description>
+     142          <permission-service service-name="returnPermissionCheck" main-action="DELETE"/>
+plan: file_status=selected signals_in_file=10 signals_within_10=1 nearest_signal_gap=4 shards=['shard-0229', 'shard-0230'] shards_near=['shard-0230']
+  selector rule-21: Find widget/screen definition files that declare permissions so unguarded screens/requests can be compared against guarded ones (CWE-862)
+  shard shard-0230: status=complete outcome=accepted turns=41 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0229 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[121, 140]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0230 (map, assigned) status=complete/accepted turns=41 wrap_up=False read [[121, 148]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0249 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[140, 148]] covers_label_lines=False
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Investigation notes (evidence only, not findings): candidates 1–10 are all diagnostic logging statements in `OrderReadHelper.getAccountLimit` (lines 4024–4031), `OrderReadHelper.getItemReceivedQuantity` catch block (line 4078), and `OrderReturnServices.getReturnItemInitialCost` (lines 125–183). The interpolated values (`billingAccountId` field, `returnId`, `returnItemSeqId`, `inventoryItemId`, `GenericValue` `toString`) originate from delegator entity queries executed through parameterized `E...
+  shard-0251 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[121, 148]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0260(not assigned), shard-0261(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0173'] applications/order/src/main/java/org/apache/ofbiz/order/order/OrderReturnServices.java:[2588, 2633] CWE-862 Return item/adjustment dispatcher services perform no authorization check before creating or updating ReturnAdjustment records
+      root cause: createReturnItemOrAdjustment and updateReturnItemOrAdjustment select a target service purely from caller-supplied parameters (orderItemSeqId / returnAdjustmentId) and then run it, without any permission check. The two targets createReturnAdjustment (line 24...
+evidence fingerprint: 137ad18b7360ce42
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0005
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/order/src/main/java/org/apache/ofbiz/order/shoppingcart/CheckOutHelper.java:355-393 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     351                      cart.setBillingAccount(billingAccountId, amountToUse);
+     352                      selectedPaymentMethods.put("EXT_BILLACT", UtilMisc.<String, Object>toMap("amount", amountToUse, "securityCode", null));
+     353                  }
+     354              }
+  >  355  
+  >  356              for (String checkOutPaymentId : selectedPaymentMethods.keySet()) {
+  >  357                  String finAccountId = null;
+  >  358  
+  >  359                  if (checkOutPaymentId.indexOf('|') > -1) {
+  >  360                      // split type -- ID|Actual
+  >  361                      String[] splitStr = checkOutPaymentId.split("\\|");
+  >  362                      checkOutPaymentId = splitStr[0];
+  >  363                      if ("FIN_ACCOUNT".equals(checkOutPaymentId)) {
+  >  364                          finAccountId = splitStr[1];
+  >  365                      }
+  >  366                      if (Debug.verboseOn()) {
+  >  367                          Debug.logVerbose("Split checkOutPaymentId: " + splitStr[0] + " / " + splitStr[1], MODULE);
+  >  368                      }
+  >  369                  }
+  >  370  
+  >  371                  // get the selected amount to use
+  >  372                  BigDecimal paymentAmount = null;
+      ...
+  >  376                  if (selectedPaymentMethods.get(checkOutPaymentId) != null) {
+  >  377                      Map<String, Object> checkOutPaymentInfo = selectedPaymentMethods.get(checkOutPaymentId);
+  >  378                      paymentAmount = (BigDecimal) checkOutPaymentInfo.get("amount");
+  >  379                      securityCode = (String) checkOutPaymentInfo.get("securityCode");
+  >  380                      refNum = (String) checkOutPaymentInfo.get("refNum");
+  >  381                  }
+  >  382  
+  >  383                  boolean singleUse = singleUsePayments.contains(checkOutPaymentId);
+  >  384                  ShoppingCart.CartPaymentInfo inf = cart.addPaymentAmount(checkOutPaymentId, paymentAmount, singleUse);
+  >  385                  if (finAccountId != null) {
+  >  386                      inf.setFinAccountId(finAccountId);
+  >  387                  }
+  >  388                  if (securityCode != null) {
+  >  389                      inf.setSecurityCode(securityCode);
+  >  390                  }
+  >  391                  if (refNum != null) {
+  >  392                      inf.setRefNum(refNum);
+  >  393                  }
+     394              }
+     395          } else if (cart.getGrandTotal().compareTo(BigDecimal.ZERO) != 0) {
+     396              // only return an error if the order total is not 0.00
+     397              errMsg = UtilProperties.getMessage(RES_ERROR, "checkhelper.select_method_of_payment",
+plan: file_status=selected signals_in_file=55 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0296', 'shard-0297', 'shard-0298', 'shard-0299', 'shard-0300', 'shard-0301'] shards_near=['shard-0296']
+  selector rule-23: Locate logging call sites that may emit sensitive values (credentials, tokens, full request parameters) (CWE-532)
+  shard shard-0296: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0296 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[345, 403]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0297 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[345, 403]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Notes on dispositions (no supported vulnerability in any candidate): - Candidates 1, 3 (CheckOutHelper.java:573, 596): `Debug.logError(e, MODULE)` inside `NumberFormatException`/`GenericServiceException` handlers for gift-card input parsing. Only an exception object is logged (no untrusted data written into a sink, no credential/secret), and the error is handled by adding a localized message to `errorMessages`; no security impact. - Candidate 2 (CheckOutHelper.java:588): `gcCtx.put("userLogin...
+  shard-0298 (map, assigned) status=complete/accepted turns=20 wrap_up=False read [[345, 403]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0301 (map, assigned) status=complete/accepted turns=22 wrap_up=False read [[345, 403]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Notes on dispositions (evidence only): candidates 1–9 are `Debug.logError` / `Debug.logVerbose` calls at `applications/order/src/main/java/org/apache/ofbiz/order/shoppingcart/CheckOutHelper.java:1784-1870` that log non-sensitive business values (`billingAccountId`, `paymentMethodId`, monetary `BigDecimal` amounts). They are gated by `Debug.verboseOn()`/level checks in `framework/base/src/main/java/org/apache/ofbiz/base/util/Debug.java` and contain no credentials, card data, or PINs, so no sup...
+  and 2 more reader(s): shard-0292(not assigned), shard-0293(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0203'] :1460-1464 CWE-862 (CWE not accepted) gap=1067 from=['shard-0300'] strict=FP
+      title: Denylist failure handler disables the account of the latest UserLogin found for the cart order party
+      root cause: failedDenylistCheck() writes enabled="N" and stores the UserLogin passed in by the caller. The caller (CheckOutEvents.failedDenylistCheck) derives that UserLogin from cart.getOrderPartyId() via PartyWorker.findPartyLatestUserLogin(), i.e. from cart state rather than from a verified authorization ...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0202'] :1403-1407 CWE-20 (CWE not accepted) gap=1010 from=['shard-0300'] strict=FP in_final=False
+      title: Credit card number used in denylist lookup is not normalized like the other denylist values
+      root cause: The shipping/billing address values are upper-cased and passed through UtilFormatOut.makeSqlSafe before being placed into the OrderDenylist query condition, but creditCardNumber is used raw, so the denylist comparison for DENYLIST_CREDITCARD can be bypassed by formatting/casing differences in the...
+      Reduce: f-0202 rejected_other (source evidence does not establish the claimed normalization discrepancy or a denylist bypass)
+    - ['f-0203'] :1460-1464 CWE-862 (CWE not accepted) gap=1067 from=['shard-0300'] strict=FP in_final=True
+      Reduce: f-0203 accepted
+final findings in other files that name this file: 5
+    - ['f-0190'] applications/order/src/main/java/org/apache/ofbiz/order/order/OrderServices.java:[5601, 5605] CWE-862 Order creation trusts caller-supplied ShoppingCart for the acting userLogin; service declared auth="false"
+      root cause: createOrderFromShoppingCart receives the entire ShoppingCart object from the service context and derives the acting principal with cart.getUserLogin() instead of using the authenticated security context (context.get("userLogin")). Because the service is dec...
+    - ['f-0191'] applications/order/src/main/java/org/apache/ofbiz/order/order/OrderServices.java:[5631, 5646] CWE-862 Payment processing uses userLogin taken from the caller-supplied ShoppingCart with no authorization check
+      root cause: callProcessOrderPayments takes the ShoppingCart from the context and uses cart.getUserLogin() as the principal passed to CheckOutHelper.processPayment(), together with a caller-supplied productStoreId (cart.getProductStoreId()) and the manualHold flag. The ...
+    - ['f-0217'] applications/order/src/main/java/org/apache/ofbiz/order/shoppingcart/ShoppingCartEvents.java:[1707, 1708] CWE-20 Supplier party identifier from request stored in cart without existence/permission validation
+      root cause: initializeOrderEntry copies the raw request parameter supplierPartyId into the cart attribute used later by CheckOutHelper.createOrder as the storeOrder 'supplierPartyId' input. Unlike the separately handled 'partyId' value (validated against the Party enti...
+evidence fingerprint: 1fd18669fcb12682
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 1
+    - NEW ['f-0203'] :1403-1407 CWE-20 (CWE not accepted) gap=1010 from=['shard-0300'] strict=FP
+      title: Credit card number used in denylist lookup is not normalized like the other denylist values
+      root cause: The shipping/billing address values are upper-cased and passed through UtilFormatOut.makeSqlSafe before being placed into the OrderDenylist query condition, but creditCardNumber is used raw, so the denylist comparison for DENYLIST_CREDITCARD can be bypassed by formatting/casing differences in the...
+  nearest Map and feedback findings outside 10 lines, same file: 2
+    - kept ['f-0203'] :1403-1407 CWE-20 (CWE not accepted) gap=1010 from=['shard-0300'] strict=FP in_final=True
+      Reduce: f-0203 accepted
+    - kept ['f-0204'] :1460-1464 CWE-862 (CWE not accepted) gap=1067 from=['shard-0300'] strict=FP in_final=False
+      Reduce: f-0204 rejected_other (Source evidence shows an account-disable state change but does not establish missing authorization or an attacker-con...)
+  first-pass findings no longer listed near the label: final line 1460 CWE-862
+  final findings in other files that name this file: 5
+    - ['f-0191'] applications/order/src/main/java/org/apache/ofbiz/order/order/OrderServices.java:[5601, 5605] CWE-862 Order creation trusts caller-supplied ShoppingCart for the acting userLogin; service declared auth="false"
+    - ['f-0192'] applications/order/src/main/java/org/apache/ofbiz/order/order/OrderServices.java:[5631, 5646] CWE-862 Payment processing uses userLogin taken from the caller-supplied ShoppingCart with no authorization check
+    - ['f-0218'] applications/order/src/main/java/org/apache/ofbiz/order/shoppingcart/ShoppingCartEvents.java:[1707, 1708] CWE-20 Supplier party identifier from request stored in cart without existence/permission validation
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0006
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/accounting/servicedef/services_ledger.xml:71-83 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      67          <auto-attributes include="pk" mode="IN" optional="false"/>
+      68      </service>
+      69  
+      70      <!-- GlJournal -->
+  >   71      <service name="quickCreateAcctgTransAndEntries" engine="simple"
+  >   72              location="component://accounting/minilang/ledger/GeneralLedgerServices.xml" invoke="quickCreateAcctgTransAndEntries" auth="true">
+  >   73          <description>Creates an AcctgTrans and two offsetting AcctgTransEntry records</description>
+  >   74          <auto-attributes mode="IN" entity-name="AcctgTrans" include="nonpk" optional="true"/>
+  >   75          <auto-attributes mode="IN" entity-name="AcctgTransEntry" include="nonpk" optional="true">
+  >   76              <exclude field-name="debitCreditFlag"/>
+  >   77              <exclude field-name="glAccountId"/>
+  >   78          </auto-attributes>
+  >   79          <attribute name="debitGlAccountId" type="String" mode="IN" optional="false"/>
+  >   80          <attribute name="creditGlAccountId" type="String" mode="IN" optional="false"/>
+  >   81          <attribute name="acctgTransId" type="String" mode="OUT" optional="false"/>
+  >   82          <override name="amount" optional="false"/>
+  >   83      </service>
+      84  
+      85      <service name="calculateGlJournalTrialBalance" default-entity-name="GlJournal" engine="simple"
+      86              location="component://accounting/minilang/ledger/GeneralLedgerServices.xml" invoke="calculateGlJournalTrialBalance" auth="true">
+      87          <description>Calculate Trial Balance for a GlJournal</description>
+plan: file_status=selected signals_in_file=26 signals_within_10=2 nearest_signal_gap=5 shards=['shard-0011', 'shard-0012', 'shard-0013', 'shard-0014'] shards_near=['shard-0012']
+  selector rule-21: Find widget/screen definition files that declare permissions so unguarded screens/requests can be compared against guarded ones (CWE-862)
+  shard shard-0012: status=complete outcome=accepted turns=44 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0011 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[61, 93]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0012 (map, assigned) status=complete/accepted turns=44 wrap_up=False read [[61, 93]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0013 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[61, 93]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0014 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[61, 93]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0008
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/accounting/src/main/java/org/apache/ofbiz/accounting/finaccount/FinAccountPaymentServices.java:228-266 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     224                      return result;
+     225                  }
+     226              }
+     227  
+  >  228              // check the amount to authorize against the available balance of fin account,
+  >  229              // which includes active authorizations as well as transactions
+  >  230              BigDecimal availableBalance = finAccount.getBigDecimal("availableBalance");
+  >  231              if (availableBalance == null) {
+  >  232                  availableBalance = FinAccountHelper.getZero();
+  >  233              } else {
+  >  234                  BigDecimal availableBalanceOriginal = availableBalance;
+  >  235                  availableBalance = availableBalance.setScale(FinAccountHelper.getDecimals(), FinAccountHelper.getRounding());
+  >  236                  if (availableBalance.compareTo(availableBalanceOriginal) != 0) {
+  >  237                      Debug.logWarning("In finAccountPreAuth for finAccountId [" + finAccountId + "] availableBalance ["
+  >  238                              + availableBalanceOriginal + "] was different after rounding [" + availableBalance
+  >  239                              + "]; it should never have made it into the database this way, so check whatever put it there.",
+  >  240                              MODULE);
+  >  241                  }
+  >  242              }
+  >  243  
+  >  244              Map<String, Object> result = ServiceUtil.returnSuccess();
+  >  245              String authMessage = null;
+      ...
+  >  249              // make sure to round and scale it to the same as availableBalance
+  >  250              amount = amount.setScale(FinAccountHelper.getDecimals(), FinAccountHelper.getRounding());
+  >  251  
+  >  252              Debug.logInfo("Allow auth to negative: " + allowAuthToNegative + " :: available: " + availableBalance + " comp: "
+  >  253                      + minBalance + " = " + availableBalance.compareTo(minBalance) + " :: req: " + amount, MODULE);
+  >  254              // check the available balance to see if we can auth this tx
+  >  255              if (("Y".equals(allowAuthToNegative) && availableBalance.compareTo(minBalance) > -1)
+  >  256                      || (availableBalance.compareTo(amount) > -1)) {
+  >  257                  Timestamp thruDate;
+  >  258  
+  >  259                  if (finAccountSettings != null && finAccountSettings.getLong("authValidDays") != null) {
+  >  260                      thruDate = UtilDateTime.getDayEnd(UtilDateTime.nowTimestamp(), finAccountSettings.getLong("authValidDays"));
+  >  261                  } else {
+  >  262                      thruDate = UtilDateTime.getDayEnd(UtilDateTime.nowTimestamp(), 30L); // default 30 days for an auth
+  >  263                  }
+  >  264  
+  >  265                  Map<String, Object> tmpResult = dispatcher.runSync("createFinAccountAuth", UtilMisc.<String, Object>toMap("finAccountId",
+  >  266                          finAccountId, "amount", amount, "thruDate", thruDate, "userLogin", userLogin));
+     267  
+     268                  if (ServiceUtil.isError(tmpResult)) {
+     269                      return ServiceUtil.returnError(ServiceUtil.getErrorMessage(tmpResult));
+     270                  }
+plan: file_status=selected signals_in_file=43 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0018', 'shard-0019', 'shard-0020', 'shard-0021', 'shard-0022'] shards_near=['shard-0018']
+  selector rule-23: Locate logging call sites that may emit sensitive values (credentials, tokens, full request parameters) (CWE-532)
+  shard shard-0018: status=complete outcome=accepted turns=18 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0018 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[218, 276]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [166, 167] CWE-287 FinAccount PIN check is bound to a different account than the one being authorized
+  shard-0019 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[218, 276]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0020 (map, assigned) status=complete/accepted turns=10 wrap_up=False read [[218, 276]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0021 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[218, 276]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 1 more reader(s): shard-0022(assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0004'] :166-167 CWE-287 (CWE not accepted) gap=62 from=['shard-0018'] strict=FP
+      title: FinAccount PIN check is bound to a different account than the one being authorized
+      root cause: When the store setting requires a PIN, finAccountPreAuth calls FinAccountHelper.validatePin(delegator, finAccountCode, finAccountPin), passing the caller-supplied account *code* into the parameter that validatePin treats as a FinAccount primary key (validatePin does EntityQuery.from("FinAccount")...
+    - ['f-0005'] :938-940 CWE-209 (CWE not accepted) gap=672 from=['shard-0022'] strict=FP
+      title: Raw persistence/dispatch exception text returned to payment-service caller
+      root cause: Multiple financial-account payment paths catch persistence or service-dispatch exceptions, log them, and return the unwrapped exception message through ServiceUtil.returnError(e.getMessage()). This pattern occurs at lines 112-114, 362-364, 372-375, 422-424, 443-445, 516-518, 576-578, 617-620, 700...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0004'] :166-167 CWE-287 (CWE not accepted) gap=62 from=['shard-0018'] strict=FP in_final=True
+      Reduce: f-0004 accepted
+    - ['f-0005'] :938-940 CWE-209 (CWE not accepted) gap=672 from=['shard-0022'] strict=FP in_final=True
+      Reduce: f-0005 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 8ccd8cfdedee49ac
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0009
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: framework/service/servicedef/services.xml:279-290 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     275          <auto-attributes include="pk" mode="IN"/>
+     276          <auto-attributes include="nonpk" mode="IN" optional="true"/>
+     277      </service>
+     278  
+  >  279      <service name="pauseJobTracker" engine="groovy" auth="true" invoke="pauseJobTracker"
+  >  280               location="component://service/src/main/groovy/org/apache/ofbiz/service/TrackerServices.groovy">
+  >  281          <attribute name="jobTrackerId" type="String" mode="IN"/>
+  >  282      </service>
+  >  283      <service name="resumeJobTracker" engine="groovy" auth="true" invoke="resumeJobTracker"
+  >  284               location="component://service/src/main/groovy/org/apache/ofbiz/service/TrackerServices.groovy">
+  >  285          <attribute name="jobTrackerId" type="String" mode="IN"/>
+  >  286      </service>
+  >  287      <service name="cancelJobTracker" engine="groovy" auth="true" invoke="cancelJobTracker"
+  >  288               location="component://service/src/main/groovy/org/apache/ofbiz/service/TrackerServices.groovy">
+  >  289          <attribute name="jobTrackerId" type="String" mode="IN"/>
+  >  290      </service>
+     291  
+     292      <service name="createTrackedJobResult" engine="entity-auto" auth="true" invoke="create" default-entity-name="TrackedJobResult">
+     293          <auto-attributes include="pk" mode="IN"/>
+     294          <auto-attributes include="nonpk" mode="IN" optional="true"/>
+plan: file_status=selected signals_in_file=8 signals_within_10=0 nearest_signal_gap=15 shards=['shard-0826', 'shard-0827'] shards_near=[]
+  shard shard-0826: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+  shard shard-0827: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0826 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[269, 297]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Notes on dispositions (not part of the JSON): candidate 1 is in a unit test that exercises `SecurityUtil.checkOfbizFileAllowList` as a negative assertion; tests are out of scope and the production implementation (SecurityUtil.java:186-213) canonicalizes both sides and rejects paths outside the configured allow-list. Candidates 2–6 are XSD element/attribute-group declarations with no security-relevant behavior. Candidates 7–10 are `permission-service` declarations in `framework/service/service...
+  shard-0827 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[269, 297]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[269, 269]] covers_label_lines=False
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0894 (map, NOT assigned) status=complete/accepted turns=30 wrap_up=False read [[269, 297]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 69
+    - ['f-0000'] applications/accounting/servicedef/services_agreement.xml:[220, 267] CWE-862 Agreement role/type/content CRUD services lack a permission-service check
+      root cause: The entity-auto services createAgreementRole/updateAgreementRole/deleteAgreementRole (221-234), createAgreementType/updateAgreementType/removeAgreementType (237-250) and createAgreementContent/updateAgreementContent/removeAgreementContent (253-267) are decl...
+    - ['f-0002'] applications/accounting/servicedef/services_agreement.xml:[300, 326] CWE-862 AgreementWorkEffortApplic and AgreementTypeAttr services lack permission checks
+      root cause: createAgreementWorkEffortApplic/deleteAgreementWorkEffortApplic (301-309) and createAgreementTypeAttr/updateAgreementTypeAttr/removeAgreementTypeAttr (313-326) are auth="true" entity-auto writers that omit <permission-service>, so accounting agreement permi...
+    - ['f-0005'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/finaccount/FinAccountPaymentServices.java:[938, 940] CWE-209 Raw persistence/dispatch exception text returned to payment-service caller
+      root cause: Multiple financial-account payment paths catch persistence or service-dispatch exceptions, log them, and return the unwrapped exception message through ServiceUtil.returnError(e.getMessage()). This pattern occurs at lines 112-114, 362-364, 372-375, 422-424,...
+evidence fingerprint: 5460f0ffd8f5a21d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 68
+    - ['f-0000'] applications/accounting/servicedef/services_agreement.xml:[220, 267] CWE-862 Agreement role/type/content CRUD services lack a permission-service check
+    - ['f-0002'] applications/accounting/servicedef/services_agreement.xml:[300, 326] CWE-862 AgreementWorkEffortApplic and AgreementTypeAttr services lack permission checks
+    - ['f-0005'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/finaccount/FinAccountPaymentServices.java:[938, 940] CWE-209 Raw persistence/dispatch exception text returned to payment-service caller

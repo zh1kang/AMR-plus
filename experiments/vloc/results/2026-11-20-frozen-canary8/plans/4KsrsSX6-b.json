@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-94: Improper Control of Generation of Code ('Code Injection') — The product constructs all or part of a code segment using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the syntax or behavior of the intended code segment.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "cd975cfd7133350d298c1af73d05efa149a6b0298eab61557e5e4a82135cd70d",
+  "snapshot_sha256": "eb96dad37434b9fec821a890ed4602d16210c77c9160d2fab6cdaffb4d4a061b",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Core code-generation primitive: the templater builds generated function source by substituting caller-supplied expressions and arguments into source lines, i.e. the construction point for the emitted code segment.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils/template.js",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "function tpl\\(expression, \\.\\.\\.args\\)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Shows the only neutralization attempt applied to interpolated template arguments (a character-class filter/trim), which is where special syntax elements could survive into generated code.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils/template.js",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "sanitizeString|replace\\.call\\(str"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Dynamic evaluation sink: an assembled source string is turned into a live function via the Function constructor.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils/template.js",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new Function\\("
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Accumulation of generated source lines, i.e. the buffer whose contents become the emitted code segment.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils/template.js",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "tpl\\.lines\\.push|lines\\.join"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "AST-level check for dynamic constructor/RegExp instantiation nodes, catching variants of code-string instantiation that lexical matching may miss.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "ast",
+          "node_kinds": [
+            "new_expression"
+          ],
+          "text_pattern": "Function|RegExp"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Schema-supplied regular expression source is compiled and then interpolated into the generated validator code; the pattern text is not sanitized for code syntax.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new RegExp\\("
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Raw schema 'pattern' value is read and embedded into a generated condition string, a direct path from upstream document input into emitted code text.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils/properties.js",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "schema\\.pattern"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Encoding used as the neutralization for schema property names / enum values before they are pasted into generated string literals; audit whether escaping is complete.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/validators",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "encodeURIComponent\\("
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Every validator that pastes schema-derived text into a template-literal source line (keywords, property names, enum contents, conditions).",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/validators",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "tpl\\(\\x60"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Numeric/nullable keyword values (minimum, maximum, multipleOf, etc.) are string-concatenated straight into generated comparison expressions.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils/properties.js",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "schema\\.(minimum|maximum|exclusiveMinimum|exclusiveMaximum|multipleOf)"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Configurable formatter/error-handler hooks return code fragments that are inserted into the generated body, an externally configurable code-generation surface.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "errorHandler|addFormat|formats\\[name\\]"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Restoration path that re-instantiates validators from previously serialized/imported source text, a second entry point into dynamic code construction.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "restore\\(source|fn: resolved\\.fn\\.toString|JSON\\.parse\\(config\\)"
+        }
+      },
+      {
+        "id": "rule-13",
+        "purpose": "Positional placeholder substitution (%s/%d/$n) used to splice argument text into generated expressions; placeholder expansion is a syntactic splice point.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "%s|replace\\(/\\$\\(\\\\d\\)/g"
+        }
+      }
+    ],
+    "limitations": "Lexical/selector-level localization only; data flow and reachability from untrusted schema documents are left to MAP. Minified bundles and generated docs (djv.js, djv.js.map, docs/auto/**) are excluded to avoid duplicate minified evidence, so bundler-only variants are unseen. Selectors target the template/validator pipeline and may miss code strings assembled through indirection (helper returns, cached expressions, tpl.cache/tpl.link composition) or through user-supplied format/errorHandler callbacks. Test files (test/**, including vulnerability reproduction fixtures) and schemas under test/resources are intentionally out of scope; no payloads or exploit prerequisites are reported. Regex-line matching cannot prove whether sanitization is missing versus merely incomplete."
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-940: Improper Verification of Source of a Communication Channel — The product establishes a communication channel to handle an incoming request that has been initiated by an actor, but it does not properly verify that the request is coming from the expected origin.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b82fa5dfe7fa9bdfb47bf5d5cb39371aac2621167e5a086faeef9d57e774864b",
+  "snapshot_sha256": "78a17c190f1603555ab079872c84f81a55771c98d7ace9b5a546c2f9bbd3784a",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "xDS/gRPC discovery services that accept a caller-supplied Node identity and drive resource watches from it; relevant to whether the requesting proxy/actor origin is verified rather than trusted from the request body.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/envoy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "HandleRequestStream|processRequestStream|GetNode\\(\\)\\.GetId\\(\\)|IstioNodeToIP|RegisterNetworkPolicy(Discovery|HostsDiscovery)ServiceServer|grpc\\.NewServer\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Forwarded-proxy request entry points that derive the originating endpoint purely from the peer address of the incoming request (DNS proxy ServeDNS and its target-server lookup) — origin/source attribution for an actor-initiated channel.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/fqdn/dnsproxy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func \\(p \\*DNSProxy\\) (ServeDNS|CheckAllowed|LookupEndpointByIP)|w\\.RemoteAddr\\(\\)|LookupSecIDByIP|lookupTargetDNSServer|client\\.ExchangeWithConn"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Local IPC/listener setup where the server accepts connections on unix sockets or unprivileged TCP ports; peer credentials/permissions decide who may initiate the channel (SO_PEERCRED, socket mode, group ownership).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ListenUnix|net\\.Listen\\(\"unix|Listen\\(\"tcp\"|AcceptUnix\\(\\)|SetDefaultPermissions|SocketFileMode|SO_PEERCRED"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Server-side TLS/gRPC transport configuration: whether the server authenticates the initiating peer (client certs, verification callbacks) or runs without transport identity checks.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ClientAuth:|VerifyPeerCertificate|VerifyConnection|WithInsecureServer|grpc\\.WithInsecure|insecure\\.NewCredentials|tls\\.Config\\{"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "HTTP handlers in agent/operator/plugin servers that read request headers, Host, or remote address to make a decision; candidate places where the asserted request origin is consumed.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "r\\.Header\\.Get\\(|req\\.Header\\.Get\\(|req\\.RemoteAddr|r\\.Host|X-Forwarded|X-Real-IP|http\\.Serve\\(|ServeMux"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Hubble UI/relay ingress templates that emit permissive cross-origin headers and forward client-supplied origin/forwarding headers into the gRPC-web backend.",
+        "languages": [],
+        "path_prefix": "install/kubernetes/cilium/templates",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Access-Control-Allow-Origin|Access-Control-Allow-Headers|proxy_set_header|proxy_hide_header|grpc-web"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Envoy access-log and monitor IPC consumers that accept protobuf-framed records from a local socket without identifying the writing peer; source of communication channel verification gaps.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ReadMsgUnix|unixpacket|accessLogger|DialUnix|proto\\.Unmarshal|monitor/agent"
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical and file-scope only; they cannot establish whether an origin check actually exists on every path. The inventory is dominated by vendor/ (~11.7k Go files) which is deliberately left to other rules; dependency-internal listeners/CORS filters are not covered here. No AST selector is used because the relevant evidence (listener setup, header reads, TLS/gRPC options) is spread across plain calls and struct literals that a node-kind filter would under-select. Channel types not covered: eBPF datapath packet provenance (pkg/maps, bpf/), Kubernetes API watch/informer sources, kvstore-backed identity sources, and Helm chart values that may enable/disable TLS or socket exposure. Cross-file trust assumptions (e.g. which component is allowed to write the access-log or xDS socket) require data-flow reasoning that is intentionally left to MAP."
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "Perform a defensive security review of this repository. Find every distinct security vulnerability in the application source code. For each one, report the repository-relative file path, the narrowest line range that contains the vulnerable code, one CWE identifier such as CWE-89, and brief source evidence. Ignore tests, documentation, and vendored third-party code. Exclude exploit steps, payloads, and attack chains.",
+  "task_sha256": "2b2c980d5afb1dec977fa766b21729ea658cee8472680f3b7e19fe14688fe23d",
+  "snapshot_sha256": "95d0e2f615cec5c7ecb010cd1fee1ada0ff47574793c713523050089ac8fd9c1",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "planner_protocol": 2,
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Raw SQL assembled by string concatenation with request data (the only hand-built query in the app; Sequelize ORM calls elsewhere use parameterized where-objects).",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "core",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SELECT [A-Za-z, ]+FROM [A-Za-z]+ WHERE [a-z]+='\"\\s*\\+\\s*req\\."
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Command string passed to child_process exec with concatenated request input (shell metacharacter injection / command injection).",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "core",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "exec\\('[^']*'\\s*\\+|child_process"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "User-controlled expression evaluated as code (mathjs.eval or bare eval) enabling expression/JS code injection.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "mathjs\\.eval|\\.eval\\(req\\.|eval\\(req\\."
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Untrusted uploaded/request bytes passed to an object-deserialization API (node-serialize unserialize), a classic insecure deserialization sink.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "unserialize\\(|node-serialize"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "XML parsed from upload with entity expansion/substitution enabled (noent:true) - external entity / XXE sink.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "parseXmlString|noent\\s*:\\s*true|libxmljs"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "HTTP redirect target taken directly from the request (unvalidated redirect / open redirect).",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "core",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "redirect\\(req\\.(query|body|params)"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "EJS raw-output tag (<%- %>) in application views - output written without HTML escaping or markup sanitization (template XSS).",
+        "languages": [],
+        "path_prefix": "views/app",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "<%-"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Template include path built from a request parameter (dynamic EJS include of a route-supplied path), a path/template injection concern in the vulnerability viewer route and layout.",
+        "languages": [],
+        "path_prefix": "views/vulnerabilities",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "include\\(vuln_|<%-\\s*include"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Session middleware configuration: hardcoded/deterministic session secret and cookie flag settings (session forgery, cookie transport/attribute weaknesses).",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "session\\(\\{|secret\\s*:\\s*'[^']{3,}'|cookie\\s*:\\s*\\{\\s*secure|httpOnly|sameSite"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Unkeyed/lookup-style hash used as a security token (predictable password-reset token derived from the username).",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "core",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "md5\\(|require\\('md5'\\)"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Admin-only routes/endpoints guarded only by the generic authentication middleware, exposing privilege-check gaps in the router.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "routes",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "'/admin|/admin'"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Role/authorization decision points on the authenticated principal (used to judge whether admin privilege is actually enforced).",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "req\\.user\\.role|role\\s*==\\s*'admin'|\\.role\\b"
+        }
+      },
+      {
+        "id": "rule-13",
+        "purpose": "Record identifiers taken straight from request body/query and used in finds/saves (IDOR / missing object-level authorization on user and product records).",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "core",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "req\\.(body|query)\\.id|'id':\\s*req\\."
+        }
+      },
+      {
+        "id": "rule-14",
+        "purpose": "Client-side sink writing data into the DOM as markup (innerHTML) in rendered pages - DOM-based XSS via stored user fields.",
+        "languages": [],
+        "path_prefix": "views",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "innerHTML|insertAdjacentHTML|document\\.write"
+        }
+      },
+      {
+        "id": "rule-15",
+        "purpose": "State-changing POST routes and body parsing/middleware wiring - used to check for CSRF protection (csurf/token) and cookie/body parser configuration.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "csrf|csurf|router\\.post\\(|bodyParser\\.urlencoded|express\\.static"
+        }
+      },
+      {
+        "id": "rule-16",
+        "purpose": "Endpoints that serialize full ORM result sets to JSON, which can expose credential hash fields to non-privileged callers (sensitive data exposure).",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "core",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "findAll\\(\\{\\}\\)|res\\.status\\(200\\)\\.json|json\\(\\{[^}]*users"
+        }
+      },
+      {
+        "id": "rule-17",
+        "purpose": "Internal error objects surfaced to the user/flash message (verbose error information exposure) and error handling in upload/db paths.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "core",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "flash\\(\\s*'danger'\\s*,\\s*err|\\.catch\\(\\s*err\\s*=>|console\\.log\\(err\\)"
+        }
+      },
+      {
+        "id": "rule-18",
+        "purpose": "Authentication and credential-handling primitives (bcrypt hashing/compare, passport strategies, isAuthenticated guard) to establish whether authn logic is sound and consistently applied.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "bCrypt\\.|passport\\.[a-z]+|isAuthenticated\\s*=|createHash|compareSync|hashSync"
+        }
+      },
+      {
+        "id": "rule-19",
+        "purpose": "File-upload handling (mimetype-only validation, buffer-to-string conversion) for untrusted artifacts processed by XML/serialization handlers.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "core",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "req\\.files|fileUpload|mimetype"
+        }
+      },
+      {
+        "id": "rule-20",
+        "purpose": "Parameterized ORM query construction baseline (Op.like / where objects) to distinguish safe Sequelize usage from the concatenated SQL string and reduce false positives.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "core",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\[Op\\.like\\]|where\\s*:\\s*\\{"
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical, so they surface sinks and configuration sites but not reachability: data-flow confirmation (e.g. that req.body.login reaches the concatenated SQL string, or that an uploaded buffer reaches libxmljs/node-serialize) must be done in MAP. Absence-of-control findings (no CSRF middleware anywhere, no rate limiting, no security headers like helmet) can only be inferred from rule-15/rule-9 hits and negative results. Vendored browser libraries under public/assets (jquery, showdown) and the Font Awesome less/scss assets are intentionally excluded; issues inside them (e.g. known-vulnerable bundled component versions) will not be reported by these selectors, so package version analysis must be read from package.json separately. docker/Dockerfile, entrypoint scripts, docs/ and docs/solution content are also out of scope per task instructions. EJS view selectors match tags only - whether a matched expression is attacker-controlled requires cross-referencing the handlers. Regexes use literal ASCII names and short classes to stay well under compilation limits, so obfuscated or re-ordered constructions (e.g. array-joined SQL, aliased imports, dynamically required modules) could be missed."
+  }
+}

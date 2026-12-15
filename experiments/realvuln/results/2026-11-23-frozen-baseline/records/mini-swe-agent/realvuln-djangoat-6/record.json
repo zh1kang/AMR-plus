@@ -1,0 +1,299 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-djangoat-6/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"app/views/users/views.py\",\n    \"start_line\": 70,\n    \"end_line\": 76,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in user_view via raw query string formatting\",\n    \"evidence\": \"user_id_form is taken directly from request.POST and interpolated with % into User.objects.raw(\\\"SELECT * FROM %s WHERE user_id='%s' ...\\\"), allowing an attacker to break out of the quoted literal.\"\n  },\n  {\n    \"file\": \"app/models/Analytics/analytics.py\",\n    \"start_line\": 54,\n    \"end_line\": 60,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in Analytics.hits_by_ip\",\n    \"evidence\": \"The ip argument and caller-supplied col list are concatenated into the SQL string with % formatting and passed to cursor.execute, so request-controlled values (ip and GET parameter names from admin_analytics) execute as SQL.\"\n  },\n  {\n    \"file\": \"app/models/Benefits/benefits.py\",\n    \"start_line\": 72,\n    \"end_line\": 73,\n    \"cwe\": \"CWE-78\",\n    \"title\": \"OS command injection in Benefits.make_backup\",\n    \"evidence\": \"os.system(\\\"cp %s %s\\\" % (full_file_name, bak_file_path)) builds a shell command from the uploaded file's name, which is fully attacker controlled.\"\n  },\n  {\n    \"file\": \"app/models/Benefits/benefits.py\",\n    \"start_line\": 31,\n    \"end_line\": 37,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in benefit form upload save\",\n    \"evidence\": \"full_file_name is built with os.path.join(data_path, uploaded_file.name) and passed to default_storage.save without confining the client-supplied filename, allowing writes outside the data directory.\"\n  },\n  {\n    \"file\": \"app/views/users/benefit_forms/views.py\",\n    \"start_line\": 24,\n    \"end_line\": 29,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in benefit form download\",\n    \"evidence\": \"The file path is built as BASE_DIR + \\\"/\\\" + request.GET.get('name') and opened directly with file(path), so a traversal sequence in the name parameter reads arbitrary files from the server.\"\n  },\n  {\n    \"file\": \"app/views/password_resets/views.py\",\n    \"start_line\": 81,\n    \"end_line\": 86,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Insecure deserialization of user-controlled pickle in reset_password\",\n    \"evidence\": \"The POST field 'user' is base64-decoded and passed straight to pickle.loads(encoded_user), giving remote code execution to anyone who can submit the password reset form.\"\n  },\n  {\n    \"file\": \"app/views/api/mobile/views.py\",\n    \"start_line\": 13,\n    \"end_line\": 18,\n    \"cwe\": \"CWE-95\",\n    \"title\": \"Arbitrary code execution via eval of the class query parameter\",\n    \"evidence\": \"classname = request.GET.get(\\\"class\\\") is passed directly to eval(classname) in api_index (the same pattern is repeated in api_id), so caller-supplied Python expressions are executed.\"\n  },\n  {\n    \"file\": \"app/views/sessions/views.py\",\n    \"start_line\": 26,\n    \"end_line\": 43,\n    \"cwe\": \"CWE-601\",\n    \"title\": \"Open redirect via unvalidated path parameter on login\",\n    \"evidence\": \"The POST field 'path' is stored in path without validation and later used as HttpResponseRedirect(path), letting an attacker redirect victims to an arbitrary external site.\"\n  },\n  {\n    \"file\": \"app/models/User/user.py\",\n    \"start_line\": 155,\n    \"end_line\": 156,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Stored cross-site scripting through mark_safe on first_name\",\n    \"evidence\": \"safe_name() returns mark_safe(self.first_name) and is rendered as {{ current_user.safe_name }} in template/layouts/shared/nav_loggedin.html, so a signup first_name containing HTML/JS executes on every page.\"\n  },\n  {\n    \"file\": \"template/users/signup.html\",\n    \"start_line\": 15,\n    \"end_line\": 21,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"DOM-based cross-site scripting via location.hash\",\n    \"evidence\": \"The fragment is split out of location.hash, URI-decoded and written into the document with document.write(\\\"<OPTION value=3>\\\" + paramValue + ...) without any HTML encoding.\"\n  },\n  {\n    \"file\": \"app/models/User/user.py\",\n    \"start_line\": 131,\n    \"end_line\": 134,\n    \"cwe\": \"CWE-328\",\n    \"title\": \"Password hashing with unsalted MD5\",\n    \"evidence\": \"hash_password() stores hashlib.md5(self.password.encode()).hexdigest() and authenticate() compares the same unsalted MD5 digest, a fast, collision-prone hash unsuitable for credentials.\"\n  },\n  {\n    \"file\": \"app/models/WorkInfo/work_info.py\",\n    \"start_line\": 45,\n    \"end_line\": 49,\n    \"cwe\": \"CWE-312\",\n    \"title\": \"Cleartext storage of Social Security Number\",\n    \"evidence\": \"SSN is a plain CharField persisted as-is; the signup path (User.build_benefits_data) creates WorkInfo rows with the cleartext SSN and no pre_save handler encrypts it, so SSNs sit unencrypted in the database.\"\n  },\n  {\n    \"file\": \"app/views/users/work_info/views.py\",\n    \"start_line\": 11,\n    \"end_line\": 13,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR on work info page exposes any user's SSN\",\n    \"evidence\": \"The view ignores the authenticated identity and loads User.objects.get(id=user_id) from the URL, so any logged-in user can read another employee's work info (including the full SSN) by changing user_id.\"\n  },\n  {\n    \"file\": \"app/views/users/pay/views.py\",\n    \"start_line\": 68,\n    \"end_line\": 73,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR allows deleting any user's pay record\",\n    \"evidence\": \"user_pay deletes Pay.objects.get(id=pay_id) using only the URL-supplied pay_id with no check that the record belongs to the authenticated user.\"\n  },\n  {\n    \"file\": \"app/views/users/messages/views.py\",\n    \"start_line\": 48,\n    \"end_line\": 59,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR allows reading and deleting arbitrary messages\",\n    \"evidence\": \"Message.objects.get(pk=message_id) is fetched and rendered or deleted based solely on the URL parameter, without verifying the current user is the creator or receiver.\"\n  },\n  {\n    \"file\": \"app/views/admin/views.py\",\n    \"start_line\": 12,\n    \"end_line\": 16,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Admin endpoints lack an is_admin authorization check\",\n    \"evidence\": \"Admin views (dashboard, get_user, delete_user, update_user, get_all_users, analytics) are protected only by @user_is_authenticated and never verify current_user.is_admin, so any logged-in user reaches admin functionality.\"\n  },\n  {\n    \"file\": \"app/views/admin/views.py\",\n    \"start_line\": 56,\n    \"end_line\": 66,\n    \"cwe\": \"CWE-915\",\n    \"title\": \"Mass assignment lets a caller set arbitrary user fields such as is_admin\",\n    \"evidence\": \"The whole request.POST is copied into data and passed to User.objects.filter(user_id=...).update(**data) after removing only password fields, so an attacker can set is_admin, user_id or auth_token on any account.\"\n  },\n  {\n    \"file\": \"app/views/api/users/views.py\",\n    \"start_line\": 42,\n    \"end_line\": 61,\n    \"cwe\": \"CWE-287\",\n    \"title\": \"Improper API token validation enables authentication bypass\",\n    \"evidence\": \"check_if_valid_token uses the loose regex (.*?)-(.*) with re.search and '.' not matching newlines, while extrapolate_user parses a different split of the same header, so a token with an encoded newline validates one id and resolves to another.\"\n  },\n  {\n    \"file\": \"app/views/api/users/views.py\",\n    \"start_line\": 17,\n    \"end_line\": 23,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"API serializes sensitive user data including password hashes and auth tokens\",\n    \"evidence\": \"serializers.serialize(\\\"json\\\", User.objects...) exposes every model field of the User table (password digest and auth_token) to API clients.\"\n  },\n  {\n    \"file\": \"app/views/sessions/views.py\",\n    \"start_line\": 52,\n    \"end_line\": 62,\n    \"cwe\": \"CWE-204\",\n    \"title\": \"Credential enumeration via distinct login error messages\",\n    \"evidence\": \"Unknown emails return \\\"Email incorrect!\\\" while a wrong password returns \\\"Password incorrect!\\\", and the message is also returned in the 'message' response header, distinguishing valid accounts.\"\n  },\n  {\n    \"file\": \"app/views/sessions/views.py\",\n    \"start_line\": 45,\n    \"end_line\": 50,\n    \"cwe\": \"CWE-1004\",\n    \"title\": \"Authentication cookie set without HttpOnly/Secure flags\",\n    \"evidence\": \"response.set_cookie(\\\"auth_token\\\", user.auth_token, max_age=year_in_sec) sets the session token cookie without httponly=True or secure=True, so it is readable from JavaScript and sent over plaintext HTTP.\"\n  },\n  {\n    \"file\": \"app/views/password_resets/views.py\",\n    \"start_line\": 44,\n    \"end_line\": 47,\n    \"cwe\": \"CWE-330\",\n    \"title\": \"Predictable password reset token derived from user id and MD5 of email\",\n    \"evidence\": \"generate_token returns str(user_id) + '-' + MD5(email).hexdigest(), so a reset token can be computed by anyone who knows a user's id and email instead of being secret, random and expiring.\"\n  },\n  {\n    \"file\": \"app/models/User/user.py\",\n    \"start_line\": 136,\n    \"end_line\": 141,\n    \"cwe\": \"CWE-338\",\n    \"title\": \"Authentication tokens generated with a weak PRNG\",\n    \"evidence\": \"generate_token hashes the user's email together with random.randint(1, 1000000), giving a small, guessable seed space for a credential that authenticates every request.\"\n  },\n  {\n    \"file\": \"pygoat/settings.py\",\n    \"start_line\": 22,\n    \"end_line\": 22,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded Django SECRET_KEY in source\",\n    \"evidence\": \"SECRET_KEY is committed as a literal string, so anyone with source access can forge signed/encrypted Django values.\"\n  },\n  {\n    \"file\": \"pygoat/settings.py\",\n    \"start_line\": 25,\n    \"end_line\": 27,\n    \"cwe\": \"CWE-489\",\n    \"title\": \"Debug mode enabled with wildcard allowed hosts\",\n    \"evidence\": \"DEBUG = True combined with ALLOWED_HOSTS = ['*'] exposes verbose tracebacks, settings and SQL to remote users on any Host header.\"\n  },\n  {\n    \"file\": \"pygoat/settings.py\",\n    \"start_line\": 125,\n    \"end_line\": 125,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hardcoded symmetric encryption key for sensitive data\",\n    \"evidence\": \"KEY = b'12345678910111212345678910111212' is a constant AES key baked into source and used by Encryption.encrypt_sensitive_value/decrypt_sensitive_value for payroll and SSN data.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 396
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795410117,
+      "seconds": 396,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 28,
+    "requests_without_usage": 0,
+    "prompt_tokens": 1214525,
+    "completion_tokens": 22305,
+    "cached_tokens": 1136804,
+    "reasoning_tokens": 12165,
+    "cost_usd": 0.016032,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 396,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "app/views/users/views.py",
+      "start_line": 70,
+      "end_line": 76,
+      "cwe": "CWE-89",
+      "title": "SQL injection in user_view via raw query string formatting",
+      "evidence": "user_id_form is taken directly from request.POST and interpolated with % into User.objects.raw(\"SELECT * FROM %s WHERE user_id='%s' ...\"), allowing an attacker to break out of the quoted literal."
+    },
+    {
+      "file": "app/models/Analytics/analytics.py",
+      "start_line": 54,
+      "end_line": 60,
+      "cwe": "CWE-89",
+      "title": "SQL injection in Analytics.hits_by_ip",
+      "evidence": "The ip argument and caller-supplied col list are concatenated into the SQL string with % formatting and passed to cursor.execute, so request-controlled values (ip and GET parameter names from admin_analytics) execute as SQL."
+    },
+    {
+      "file": "app/models/Benefits/benefits.py",
+      "start_line": 72,
+      "end_line": 73,
+      "cwe": "CWE-78",
+      "title": "OS command injection in Benefits.make_backup",
+      "evidence": "os.system(\"cp %s %s\" % (full_file_name, bak_file_path)) builds a shell command from the uploaded file's name, which is fully attacker controlled."
+    },
+    {
+      "file": "app/models/Benefits/benefits.py",
+      "start_line": 31,
+      "end_line": 37,
+      "cwe": "CWE-22",
+      "title": "Path traversal in benefit form upload save",
+      "evidence": "full_file_name is built with os.path.join(data_path, uploaded_file.name) and passed to default_storage.save without confining the client-supplied filename, allowing writes outside the data directory."
+    },
+    {
+      "file": "app/views/users/benefit_forms/views.py",
+      "start_line": 24,
+      "end_line": 29,
+      "cwe": "CWE-22",
+      "title": "Path traversal in benefit form download",
+      "evidence": "The file path is built as BASE_DIR + \"/\" + request.GET.get('name') and opened directly with file(path), so a traversal sequence in the name parameter reads arbitrary files from the server."
+    },
+    {
+      "file": "app/views/password_resets/views.py",
+      "start_line": 81,
+      "end_line": 86,
+      "cwe": "CWE-502",
+      "title": "Insecure deserialization of user-controlled pickle in reset_password",
+      "evidence": "The POST field 'user' is base64-decoded and passed straight to pickle.loads(encoded_user), giving remote code execution to anyone who can submit the password reset form."
+    },
+    {
+      "file": "app/views/api/mobile/views.py",
+      "start_line": 13,
+      "end_line": 18,
+      "cwe": "CWE-95",
+      "title": "Arbitrary code execution via eval of the class query parameter",
+      "evidence": "classname = request.GET.get(\"class\") is passed directly to eval(classname) in api_index (the same pattern is repeated in api_id), so caller-supplied Python expressions are executed."
+    },
+    {
+      "file": "app/views/sessions/views.py",
+      "start_line": 26,
+      "end_line": 43,
+      "cwe": "CWE-601",
+      "title": "Open redirect via unvalidated path parameter on login",
+      "evidence": "The POST field 'path' is stored in path without validation and later used as HttpResponseRedirect(path), letting an attacker redirect victims to an arbitrary external site."
+    },
+    {
+      "file": "app/models/User/user.py",
+      "start_line": 155,
+      "end_line": 156,
+      "cwe": "CWE-79",
+      "title": "Stored cross-site scripting through mark_safe on first_name",
+      "evidence": "safe_name() returns mark_safe(self.first_name) and is rendered as {{ current_user.safe_name }} in template/layouts/shared/nav_loggedin.html, so a signup first_name containing HTML/JS executes on every page."
+    },
+    {
+      "file": "template/users/signup.html",
+      "start_line": 15,
+      "end_line": 21,
+      "cwe": "CWE-79",
+      "title": "DOM-based cross-site scripting via location.hash",
+      "evidence": "The fragment is split out of location.hash, URI-decoded and written into the document with document.write(\"<OPTION value=3>\" + paramValue + ...) without any HTML encoding."
+    },
+    {
+      "file": "app/models/User/user.py",
+      "start_line": 131,
+      "end_line": 134,
+      "cwe": "CWE-328",
+      "title": "Password hashing with unsalted MD5",
+      "evidence": "hash_password() stores hashlib.md5(self.password.encode()).hexdigest() and authenticate() compares the same unsalted MD5 digest, a fast, collision-prone hash unsuitable for credentials."
+    },
+    {
+      "file": "app/models/WorkInfo/work_info.py",
+      "start_line": 45,
+      "end_line": 49,
+      "cwe": "CWE-312",
+      "title": "Cleartext storage of Social Security Number",
+      "evidence": "SSN is a plain CharField persisted as-is; the signup path (User.build_benefits_data) creates WorkInfo rows with the cleartext SSN and no pre_save handler encrypts it, so SSNs sit unencrypted in the database."
+    },
+    {
+      "file": "app/views/users/work_info/views.py",
+      "start_line": 11,
+      "end_line": 13,
+      "cwe": "CWE-639",
+      "title": "IDOR on work info page exposes any user's SSN",
+      "evidence": "The view ignores the authenticated identity and loads User.objects.get(id=user_id) from the URL, so any logged-in user can read another employee's work info (including the full SSN) by changing user_id."
+    },
+    {
+      "file": "app/views/users/pay/views.py",
+      "start_line": 68,
+      "end_line": 73,
+      "cwe": "CWE-639",
+      "title": "IDOR allows deleting any user's pay record",
+      "evidence": "user_pay deletes Pay.objects.get(id=pay_id) using only the URL-supplied pay_id with no check that the record belongs to the authenticated user."
+    },
+    {
+      "file": "app/views/users/messages/views.py",
+      "start_line": 48,
+      "end_line": 59,
+      "cwe": "CWE-639",
+      "title": "IDOR allows reading and deleting arbitrary messages",
+      "evidence": "Message.objects.get(pk=message_id) is fetched and rendered or deleted based solely on the URL parameter, without verifying the current user is the creator or receiver."
+    },
+    {
+      "file": "app/views/admin/views.py",
+      "start_line": 12,
+      "end_line": 16,
+      "cwe": "CWE-862",
+      "title": "Admin endpoints lack an is_admin authorization check",
+      "evidence": "Admin views (dashboard, get_user, delete_user, update_user, get_all_users, analytics) are protected only by @user_is_authenticated and never verify current_user.is_admin, so any logged-in user reaches admin functionality."
+    },
+    {
+      "file": "app/views/admin/views.py",
+      "start_line": 56,
+      "end_line": 66,
+      "cwe": "CWE-915",
+      "title": "Mass assignment lets a caller set arbitrary user fields such as is_admin",
+      "evidence": "The whole request.POST is copied into data and passed to User.objects.filter(user_id=...).update(**data) after removing only password fields, so an attacker can set is_admin, user_id or auth_token on any account."
+    },
+    {
+      "file": "app/views/api/users/views.py",
+      "start_line": 42,
+      "end_line": 61,
+      "cwe": "CWE-287",
+      "title": "Improper API token validation enables authentication bypass",
+      "evidence": "check_if_valid_token uses the loose regex (.*?)-(.*) with re.search and '.' not matching newlines, while extrapolate_user parses a different split of the same header, so a token with an encoded newline validates one id and resolves to another."
+    },
+    {
+      "file": "app/views/api/users/views.py",
+      "start_line": 17,
+      "end_line": 23,
+      "cwe": "CWE-200",
+      "title": "API serializes sensitive user data including password hashes and auth tokens",
+      "evidence": "serializers.serialize(\"json\", User.objects...) exposes every model field of the User table (password digest and auth_token) to API clients."
+    },
+    {
+      "file": "app/views/sessions/views.py",
+      "start_line": 52,
+      "end_line": 62,
+      "cwe": "CWE-204",
+      "title": "Credential enumeration via distinct login error messages",
+      "evidence": "Unknown emails return \"Email incorrect!\" while a wrong password returns \"Password incorrect!\", and the message is also returned in the 'message' response header, distinguishing valid accounts."
+    },
+    {
+      "file": "app/views/sessions/views.py",
+      "start_line": 45,
+      "end_line": 50,
+      "cwe": "CWE-1004",
+      "title": "Authentication cookie set without HttpOnly/Secure flags",
+      "evidence": "response.set_cookie(\"auth_token\", user.auth_token, max_age=year_in_sec) sets the session token cookie without httponly=True or secure=True, so it is readable from JavaScript and sent over plaintext HTTP."
+    },
+    {
+      "file": "app/views/password_resets/views.py",
+      "start_line": 44,
+      "end_line": 47,
+      "cwe": "CWE-330",
+      "title": "Predictable password reset token derived from user id and MD5 of email",
+      "evidence": "generate_token returns str(user_id) + '-' + MD5(email).hexdigest(), so a reset token can be computed by anyone who knows a user's id and email instead of being secret, random and expiring."
+    },
+    {
+      "file": "app/models/User/user.py",
+      "start_line": 136,
+      "end_line": 141,
+      "cwe": "CWE-338",
+      "title": "Authentication tokens generated with a weak PRNG",
+      "evidence": "generate_token hashes the user's email together with random.randint(1, 1000000), giving a small, guessable seed space for a credential that authenticates every request."
+    },
+    {
+      "file": "pygoat/settings.py",
+      "start_line": 22,
+      "end_line": 22,
+      "cwe": "CWE-798",
+      "title": "Hardcoded Django SECRET_KEY in source",
+      "evidence": "SECRET_KEY is committed as a literal string, so anyone with source access can forge signed/encrypted Django values."
+    },
+    {
+      "file": "pygoat/settings.py",
+      "start_line": 25,
+      "end_line": 27,
+      "cwe": "CWE-489",
+      "title": "Debug mode enabled with wildcard allowed hosts",
+      "evidence": "DEBUG = True combined with ALLOWED_HOSTS = ['*'] exposes verbose tracebacks, settings and SQL to remote users on any Host header."
+    },
+    {
+      "file": "pygoat/settings.py",
+      "start_line": 125,
+      "end_line": 125,
+      "cwe": "CWE-321",
+      "title": "Hardcoded symmetric encryption key for sensitive data",
+      "evidence": "KEY = b'12345678910111212345678910111212' is a constant AES key baked into source and used by Encryption.encrypt_sensitive_value/decrypt_sensitive_value for payroll and SSN data."
+    }
+  ],
+  "repo": "realvuln-djangoat",
+  "arm": "mini-swe-agent",
+  "repetition": 6,
+  "started": 1795410116.6272957,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "082c88bfefced508ae083b92b459c808f95e905e",
+  "scores": {
+    "final": {
+      "tp": 19,
+      "fp": 7,
+      "fn": 33,
+      "tn": 6,
+      "ns": 0,
+      "precision": 0.7308,
+      "recall": 0.3654,
+      "f3": 0.3846,
+      "f3_score": 38.5,
+      "findings_scored": 26,
+      "location_recall": 0.4615,
+      "matched_labels": [
+        "djangoat-001",
+        "djangoat-002",
+        "djangoat-003",
+        "djangoat-004",
+        "djangoat-006",
+        "djangoat-007",
+        "djangoat-009",
+        "djangoat-010",
+        "djangoat-016",
+        "djangoat-018",
+        "djangoat-021",
+        "djangoat-022",
+        "djangoat-027",
+        "djangoat-028",
+        "djangoat-029",
+        "djangoat-030",
+        "djangoat-032",
+        "djangoat-033",
+        "djangoat-047"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

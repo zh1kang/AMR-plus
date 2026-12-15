@@ -1,0 +1,159 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "/HOME/amrpp-runs/heldout/pooled/runs/mini-swe-agent/realvuln-jeecgboot-1/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/handler/AIChatHandler.java\",\n    \"start_line\": 529,\n    \"end_line\": 532,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"SSRF via request-supplied image URL passed to ImageContent\",\n    \"evidence\": \"buildImageContents() takes images from the unauthenticated /airag/chat/send request (AiragChatServiceImpl line 1065) and, when the value matches ^(http|https)://, directly calls ImageContent.from(imageUrl) so the server fetches the attacker-chosen URL; the sibling method getFirstImageBase64 has an explicit SsrfFileTypeFilter.checkSsrfHttpUrl() guard that is missing here.\"\n  },\n  {\n    \"file\": \"jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/voice/controller/VoiceController.java\",\n    \"start_line\": 77,\n    \"end_line\": 90,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR: voice records read/deleted by client-supplied userId\",\n    \"evidence\": \"getVoiceRecords(@RequestParam String userId) and deleteVoiceRecord(userId, recordId) pass the attacker-controlled userId straight into voiceService, where the Redis key is built as 'airag:voice:' + userId, so any logged-in user can read or delete another user's records instead of the authenticated user id.\"\n  },\n  {\n    \"file\": \"jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/video/controller/VideoGenerationController.java\",\n    \"start_line\": 77,\n    \"end_line\": 90,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR: video records read/deleted by client-supplied userId\",\n    \"evidence\": \"getVideoRecords(@RequestParam String userId) and deleteVideoRecord(userId, recordId) trust the client-provided userId; VideoGenerationServiceImpl builds the Redis key 'airag:video:' + userId, letting an authenticated user read or remove other users' generation history.\"\n  },\n  {\n    \"file\": \"jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/video/controller/VideoGenerationController.java\",\n    \"start_line\": 41,\n    \"end_line\": 45,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Missing ownership check when querying a video task by taskId\",\n    \"evidence\": \"queryTask(@PathVariable String taskId) forwards any caller-supplied taskId to videoGenerationService.queryTask(), which fetches the task result (and downloads the resulting video) from the upstream API without verifying that the task belongs to the current user; addVoiceover() reuses the same unchecked taskId.\"\n  },\n  {\n    \"file\": \"jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/shiro/filters/JwtFilter.java\",\n    \"start_line\": 95,\n    \"end_line\": 105,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Permissive CORS: Origin request header reflected with credentials allowed\",\n    \"evidence\": \"preHandle() writes ACCESS_CONTROL_ALLOW_ORIGIN from the arbitrary client Origin header, echoes ACCESS_CONTROL_REQUEST_HEADERS, and also sets ACCESS_CONTROL_ALLOW_CREDENTIALS to true, so any website is treated as a trusted cross-origin caller.\"\n  },\n  {\n    \"file\": \"jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/shiro/filters/JwtFilter.java\",\n    \"start_line\": 76,\n    \"end_line\": 80,\n    \"cwe\": \"CWE-598\",\n    \"title\": \"Access token accepted from URL query parameter\",\n    \"evidence\": \"executeLogin() falls back to httpServletRequest.getParameter(\\\"token\\\") when the X-Access-Token header is absent, so authentication tokens can be placed in URLs where they leak via logs, proxies, Referer headers and browser history.\"\n  },\n  {\n    \"file\": \"jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/config/firewall/SqlInjection/impl/DictTableWhiteListHandlerImpl.java\",\n    \"start_line\": 65,\n    \"end_line\": 75,\n    \"cwe\": \"CWE-863\",\n    \"title\": \"Table/field whitelist fails open when SQL cannot be parsed\",\n    \"evidence\": \"isPassBySql() calls MiniDaoUtil.parseAllSelectTable(sql) inside a catch that only logs, and then 'if (parsedMap == null) return true;' - a statement the parser cannot handle is treated as authorized, so the whitelist check is skipped for that SQL.\"\n  },\n  {\n    \"file\": \"jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/PasswordUtil.java\",\n    \"start_line\": 26,\n    \"end_line\": 37,\n    \"cwe\": \"CWE-916\",\n    \"title\": \"User passwords hashed with PBEWithMD5AndDES and a hardcoded static salt\",\n    \"evidence\": \"ALGORITHM is 'PBEWithMD5AndDES' with ITERATIONCOUNT 1000 and SALT '63293188'; encrypt(plaintext,password,salt) is the routine used for login credentials (SysUserServiceImpl), giving fast MD5/DES-based hashing with a fixed salt.\"\n  },\n  {\n    \"file\": \"jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/encryption/EncryptedString.java\",\n    \"start_line\": 16,\n    \"end_line\": 21,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded AES key and IV used for login password transport\",\n    \"evidence\": \"EncryptedString.key = \\\"1234567890adbcde\\\" and iv = \\\"1234567890hjlkew\\\" are compiled into the application and used by AesEncryptUtil.resolvePassword() to decrypt the password submitted at login, so the transport encryption provides no secrecy.\"\n  },\n  {\n    \"file\": \"jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/CommonController.java\",\n    \"start_line\": 197,\n    \"end_line\": 205,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal protection for file preview uses naive string replacement\",\n    \"evidence\": \"view() sanitizes the attacker-controlled path with imgPath.replace(\\\"..\\\", \\\"\\\").replace(\\\"../\\\", \\\"\\\") and then concatenates it to uploadpath (new File(uploadpath + File.separator + imgPath)) without canonicalizing and checking containment, unlike download2DiskFromNet()/getFirstImageBase64(), which use getCanonicalFile()/normalize()+startsWith().\"\n  },\n  {\n    \"file\": \"jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/openapi/filter/ApiAuthFilter.java\",\n    \"start_line\": 339,\n    \"end_line\": 350,\n    \"cwe\": \"CWE-328\",\n    \"title\": \"OpenAPI request signature uses plain MD5 and a non-constant-time comparison\",\n    \"evidence\": \"checkSignature() validates the caller with if (!signature.equals(md5(appKey + openApiAuth.getSk() + timestamp))), i.e. a bare MD5 of a secret-prefixed string compared with String.equals rather than an HMAC with a constant-time comparison, weakening authentication of /openapi/call/* (also replayable within the 5-minute timestamp window).\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 669
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1796191229,
+      "seconds": 669,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 146,
+    "requests_without_usage": 0,
+    "prompt_tokens": 20853157,
+    "completion_tokens": 43080,
+    "cached_tokens": 20581280,
+    "reasoning_tokens": 22604,
+    "cost_usd": 0.131415,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 669,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/handler/AIChatHandler.java",
+      "start_line": 529,
+      "end_line": 532,
+      "cwe": "CWE-918",
+      "title": "SSRF via request-supplied image URL passed to ImageContent",
+      "evidence": "buildImageContents() takes images from the unauthenticated /airag/chat/send request (AiragChatServiceImpl line 1065) and, when the value matches ^(http|https)://, directly calls ImageContent.from(imageUrl) so the server fetches the attacker-chosen URL; the sibling method getFirstImageBase64 has an explicit SsrfFileTypeFilter.checkSsrfHttpUrl() guard that is missing here."
+    },
+    {
+      "file": "jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/voice/controller/VoiceController.java",
+      "start_line": 77,
+      "end_line": 90,
+      "cwe": "CWE-639",
+      "title": "IDOR: voice records read/deleted by client-supplied userId",
+      "evidence": "getVoiceRecords(@RequestParam String userId) and deleteVoiceRecord(userId, recordId) pass the attacker-controlled userId straight into voiceService, where the Redis key is built as 'airag:voice:' + userId, so any logged-in user can read or delete another user's records instead of the authenticated user id."
+    },
+    {
+      "file": "jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/video/controller/VideoGenerationController.java",
+      "start_line": 77,
+      "end_line": 90,
+      "cwe": "CWE-639",
+      "title": "IDOR: video records read/deleted by client-supplied userId",
+      "evidence": "getVideoRecords(@RequestParam String userId) and deleteVideoRecord(userId, recordId) trust the client-provided userId; VideoGenerationServiceImpl builds the Redis key 'airag:video:' + userId, letting an authenticated user read or remove other users' generation history."
+    },
+    {
+      "file": "jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/video/controller/VideoGenerationController.java",
+      "start_line": 41,
+      "end_line": 45,
+      "cwe": "CWE-639",
+      "title": "Missing ownership check when querying a video task by taskId",
+      "evidence": "queryTask(@PathVariable String taskId) forwards any caller-supplied taskId to videoGenerationService.queryTask(), which fetches the task result (and downloads the resulting video) from the upstream API without verifying that the task belongs to the current user; addVoiceover() reuses the same unchecked taskId."
+    },
+    {
+      "file": "jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/shiro/filters/JwtFilter.java",
+      "start_line": 95,
+      "end_line": 105,
+      "cwe": "CWE-942",
+      "title": "Permissive CORS: Origin request header reflected with credentials allowed",
+      "evidence": "preHandle() writes ACCESS_CONTROL_ALLOW_ORIGIN from the arbitrary client Origin header, echoes ACCESS_CONTROL_REQUEST_HEADERS, and also sets ACCESS_CONTROL_ALLOW_CREDENTIALS to true, so any website is treated as a trusted cross-origin caller."
+    },
+    {
+      "file": "jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/shiro/filters/JwtFilter.java",
+      "start_line": 76,
+      "end_line": 80,
+      "cwe": "CWE-598",
+      "title": "Access token accepted from URL query parameter",
+      "evidence": "executeLogin() falls back to httpServletRequest.getParameter(\"token\") when the X-Access-Token header is absent, so authentication tokens can be placed in URLs where they leak via logs, proxies, Referer headers and browser history."
+    },
+    {
+      "file": "jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/config/firewall/SqlInjection/impl/DictTableWhiteListHandlerImpl.java",
+      "start_line": 65,
+      "end_line": 75,
+      "cwe": "CWE-863",
+      "title": "Table/field whitelist fails open when SQL cannot be parsed",
+      "evidence": "isPassBySql() calls MiniDaoUtil.parseAllSelectTable(sql) inside a catch that only logs, and then 'if (parsedMap == null) return true;' - a statement the parser cannot handle is treated as authorized, so the whitelist check is skipped for that SQL."
+    },
+    {
+      "file": "jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/PasswordUtil.java",
+      "start_line": 26,
+      "end_line": 37,
+      "cwe": "CWE-916",
+      "title": "User passwords hashed with PBEWithMD5AndDES and a hardcoded static salt",
+      "evidence": "ALGORITHM is 'PBEWithMD5AndDES' with ITERATIONCOUNT 1000 and SALT '63293188'; encrypt(plaintext,password,salt) is the routine used for login credentials (SysUserServiceImpl), giving fast MD5/DES-based hashing with a fixed salt."
+    },
+    {
+      "file": "jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/encryption/EncryptedString.java",
+      "start_line": 16,
+      "end_line": 21,
+      "cwe": "CWE-798",
+      "title": "Hardcoded AES key and IV used for login password transport",
+      "evidence": "EncryptedString.key = \"1234567890adbcde\" and iv = \"1234567890hjlkew\" are compiled into the application and used by AesEncryptUtil.resolvePassword() to decrypt the password submitted at login, so the transport encryption provides no secrecy."
+    },
+    {
+      "file": "jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/CommonController.java",
+      "start_line": 197,
+      "end_line": 205,
+      "cwe": "CWE-22",
+      "title": "Path traversal protection for file preview uses naive string replacement",
+      "evidence": "view() sanitizes the attacker-controlled path with imgPath.replace(\"..\", \"\").replace(\"../\", \"\") and then concatenates it to uploadpath (new File(uploadpath + File.separator + imgPath)) without canonicalizing and checking containment, unlike download2DiskFromNet()/getFirstImageBase64(), which use getCanonicalFile()/normalize()+startsWith()."
+    },
+    {
+      "file": "jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/openapi/filter/ApiAuthFilter.java",
+      "start_line": 339,
+      "end_line": 350,
+      "cwe": "CWE-328",
+      "title": "OpenAPI request signature uses plain MD5 and a non-constant-time comparison",
+      "evidence": "checkSignature() validates the caller with if (!signature.equals(md5(appKey + openApiAuth.getSk() + timestamp))), i.e. a bare MD5 of a secret-prefixed string compared with String.equals rather than an HMAC with a constant-time comparison, weakening authentication of /openapi/call/* (also replayable within the 5-minute timestamp window)."
+    }
+  ],
+  "repo": "realvuln-jeecgboot",
+  "arm": "mini-swe-agent",
+  "repetition": 1,
+  "started": 1796191229.07665,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "ebe0fcbc3732d415f9e132bb7514c2b42986f0a6",
+  "harness_dirty": true,
+  "runner_sha256": "31223f65a50a89488254cfbc9147579719d06be345d72f06f5b66d0b17e2ec55",
+  "agent_sha256": "977f8a2ca2ff04a032081ea07db7e7bda889e789420be9c90a553f3b2c3cb9c4",
+  "snapshot_commit": "ad40bfa126ade549068854f65bed4b8f7cfec410",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 11,
+      "fn": 72,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 11,
+      "location_recall": 0.0,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

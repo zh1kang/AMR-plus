@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-502: Deserialization of Untrusted Data — The product deserializes untrusted data without sufficiently ensuring that the resulting data will be valid.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "7bcc3fa4e9b577b77f6c863b392eaabfd0d6e23460308de23be64fadd8960cf4",
+  "snapshot_sha256": "0570c039a8b51cd039cf80015f2d8db64f870565a4bac367a594c2a1cbc18e92",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the core untrusted-pickle parsing surface where serialized opcode streams are disassembled (the sink whose input validity is not guaranteed).",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "pickletools|from pickletools import|genops\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find the hand-rolled opcode/global extraction logic (GLOBAL, INST, STACK_GLOBAL, memo handling) that decides which referenced classes/functions are considered present; malformed or non-string opcodes here affect the validity judgement of the deserialized data.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "STACK_GLOBAL|GLOBAL|INST\\b|MEMOIZE|BINPUT|LONG_BINGET|op_name|op_value"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Locate the allow/deny global policy tables and safety classification; this is where the product validates whether deserialized symbols are acceptable, so gaps in these lists are the trust decision point.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_safe_globals|_unsafe_globals|SafetyLevel\\.|safety =|issues_count"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Identify archive and container handling (zip/7z/relaxed zip reader) that feeds embedded, untrusted member data into the pickle/numpy scanners and extracts to disk.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "RelaxedZipFile|SevenZipFile|namelist\\(|getnames\\(|archive\\.extract|\\.open\\(file_name"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Find the relaxed zipfile subclass that removes header/password/filename validation and unpacks file headers manually, i.e. structural validation intentionally weakened before reading member bytes.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src/picklescan/relaxed_zipfile.py",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "class RelaxedZipFile|struct\\.unpack|BadZipFile|getinfo\\(|ZipExtFile"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Locate numpy array-format header parsing and the hasobject fallback that routes payload bytes into the pickle scanner, including best-effort header reads on untrusted input.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "read_magic|_read_array_header|_check_version|MAGIC_PREFIX|hasobject|numpy_magic_bytes"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Identify the PyTorch-format gate: magic-number checks, zip/7z sniffing and the unimplemented tar branch, i.e. input-format validation and fallthrough paths that decide whether legacy pickle data is scanned.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "MAGIC_NUMBER|InvalidMagicError|get_magic_number|_is_zipfile|_is_7z_file|_should_read_directly|TarError|is_zipfile\\("
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Find the entry points that ingest content from remote or on-disk sources (URL fetch, BytesIO wrapping, JSON metadata parsing) before handing bytes to format-specific deserialization paths.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_http_get|io\\.BytesIO|json\\.loads|scan_url|scan_file_path|scan_directory_path|scan_huggingface_model"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Locate error-tolerant control flow that records parse failures and still returns results (scan_err, partial globals, broad excepts), which determines whether malformed/hostile serialized input is fully validated or silently accepted.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "scan_err|GenOpsError|except Exception|except ValueError|parsing_pkl_error|return None"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "AST-level view of calls that actually deserialize/serialize untrusted input, complementing lexical rules when names are aliased or split across lines.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "ast",
+          "node_kinds": [
+            "call"
+          ],
+          "text_pattern": "genops|pickletools|json\\.loads|json\\.load|BytesIO|unpack|read_magic"
+        }
+      }
+    ],
+    "limitations": "Read-only lexical/AST localization only; no data-flow, taint or alias reasoning is performed, so dynamic attribute lookups, getattr-built opcode handling, cross-module call chains and logic-bypass conditions (e.g. extension-only file filtering, magic-byte truncation, opcode-count limits, partial-global early returns) are left for MAP to confirm. Binary artifacts (tests/data/*.pkl) and test code were intentionally excluded; packaging metadata was not scanned for deserialization behavior. Absence of a literal in a selector does not prove absence of the weakness, and the safeness/unsafeness of specific module lists is a policy judgement not asserted here. Patterns match source text and may over-report on comments and log strings."
+  }
+}

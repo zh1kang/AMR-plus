@@ -1,0 +1,129 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-63/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/OidcTenantAwareFilter.java\",\n    \"start_line\": 130,\n    \"end_line\": 137,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Tenant context taken from attacker-controlled header/query parameter, decoupled from the validated token\",\n    \"evidence\": \"The OIDC tenant is resolved from the unauthenticated 'Fineract-Platform-TenantId' header (or 'tenantIdentifier' query parameter), falling back after parsing the JWT claims without signature verification (line 94). The selected tenant is then used to look the principal up, so a token valid for one tenant can be paired with another tenant's identifier.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java\",\n    \"start_line\": 66,\n    \"end_line\": 74,\n    \"cwe\": \"CWE-287\",\n    \"title\": \"OIDC identity matched to an existing Fineract user by unverified e-mail claim\",\n    \"evidence\": \"When the username claim does not match, the code calls appUserRepository.findActiveUserByEmail(email) and returns the account without checking an 'email_verified' claim or any issuer/tenant binding, so an IdP account that merely carries a victim's e-mail address is authenticated as that Fineract user.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java\",\n    \"start_line\": 50,\n    \"end_line\": 70,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"Shared OkHttp client disables TLS certificate and hostname verification by default\",\n    \"evidence\": \"When fineractProperties.getInsecureHttpClient() is true the bean installs an empty X509TrustManager and a hostname verifier that always returns true; the shipped default is 'fineract.insecure-http-client=${FINERACT_INSECURE_HTTP_CLIENT:true}' (application.properties:241), so all outbound integrations using this client skip certificate validation.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java\",\n    \"start_line\": 48,\n    \"end_line\": 68,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"Unconditional trust-all SSL socket factory and hostname verifier for template HTTP connections\",\n    \"evidence\": \"relaxHostChecking() replaces the connection's socket factory with one built from an AlwaysTrustManager whose checkServerTrusted is empty and sets a HostnameVerifier returning true, and it is called unconditionally on every template mapper connection in TemplateMergeServiceImpl.getConnection().\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/survey/service/ReadSurveyServiceImpl.java\",\n    \"start_line\": 151,\n    \"end_line\": 157,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"Survey/table name concatenated into SQL without identifier escaping\",\n    \"evidence\": \"retrieveClientSurveyScoreOverview(Long clientId) builds SQL with \\\"... FROM \\\" + surveyNames.getString(\\\"name\\\") + \\\" tz\\\" and \\\"... ppi_name = '\\\" + name + \\\"'\\\" using raw string concatenation, while the sibling method retrieveClientSurveyScoreOverview(String, Long) uses sqlGenerator.escape() and bind parameters for the same identifier.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java\",\n    \"start_line\": 84,\n    \"end_line\": 88,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Report parameter values inserted unsanitized into export file name / S3 object key\",\n    \"evidence\": \"generateReportFileName() applies the sanitizing regex only to reportName (line 83) and then appends every report parameter value verbatim (entry.getValue()) into the file name, which is used as the Content-Disposition name and as the S3 object key, allowing path/separator sequences supplied by the caller.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 237,\n    \"end_line\": 249,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"Report parameter value concatenated into SQL string for display-literal placeholders\",\n    \"evidence\": \"For placeholders of the form '${param}' AS alias the user-supplied value is substituted directly into the SQL text with sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\") rather than as a bind variable; quote characters in the value are not escaped and the 'integer' type accepted at line 242 is never value-validated by AbstractReportingProcessService (which validates only 'number' and 'date').\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1017
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795430596,
+      "seconds": 1017,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 165,
+    "requests_without_usage": 0,
+    "prompt_tokens": 17414922,
+    "completion_tokens": 42302,
+    "cached_tokens": 17192356,
+    "reasoning_tokens": 25824,
+    "cost_usd": 0.110848,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1017,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/OidcTenantAwareFilter.java",
+      "start_line": 130,
+      "end_line": 137,
+      "cwe": "CWE-639",
+      "title": "Tenant context taken from attacker-controlled header/query parameter, decoupled from the validated token",
+      "evidence": "The OIDC tenant is resolved from the unauthenticated 'Fineract-Platform-TenantId' header (or 'tenantIdentifier' query parameter), falling back after parsing the JWT claims without signature verification (line 94). The selected tenant is then used to look the principal up, so a token valid for one tenant can be paired with another tenant's identifier."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java",
+      "start_line": 66,
+      "end_line": 74,
+      "cwe": "CWE-287",
+      "title": "OIDC identity matched to an existing Fineract user by unverified e-mail claim",
+      "evidence": "When the username claim does not match, the code calls appUserRepository.findActiveUserByEmail(email) and returns the account without checking an 'email_verified' claim or any issuer/tenant binding, so an IdP account that merely carries a victim's e-mail address is authenticated as that Fineract user."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java",
+      "start_line": 50,
+      "end_line": 70,
+      "cwe": "CWE-295",
+      "title": "Shared OkHttp client disables TLS certificate and hostname verification by default",
+      "evidence": "When fineractProperties.getInsecureHttpClient() is true the bean installs an empty X509TrustManager and a hostname verifier that always returns true; the shipped default is 'fineract.insecure-http-client=${FINERACT_INSECURE_HTTP_CLIENT:true}' (application.properties:241), so all outbound integrations using this client skip certificate validation."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java",
+      "start_line": 48,
+      "end_line": 68,
+      "cwe": "CWE-295",
+      "title": "Unconditional trust-all SSL socket factory and hostname verifier for template HTTP connections",
+      "evidence": "relaxHostChecking() replaces the connection's socket factory with one built from an AlwaysTrustManager whose checkServerTrusted is empty and sets a HostnameVerifier returning true, and it is called unconditionally on every template mapper connection in TemplateMergeServiceImpl.getConnection()."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/survey/service/ReadSurveyServiceImpl.java",
+      "start_line": 151,
+      "end_line": 157,
+      "cwe": "CWE-89",
+      "title": "Survey/table name concatenated into SQL without identifier escaping",
+      "evidence": "retrieveClientSurveyScoreOverview(Long clientId) builds SQL with \"... FROM \" + surveyNames.getString(\"name\") + \" tz\" and \"... ppi_name = '\" + name + \"'\" using raw string concatenation, while the sibling method retrieveClientSurveyScoreOverview(String, Long) uses sqlGenerator.escape() and bind parameters for the same identifier."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java",
+      "start_line": 84,
+      "end_line": 88,
+      "cwe": "CWE-22",
+      "title": "Report parameter values inserted unsanitized into export file name / S3 object key",
+      "evidence": "generateReportFileName() applies the sanitizing regex only to reportName (line 83) and then appends every report parameter value verbatim (entry.getValue()) into the file name, which is used as the Content-Disposition name and as the S3 object key, allowing path/separator sequences supplied by the caller."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 237,
+      "end_line": 249,
+      "cwe": "CWE-89",
+      "title": "Report parameter value concatenated into SQL string for display-literal placeholders",
+      "evidence": "For placeholders of the form '${param}' AS alias the user-supplied value is substituted directly into the SQL text with sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\") rather than as a bind variable; quote characters in the value are not escaped and the 'integer' type accepted at line 242 is never value-validated by AbstractReportingProcessService (which validates only 'number' and 'date')."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 63,
+  "started": 1795430595.782798,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 1,
+      "fp": 6,
+      "fn": 123,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.1429,
+      "recall": 0.0081,
+      "f3": 0.0089,
+      "f3_score": 0.9,
+      "findings_scored": 7,
+      "location_recall": 0.0081,
+      "matched_labels": [
+        "fineract-java-0107"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

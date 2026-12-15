@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-400: Uncontrolled Resource Consumption \u2014 The product does not properly control the allocation and maintenance of a limited resource.\n\nCWE-835: Loop with Unreachable Exit Condition ('Infinite Loop') \u2014 The product contains an iteration or loop with an exit condition that cannot be reached, i.e., an infinite loop.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b3724dcc3f0f8007aec96d3b93f44a909dc1cce81d9d5f218edc6c22213db730",
+  "snapshot_sha256": "212f03c37d23794ade0de926571966d2d7303947e39063944ad5c5c145c36e9e",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate Go loops whose termination or progress should be reviewed for unreachable exit conditions or excessive iteration.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\bfor\\b"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find input and stream reads that may consume unbounded memory or time, including whole-stream helpers and repeated reads.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(io\\.)?(ReadAll|Copy|CopyN|ReadFull|ReadAtLeast)\\b|\\b(ioutil\\.)?ReadAll\\b"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Locate potentially unbounded accumulation or allocation in parsing and processing paths.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(make|append)\\s*\\(|\\b(NewReader|NewDecoder|Parse|Decode)\\s*\\("
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Find network and archive processing paths where response bodies or entries may drive resource use.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(http\\.Get|http\\.Do|Client\\.Do|Response\\.Body|Next\\s*\\(|Open\\s*\\()"
+        }
+      }
+    ],
+    "limitations": "Lexical selectors are intentionally broad and do not establish unboundedness, unreachable loop exits, or attacker influence. They may miss indirect resource consumption, custom iteration, and limits expressed through project-specific helpers."
+  }
+}

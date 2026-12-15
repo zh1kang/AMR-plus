@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-61: UNIX Symbolic Link (Symlink) Following — The product, when opening a file or directory, does not sufficiently account for when the file is a symbolic link that resolves to a target outside of the intended control sphere. This could allow an attacker to cause the product to operate on unauthorized files.\n\nCWE-363: Race Condition Enabling Link Following — The product checks the status of a file or directory before accessing it, which produces a race condition in which the file can be replaced with a link before the access is performed, causing the product to access the wrong file.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "602964ef991ed554d9df463202728a8ad831866a0f7ba643e55d6b3ff721f0eb",
+  "snapshot_sha256": "340e1d86723924c5f6d4ab45233b806d3dc75a3402e9b61caea896512d31d5a7",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate every extended-attribute read/write used to apply or read SELinux labels, including the do* EINTR-retry wrappers; distinguishes symlink-following primitives (Setxattr/Getxattr, and fileLabel/getxattr call sites) from no-follow primitives (Lsetxattr/Lgetxattr, lFileLabel/lgetxattr), which is the core CWE-61 boundary in this package.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)[gs]etxattr"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find the label read/write entry points that take a caller-supplied filesystem path (setFileLabel/lSetFileLabel/fileLabel/lFileLabel and their exported wrappers) so the path-resolution semantics of each public labeling API can be traced.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(l|L)?(setFileLabel|FileLabel|SetFileLabel|LsetFileLabel)\\("
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Locate the recursive/one-shot relabel implementations (chcon, rchcon, Relabel) where a path is validated and then relabeled in a later, separate step - the classic check-then-use window for link substitution (CWE-363). Repo-wide because chcon/rchcon live in selinux_linux.go while Relabel wrappers live in the label package.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(rchcon|chcon|Chcon|Relabel)\\b"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Find the string-based allow/deny path comparisons performed before relabeling (the static exclusion list, HOME/SUDO_USER additions, and trailing-slash normalization) that constitute the 'check' half of an unchecked check-then-act sequence on an attacker-influenced path.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "excludePaths|TrimSuffix\\(|relabeling of|is not allowed"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Identify directory-tree traversal callbacks (filepath.Walk/WalkDir wrappers in pkg/pwalk and pkg/pwalkdir) that hand raw path strings to per-entry label writers, since stat-based traversal followed by a path-based setxattr re-resolves the path and can diverge from the entry that was inspected.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "filepath\\.(Walk|WalkDir)\\(|walkFn\\(|walkDirFn|WalkDirFunc|WalkFunc"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Find generic path-based file opens for policy/context/procfs data whose intermediate components are not pinned by a handle, so symlink substitution of a path component can redirect the read or write.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.(Open|OpenFile|ReadFile|WriteFile)\\(|filepath\\.Join\\(|readWriteCon\\("
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Locate the handle-based procfs/pathrs helpers that are the intended symlink-safe open pattern (Reopen/OpenThreadSelf/OpenSelf/OpenPid); useful to show which call sites are protected versus which still use raw path opens.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "pathrs\\.|procfs\\.|OpenThreadSelf|OpenSelf|OpenPid|Reopen\\("
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Find error suppression of removal/ENOENT races around label operations, which documents where the code tolerates concurrent disappearance (race-window handling for CWE-363) versus where failures are propagated. Repo-wide because both the walker and the chcon path handle ENOENT.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ErrNotExist|ENOENT|ErrEmptyPath|race with removal"
+        }
+      }
+    ],
+    "limitations": "Repository is small (27 files, 17 Go files) and only lexical Go matching is used; no AST selector is available for Go, so call edges from exported wrappers (label.Relabel, selinux.SetFileLabel) into internal setFileLabel/lSetFileLabel helpers must be resolved by MAP. Selectors cannot show whether a path was previously lstat'ed, whether intermediate components are pinned, or which of the paired Setxattr/Lsetxattr primitives a given call chain reaches. Third-party code (pathrs-lite, procfs, golang.org/x/sys/unix) is outside the inventory, so the kernel-facing symlink semantics it implements are not visible here. Patterns are not suffix-filtered, so *_test.go files can match and must be discarded as tests; pkg/pwalk and pkg/pwalkdir only forward callbacks and do no labeling themselves, making their relevance indirect. Non-Go files (README.md, Makefile, CODEOWNERS, go.mod) are out of scope."
+  }
+}

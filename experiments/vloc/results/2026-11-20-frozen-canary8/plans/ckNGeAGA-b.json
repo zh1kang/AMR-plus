@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-330: Use of Insufficiently Random Values — The product uses insufficiently random numbers or values in a security context that depends on unpredictable numbers.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "837790e2e13d79406dea790edb11939080651409be9f4e474054a77fe654521f",
+  "snapshot_sha256": "16348292b5a979c8444747a443c54d440e9f52e44849ab37b71b04eada5ce2fa",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate every acquisition of OS/platform entropy and the OsRng wrapper, so the primary unpredictable-value source and its error fallbacks can be audited (CWE-330 root source).",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "getrandom::getrandom|use getrandom|struct OsRng|impl RngCore for OsRng|OsRng"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Locate default seeding trait methods (seed_from_u64, from_rng, from_entropy, Seed::default) where a low-entropy or fixed seed may be expanded into PRNG state without a cryptographic KDF.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "fn seed_from_u64|fn from_entropy|fn from_rng|fn from_seed|Seed::default\\(\\)|seed\\.as_mut\\(\\)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Find degenerate/constant seed substitutions (all-zero seeds remapped to a fixed constant, Default seeds) that can make output predictable for known or repeated initial states.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "from_seed\\(Default::default\\(\\)\\)|all\\(\\|&x\\| x == 0\\)|0xBAD5EED|0x0DDB1A5E5BAD5EED|wrapping_add\\(PHI\\)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Locate reseeding machinery, byte-threshold accounting, and fork-counter reseed logic where a failed reseed may silently continue from an already-compromised or duplicated state.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ReseedingRng|ReseedingCore|bytes_until_reseed|fork_counter|get_fork_counter|register_fork_handler|threshold"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Locate the thread-local CSPRNG initialization path (thread_rng / THREAD_RNG_KEY) that seeds the default library RNG from OsRng and controls the reseed interval.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "thread_rng|THREAD_RNG_KEY|THREAD_RNG_RESEED_THRESHOLD|ThreadRng"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Enumerate every type that asserts cryptographic unpredictability via CryptoRng, to check whether any non-cryptographic or deterministic generator is falsely marked secure.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "CryptoRng for|CryptoRng \\+ \\?Sized|trait CryptoRng"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Locate deterministic/non-cryptographic generators (xoshiro, PCG, SmallRng, StepRng mocks) reachable from the public API that callers may mistake for unpredictable sources.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Xoshiro128PlusPlus|Xoshiro256PlusPlus|SmallRng|StepRng|Pcg32|Pcg64|Mcg128|Lcg64|Hc128"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Locate integer/range sampling with modulo or rejection logic, where bias or reduced output entropy can degrade the uniformity of security-relevant random values.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ints_to_reject|% range|% modulo|unsigned_max - range|reject|wrapping_mul"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Locate weight/choice sampling implementations (WeightedIndex, alias method, seq index selection) that combine randomness with cumulative weights and may bias or narrow the sampled outcome space.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "WeightedIndex|weighted_alias|AliasTable|Weighted<|sample_weighted|IndexVec|choose_multiple|gen_index"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Locate RNG-state serialization/deserialization and clone paths (serde derives, Clone on RNG structs) that can replay a predictable value stream across processes or clones.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "derive\\(.*Serialize.*Deserialize|Deserialize|fn clone\\(&self\\)"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Locate adapters that source randomness from arbitrary readers or block buffers, where short reads or partially filled buffers could yield low-entropy or reused values.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ReadRng|read_exact|fill_bytes_via_next|next_u64_via_u32|BlockRng|generate_and_set"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Locate public documentation assertions about cryptographic security and unpredictability that must match the actual seeding and algorithm guarantees (evidence for security-context claims).",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "not suitable for cryptographic|not a good choice when|cryptographically secure|security and performance|unpredictab"
+        }
+      }
+    ],
+    "limitations": "Lexical selectors cannot establish data flow: they cannot prove that a caller-supplied seed, a cloned state, or a reseed failure actually reaches a security-sensitive consumer. Statistical/algorithmic quality of ChaCha, Hc128, PCG and xoshiro cores is out of scope, as is the behavior of the external getrandom crate and OS entropy availability. Documentation comments, benches, examples and test modules are strong noise sources for these patterns (e.g. from_entropy/from_seed occurrences in benches and tests) and must be filtered by the MAP stage. Files outside the listed inventory (rand_hc, rand_pcg internals beyond seed handling, generated ziggurat tables) are only sampled shallowly. Ast selectors were not used because only python and javascript node matching is supported for this repository."
+  }
+}

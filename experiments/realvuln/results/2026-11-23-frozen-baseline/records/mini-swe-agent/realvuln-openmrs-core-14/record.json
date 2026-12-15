@@ -1,0 +1,143 @@
+{
+  "status": "stopped_with_saved_findings",
+  "exit_status": "LimitsExceeded",
+  "submitted": false,
+  "findings_source": "saved_file",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "LimitsExceeded",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-openmrs-core-14/attempt-0.traj.json",
+      "findings_source": "saved_file",
+      "submission": "[\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/storage/BaseStorageService.java\",\n    \"start_line\": 50,\n    \"end_line\": 55,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal / arbitrary file read in getTempData (no containment check on the caller-supplied key)\",\n    \"evidence\": \"getTempData resolves the key with tempDir.resolve(key) and opens it with Files.newInputStream; unlike the stored-data path (LocalStorageService.getPath plus assertKeyInStorageDir) there is no normalize()/startsWith check, so an absolute path or ../../ segment escapes the temp directory.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/WebConfig.java\",\n    \"start_line\": 186,\n    \"end_line\": 194,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Unsafe XStream deserialization of XML request bodies\",\n    \"evidence\": \"xStreamMarshaller() returns a bare new XStreamMarshaller() with no allowed-types/security configuration, and xmlMarshallingHttpMessageConverter() uses that same marshaller as its unmarshaller, so attacker-supplied application/xml bodies are deserialized into arbitrary object graphs.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/HttpClient.java\",\n    \"start_line\": 74,\n    \"end_line\": 81,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"SSRF: post() follows an attacker-controllable Location header and re-sends the request body\",\n    \"evidence\": \"On a 3xx response the code reads connection.getHeaderField(\\\"Location\\\") and opens new URL(newUrl).openConnection() without any host or allow-list validation, then repeats the POST body to the new destination.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1470,\n    \"end_line\": 1478,\n    \"cwe\": \"CWE-338\",\n    \"title\": \"Database user password generated with non-cryptographic java.util.Random\",\n    \"evidence\": \"The password for the created OpenMRS database user is built with Random r = new Random() and r.nextInt(chars.length()), a predictable PRNG, instead of a SecureRandom-based generator.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1225,\n    \"end_line\": 1233,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in installer executeStatement via naive '?' substitution\",\n    \"evidence\": \"executeStatement substitutes request-derived values (database name, database user names) with replacedSql.replaceFirst(\\\"\\\\\\\\?\\\", arg) and its only defence is arg.replace(\\\";\\\", \\\"&#094\\\"), so quotes/backticks are concatenated into the DDL that statement.executeUpdate(replacedSql) runs.\"\n  },\n  {\n    \"file\": \"web/src/main/resources/org/openmrs/web/filter/initialization/remotedetails.vm\",\n    \"start_line\": 13,\n    \"end_line\": 18,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS: user-supplied remoteUrl echoed unescaped into an HTML attribute\",\n    \"evidence\": \"The template renders value=\\\"${remoteUrl}\\\"; remoteUrl is taken directly from httpRequest.getParameter(\\\"remoteUrl\\\") and re-rendered after validation errors with no Velocity/HTML escaping, so a crafted value can break out of the attribute.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/impl/UserServiceImpl.java\",\n    \"start_line\": 830,\n    \"end_line\": 842,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"getRefByUuid returns users/roles/privileges without any authorization check\",\n    \"evidence\": \"getRefByUuid has no @Authorized annotation and self-invokes getUserByUuid/getRoleByUuid/getPrivilegeByUuid, bypassing the AOP privilege checks declared on those interface methods; DomainServiceImpl.fetchByUuid and UuidReferenceModule expose this lookup to deserialization callers.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/impl/AdministrationServiceImpl.java\",\n    \"start_line\": 361,\n    \"end_line\": 366,\n    \"cwe\": \"CWE-863\",\n    \"title\": \"Per-property edit privilege checked against caller-supplied object, so it can be bypassed\",\n    \"evidence\": \"saveGlobalProperty calls canEditGlobalProperty(gp) on the passed-in GlobalProperty; supplying an object with the target property name but a null editPrivilege makes the check return true, and HibernateAdministrationDAO.saveGlobalProperty then copies the value onto the stored row that does carry an edit privilege.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/OpenmrsConstants.java\",\n    \"start_line\": 557,\n    \"end_line\": 561,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hardcoded default AES key and initialization vector\",\n    \"evidence\": \"ENCRYPTION_VECTOR_DEFAULT and ENCRYPTION_KEY_DEFAULT are fixed Base64 constants that Security.getSavedInitVector/getSavedSecretKey fall back to whenever the encryption.vector/encryption.key runtime properties are unset, so data encrypted without explicit configuration uses a publicly known key.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1682
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795422425,
+      "seconds": 1682,
+      "exit_status": "LimitsExceeded",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 250,
+    "requests_without_usage": 0,
+    "prompt_tokens": 37480639,
+    "completion_tokens": 69857,
+    "cached_tokens": 37158052,
+    "reasoning_tokens": 45166,
+    "cost_usd": 0.22374,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1682,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "api/src/main/java/org/openmrs/api/storage/BaseStorageService.java",
+      "start_line": 50,
+      "end_line": 55,
+      "cwe": "CWE-22",
+      "title": "Path traversal / arbitrary file read in getTempData (no containment check on the caller-supplied key)",
+      "evidence": "getTempData resolves the key with tempDir.resolve(key) and opens it with Files.newInputStream; unlike the stored-data path (LocalStorageService.getPath plus assertKeyInStorageDir) there is no normalize()/startsWith check, so an absolute path or ../../ segment escapes the temp directory."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/WebConfig.java",
+      "start_line": 186,
+      "end_line": 194,
+      "cwe": "CWE-502",
+      "title": "Unsafe XStream deserialization of XML request bodies",
+      "evidence": "xStreamMarshaller() returns a bare new XStreamMarshaller() with no allowed-types/security configuration, and xmlMarshallingHttpMessageConverter() uses that same marshaller as its unmarshaller, so attacker-supplied application/xml bodies are deserialized into arbitrary object graphs."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/HttpClient.java",
+      "start_line": 74,
+      "end_line": 81,
+      "cwe": "CWE-918",
+      "title": "SSRF: post() follows an attacker-controllable Location header and re-sends the request body",
+      "evidence": "On a 3xx response the code reads connection.getHeaderField(\"Location\") and opens new URL(newUrl).openConnection() without any host or allow-list validation, then repeats the POST body to the new destination."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1470,
+      "end_line": 1478,
+      "cwe": "CWE-338",
+      "title": "Database user password generated with non-cryptographic java.util.Random",
+      "evidence": "The password for the created OpenMRS database user is built with Random r = new Random() and r.nextInt(chars.length()), a predictable PRNG, instead of a SecureRandom-based generator."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1225,
+      "end_line": 1233,
+      "cwe": "CWE-89",
+      "title": "SQL injection in installer executeStatement via naive '?' substitution",
+      "evidence": "executeStatement substitutes request-derived values (database name, database user names) with replacedSql.replaceFirst(\"\\\\?\", arg) and its only defence is arg.replace(\";\", \"&#094\"), so quotes/backticks are concatenated into the DDL that statement.executeUpdate(replacedSql) runs."
+    },
+    {
+      "file": "web/src/main/resources/org/openmrs/web/filter/initialization/remotedetails.vm",
+      "start_line": 13,
+      "end_line": 18,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS: user-supplied remoteUrl echoed unescaped into an HTML attribute",
+      "evidence": "The template renders value=\"${remoteUrl}\"; remoteUrl is taken directly from httpRequest.getParameter(\"remoteUrl\") and re-rendered after validation errors with no Velocity/HTML escaping, so a crafted value can break out of the attribute."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/impl/UserServiceImpl.java",
+      "start_line": 830,
+      "end_line": 842,
+      "cwe": "CWE-862",
+      "title": "getRefByUuid returns users/roles/privileges without any authorization check",
+      "evidence": "getRefByUuid has no @Authorized annotation and self-invokes getUserByUuid/getRoleByUuid/getPrivilegeByUuid, bypassing the AOP privilege checks declared on those interface methods; DomainServiceImpl.fetchByUuid and UuidReferenceModule expose this lookup to deserialization callers."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/impl/AdministrationServiceImpl.java",
+      "start_line": 361,
+      "end_line": 366,
+      "cwe": "CWE-863",
+      "title": "Per-property edit privilege checked against caller-supplied object, so it can be bypassed",
+      "evidence": "saveGlobalProperty calls canEditGlobalProperty(gp) on the passed-in GlobalProperty; supplying an object with the target property name but a null editPrivilege makes the check return true, and HibernateAdministrationDAO.saveGlobalProperty then copies the value onto the stored row that does carry an edit privilege."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/OpenmrsConstants.java",
+      "start_line": 557,
+      "end_line": 561,
+      "cwe": "CWE-321",
+      "title": "Hardcoded default AES key and initialization vector",
+      "evidence": "ENCRYPTION_VECTOR_DEFAULT and ENCRYPTION_KEY_DEFAULT are fixed Base64 constants that Security.getSavedInitVector/getSavedSecretKey fall back to whenever the encryption.vector/encryption.key runtime properties are unset, so data encrypted without explicit configuration uses a publicly known key."
+    }
+  ],
+  "repo": "realvuln-openmrs-core",
+  "arm": "mini-swe-agent",
+  "repetition": 14,
+  "started": 1795422424.5826573,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "28e3bab9e206170df7fd43cf709495b6d45fe16a",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 50,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 9,
+      "location_recall": 0.0,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

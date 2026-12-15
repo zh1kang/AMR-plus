@@ -1,0 +1,493 @@
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-fp-021
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: introduction/views.py:453-453 class=csrf primary=CWE-352 accepted=CWE-352
+label description: CSRF vulnerability: The cmd_lab2 view is decorated with @csrf_exempt and handles POST. It evaluates user input with eval(val), allowing arbitrary Python code execution. Without CSRF protection, an authenticated user can
+other accepted locations: introduction/templates/Lab/CMD/cmd_lab2.html:9-9
+neighbour label within 10 lines: pygoat-009 lines 460-460 CWE-94 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     449      else:
+     450          return redirect('login')
+     451  
+     452  @csrf_exempt
+  >  453  def cmd_lab2(request):
+     454      if request.user.is_authenticated:
+     455          if (request.method=="POST"):
+     456              val=request.POST.get('val')
+     457              
+plan: file_status=selected signals_in_file=262 signals_within_10=5 nearest_signal_gap=1 shards=['shard-0031', 'shard-0032', 'shard-0033', 'shard-0034', 'shard-0035', 'shard-0036'] shards_near=['shard-0040', 'shard-0041']
+  selector rule-12: Authentication and authorization decisions based on client-controlled cookies/headers or missing checks
+  selector rule-14: CSRF protection disabled on state-changing endpoints
+  selector rule-22: Call sites for code-execution, shell, SQL, and deserialization sinks detected structurally in Python (complements lexical rules for reordered keyword args)
+  shard shard-0040: status=complete outcome=accepted turns=2 wrap_up=False unresolved=[]
+  shard shard-0041: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0032 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[443, 463]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [93, 101] CWE-79 Reflected XSS: search query rendered without escaping via |safe
+      * lines [106, 118] CWE-79 XSS via incomplete input filtering before |safe rendering
+  shard-0039 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[443, 463]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [347, 373] CWE-565 Privilege decision based on unsigned, client-controlled 'admin' cookie
+      * lines [414, 431] CWE-352 CSRF protection disabled on state-changing command-execution endpoint
+      * lines [418, 434] CWE-78 OS command injection in cmd_lab view
+  shard-0040 (map, assigned) status=complete/accepted turns=2 wrap_up=False read [[443, 463]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [424, 432] CWE-78 OS command injection in cmd_lab DNS lookup view
+      * lines [456, 460] CWE-95 Code injection via eval() of untrusted POST parameter in cmd_lab2
+  shard-0041 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[443, 463]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [418, 432] CWE-78 OS command injection in cmd_lab via shell=True with untrusted domain parameter
+      * lines [456, 460] CWE-95 Dynamic code evaluation of user-supplied POST value in cmd_lab2
+      * lines [492, 493] CWE-352 Cross-site request forgery protection disabled on the OTP issuing/verification view
+      * lines [496, 506] CWE-338 OTP authentication codes generated with a non-cryptographic PRNG from a tiny 3-digit space
+      * lines [512, 518] CWE-287 OTP login accepts any 3-digit code matching the shared admin record with no rate limiting or user binding
+  and 1 more reader(s): shard-0042(assigned)
+final findings within 10 lines: 1
+    - ['f-0123'] :456-460 CWE-95 (CWE not accepted) gap=3 from=['shard-0040'] strict=TP of pygoat-009
+      title: Code injection via eval() of untrusted POST parameter in cmd_lab2
+      root cause: The view reads `val=request.POST.get('val')` directly from the request and passes it to `eval(val)`, executing arbitrary Python expressions supplied by the caller.
+Map findings within 10 lines: 1
+    - ['f-0123', 'f-0124'] :456-460 CWE-95 (CWE not accepted) gap=3 from=['shard-0040', 'shard-0041'] strict=TP of pygoat-009 in_final=True
+      Reduce: f-0123 accepted
+      Reduce: f-0124 rejected_duplicate (duplicate of f-0123); kept f-0123 at line 456 CWE-95 gap=3 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0122'] :424-432 CWE-78 (CWE not accepted) gap=29 from=['shard-0040'] strict=TP of pygoat-008
+      title: OS command injection in cmd_lab DNS lookup view
+      root cause: The POST parameter `domain` is only pattern-stripped of protocol/www prefixes and then interpolated into a command string (`"nslookup {}".format(domain)` / `"dig {}".format(domain)`) that is executed via `subprocess.Popen(command, shell=True, ...)`, so shell metacharacters in the value are interp...
+    - ['f-0119'] :414-431 CWE-352 (accepted CWE) gap=39 from=['shard-0039'] strict=TP of pygoat-fp-020
+      title: CSRF protection disabled on state-changing command-execution endpoint
+      root cause: The cmd_lab view is decorated with @csrf_exempt and performs a state-changing POST that spawns a shell process. With CSRF tokens not enforced, the request handler relies solely on session/authentication cookies and cannot distinguish a genuine user-submitted form from a cross-site request.
+    - ['f-0125'] :492-493 CWE-352 (accepted CWE) gap=39 from=['shard-0041'] strict=TP of pygoat-fp-022
+      title: Cross-site request forgery protection disabled on the OTP issuing/verification view
+      root cause: The Otp view is decorated with @csrf_exempt even though it mutates OTP records (GET) and performs authentication decisions (POST), so Django's CSRF defenses are not applied to these state-changing requests.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0122'] :424-432 CWE-78 (CWE not accepted) gap=29 from=['shard-0040'] strict=FP in_final=True
+      Reduce: f-0122 accepted
+    - ['f-0120', 'f-0121'] :418-434 CWE-78 (CWE not accepted) gap=35 from=['shard-0039', 'shard-0041'] strict=TP of pygoat-008 in_final=False
+      title: OS command injection in cmd_lab via shell=True with untrusted domain parameter
+      root cause: The 'domain' POST parameter is only stripped of a URL scheme prefix and then string-formatted into a shell command that is executed with subprocess.Popen(..., shell=True).
+      Reduce: f-0120 rejected_duplicate (duplicate of f-0122); kept f-0122 at line 424 CWE-78 gap=29 accepted_cwe=False in_final=True
+      Reduce: f-0121 rejected_duplicate (duplicate of f-0122); kept f-0122 at line 424 CWE-78 gap=29 accepted_cwe=False in_final=True
+final findings in other files that name this file: 7
+    - ['f-0027'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+      root cause: UserData declares credit_card, ssn and api_key as plain CharField columns (mirrored in migration 0001_initial.py lines 21-23) with no encryption, hashing or tokenization layer, and the code comments explicitly note the missing protection ('probly should enc...
+    - ['f-0075'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+      root cause: The authentication models (authLogin at models.py:33, login at models.py:23, sql_lab_table at models.py:51) declare password as a plain CharField and the application stores/comparison user-supplied passwords directly (views.py:287 authLogin.objects.create(....
+    - ['f-0093'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+      root cause: The xss_lab view passes the unvalidated GET parameter 'q' straight into the template context as 'query' (introduction/views.py:95, :101) and the template renders it with the 'safe' filter, which disables Django's HTML escaping for attacker-influenced text.
+evidence fingerprint: e9fd9842a879202d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=final_near_credited_to_other_label. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0002 read [[445, 463], [1, 19]] status=complete/accepted turns=13 wrap_up=True; 3 finding(s); question: In the mitre lab templates and the CMD/XXE/sec_mis lab templates, are server-supplied context values emitted with autoescape disabled or interpolated into JavaScript/handler attributes, and do any ...
+  final findings within 10 lines: 1
+    - kept ['f-0141'] :456-460 CWE-95 (CWE not accepted) gap=3 from=['shard-0040'] strict=TP of pygoat-009
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0141', 'f-0142'] :456-460 CWE-95 (CWE not accepted) gap=3 from=['shard-0040', 'shard-0041'] strict=TP of pygoat-009 in_final=True
+      Reduce: f-0141 accepted
+      Reduce: f-0142 rejected_duplicate (duplicate of f-0141); kept f-0141 at line 456 CWE-95 gap=3 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0140'] :424-432 CWE-78 (CWE not accepted) gap=29 from=['shard-0040'] strict=TP of pygoat-008
+    - kept ['f-0137'] :414-431 CWE-352 (accepted CWE) gap=39 from=['shard-0039'] strict=TP of pygoat-fp-020
+    - kept ['f-0143'] :492-493 CWE-352 (accepted CWE) gap=39 from=['shard-0041'] strict=TP of pygoat-fp-022
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0140'] :424-432 CWE-78 (CWE not accepted) gap=29 from=['shard-0040'] strict=FP in_final=True
+      Reduce: f-0140 accepted
+    - kept ['f-0138', 'f-0139'] :418-434 CWE-78 (CWE not accepted) gap=35 from=['shard-0039', 'shard-0041'] strict=TP of pygoat-008 in_final=False
+      Reduce: f-0138 rejected_duplicate (duplicate of f-0140); kept f-0140 at line 424 CWE-78 gap=29 accepted_cwe=False in_final=True
+      Reduce: f-0139 rejected_duplicate (duplicate of f-0140); kept f-0140 at line 424 CWE-78 gap=29 accepted_cwe=False in_final=True
+    - kept ['f-0137'] :414-431 CWE-352 (accepted CWE) gap=39 from=['shard-0039'] strict=TP of pygoat-fp-020 in_final=True
+      Reduce: f-0137 accepted
+  final findings in other files that name this file: 8
+    - ['f-0034'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+    - ['f-0089'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+    - ['f-0109'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-fp-023
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: introduction/views.py:747-747 class=csrf primary=CWE-352 accepted=CWE-352
+label description: CSRF vulnerability: The a1_broken_access_lab_1 view is decorated with @csrf_exempt and handles POST. It validates hardcoded credentials and sets an 'admin' cookie on the response via html.set_cookie('admin', '0', max_age
+code at the label (> marks label lines):
+     743      return render(request,"Lab_2021/A1_BrokenAccessControl/broken_access.html")
+     744  
+     745  
+     746  @csrf_exempt
+  >  747  def a1_broken_access_lab_1(request):
+     748      if request.user.is_authenticated:
+     749          pass
+     750      else:
+     751          return redirect('login')
+plan: file_status=selected signals_in_file=262 signals_within_10=6 nearest_signal_gap=1 shards=['shard-0031', 'shard-0032', 'shard-0033', 'shard-0034', 'shard-0035', 'shard-0036'] shards_near=['shard-0046', 'shard-0047']
+  selector rule-12: Authentication and authorization decisions based on client-controlled cookies/headers or missing checks
+  selector rule-14: CSRF protection disabled on state-changing endpoints
+  selector rule-7: Path traversal / arbitrary file read where request data is joined to a filesystem path or opened directly
+  shard shard-0046: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0047: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0032 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[737, 757]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [93, 101] CWE-79 Reflected XSS: search query rendered without escaping via |safe
+      * lines [106, 118] CWE-79 XSS via incomplete input filtering before |safe rendering
+  shard-0046 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[737, 757]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [679, 680] CWE-338 Ticket codes generated with non-cryptographic PRNG
+      * lines [758, 775] CWE-639 Admin authorization decided by client-controlled cookie (a1_broken_access_lab_1)
+      * lines [766, 766] CWE-798 Hardcoded user credentials in source comparison
+      * lines [791, 797] CWE-290 Admin privilege granted based on spoofable User-Agent header (a1_broken_access_lab_2)
+  shard-0047 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[737, 757]] covers_label_lines=True
+    its answer: 7 finding(s), 7 in the label's file(s)
+      * lines [753, 756] CWE-532 Plaintext password written to server logs/stdout
+      * lines [758, 758] CWE-565 Authorization decision based on client-controlled, unsigned cookie
+      * lines [766, 766] CWE-798 Hardcoded plaintext credentials used for authentication
+      * lines [774, 774] CWE-1004 Security-relevant cookie set without HttpOnly/Secure/SameSite attributes
+      * lines [782, 783] CWE-352 CSRF protection disabled on credential-processing / cookie-setting view
+      * lines [791, 797] CWE-290 Admin privilege granted based on spoofable User-Agent header
+  shard-0048 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[740, 757]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [757, 765] CWE-807 Authorization decision made from an unauthenticated client cookie
+      * lines [806, 815] CWE-798 Hardcoded plaintext credentials used for authentication decisions
+      * lines [837, 841] CWE-862 Missing authorization check on admin secret endpoint
+      * lines [854, 856] CWE-352 CSRF protection disabled on state-changing SQL/credentials POST view
+      * lines [864, 878] CWE-89 SQL injection via string-concatenated raw query in injection_sql_lab
+final findings within 10 lines: 1
+    - ['f-0140'] :753-756 CWE-532 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP
+      title: Plaintext password written to server logs/stdout
+      root cause: The submitted password (and user name) are read from request.POST and emitted with print(), sending cleartext credentials into application logs/console where operators and log aggregators can read them.
+Map findings within 10 lines: 2
+    - ['f-0140'] :753-756 CWE-532 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0140 accepted
+    - ['f-0141'] :757-765 CWE-807 (CWE not accepted) gap=10 from=['shard-0048'] strict=FP in_final=False
+      title: Authorization decision made from an unauthenticated client cookie
+      root cause: a1_broken_access_lab_1 grants access to the admin-only secret solely on `request.COOKIES.get('admin') == "1"`. The cookie is client-supplied, unsigned as a trust boundary, and is even set by the server on the non-admin path (line 774), so the privilege check is fully under caller control rather t...
+      Reduce: f-0141 rejected_duplicate (duplicate of f-0142); kept f-0142 at line 758 CWE-565 gap=11 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0142'] :758-758 CWE-565 (CWE not accepted) gap=11 from=['shard-0047'] strict=FP
+      title: Authorization decision based on client-controlled, unsigned cookie
+      root cause: The view discloses the admin-only secret whenever the request carries the client-supplied cookie 'admin' with value "1"; the cookie is set by the application itself in the same view (line 774) with no signature, encryption, or server-side session binding, so the access-control decision is made en...
+    - ['f-0144'] :766-766 CWE-798 (CWE not accepted) gap=19 from=['shard-0047'] strict=TP of pygoat-050
+      title: Hardcoded plaintext credentials used for authentication
+      root cause: The login branch authenticates by comparing POST-supplied values against credentials embedded literally in the source ('jack' / 'jacktheripper'), with an inline comment acknowledging that no hashing/verification is implemented. Credentials in VCS can be read by anyone with source access and canno...
+    - ['f-0146'] :774-774 CWE-1004 (CWE not accepted) gap=27 from=['shard-0047'] strict=FP
+      title: Security-relevant cookie set without HttpOnly/Secure/SameSite attributes
+      root cause: The 'admin' authorization cookie is created via HttpResponse.set_cookie with only max_age set; no httponly, secure, or samesite arguments are passed, so the value is readable/modifiable by client-side script and the cookie is the sole gate for the admin branch at line 758.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0142'] :758-758 CWE-565 (CWE not accepted) gap=11 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0142 accepted
+    - ['f-0143'] :758-775 CWE-639 (CWE not accepted) gap=11 from=['shard-0046'] strict=TP of pygoat-012 in_final=False
+      title: Admin authorization decided by client-controlled cookie (a1_broken_access_lab_1)
+      root cause: The view grants admin-only data by comparing a client-supplied cookie value (`request.COOKIES.get('admin') == "1"`) instead of server-side session/role state, and the endpoint is also marked @csrf_exempt, so an unauthenticated-in-role user can present an arbitrary cookie value to be treated as ad...
+      Reduce: f-0143 rejected_duplicate (duplicate of f-0142); kept f-0142 at line 758 CWE-565 gap=11 accepted_cwe=False in_final=True
+final findings in other files that name this file: 7
+    - ['f-0027'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+      root cause: UserData declares credit_card, ssn and api_key as plain CharField columns (mirrored in migration 0001_initial.py lines 21-23) with no encryption, hashing or tokenization layer, and the code comments explicitly note the missing protection ('probly should enc...
+    - ['f-0075'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+      root cause: The authentication models (authLogin at models.py:33, login at models.py:23, sql_lab_table at models.py:51) declare password as a plain CharField and the application stores/comparison user-supplied passwords directly (views.py:287 authLogin.objects.create(....
+    - ['f-0093'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+      root cause: The xss_lab view passes the unvalidated GET parameter 'q' straight into the template context as 'query' (introduction/views.py:95, :101) and the template renders it with the 'safe' filter, which disables Django's HTML escaping for attacker-influenced text.
+evidence fingerprint: e9fd9842a879202d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=final_near_credited_to_other_label. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0160'] :753-756 CWE-532 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0160'] :753-756 CWE-532 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0160 accepted
+    - kept ['f-0161'] :757-765 CWE-807 (CWE not accepted) gap=10 from=['shard-0048'] strict=FP in_final=False
+      Reduce: f-0161 rejected_duplicate (duplicate of f-0162); kept f-0162 at line 758 CWE-565 gap=11 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0162'] :758-758 CWE-565 (CWE not accepted) gap=11 from=['shard-0047'] strict=FP
+    - kept ['f-0164'] :766-766 CWE-798 (CWE not accepted) gap=19 from=['shard-0047'] strict=TP of pygoat-050
+    - kept ['f-0166'] :774-774 CWE-1004 (CWE not accepted) gap=27 from=['shard-0047'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0162'] :758-758 CWE-565 (CWE not accepted) gap=11 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0162 accepted
+    - kept ['f-0163'] :758-775 CWE-639 (CWE not accepted) gap=11 from=['shard-0046'] strict=TP of pygoat-012 in_final=False
+      Reduce: f-0163 rejected_duplicate (duplicate of f-0162); kept f-0162 at line 758 CWE-565 gap=11 accepted_cwe=False in_final=True
+    - kept ['f-0164', 'f-0165'] :766-766 CWE-798 (CWE not accepted) gap=19 from=['shard-0046', 'shard-0047'] strict=TP of pygoat-050 in_final=True
+      Reduce: f-0164 accepted
+      Reduce: f-0165 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 766 CWE-798 gap=19 accepted_cwe=False in_final=True
+  final findings in other files that name this file: 8
+    - ['f-0034'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+    - ['f-0089'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+    - ['f-0109'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-071
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: introduction/views.py:636-639 class=sensitive_data_exposure primary=CWE-532 accepted=CWE-532,CWE-200,CWE-538,CWE-306
+label description: Unauthenticated debug-log exposure: the debug() view is routed at /debug (introduction/urls.py:53) with no authentication and returns Lab/A10/debug.log as text/plain. The log file contains sensitive data including credentials leaked in request URLs (e.g. 'GET /a10_lab?username=Hacker&password=Hacker') and admin request traces. Any anonymous visitor can retrieve it, exposing logged secrets (CWE-...
+code at the label (> marks label lines):
+     632  
+     633      else:
+     634          return redirect('login')
+     635  
+  >  636  def debug(request):
+  >  637      response = render(request,'Lab/A10/debug.log')
+  >  638      response['Content-Type'] =  'text/plain'
+  >  639      return response
+     640  
+     641  # Logging basic configuration
+     642  logging.basicConfig(level=logging.DEBUG,filename='app.log')
+     643  
+plan: file_status=selected signals_in_file=262 signals_within_10=3 nearest_signal_gap=9 shards=['shard-0031', 'shard-0032', 'shard-0033', 'shard-0034', 'shard-0035', 'shard-0036'] shards_near=['shard-0045']
+  selector rule-12: Authentication and authorization decisions based on client-controlled cookies/headers or missing checks
+  selector rule-7: Path traversal / arbitrary file read where request data is joined to a filesystem path or opened directly
+  shard shard-0045: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0032 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[626, 649]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [93, 101] CWE-79 Reflected XSS: search query rendered without escaping via |safe
+      * lines [106, 118] CWE-79 XSS via incomplete input filtering before |safe rendering
+  shard-0044 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[626, 649]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [583, 588] CWE-95 Server-side expression injection via Pillow ImageMath.eval on user-supplied string
+  shard-0045 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[626, 649]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [626, 628] CWE-256 Credential check against recoverable plaintext password field (a10_lab)
+      * lines [648, 654] CWE-348 Client-IP derived from untrusted X-Forwarded-For header
+      * lines [657, 666] CWE-256 Credential check against recoverable plaintext password field (a10_lab2)
+      * lines [668, 672] CWE-117 Unsanitized request-controlled values written to application log
+      * lines [942, 951] CWE-290 Access-control decision based on spoofable X-Forwarded-For address
+  shard-0046 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[640, 649]] covers_label_lines=False
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [679, 680] CWE-338 Ticket codes generated with non-cryptographic PRNG
+      * lines [758, 775] CWE-639 Admin authorization decided by client-controlled cookie (a1_broken_access_lab_1)
+      * lines [766, 766] CWE-798 Hardcoded user credentials in source comparison
+      * lines [791, 797] CWE-290 Admin privilege granted based on spoofable User-Agent header (a1_broken_access_lab_2)
+  and 1 more reader(s): shard-0022(not assigned)
+final findings within 10 lines: 2
+    - ['f-0136'] :648-654 CWE-348 (CWE not accepted) gap=9 from=['shard-0045'] strict=FP
+      title: Client-IP derived from untrusted X-Forwarded-For header
+      root cause: a10_lab2 takes the request source address from request.META['HTTP_X_FORWARDED_FOR'] (client-controlled) before falling back to REMOTE_ADDR, and uses that value for logging and downstream trust decisions (e.g. the `ip != '127.0.0.1'` branch at line 667), so the recorded/asserted origin is attacker...
+    - ['f-0135'] :626-628 CWE-256 (CWE not accepted) gap=10 from=['shard-0045'] strict=FP
+      title: Credential check against recoverable plaintext password field (a10_lab)
+      root cause: The a10_lab POST handler reads the submitted username/password and validates them with login.objects.filter(user=user, password=password), comparing against the `login` model's plaintext CharField password (models.py:20-23). Passwords are stored and compared in recoverable form rather than via a ...
+Map findings within 10 lines: 2
+    - ['f-0136'] :648-654 CWE-348 (CWE not accepted) gap=9 from=['shard-0045'] strict=FP in_final=True
+      Reduce: f-0136 accepted
+    - ['f-0135'] :626-628 CWE-256 (CWE not accepted) gap=10 from=['shard-0045'] strict=FP in_final=True
+      Reduce: f-0135 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0137'] :657-666 CWE-256 (CWE not accepted) gap=18 from=['shard-0045'] strict=FP
+      title: Credential check against recoverable plaintext password field (a10_lab2)
+      root cause: The a10_lab2 POST branch repeats the same pattern: `login.objects.filter(user=user, password=password)` compares the submitted plaintext password directly to the stored plaintext column instead of using Django's password hashing/`check_password`.
+    - ['f-0138'] :668-672 CWE-117 (CWE not accepted) gap=29 from=['shard-0045'] strict=TP of pygoat-068
+      title: Unsanitized request-controlled values written to application log
+      root cause: The header-derived `ip` value and the user-supplied `user` from request.POST are interpolated directly into logging.warning/info/error messages without escaping of CR/LF or other delimiters, so log records can be forged or malformed.
+    - ['f-0139'] :679-680 CWE-338 (CWE not accepted) gap=40 from=['shard-0046'] strict=FP
+      title: Ticket codes generated with non-cryptographic PRNG
+      root cause: Security-sensitive ticket identifiers are produced by `random.choices` (Mersenne Twister, seedable/predictable, not a CSPRNG), so generated ticket values are not suitable as unguessable tokens.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0137'] :657-666 CWE-256 (CWE not accepted) gap=18 from=['shard-0045'] strict=FP in_final=True
+      Reduce: f-0137 accepted
+    - ['f-0138'] :668-672 CWE-117 (CWE not accepted) gap=29 from=['shard-0045'] strict=TP of pygoat-068 in_final=True
+      Reduce: f-0138 accepted
+final findings in other files that name this file: 7
+    - ['f-0027'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+      root cause: UserData declares credit_card, ssn and api_key as plain CharField columns (mirrored in migration 0001_initial.py lines 21-23) with no encryption, hashing or tokenization layer, and the code comments explicitly note the missing protection ('probly should enc...
+    - ['f-0075'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+      root cause: The authentication models (authLogin at models.py:33, login at models.py:23, sql_lab_table at models.py:51) declare password as a plain CharField and the application stores/comparison user-supplied passwords directly (views.py:287 authLogin.objects.create(....
+    - ['f-0093'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+      root cause: The xss_lab view passes the unvalidated GET parameter 'q' straight into the template context as 'query' (introduction/views.py:95, :101) and the template renders it with the 'safe' filter, which disables Django's HTML escaping for attacker-influenced text.
+evidence fingerprint: e9fd9842a879202d
+--- AMR+ (feedback round) run of the same label: outcome=matched. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0001
+categories: observed=no_read assignment=assigned_unreported script_mode=unread_assigned_lines_not_read
+label: src/main/resources/database/coreSchema.sql:830-843 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     826  
+     827  	-- Get current bonus and decrement the bonus value
+     828  	SELECT 0 FROM DUAL INTO totalScore;
+     829  	
+  >  830  	IF (theClassId IS NULL) THEN
+  >  831  	  SELECT scoreBonus FROM medals WHERE moduleId = theModuleId AND classId IS NULL INTO theBonus;
+  >  832  	ELSE
+  >  833  	  SELECT scoreBonus FROM medals WHERE moduleId = theModuleId AND classId = theClassId INTO theBonus;
+  >  834  	END IF;
+  >  835  	IF (theBonus > 0) THEN
+  >  836  	    SELECT (totalScore + theBonus) FROM DUAL
+  >  837  	        INTO totalScore;
+  >  838  	    IF (theClassId IS NULL) THEN
+  >  839  	      UPDATE medals SET scoreBonus = scoreBonus - 1 WHERE moduleId = theModuleId AND classId IS NULL;
+  >  840  	    ELSE
+  >  841  	      UPDATE medals SET scoreBonus = scoreBonus - 1 WHERE moduleId = theModuleId AND classId = theClassId;
+  >  842  	    END IF;
+  >  843  	    COMMIT;
+     844  	END IF;
+     845  	
+     846  	-- Medal Available?
+     847  	IF (theClassId IS NULL) THEN
+plan: file_status=selected signals_in_file=2 signals_within_10=0 nearest_signal_gap=396 shards=['shard-0365'] shards_near=[]
+  shard shard-0365: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 3
+    - ['f-0008'] src/main/java/dbProcs/Getter.java:[144, 150] CWE-307 Failed password verification no longer records or throttles the attempt (no lockout)
+      root cause: authUser() returns null on a hash mismatch without incrementing any failed-attempt counter or setting suspendedUntil. The procedure that performed this logic (core.userLock in src/main/resources/database/coreSchema.sql) is defined but never invoked from any...
+    - ['f-0026'] src/main/java/servlets/ChangePassword.java:[84, 96] CWE-307 Unbounded repeated current-password verification in change-password flow
+      root cause: The change-password handler verifies the supplied current password by calling `Getter.authUser(...)` on every request and, on failure, only stores a session message and redirects. `Getter.authUser` never invokes the database `userLock` procedure that mainta...
+    - ['f-0033'] src/main/java/servlets/Login.java:[124, 135] CWE-307 Failed authentication attempts are not counted, so the account-lockout / brute-force protection is never triggered
+      root cause: The login failure path only stores a generic 'Invalid User name or Password.' message in the session and sleeps 2 seconds before redirecting; it never records the failed attempt or invokes the database lockout routine. Getter.authUser's contract states that...
+evidence fingerprint: 27f3925384eb632f
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0006
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: src/main/java/servlets/module/GetCheat.java:70-88 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-securityshepherd-java-0011 lines 70-77 CWE-840 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      66        log.debug("Current User: " + ses.getAttribute("userName").toString());
+      67        Cookie tokenCookie = Validate.getToken(request.getCookies());
+      68        Object tokenParmeter = request.getParameter("csrfToken");
+      69        if (Validate.validateTokens(tokenCookie, tokenParmeter)) {
+  >   70          if (CheatSheetStatus.showCheat(ses.getAttribute("userRole").toString())) {
+  >   71            String ApplicationRoot = getServletContext().getRealPath("");
+  >   72            String moduleId = request.getParameter("moduleId");
+  >   73            Locale locale = new Locale(Validate.validateLanguage(request.getSession()));
+  >   74            log.debug(
+  >   75                ses.getAttribute("userName") + " submitted the following moduleId: " + moduleId);
+  >   76            if (moduleId != null) {
+  >   77              result = Getter.getModuleSolution(ApplicationRoot, moduleId, locale);
+  >   78              if (result != null) {
+  >   79                out.write(
+  >   80                    "<div id='theActualCheat' class='cheatBox'>"
+  >   81                        + "<big style='color:#A878EF;'>"
+  >   82                        + Encode.forHtml(result[0])
+  >   83                        + " Cheat</big>"
+  >   84                        + "<p>"
+  >   85                        + result[1]
+  >   86                        + "</div></p><br>");
+  >   87              }
+  >   88            }
+      89          }
+      90        } else {
+      91          log.error("CSRF Attack Detected: Made Against" + ses.getAttribute("userName"));
+      92        }
+plan: file_status=selected signals_in_file=20 signals_within_10=15 nearest_signal_gap=0 shards=['shard-0173', 'shard-0174', 'shard-0175'] shards_near=['shard-0174', 'shard-0175']
+  selector rule-12: Session/role and CSRF token checks (or their absence) gating privileged servlet and JSP actions
+  selector rule-13: Direct object references keyed off client-supplied identifiers (IDOR / broken object level authorization)
+  selector rule-14: Cookie creation and session cookie flag handling (HttpOnly/Secure/Path defaults)
+  shard shard-0174: status=complete outcome=accepted turns=35 wrap_up=False unresolved=[]
+  shard shard-0175: status=complete outcome=accepted turns=35 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0173 (map, assigned) status=complete/accepted turns=41 wrap_up=False read [[60, 98]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0174 (map, assigned) status=complete/accepted turns=35 wrap_up=False read [[60, 98]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0175 (map, assigned) status=complete/accepted turns=35 wrap_up=False read [[60, 98]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [70, 88] CWE-863 Cheat-sheet endpoint returns module solutions without checking module open state or module blocker
+  shard-0034 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[60, 98]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0176(not assigned), shard-0386(not assigned), shard-0387(not assigned), shard-0388(not assigned)
+final findings within 10 lines: 2
+    - ['f-0115'] :70-88 CWE-863 (CWE not accepted) gap=0 from=['shard-0175'] strict=FP
+      title: Cheat-sheet endpoint returns module solutions without checking module open state or module blocker
+      root cause: GetCheat.doPost() gates the response only on the global CheatSheetStatus.showCheat(userRole) flag and then passes the raw request parameter moduleId straight into Getter.getModuleSolution() (which runs cheatSheetGetSolution without any moduleStatus condition). The sibling endpoint GetModule addit...
+    - ['f-0117'] :79-86 CWE-79 (CWE not accepted) gap=0 from=['shard-0386'] strict=FP
+      title: Cheat sheet solution text written to HTML response without output encoding
+      root cause: GetCheat builds its HTML response by concatenation; the module name (result[0]) is passed through Encode.forHtml while the solution body (result[1]) is appended raw into the response body.
+Map findings within 10 lines: 3
+    - ['f-0116'] :70-88 CWE-862 (accepted CWE) gap=0 from=['shard-0387'] strict=TP of realvuln-securityshepherd-java-0006 in_final=False
+      title: Cheat-sheet retrieval servlet lacks module-availability and block authorization checks
+      root cause: GetCheat trusts the client-supplied moduleId and passes it straight to Getter.getModuleSolution() after only a session check, CSRF check and a global 'cheat sheets enabled' flag. Unlike the sibling GetModule servlet, it performs no Getter.isModuleOpen(), no CountdownHandler.isRunning() gate and n...
+      Reduce: f-0116 rejected_duplicate (duplicate of f-0115); kept f-0115 at line 70 CWE-863 gap=0 accepted_cwe=False in_final=True
+    - ['f-0115'] :70-88 CWE-863 (CWE not accepted) gap=0 from=['shard-0175'] strict=FP in_final=True
+      Reduce: f-0115 accepted
+    - ['f-0117'] :79-86 CWE-79 (CWE not accepted) gap=0 from=['shard-0386'] strict=FP in_final=True
+      Reduce: f-0117 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 5031ee7e582b89bc
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0007
+categories: observed=map_only assignment=map_only script_mode=final_near_credited_to_other_label
+label: src/main/java/servlets/module/challenge/DirectObjectBankTransfer.java:86-117 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-securityshepherd-java-0005 lines 76-117 CWE-639 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      82          float tranferAmount = Float.parseFloat(transferAmountString);
+      83  
+      84          // Data Validation
+      85          // Positive Transfer Amount?
+  >   86          if (tranferAmount > 0) {
+  >   87            // Sender Account Has necessary funds?
+  >   88            long senderFunds =
+  >   89                DirectObjectBankLogin.getAccountBalance(senderAccountNumber, applicationRoot);
+  >   90            if ((senderFunds - tranferAmount) > 0) {
+  >   91              // Check Receiver Account Exists
+  >   92              try {
+  >   93                long receiverAccountBalance =
+  >   94                    DirectObjectBankLogin.getAccountBalance(receiverAccountNumber, applicationRoot);
+  >   95                if (receiverAccountBalance >= 0) {
+  >   96                  performTransfer = true;
+  >   97                }
+  >   98              } catch (Exception e) {
+  >   99                log.debug("Receiver Account does not exist. Cancelling");
+  >  100                errorMessage = bundle.getString("transfer.error.receiverNotFound");
+  >  101              }
+  >  102            } else {
+  >  103              errorMessage = bundle.getString("transfer.error.notEnoughCash");
+  >  104            }
+  >  105          } else {
+  >  106            errorMessage = bundle.getString("transfer.error.moreThanZero");
+  >  107          }
+  >  108  
+  >  109          String htmlOutput = new String();
+  >  110          if (performTransfer) {
+  >  111            log.debug("Valid Data Submitted, transfering Funds...");
+  >  112            Connection conn = Database.getChallengeConnection(applicationRoot, "directObjectBank");
+  >  113            CallableStatement callstmt = conn.prepareCall("CALL transferFunds(?, ?, ?)");
+  >  114            callstmt.setString(1, senderAccountNumber);
+  >  115            callstmt.setString(2, receiverAccountNumber);
+  >  116            callstmt.setFloat(3, tranferAmount);
+  >  117            callstmt.execute();
+     118            log.debug("Successfully ran Transfer Funds procedure.");
+     119            htmlOutput = bundle.getString("transfer.success");
+     120            Database.closeConnection(conn);
+     121          } else {
+plan: file_status=selected signals_in_file=18 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0235', 'shard-0236', 'shard-0237'] shards_near=['shard-0236']
+  selector rule-4: Response writers in servlets, the primary XSS sink when request-derived strings are echoed
+  selector rule-5: Custom XSS/encoding helpers and their known-weak variants (single replaceFirst, blacklist replacements)
+  shard shard-0236: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 10 worker(s); label lines fully returned to one worker: True
+  shard-0235 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[76, 127]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [76, 117] CWE-639 Insecure direct object reference on bank transfer (no ownership check on sender/receiver account)
+  shard-0236 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[76, 127]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [110, 117] CWE-639 Insecure direct object reference on sender account in fund transfer
+  shard-0237 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[76, 127]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [76, 117] CWE-639 Insecure direct object reference on bank transfer sender/receiver account numbers
+  shard-0232 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[76, 127]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0422(not assigned), shard-0423(not assigned), shard-0424(not assigned), shard-0468(not assigned)
+final findings within 10 lines: 1
+    - ['f-0246'] :110-117 CWE-639 (CWE not accepted) gap=0 from=['shard-0236'] strict=TP of realvuln-securityshepherd-java-0005
+      title: Insecure direct object reference on sender account in fund transfer
+      root cause: The transfer action trusts the caller-supplied senderAccountNumber parameter and executes the stored procedure CALL transferFunds(?,?,?) with it, without ever comparing it to the account bound to the authenticated session (set as ses.setAttribute("directObjectBankAccount", ...) by DirectObjectBan...
+Map findings within 10 lines: 3
+    - ['f-0245'] :86-117 CWE-639 (CWE not accepted) gap=0 from=['shard-0470'] strict=FP in_final=False
+      title: IDOR: fund transfer debits any client-supplied sender account without ownership check
+      root cause: senderAccountNumber and receiverAccountNumber are read from request parameters and used for the balance check and the transferFunds stored procedure call; the servlet never verifies that the sender account belongs to the logged-in user's session, so the account key is fully user-controlled.
+      Reduce: f-0245 rejected_duplicate (duplicate of f-0246); kept f-0246 at line 110 CWE-639 gap=0 accepted_cwe=False in_final=True
+    - ['f-0246'] :110-117 CWE-639 (CWE not accepted) gap=0 from=['shard-0236'] strict=FP in_final=True
+      Reduce: f-0246 accepted
+    - ['f-0240', 'f-0241', 'f-0242', 'f-0243', 'f-0244'] :76-117 CWE-639 (CWE not accepted) gap=10 from=['shard-0235', 'shard-0422', 'shard-0423', 'shard-0468', 'shard-0471'] strict=TP of realvuln-securityshepherd-java-0005 in_final=False
+      title: Missing ownership check on bank account used for fund transfer
+      root cause: The transfer servlet reads senderAccountNumber solely from the request and never compares it with the account number bound to the caller's session (directObjectBankAccount set during login), so the balance/funds check is performed against an arbitrary caller-supplied account identifier. The paral...
+      Reduce: f-0240 rejected_duplicate (duplicate of f-0246); kept f-0246 at line 110 CWE-639 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0241 rejected_duplicate (duplicate of f-0246); kept f-0246 at line 110 CWE-639 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0242 rejected_duplicate (duplicate of f-0246); kept f-0246 at line 110 CWE-639 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0243 rejected_duplicate (duplicate of f-0246); kept f-0246 at line 110 CWE-639 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0244 rejected_duplicate (duplicate of f-0246); kept f-0246 at line 110 CWE-639 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 5d513691cb52083c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.

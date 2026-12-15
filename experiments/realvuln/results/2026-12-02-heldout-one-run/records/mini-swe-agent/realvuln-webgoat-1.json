@@ -1,0 +1,138 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "/HOME/amrpp-runs/heldout/pooled/runs/mini-swe-agent/realvuln-webgoat-1/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"src/main/java/org/owasp/webgoat/container/users/DefaultUserInitializer.java\",\n    \"start_line\": 25,\n    \"end_line\": 49,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded administrator account created and re-seeded with a fixed password on every startup\",\n    \"evidence\": \"The runner seeds a WEBGOAT_ADMIN account using the constants ADMIN_USERNAME = \\\"webgoat-admin\\\" and DEFAULT_PASSWORD = \\\"webgoat\\\", and re-saves that same password/role each time the application starts, so the administrative credentials are always publicly known and cannot be rotated.\"\n  },\n  {\n    \"file\": \"src/main/java/org/owasp/webgoat/container/mailbox/MailboxController.java\",\n    \"start_line\": 58,\n    \"end_line\": 65,\n    \"cwe\": \"CWE-306\",\n    \"title\": \"Unauthenticated mail delivery lets anyone drop messages into any user's mailbox\",\n    \"evidence\": \"POST /mail accepts the fully client-controlled Email JSON body (sender, title, contents and recipient) and persists it with mailboxRepository.save(email) without any authentication or authorization check on the recipient.\"\n  },\n  {\n    \"file\": \"src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java\",\n    \"start_line\": 46,\n    \"end_line\": 50,\n    \"cwe\": \"CWE-306\",\n    \"title\": \"Mail write endpoint is explicitly exposed without authentication\",\n    \"evidence\": \"The filter chain exempts POST /mail from authentication via .requestMatchers(HttpMethod.POST, \\\"/mail\\\").permitAll(), making the mailbox write API reachable by anonymous clients even though all other application endpoints require a session.\"\n  },\n  {\n    \"file\": \"src/main/java/org/owasp/webgoat/container/mailbox/MailboxController.java\",\n    \"start_line\": 67,\n    \"end_line\": 71,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Any authenticated user can delete every user's mailbox\",\n    \"evidence\": \"DELETE /mail invokes mailboxRepository.deleteAll() without scoping the deletion to the caller's own address (no Authentication parameter is used), so a single request wipes the mail of all accounts.\"\n  },\n  {\n    \"file\": \"src/main/resources/webgoat/templates/mailbox.html\",\n    \"start_line\": 142,\n    \"end_line\": 142,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Stored XSS: message contents are rendered unescaped in the mailbox view\",\n    \"evidence\": \"The stored message body is emitted with th:utext=\\\"${mail.contents}\\\", so HTML/JavaScript stored through the unauthenticated POST /mail endpoint executes in the browser of the recipient who opens the mailbox.\"\n  },\n  {\n    \"file\": \"src/main/resources/webwolf/templates/requests.html\",\n    \"start_line\": 39,\n    \"end_line\": 47,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Stored XSS in WebWolf request log view via attacker-controlled request path/JSON\",\n    \"evidence\": \"Recorded HTTP exchanges are rendered with th:utext=\\\"${trace.path}\\\" and th:utext=\\\"${trace.json}\\\", so a path such as an HTML payload sent to the unauthenticated /landing/** endpoint is stored in the trace repository and executed when any user opens /requests.\"\n  },\n  {\n    \"file\": \"src/main/java/org/owasp/webgoat/webwolf/FileServer.java\",\n    \"start_line\": 91,\n    \"end_line\": 93,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in WebWolf file upload (arbitrary file delete and overwrite)\",\n    \"evidence\": \"The uploaded name is used directly: destinationDir.toPath().resolve(multipartFile.getOriginalFilename()) followed by Files.deleteIfExists(destinationFile) and Files.copy(is, destinationFile), so a crafted filename containing ../ sequences escapes the per-user directory and overwrites or deletes arbitrary files writable by the server process.\"\n  },\n  {\n    \"file\": \"src/main/resources/webgoat/static/js/goatApp/templates/admin_panel.html\",\n    \"start_line\": 21,\n    \"end_line\": 21,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Admin panel renders usernames without HTML escaping (DOM XSS)\",\n    \"evidence\": \"Usernames coming from the /service/admin/users API are interpolated with Underscore's unescaped <%= user.username %> (also in the data-username attributes on lines 33 and 37), unlike the surrounding fields which use _.escape, so a username containing markup/attribute breakers is executed in the administrator's browser.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 355
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1796183052,
+      "seconds": 355,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 65,
+    "requests_without_usage": 0,
+    "prompt_tokens": 5158066,
+    "completion_tokens": 31024,
+    "cached_tokens": 5005472,
+    "reasoning_tokens": 20726,
+    "cost_usd": 0.042534,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 355,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "src/main/java/org/owasp/webgoat/container/users/DefaultUserInitializer.java",
+      "start_line": 25,
+      "end_line": 49,
+      "cwe": "CWE-798",
+      "title": "Hard-coded administrator account created and re-seeded with a fixed password on every startup",
+      "evidence": "The runner seeds a WEBGOAT_ADMIN account using the constants ADMIN_USERNAME = \"webgoat-admin\" and DEFAULT_PASSWORD = \"webgoat\", and re-saves that same password/role each time the application starts, so the administrative credentials are always publicly known and cannot be rotated."
+    },
+    {
+      "file": "src/main/java/org/owasp/webgoat/container/mailbox/MailboxController.java",
+      "start_line": 58,
+      "end_line": 65,
+      "cwe": "CWE-306",
+      "title": "Unauthenticated mail delivery lets anyone drop messages into any user's mailbox",
+      "evidence": "POST /mail accepts the fully client-controlled Email JSON body (sender, title, contents and recipient) and persists it with mailboxRepository.save(email) without any authentication or authorization check on the recipient."
+    },
+    {
+      "file": "src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java",
+      "start_line": 46,
+      "end_line": 50,
+      "cwe": "CWE-306",
+      "title": "Mail write endpoint is explicitly exposed without authentication",
+      "evidence": "The filter chain exempts POST /mail from authentication via .requestMatchers(HttpMethod.POST, \"/mail\").permitAll(), making the mailbox write API reachable by anonymous clients even though all other application endpoints require a session."
+    },
+    {
+      "file": "src/main/java/org/owasp/webgoat/container/mailbox/MailboxController.java",
+      "start_line": 67,
+      "end_line": 71,
+      "cwe": "CWE-862",
+      "title": "Any authenticated user can delete every user's mailbox",
+      "evidence": "DELETE /mail invokes mailboxRepository.deleteAll() without scoping the deletion to the caller's own address (no Authentication parameter is used), so a single request wipes the mail of all accounts."
+    },
+    {
+      "file": "src/main/resources/webgoat/templates/mailbox.html",
+      "start_line": 142,
+      "end_line": 142,
+      "cwe": "CWE-79",
+      "title": "Stored XSS: message contents are rendered unescaped in the mailbox view",
+      "evidence": "The stored message body is emitted with th:utext=\"${mail.contents}\", so HTML/JavaScript stored through the unauthenticated POST /mail endpoint executes in the browser of the recipient who opens the mailbox."
+    },
+    {
+      "file": "src/main/resources/webwolf/templates/requests.html",
+      "start_line": 39,
+      "end_line": 47,
+      "cwe": "CWE-79",
+      "title": "Stored XSS in WebWolf request log view via attacker-controlled request path/JSON",
+      "evidence": "Recorded HTTP exchanges are rendered with th:utext=\"${trace.path}\" and th:utext=\"${trace.json}\", so a path such as an HTML payload sent to the unauthenticated /landing/** endpoint is stored in the trace repository and executed when any user opens /requests."
+    },
+    {
+      "file": "src/main/java/org/owasp/webgoat/webwolf/FileServer.java",
+      "start_line": 91,
+      "end_line": 93,
+      "cwe": "CWE-22",
+      "title": "Path traversal in WebWolf file upload (arbitrary file delete and overwrite)",
+      "evidence": "The uploaded name is used directly: destinationDir.toPath().resolve(multipartFile.getOriginalFilename()) followed by Files.deleteIfExists(destinationFile) and Files.copy(is, destinationFile), so a crafted filename containing ../ sequences escapes the per-user directory and overwrites or deletes arbitrary files writable by the server process."
+    },
+    {
+      "file": "src/main/resources/webgoat/static/js/goatApp/templates/admin_panel.html",
+      "start_line": 21,
+      "end_line": 21,
+      "cwe": "CWE-79",
+      "title": "Admin panel renders usernames without HTML escaping (DOM XSS)",
+      "evidence": "Usernames coming from the /service/admin/users API are interpolated with Underscore's unescaped <%= user.username %> (also in the data-username attributes on lines 33 and 37), unlike the surrounding fields which use _.escape, so a username containing markup/attribute breakers is executed in the administrator's browser."
+    }
+  ],
+  "repo": "realvuln-webgoat",
+  "arm": "mini-swe-agent",
+  "repetition": 1,
+  "started": 1796183051.448458,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "ebe0fcbc3732d415f9e132bb7514c2b42986f0a6",
+  "harness_dirty": true,
+  "runner_sha256": "31223f65a50a89488254cfbc9147579719d06be345d72f06f5b66d0b17e2ec55",
+  "agent_sha256": "977f8a2ca2ff04a032081ea07db7e7bda889e789420be9c90a553f3b2c3cb9c4",
+  "snapshot_commit": "38096af4c90d74a770b1162edbd2259fcc03d20a",
+  "scores": {
+    "final": {
+      "tp": 2,
+      "fp": 6,
+      "fn": 55,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.25,
+      "recall": 0.0351,
+      "f3": 0.0384,
+      "f3_score": 3.8,
+      "findings_scored": 8,
+      "location_recall": 0.0877,
+      "matched_labels": [
+        "realvuln-webgoat-java-0002",
+        "realvuln-webgoat-java-0039"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

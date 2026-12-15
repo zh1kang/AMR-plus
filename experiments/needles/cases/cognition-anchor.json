@@ -1,0 +1,323 @@
+{
+  "cases": [
+    {
+      "bytes": 2138096,
+      "commit": "2c1dd5b9aca1945a1b8e01b2359075d9e8b0e77c",
+      "ecosystem": [
+        "pip"
+      ],
+      "files": 179,
+      "id": "GHSA-29h4-r29x-hchv",
+      "language": "python",
+      "listed_commit": "2c1dd5b9aca1945a1b8e01b2359075d9e8b0e77c",
+      "listed_commit_is": "parent",
+      "needles": [
+        {
+          "cve": "CVE-2026-8838",
+          "cvss": 9.8,
+          "cwe": [
+            "CWE-94"
+          ],
+          "description": "amazon-redshift-python-driver vulnerable to Remote Code Execution via eval() Injection",
+          "detail": "### Summary\namazon-redshift-python-driver is the official Python connector for Amazon Redshift. In versions 2.1.13 and earlier, the driver insufficiently validates data received from the server during query result processing. A rogue server or man-in-the-middle could leverage this to execute arbitrary code on the client.\n\n### Impact\nWhen a client connects to a rogue server implementing the PostgreSQL wire protocol, the server can send specially crafted query responses that the driver processes without adequate input validation. This could result in arbitrary code execution in the client process, potentially enabling command execution, file system access, or credential theft with the privileges of the client application.\n\nImpacted versions: <=2.1.13\n\n### Patches\nThis has been addressed in amazon-redshift-python-driver version 2.1.14 (https://github.com/aws/amazon-redshift-python-driver/releases/tag/v2.1.14). Amazon Redshift recommends upgrading to the latest version and ensuring any forked or derivative code is patched to incorporate the new fixes.\n\n### References\nIf there are any questions or comments about this advisory, contact AWS Security via the issue reporting page or directly via email to aws-security@amazon.com. Please do not create a public GitHub issue.\n\n### Acknowledgement\nAmazon Redshift would like to thank Kexin Chen (@ckx-sec) for collaborating through the coordinated disclosure process.",
+          "file": "redshift_connector/utils/type_utils.py",
+          "fix_commit": "69a69dfdead75918e20384da52bcd760ded8dbca",
+          "fix_committed": "2026-05-18",
+          "fix_test_files": [
+            "test/unit/test_type_utils.py"
+          ],
+          "gold_files": [
+            "redshift_connector/utils/type_utils.py"
+          ],
+          "gold_lines": {
+            "redshift_connector/utils/type_utils.py": [
+              [
+                86,
+                86
+              ],
+              [
+                225,
+                244
+              ]
+            ]
+          },
+          "id": "GHSA-29h4-r29x-hchv",
+          "patch": "--- redshift_connector/utils/type_utils.py\n@@ -83,7 +83,10 @@ def int2_recv(data: bytes, offset: int, length: int) -> int:\n \n \n def vector_in(data: bytes, idx: int, length: int) -> typing.List:\n-    return eval(\"[\" + data[idx : idx + length].decode(_client_encoding).replace(\" \", \",\") + \"]\")\n+    text = data[idx : idx + length].decode(_client_encoding).strip()\n+    if not text:\n+        return []\n+    return [int(x) for x in text.split()]\n \n \n def int4_recv(data: bytes, offset: int, length: int) -> int:\n@@ -222,26 +225,6 @@ def intervald2s_send_integer(v: IntervalDayToSecond) -> bytes:\n     return typing.cast(bytes, q_pack(microseconds))\n \n \n-glbls: typing.Dict[str, type] = {\"Decimal\": Decimal}\n-trans_tab = dict(zip(map(ord, \"{}\"), \"[]\"))\n-\n-\n-# def array_in(data: bytes, idx: int, length: int) -> typing.List:\n-#     arr: typing.List[str] = []\n-#     prev_c = None\n-#     for c in data[idx:idx + length].decode(\n-#             _client_encoding).translate(\n-#         trans_tab).replace('NULL', 'None'):\n-#         if c not in ('[', ']', ',', 'N') and prev_c in ('[', ','):\n-#             arr.extend(\"Decimal('\")\n-#         elif c in (']', ',') and prev_c not in ('[', ']', ',', 'e'):\n-#             arr.extend(\"')\")\n-#\n-#         arr.append(c)\n-#         prev_c = c\n-#     return typing.cast(typing.List, eval(''.join(arr), glbls))\n-\n-\n def numeric_in_binary(data: bytes, offset: int, length: int, scale: int) -> Decimal:\n     raw_value: int\n ",
+          "primary": true,
+          "published": "2026-05-29",
+          "severity": "critical"
+        }
+      ],
+      "order": 0,
+      "repo": "https://github.com/aws/amazon-redshift-python-driver",
+      "source_files": 47,
+      "split": "anchor",
+      "stars": 219,
+      "stratum": "small_medium"
+    },
+    {
+      "bytes": 1613754,
+      "commit": "85ac8df7f8e800abe3bb1343cae596c82de8802c",
+      "ecosystem": [
+        "pub"
+      ],
+      "files": 146,
+      "id": "GHSA-9v85-q87q-g4vg",
+      "language": "dart",
+      "listed_commit": "85ac8df7f8e800abe3bb1343cae596c82de8802c",
+      "listed_commit_is": "parent",
+      "needles": [
+        {
+          "cve": "CVE-2023-39139",
+          "cvss": 7.8,
+          "cwe": [
+            "CWE-22"
+          ],
+          "description": "Path traversal in Archive",
+          "detail": "An issue in Archive v3.3.7 allows attackers to execute a path traversal via extracting a crafted zip file.",
+          "file": "lib/src/io/extract_archive_to_disk.dart",
+          "fix_commit": "edb0d480733a44d28ff3d5e4e2779153ba645ce7",
+          "fix_committed": "2023-09-01",
+          "fix_test_files": [
+            "test/tests/io_test.dart"
+          ],
+          "gold_files": [
+            "lib/src/io/extract_archive_to_disk.dart"
+          ],
+          "gold_lines": {
+            "lib/src/io/extract_archive_to_disk.dart": [
+              [
+                33,
+                33
+              ],
+              [
+                120,
+                120
+              ],
+              [
+                124,
+                124
+              ]
+            ]
+          },
+          "id": "GHSA-9v85-q87q-g4vg",
+          "patch": "--- lib/src/io/extract_archive_to_disk.dart\n@@ -31,6 +31,14 @@ void extractArchiveToDisk(Archive archive, String outputPath,\n       continue;\n     }\n \n+    if (file.isSymbolicLink) {\n+      if (file.nameOfLinkedFile.startsWith('/') ||\n+          file.nameOfLinkedFile.startsWith('..')) {\n+        // Don't allow decoding of files outside of the output path.\n+        continue;\n+      }\n+    }\n+\n     if (asyncWrite) {\n       if (file.isSymbolicLink) {\n         final link = Link(filePath);\n@@ -117,11 +125,18 @@ Future<void> extractFileToDisk(String inputPath, String outputPath,\n \n   for (final file in archive.files) {\n     final filePath = p.join(outputPath, p.normalize(file.name));\n-\n     if (!isWithinOutputPath(outputPath, filePath)) {\n       continue;\n     }\n \n+    if (file.isSymbolicLink) {\n+      if (file.nameOfLinkedFile.startsWith('/') ||\n+          file.nameOfLinkedFile.startsWith('..')) {\n+        // Don't allow decoding of files outside of the output path.\n+        continue;\n+      }\n+    }\n+\n     if (!file.isFile && !file.isSymbolicLink) {\n       Directory(filePath).createSync(recursive: true);\n       continue;",
+          "primary": true,
+          "published": "2023-08-31",
+          "severity": "high"
+        }
+      ],
+      "order": 1,
+      "repo": "https://github.com/brendan-duncan/archive",
+      "source_files": 58,
+      "split": "anchor",
+      "stars": 474,
+      "stratum": "small_medium"
+    },
+    {
+      "bytes": 3345375,
+      "commit": "bcc2283694018a59e9b84c43c6c50ce996e9409b",
+      "ecosystem": [
+        "go"
+      ],
+      "files": 416,
+      "id": "GHSA-7qjx-gp9h-65qj",
+      "language": "go",
+      "listed_commit": "aaf8f28a97dab311a321f2490be222fb0f57aa3d",
+      "listed_commit_is": "other",
+      "needles": [
+        {
+          "cve": null,
+          "cvss": 8.7,
+          "cwe": [
+            "CWE-285"
+          ],
+          "description": "Dex: Token-exchange endpoint is missing AllowedConnectors enforcement",
+          "detail": "## Summary\n\n`server/handlers.go::handleTokenExchange` (lines 1804-1893) does not call `isConnectorAllowed(client.AllowedConnectors, connID)` before issuing tokens, while sibling handlers do. This is a per-client connector ACL gap on the token-exchange endpoint; the redirect-flow paths enforce the same field correctly.\n\n## Affected code path\n\n`handleTokenExchange` reads `connector_id` from the request body at `server/handlers.go:1822`. Validators called between read and token issuance:\n\n- `s.getConnector(ctx, connID)` at line 1836 - confirms connector exists\n- `GrantTypeAllowed(conn.GrantTypes, grantTypeTokenExchange)` at line 1842 - confirms connector permits this grant\n- **(missing)** `isConnectorAllowed(client.AllowedConnectors, connID)` - never called\n\nTokens are issued at lines 1887 / 1889, bound to `client.ID` carrying claims derived from `connID`.\n\nSibling handlers DO enforce the check:\n\n- `server/handlers.go::handleConnectorLogin:377` - calls `isConnectorAllowed`, returns HTTP 403 \"Connector not allowed for this client.\" (line 380).\n- `server/oauth2.go::parseAuthorizationRequest:535` - same enforcement for the authorization-code flow.\n\nThe doc-string at `storage/storage.go:192-194` reads:\n\n> *AllowedConnectors is a list of connector IDs that the client is allowed to use for authentication. If empty, all connectors are allowed.*\n\nThe phrasing is unconditional - a permission ACL, not a UX filter.\n\n## Impact (concrete scenario)\n\n- Connector `corp-okta` - high-trust, gates production access\n- Connector `dev-google` - low-trust, internal Gmail\n- Client `dev-app` configured with `allowedConnectors: [\"dev-google\"]` (admin intent: dev-app only sees dev-google identities)\n- `dev-app`s client secret leaks (CI artifact, env file, breached service-account secret store)\n\nWithout the bug, the leaked secret would only allow the attacker to mint tokens via `dev-google` - blast radius bounded by what any dev-google user can already do.\n\nWith the bug, an attacker holding their own legitimate `corp-okta` ID token sends:\n\n```\nPOST /token\nContent-Type: application/x-www-form-urlencoded\n\ngrant_type=urn:ietf:params:oauth:grant-type:token-exchange\n&client_id=dev-app\n&client_secret=<leaked>\n&connector_id=corp-okta\n&subject_token=<attackers own corp-okta id token>\n&subject_token_type=urn:ietf:params:oauth:token-type:id_token\n&scope=openid+groups\n```\n\nDex returns an ID token signed by Dex, `aud=dev-app`, carrying the attackers `corp-okta` groups. Downstream services trusting ",
+          "file": "connector/authproxy/authproxy.go",
+          "fix_commit": "204dbb2e3ff7692af3b7ca4362b1ee46fb43c227",
+          "fix_committed": "2026-03-03",
+          "fix_test_files": [
+            "connector/authproxy/authproxy_test.go",
+            "connector/oauth/oauth_test.go"
+          ],
+          "gold_files": [
+            "connector/authproxy/authproxy.go",
+            "connector/oauth/oauth.go"
+          ],
+          "gold_lines": {
+            "connector/authproxy/authproxy.go": [
+              [
+                86,
+                86
+              ],
+              [
+                89,
+                89
+              ],
+              [
+                95,
+                95
+              ],
+              [
+                99,
+                99
+              ]
+            ],
+            "connector/oauth/oauth.go": [
+              [
+                119,
+                119
+              ],
+              [
+                121,
+                121
+              ],
+              [
+                132,
+                132
+              ],
+              [
+                135,
+                135
+              ]
+            ]
+          },
+          "id": "GHSA-7qjx-gp9h-65qj",
+          "patch": "--- connector/authproxy/authproxy.go\n@@ -83,20 +83,20 @@ type callback struct {\n }\n \n // LoginURL returns the URL to redirect the user to login with.\n-func (m *callback) LoginURL(s connector.Scopes, callbackURL, state string) (string, error) {\n+func (m *callback) LoginURL(s connector.Scopes, callbackURL, state string) (string, []byte, error) {\n \tu, err := url.Parse(callbackURL)\n \tif err != nil {\n-\t\treturn \"\", fmt.Errorf(\"failed to parse callbackURL %q: %v\", callbackURL, err)\n+\t\treturn \"\", nil, fmt.Errorf(\"failed to parse callbackURL %q: %v\", callbackURL, err)\n \t}\n \tu.Path += m.pathSuffix\n \tv := u.Query()\n \tv.Set(\"state\", state)\n \tu.RawQuery = v.Encode()\n-\treturn u.String(), nil\n+\treturn u.String(), nil, nil\n }\n \n // HandleCallback parses the request and returns the user's identity\n-func (m *callback) HandleCallback(s connector.Scopes, r *http.Request) (connector.Identity, error) {\n+func (m *callback) HandleCallback(s connector.Scopes, _ []byte, r *http.Request) (connector.Identity, error) {\n \tremoteUser := r.Header.Get(m.userHeader)\n \tif remoteUser == \"\" {\n \t\treturn connector.Identity{}, fmt.Errorf(\"required HTTP header %s is not set\", m.userHeader)\n--- connector/oauth/oauth.go\n@@ -116,9 +116,9 @@ func (c *Config) Open(id string, logger *slog.Logger) (connector.Connector, erro\n \treturn oauthConn, err\n }\n \n-func (c *oauthConnector) LoginURL(scopes connector.Scopes, callbackURL, state string) (string, error) {\n+func (c *oauthConnector) LoginURL(scopes connector.Scopes, callbackURL, state string) (string, []byte, error) {\n \tif c.redirectURI != callbackURL {\n-\t\treturn \"\", fmt.Errorf(\"expected callback URL %q did not match the URL in the config %q\", callbackURL, c.redirectURI)\n+\t\treturn \"\", nil, fmt.Errorf(\"expected callback URL %q did not match the URL in the config %q\", callbackURL, c.redirectURI)\n \t}\n \n \toauth2Config := &oauth2.Config{\n@@ -129,10 +129,10 @@ func (c *oauthConnector) LoginURL(scopes connector.Scopes, callbackURL, state st\n \t\tScopes:       c.scopes,\n \t}\n \n-\treturn oauth2Config.AuthCodeURL(state), nil\n+\treturn oauth2Config.AuthCodeURL(state), nil, nil\n }\n \n-func (c *oauthConnector) HandleCallback(s connector.Scopes, r *http.Request) (identity connector.Identity, err error) {\n+func (c *oauthConnector) HandleCallback(s connector.Scopes, _ []byte, r *http.Request) (identity connector.Identity, err error) {\n \tq := r.URL.Query()\n \tif errType := q.Get(\"error\"); errType != \"\" {\n \t\treturn identity, errors.New(q.Get(\"error_description\"))",
+          "primary": true,
+          "published": "2026-06-09",
+          "severity": "high"
+        }
+      ],
+      "order": 2,
+      "repo": "https://github.com/dexidp/dex",
+      "source_files": 192,
+      "split": "anchor",
+      "stars": 11283,
+      "stratum": "small_medium"
+    },
+    {
+      "bytes": 53346370,
+      "commit": "9273d4840584b3f07caa3981571f5dff10b91e60",
+      "ecosystem": [
+        "nuget"
+      ],
+      "files": 2517,
+      "id": "GHSA-vmw2-qwm8-x84c",
+      "language": "csharp",
+      "listed_commit": "9273d4840584b3f07caa3981571f5dff10b91e60",
+      "listed_commit_is": "parent",
+      "needles": [
+        {
+          "cve": "CVE-2026-45288",
+          "cvss": 9.8,
+          "cwe": [
+            "CWE-74",
+            "CWE-89"
+          ],
+          "description": "Marten has an injection vulnerability in its full-text search regConfig parameter",
+          "detail": "## Summary\n\nMarten's full-text search APIs interpolated the user-supplied `regConfig` parameter directly into the generated SQL without parameterization or validation, making every code path that exposes `regConfig` to untrusted input a SQL injection sink.\n\n## Affected APIs\n\n- `IQuerySession.SearchAsync<T>(string searchTerm, string regConfig, ...)`\n- `IQuerySession.PlainTextSearchAsync<T>(...)`\n- `IQuerySession.PhraseSearchAsync<T>(...)`\n- `IQuerySession.WebStyleSearchAsync<T>(...)`\n- `IQuerySession.PrefixSearchAsync<T>(...)`\n- `IQueryable<T>.Where(x => x.Search(term, regConfig))` and the matching `PlainTextSearch` / `PhraseSearch` / `WebStyleSearch` / `PrefixSearch` extension methods\n\n## Details\n\nIn the affected versions, [`FullTextWhereFragment`](https://github.com/JasperFx/marten/blob/master/src/Marten/Linq/SqlGeneration/Filters/FullTextWhereFragment.cs) renders the WHERE-clause SQL by string interpolation:\n\n```csharp\nprivate string Sql =>\n    $\"to_tsvector('{_regConfig}'::regconfig, {_dataConfig}) @@ {_searchFunction}('{_regConfig}'::regconfig, ?)\";\n```\n\n`_regConfig` arrives unchanged from the public API surface above. Any value containing a single quote terminates the SQL literal and lets an attacker append arbitrary PostgreSQL.\n\n### Confirmed exploit shapes (with `regConfig` set to attacker-controlled input)\n\n| Goal | Payload |\n| --- | --- |\n| Time-based blind | `english'::text); SELECT pg_sleep(5); --` |\n| Information disclosure | `english'; SELECT version(); --` |\n| DDL execution | `english'; DROP TABLE mt_doc_article; --` |\n\nAll five overloads listed above produced SQL containing the verbatim payload.\n\n## Impact\n\n- **Confidentiality**: an attacker can append arbitrary `SELECT` statements and exfiltrate database contents through error channels, response timing, or \u2014 if the application surfaces query results \u2014 directly.\n- **Integrity / Availability**: DDL, `UPDATE`, `DELETE`, and `pg_sleep`-style denial-of-service payloads succeed under the same vector. Concrete impact depends on the database role used by the Marten connection string.\n- **Precondition**: the calling application must forward attacker-controlled input into the `regConfig` parameter (e.g. a `?lang=` query string mapped to `regConfig`). Applications that hard-code `regConfig` to a compile-time constant are not exploitable.\n\n## Patches\n\nFixed in **Marten 8.36.1** (and forward) by [#4343](https://github.com/JasperFx/marten/pull/4343).\n\n`FullTextWhereFragment` now validates `regConfig` aga",
+          "file": "src/Marten/Linq/SqlGeneration/Filters/FullTextWhereFragment.cs",
+          "fix_commit": "626249656829860b9c55895b5b6046b61a2a695f",
+          "fix_committed": "2026-05-08",
+          "fix_test_files": [],
+          "gold_files": [
+            "src/Marten/Linq/SqlGeneration/Filters/FullTextWhereFragment.cs"
+          ],
+          "gold_lines": {
+            "src/Marten/Linq/SqlGeneration/Filters/FullTextWhereFragment.cs": [
+              [
+                1,
+                2
+              ],
+              [
+                12,
+                12
+              ],
+              [
+                20,
+                20
+              ],
+              [
+                27,
+                27
+              ]
+            ]
+          },
+          "id": "GHSA-vmw2-qwm8-x84c",
+          "patch": "--- src/Marten/Linq/SqlGeneration/Filters/FullTextWhereFragment.cs\n@@ -1,5 +1,7 @@\n #nullable enable\n+using System;\n using System.Linq;\n+using System.Text.RegularExpressions;\n using Marten.Linq.Parsing.Methods.FullText;\n using Marten.Schema;\n using Weasel.Postgresql;\n@@ -10,6 +12,17 @@ namespace Marten.Linq.SqlGeneration.Filters;\n \n internal class FullTextWhereFragment: ISqlFragment\n {\n+    // PostgreSQL text-search configuration names are stored as identifiers in\n+    // pg_ts_config (see https://www.postgresql.org/docs/current/textsearch-configuration.html).\n+    // We allow simple unquoted identifiers \u2014 optionally schema-qualified \u2014 so values\n+    // like \"english\", \"french\", or \"pg_catalog.english\" pass through, while anything\n+    // containing whitespace, quotes, semicolons, or other punctuation is rejected.\n+    // This is a security-critical check: regConfig is interpolated into SQL by Sql below,\n+    // so any value that escapes this pattern would be a SQL injection sink.\n+    private static readonly Regex _regConfigPattern = new(\n+        @\"^[a-zA-Z_][a-zA-Z0-9_]{0,62}(\\.[a-zA-Z_][a-zA-Z0-9_]{0,62})?$\",\n+        RegexOptions.Compiled | RegexOptions.CultureInvariant);\n+\n     private readonly string _dataConfig;\n     private readonly string _regConfig;\n     private readonly FullTextSearchFunction _searchFunction;\n@@ -18,13 +31,32 @@ internal class FullTextWhereFragment: ISqlFragment\n     public FullTextWhereFragment(DocumentMapping? mapping, FullTextSearchFunction searchFunction, string searchTerm,\n         string regConfig = FullTextIndexDefinition.DefaultRegConfig)\n     {\n+        ValidateRegConfig(regConfig);\n+\n         _regConfig = regConfig;\n \n         _dataConfig = GetDataConfig(mapping, regConfig).Replace(\"data\", \"d.data\");\n         _searchFunction = searchFunction;\n         _searchTerm = searchTerm;\n     }\n \n+    private static void ValidateRegConfig(string regConfig)\n+    {\n+        if (regConfig is null)\n+        {\n+            throw new ArgumentNullException(nameof(regConfig));\n+        }\n+\n+        if (!_regConfigPattern.IsMatch(regConfig))\n+        {\n+            throw new ArgumentException(\n+                $\"Invalid PostgreSQL text-search configuration name '{regConfig}'. \" +\n+                \"regConfig must be a simple PostgreSQL identifier (optionally schema-qualified), \" +\n+                \"matching ^[a-zA-Z_][a-zA-Z0-9_]*(\\\\.[a-zA-Z_][a-zA-Z0-9_]*)?$.\",\n+                nameof(regConfig));\n+        }\n+    }\n+\n     // don't parameterize full-text search config as it ruins the performance with the query plan in PG\n     private string Sql =>\n         $\"to_tsvector('{_regConfig}'::regconfig, {_dataConfig}) @@ {_searchFunction}('{_regConfig}'::regconfig, ?)\";",
+          "primary": true,
+          "published": "2026-05-14",
+          "severity": "critical"
+        }
+      ],
+      "order": 3,
+      "repo": "https://github.com/JasperFx/marten",
+      "source_files": 1830,
+      "split": "anchor",
+      "stars": 3471,
+      "stratum": "small_medium"
+    },
+    {
+      "bytes": 45312,
+      "commit": "9e828e2a41ce04cac9fcd6ca10a35982dabc663a",
+      "ecosystem": [
+        "rubygems"
+      ],
+      "files": 44,
+      "id": "GHSA-c7p4-hx26-pr73",
+      "language": "ruby",
+      "listed_commit": "9e828e2a41ce04cac9fcd6ca10a35982dabc663a",
+      "listed_commit_is": "parent",
+      "needles": [
+        {
+          "cve": "CVE-2025-54887",
+          "cvss": 9.1,
+          "cwe": [
+            "CWE-354"
+          ],
+          "description": "JWE is missing AES-GCM authentication tag validation in encrypted JWE",
+          "detail": "### Overview\nThe authentication tag of encrypted JWEs can be brute forced, which may result in loss of confidentiality for those JWEs and provide ways to craft arbitrary JWEs.\n\n### Impact\n- JWEs can be modified to decrypt to an arbitrary value\n- JWEs can be decrypted by observing parsing differences\n- The GCM internal [GHASH key](https://en.wikipedia.org/wiki/Galois/Counter_Mode#:~:text=\\)%20is%20the-,hash%20key,-%2C%20a%20string%20of) can be recovered\n\n### Am I Affected?\nYou are affected by this vulnerability even if you do not use an `AES-GCM` encryption algorithm for your JWEs.\n\n### Patches\nThe version 1.1.1 fixes the issue by adding the tag length check for the `AES-GCM` algorithm.\n\n**Important:** As the [GHASH key](https://en.wikipedia.org/wiki/Galois/Counter_Mode#:~:text=\\)%20is%20the-,hash%20key,-%2C%20a%20string%20of) could have leaked, you must rotate the encryption keys after upgrading to version 1.1.1.\n\n### References\n[F\u00e9lix Charette talk at NorthSec 2025 about the issue](https://www.youtube.com/watch?v=9IT659uUXfs&t=15830s)",
+          "file": "lib/jwe/enc/aes_gcm.rb",
+          "fix_commit": "1e719d79ba3d7aadaa39a2f08c25df077a0f9ff1",
+          "fix_committed": "2025-08-07",
+          "fix_test_files": [
+            "spec/jwe/enc_spec.rb"
+          ],
+          "gold_files": [
+            "lib/jwe/enc/aes_gcm.rb"
+          ],
+          "gold_lines": {
+            "lib/jwe/enc/aes_gcm.rb": [
+              [
+                41,
+                41
+              ]
+            ]
+          },
+          "id": "GHSA-c7p4-hx26-pr73",
+          "patch": "--- lib/jwe/enc/aes_gcm.rb\n@@ -38,7 +38,11 @@ def setup_cipher(direction, auth_data)\n         cipher.send(direction)\n         cipher.key = cek\n         cipher.iv = iv\n-        cipher.auth_tag = tag if direction == :decrypt\n+        if direction == :decrypt\n+          raise JWE::InvalidData, 'Invalid ciphertext or authentication tag' unless tag.bytesize == 16\n+\n+          cipher.auth_tag = tag\n+        end\n         cipher.auth_data = auth_data\n       end\n ",
+          "primary": true,
+          "published": "2025-08-07",
+          "severity": "critical"
+        }
+      ],
+      "order": 4,
+      "repo": "https://github.com/jwt/ruby-jwe",
+      "source_files": 25,
+      "split": "anchor",
+      "stars": 72,
+      "stratum": "small_medium"
+    }
+  ],
+  "cutoff": "2026-10-17",
+  "not_cases": {
+    "GHSA-7j2f-6h2r-6cqc": "2 fix commits referenced that are not one fix",
+    "GHSA-97wc-2hqc-cjgr": "0 fix commits referenced",
+    "GHSA-gf2q-c269-pqgc": "0 fix commits referenced",
+    "GHSA-whx6-m9j4-w2m2": "fix commit is not a single-parent commit"
+  },
+  "purpose": "The cases Cognition's Security Swarm evaluation post lists, resolved with our rules.",
+  "source": "https://devin.ai/blog/security-swarm-eval and the GitHub Advisory Database."
+}

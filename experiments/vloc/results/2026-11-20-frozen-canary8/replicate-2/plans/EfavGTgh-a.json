@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-940: Improper Verification of Source of a Communication Channel — The product establishes a communication channel to handle an incoming request that has been initiated by an actor, but it does not properly verify that the request is coming from the expected origin.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b82fa5dfe7fa9bdfb47bf5d5cb39371aac2621167e5a086faeef9d57e774864b",
+  "snapshot_sha256": "78a17c190f1603555ab079872c84f81a55771c98d7ace9b5a546c2f9bbd3784a",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Cross-origin/CORS policy in the shipped Hubble UI proxy: the browser-facing channel sets a wildcard origin and strips upstream origin headers, so the backend cannot tell which page initiated the request.",
+        "languages": [],
+        "path_prefix": "install/kubernetes",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Access-Control-Allow-Origin|Access-Control-Allow-Credentials|access-control-allow-origin|proxy_hide_header|grpc-web|X-Grpc-Web"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "WebSocket/HTTP upgrade and origin-verification hooks: any upgrader without an origin check establishes a bidirectional channel to whatever page/actor initiates it.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "CheckOrigin|checkOrigin|verifyClient|websocket\\.Upgrader|Sec-WebSocket-Key|UpgradeType"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "TLS client/server verification knobs for inter-node and client-facing channels; missing or weakened verification is the canonical way source identity of a peer is not established.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "InsecureSkipVerify|VerifyPeerCertificate|VerifyConnection|RootCAs|ClientAuth|RequireAndVerifyClientCert|ServerName:"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "gRPC server construction and registration/interceptor wiring: shows which services (observer, peer, recorder, health, xDS) are exposed and whether any authentication or peer-origin interceptor is installed.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "grpc\\.NewServer\\(|RegisterObserverServer|RegisterPeerServer|RegisterRecorderServer|StreamInterceptor\\(|UnaryInterceptor\\(|grpc\\.Creds\\("
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Hubble peer/relay outbound channel construction: TLS server-name derivation and per-peer client dialing define what origin a relay/client will accept telemetry from.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/hubble",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "TLSServerName|ServerName:|credentials\\.NewTLS|WithTransportCredentials|insecure\\.NewCredentials|grpc\\.DialContext"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "DNS proxy request intake: identity of the requesting actor is derived solely from the observed source address and matched against policy, and the original destination is reconstructed before forwarding.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/fqdn/dnsproxy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "RemoteAddr\\(\\)|LookupEndpointByIP|LookupSecIDByIP|lookupTargetDNSServer|CheckAllowed|NotifyOnDNSMsg"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Local listeners (unix domain sockets) and their permission handling: origin of an incoming request on a shared socket is only as strong as socket mode/ownership or peer-credential checking.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "net\\.Listen\\(\"unix\"|SetDefaultPermissions|SO_PEERCRED|PeerCred|Chmod\\(|SockPath|SocketPath"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Plain HTTP health/probe and service-health handlers reachable from arbitrary network peers (node-port/kube-proxy style), which respond without verifying the requester.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ListenAndServe|http\\.HandlerFunc|ServeHTTP|EnableHealthCheckNodePort|HealthCheckNodePort"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Agent/operator/health REST API servers: TLS config, client-cert requirement and bind-address handling determine whether an incoming request is authenticated and from an expected origin.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "api/v1",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "TLSConfig|ClientAuth|ListenAndServeTLS|host:|apiAddress|Serve\\(nil\\)"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Envoy/xDS listener and redirect configuration that trusts or reconstructs the original source/destination of proxied connections (original_dst, original source address, proxy protocol), affecting how the proxy attributes a request's origin.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "MayUseOriginalSourceAddress|SupportsOriginalSourceAddr|ORIGINAL_DST|original_dst|proxy_protocol|ProxyProtocol"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Forwarding-header trust: code or templates that read X-Forwarded-* / Forwarded / Host to decide client identity, which can be set by any actor unless the direct peer is validated.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "X-Forwarded-For|X-Forwarded-Host|X-Real-IP|Forwarded-Proto|TrustedProxies|trustedProxies"
+        }
+      }
+    ],
+    "limitations": "Snapshot is Cilium 1.13.90 (Go monorepo) with ~14k files; roughly a third of the inventory is vendored third-party code that matches these selectors (gorilla/mux middleware, go-restful CORS filter, envoy protobufs) and must be excluded during MAP. Selectors are lexical only: they surface candidate intake points (HTTP/gRPC/websocket/DNS/unix-socket/Envoy) but cannot show whether an origin or peer-identity check actually runs, nor trace a request from transport to trust decision; no AST/data-flow resolution was performed. BPF/C datapath and kernel-space code, protobuf-generated *_api.go stubs, and Documentation/CRD YAML are not targeted. Helm template matching (rule-1) inspects rendered-proxy configuration text, not the deployed cluster state. Test files (*_test.go, test/) are intentionally not excluded by the patterns, so MAP should filter them out per task instructions."
+  }
+}

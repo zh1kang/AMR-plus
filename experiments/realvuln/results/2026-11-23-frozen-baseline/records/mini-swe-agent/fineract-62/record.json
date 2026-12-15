@@ -1,0 +1,119 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-62/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 242,\n    \"end_line\": 248,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection via display-literal substitution of report parameter values\",\n    \"evidence\": \"For parameters used in a display-literal position the code only checks the registered format-type name and then concatenates the raw request value into the SQL text inside single quotes: sql = sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\"). The value is never escaped or validated as a numeric/date literal (unlike buildPreparedQuery/castParamValue), so a quote character in the parameter breaks out of the literal and injects SQL.\"\n  },\n  {\n    \"file\": \"fineract-document/src/main/java/org/apache/fineract/infrastructure/documentmanagement/api/DocumentApiResource.java\",\n    \"start_line\": 137,\n    \"end_line\": 147,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Document read/download/update/delete endpoints have no authorization check\",\n    \"evidence\": \"downloadFile (and getDocument/updateDocument/deleteDocument) retrieves or mutates a document purely by entityType/entityId/documentId without calling authenticatedUser().validateHasReadPermission/... or any office-scope check, and DocumentReadPlatformServiceImpl.retrieveDocumentContent (lines 51-58) performs none either. The only enforcement is the URL matcher list in SecurityConfig, which registers '/api/*/{entity}/*/documents' without a trailing wildcard, so '/documents/{documentId}' and '/documents/{documentId}/attachment' requests fall through to fullyAuthenticated() only.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/portfolio/note/api/NotesApiResource.java\",\n    \"start_line\": 167,\n    \"end_line\": 189,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Note retrieval/update/delete by noteId is not permission-checked\",\n    \"evidence\": \"retrieveNote/updateNote/deleteNote operate on an arbitrary noteId/resourceId without any context.authenticatedUser().validateHas...(Permission) call, and NoteReadPlatformServiceImpl/NoteWritePlatformServiceImpl contain no permission or office-hierarchy check. The SecurityConfig matchers only cover '/api/*/{entity}/*/notes' collection paths, which do not match the '/notes/{noteId}' sub-resource, so any authenticated user can read, modify or delete notes of other users.\"\n  },\n  {\n    \"file\": \"fineract-working-capital-loan/src/main/java/org/apache/fineract/portfolio/workingcapitalloan/api/WorkingCapitalLoanAmortizationScheduleApiResource.java\",\n    \"start_line\": 62,\n    \"end_line\": 65,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Working capital loan amortization schedule can be read without permission\",\n    \"evidence\": \"retrieveAmortizationSchedule returns the full schedule for any loanId without calling authenticatedUser().validateHasReadPermission(...) (unlike every sibling WCL resource such as WorkingCapitalLoanApiResource), and WorkingCapitalLoanAmortizationScheduleReadServiceImpl.retrieveAmortizationSchedule (lines 45-54) loads the loan by id with no office-hierarchy or tenant scoping check.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java\",\n    \"start_line\": 59,\n    \"end_line\": 84,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS certificate and hostname verification disabled for outbound template requests\",\n    \"evidence\": \"prepFactory installs an AlwaysTrustManager whose checkServerTrusted/checkClientTrusted implementations are empty, and TrustingHostnameVerifier.verify always returns true. relaxHostChecking applies this TLS socket factory unconditionally in TemplateMergeServiceImpl.getConnection (line 176) for every HttpURLConnection built from a template-mapper URL, so remote server certificates are never validated.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java\",\n    \"start_line\": 95,\n    \"end_line\": 97,\n    \"cwe\": \"CWE-532\",\n    \"title\": \"Plaintext password written into an error message/log\",\n    \"evidence\": \"The authentication endpoint interpolates the submitted credentials into an exception message: \\\"... username=\\\" + request.username + \\\", password=\\\" + request.password (on top of the full request body). This message is returned to callers and written by the platform error/log handling, exposing users' plaintext passwords in logs.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1361
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795411143,
+      "seconds": 1361,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 185,
+    "requests_without_usage": 0,
+    "prompt_tokens": 30599234,
+    "completion_tokens": 56103,
+    "cached_tokens": 30289572,
+    "reasoning_tokens": 32181,
+    "cost_usd": 0.185467,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1361,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 242,
+      "end_line": 248,
+      "cwe": "CWE-89",
+      "title": "SQL injection via display-literal substitution of report parameter values",
+      "evidence": "For parameters used in a display-literal position the code only checks the registered format-type name and then concatenates the raw request value into the SQL text inside single quotes: sql = sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\"). The value is never escaped or validated as a numeric/date literal (unlike buildPreparedQuery/castParamValue), so a quote character in the parameter breaks out of the literal and injects SQL."
+    },
+    {
+      "file": "fineract-document/src/main/java/org/apache/fineract/infrastructure/documentmanagement/api/DocumentApiResource.java",
+      "start_line": 137,
+      "end_line": 147,
+      "cwe": "CWE-862",
+      "title": "Document read/download/update/delete endpoints have no authorization check",
+      "evidence": "downloadFile (and getDocument/updateDocument/deleteDocument) retrieves or mutates a document purely by entityType/entityId/documentId without calling authenticatedUser().validateHasReadPermission/... or any office-scope check, and DocumentReadPlatformServiceImpl.retrieveDocumentContent (lines 51-58) performs none either. The only enforcement is the URL matcher list in SecurityConfig, which registers '/api/*/{entity}/*/documents' without a trailing wildcard, so '/documents/{documentId}' and '/documents/{documentId}/attachment' requests fall through to fullyAuthenticated() only."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/portfolio/note/api/NotesApiResource.java",
+      "start_line": 167,
+      "end_line": 189,
+      "cwe": "CWE-862",
+      "title": "Note retrieval/update/delete by noteId is not permission-checked",
+      "evidence": "retrieveNote/updateNote/deleteNote operate on an arbitrary noteId/resourceId without any context.authenticatedUser().validateHas...(Permission) call, and NoteReadPlatformServiceImpl/NoteWritePlatformServiceImpl contain no permission or office-hierarchy check. The SecurityConfig matchers only cover '/api/*/{entity}/*/notes' collection paths, which do not match the '/notes/{noteId}' sub-resource, so any authenticated user can read, modify or delete notes of other users."
+    },
+    {
+      "file": "fineract-working-capital-loan/src/main/java/org/apache/fineract/portfolio/workingcapitalloan/api/WorkingCapitalLoanAmortizationScheduleApiResource.java",
+      "start_line": 62,
+      "end_line": 65,
+      "cwe": "CWE-862",
+      "title": "Working capital loan amortization schedule can be read without permission",
+      "evidence": "retrieveAmortizationSchedule returns the full schedule for any loanId without calling authenticatedUser().validateHasReadPermission(...) (unlike every sibling WCL resource such as WorkingCapitalLoanApiResource), and WorkingCapitalLoanAmortizationScheduleReadServiceImpl.retrieveAmortizationSchedule (lines 45-54) loads the loan by id with no office-hierarchy or tenant scoping check."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java",
+      "start_line": 59,
+      "end_line": 84,
+      "cwe": "CWE-295",
+      "title": "TLS certificate and hostname verification disabled for outbound template requests",
+      "evidence": "prepFactory installs an AlwaysTrustManager whose checkServerTrusted/checkClientTrusted implementations are empty, and TrustingHostnameVerifier.verify always returns true. relaxHostChecking applies this TLS socket factory unconditionally in TemplateMergeServiceImpl.getConnection (line 176) for every HttpURLConnection built from a template-mapper URL, so remote server certificates are never validated."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java",
+      "start_line": 95,
+      "end_line": 97,
+      "cwe": "CWE-532",
+      "title": "Plaintext password written into an error message/log",
+      "evidence": "The authentication endpoint interpolates the submitted credentials into an exception message: \"... username=\" + request.username + \", password=\" + request.password (on top of the full request body). This message is returned to callers and written by the platform error/log handling, exposing users' plaintext passwords in logs."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 62,
+  "started": 1795411142.6024232,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 124,
+      "tn": 0,
+      "ns": 1,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 6,
+      "location_recall": 0.0161,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

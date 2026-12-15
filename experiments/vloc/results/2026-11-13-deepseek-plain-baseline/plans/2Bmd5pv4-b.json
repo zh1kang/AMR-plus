@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-61: UNIX Symbolic Link (Symlink) Following — The product, when opening a file or directory, does not sufficiently account for when the file is a symbolic link that resolves to a target outside of the intended control sphere. This could allow an attacker to cause the product to operate on unauthorized files.\n\nCWE-363: Race Condition Enabling Link Following — The product checks the status of a file or directory before accessing it, which produces a race condition in which the file can be replaced with a link before the access is performed, causing the product to access the wrong file.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "602964ef991ed554d9df463202728a8ad831866a0f7ba643e55d6b3ff721f0eb",
+  "snapshot_sha256": "340e1d86723924c5f6d4ab45233b806d3dc75a3402e9b61caea896512d31d5a7",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Extended-attribute label API calls: the follow/no-follow pair (Setxattr/Getxattr vs Lsetxattr/Lgetxattr) is the primary decision point for CWE-61, since the following variants resolve an attacker-influenced path to the symlink target while the L* variants act on the link itself.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "unix[.](Lsetxattr|Lgetxattr|Lremovexattr|Setxattr|Getxattr|Removexattr)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Label entry points and the recursive driver (chcon, rchcon, lSetFileLabel, setFileLabel, lFileLabel, fileLabel, SetFileLabel, LsetFileLabel, Relabel) that take a path string rather than an open descriptor, so the resolved target is whatever the path names at call time.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(lSetFileLabel|setFileLabel|lFileLabel|fileLabel|rchcon|chcon|SetFileLabel|LsetFileLabel|Relabel|LRelabel)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Path-based opens used to read/write selinuxfs control files and policy data; a path is opened or stat-ed by name rather than through a verified handle, which is the check-then-use surface for CWE-363.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os[.](OpenFile|Open|ReadFile|WriteFile|Readlink|Stat|Lstat)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Path construction under the selinuxfs mount point and the policy root, where the mount point derives from /proc/self/mountinfo and the policy directory name from /etc/selinux/config; a symlinked or swapped component beneath these directories redirects later label reads and writes.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "filepath[.]Join[(].*(getSelinuxMountPoint|policyRoot)"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Directory-tree walkers that hand bare path strings (plus stale FileInfo/DirEntry) to worker goroutines, giving a window between stat and use in which an entry can be replaced by a symlink (CWE-363); also catches the walk-argument structs that carry path plus metadata.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(filepath[.]Walk|WalkDir|walkFn|type walkArgs|os[.]FileInfo|fs[.]DirEntry)"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Comments and identifiers that state the follow versus no-follow contract, pinning the intended control sphere so intended-follow paths can be separated from paths that must not resolve outside the relabeled tree.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)(symlink|ModeSymlink|Lstat|NOFOLLOW)"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Hardened open helpers (procfs handle open plus pathrs.Reopen) that are the intended race-safe alternative; needed as contrast evidence so call sites bypassing them are distinguishable from sites already using verified handles.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(openProcThreadSelf|openProcSelf|openProcPid|pathrs[.](Reopen|Open)|procfs[.](OpenProcRoot|Handle))"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Caller-influenced or config-derived components embedded into policy and context file paths (policy root from SELINUXTYPE, per-user context files, HOME/SUDO_USER-derived exclusions); these inputs decide whether the resolved path can escape the intended policy directory.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(readConfig|selinuxUsersDir|defaultContexts|selinuxConfig|contextFile|Getenv|user[.]Lookup|excludePaths)"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "String-based predicates evaluated before the modifying call (ErrNotExist tolerance, fastMode label short-circuit, path trimming and prefix tests, empty-path rejection); the check/action pair over the same string is the canonical CWE-363 shape in this repository.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(os[.]ErrNotExist|fastMode|TrimSuffix|HasPrefix|ErrEmptyPath)"
+        }
+      }
+    ],
+    "limitations": "Lexical only: whether a given xattr or open call actually follows a symlink depends on flags, argument order, and descriptor provenance that MAP must reason about, and no reachability or exploitability is asserted here. fd-based variants (fsetxattr/fgetxattr/fchmodat) and syscalls reached through aliasing or wrappers not spelled unix.X(...) are not enumerated. The pwalk/pwalkdir matchers surface paths handed to callbacks but cannot show which callback later reopens the path; cross-file data flow is out of MAP-adjacent scope. The repository vendors no x/sys or securejoin sources, so pathrs.Reopen/procfs handle semantics are visible only through call sites and comments. Test files (selinux_linux_test.go, pwalk_test.go, pwalkdir_test.go, label_*_test.go) intentionally match several patterns and are context only, not findings. Stub files (selinux_stub.go, label_stub.go) match rule-2 as no-op API mirrors. No findings, attack prerequisites, or reproduction details are claimed at this stage."
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-330: Use of Insufficiently Random Values — The product uses insufficiently random numbers or values in a security context that depends on unpredictable numbers.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "837790e2e13d79406dea790edb11939080651409be9f4e474054a77fe654521f",
+  "snapshot_sha256": "1e95c3473c4c02531853ee4008d62e6445e4b5c8db48d81a4803c4e86b82a76b",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Entropy acquisition path: confirm every OS/entropy read funnels through getrandom rather than a weakened fallback, and check error handling around the system RNG call.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_core/src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "getrandom|OsRng|try_fill_bytes|fill_bytes"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "SeedableRng construction surface (from_seed / from_rng / seed_from_u64 / from_entropy): the decision point for whether a PRNG used in a security context is seeded from fresh entropy, a caller-supplied RNG, or a low-entropy u64.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_core/src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "fn (from_seed|from_rng|from_entropy|seed_from_u64)|Seed::default|try_fill_bytes\\(seed"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Insecure-by-design seeding of a derived PRNG state from a single u64 (PCG32 expansion) is explicitly documented as unsuitable for cryptography; locate the implementation and every override.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_core/src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "seed_from_u64|not suitable for cryptography|MUL: u64|INC: u64|pcg32"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Reseeding logic: whether reseed failures are swallowed (continuing to emit output from an already-seeded/possibly weak state) and how the reseed threshold/budget is tracked.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs/adapter",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "bytes_until_reseed|threshold|warn!|reseed|from_rng\\(&mut self.reseeder\\)"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Fork protection relies on a monotonic in-process counter rather than fresh entropy or PID; review for wrap-around/missed-reseed conditions that would let parent and child emit identical streams.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs/adapter",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "fork_counter|get_fork_counter|pthread_atfork|RESEEDING_RNG_FORK_COUNTER|wrapping_sub"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Thread-local CSPRNG initialization and failure policy: verify thread_rng is seeded from OsRng (not a fixed or time-derived value) and that seeding failure aborts rather than degrades.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "THREAD_RNG_KEY|from_rng\\(OsRng\\)|thread_local|THREAD_RNG_RESEED_THRESHOLD|panic!"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "CryptoRng marker implementations determine whether an insecure generator can be silently used in a security context; audit each claim against the underlying algorithm.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "impl[^\\n]*CryptoRng for|CryptoRng \\+ |insecure|not suitable for cryptographic"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Non-cryptographic generators (SmallRng/xoshiro) and their seed derivation (SplitMix64, PHI constant) plus the all-zero-seed remap to a constant, which reduces seed diversity when callers pass degenerate seeds.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Xoshiro|SmallRng|PHI|seed_from_u64|all\\(\\|&x\\| x == 0\\)|insecure"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Companion PRNG seed ingestion: bit truncation/discard and state-from-seed helpers that silently reduce effective seed entropy.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_pcg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "read_u64_into|from_state_incr|discard one bit|ignored|seed_u64"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "ChaCha seeding fixes stream identifier and block counter to zero, so identical seeds produce identical keystreams; relevant where the RNG is seeded from predictable data or reused as a nonce-free stream cipher.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_chacha/src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new\\(&seed, &\\[0u8; 8\\]\\)|set_stream|set_word_pos|nonce|stream_id"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Deterministic/mock generators (arithmetic sequence, constant output when increment is 0) that must not reach production security paths.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs/mock.rs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "StepRng|wrapping_add|increment|testing purposes"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Hardcoded literal seeds and zero-filled seed buffers in library (non-doc) code that would make generated values predictable.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "from_seed\\(\\[|from_seed\\(&\\[|\\[0u8; (16|32)\\]|\\[0u32; (4|8|64)\\]|seed_from_u64\\(0\\)"
+        }
+      }
+    ],
+    "limitations": "Read-only lexical localization over a Rust rand workspace; string/doc-comment matches (e.g. 'insecure', example blocks, benches, tests, CHANGELOG) will produce substantial noise that MAP must filter. Data-flow from entropy source to security-sensitive consumer, feature-gated code paths (std/getrandom/small_rng/std_rng, cfg(unix) vs non-Unix fork stub at reseeding.rs:319-325), generic monomorphization, and dependency-internal behavior of the external getrandom crate are not resolved here. Selectors do not cover numeric-bias/uniformity issues in distributions (separate weakness), macro-generated code in rand_chacha/src/chacha.rs, or entropy consumption ordering; ast matchers are unavailable for Rust so all matching is textual."
+  }
+}

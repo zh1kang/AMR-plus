@@ -1,0 +1,413 @@
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-012
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: introduction/views.py:758-765 class=broken_access_control primary=CWE-639 accepted=CWE-639,CWE-284,CWE-285,CWE-862
+label description: Broken access control via client-side cookie: admin access is granted when request.COOKIES.get('admin') == '1', identical to ba_lab. Attacker can forge the admin cookie
+neighbour label within 10 lines: pygoat-050 lines 766-766 CWE-798 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     754      password = request.POST.get('pass')
+     755      print(password)
+     756      print(name)
+     757      if name:
+  >  758          if request.COOKIES.get('admin') == "1":
+  >  759              return render(
+  >  760                  request, 
+  >  761                  'Lab_2021/A1_BrokenAccessControl/broken_access_lab_1.html', 
+  >  762                  {
+  >  763                      "data":"0NLY_F0R_4DM1N5",
+  >  764                      "username": "admin"
+  >  765                  })
+     766          elif (name=='jack' and password=='jacktheripper'): # Will implement hashing here
+     767              html = render(
+     768              request, 
+     769              'Lab_2021/A1_BrokenAccessControl/broken_access_lab_1.html', 
+plan: file_status=selected signals_in_file=262 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0031', 'shard-0032', 'shard-0033', 'shard-0034', 'shard-0035', 'shard-0036'] shards_near=['shard-0046', 'shard-0047']
+  selector rule-12: Authentication and authorization decisions based on client-controlled cookies/headers or missing checks
+  selector rule-13: Insecure cookie/session attributes (no secure/httponly, samesite disabled, attacker-influenced values)
+  selector rule-20: Credential handling via string equality, plaintext storage, or credential material dumped in models/settings
+  shard shard-0046: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0047: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0032 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[748, 775]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [93, 101] CWE-79 Reflected XSS: search query rendered without escaping via |safe
+      * lines [106, 118] CWE-79 XSS via incomplete input filtering before |safe rendering
+  shard-0046 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[748, 775]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [679, 680] CWE-338 Ticket codes generated with non-cryptographic PRNG
+      * lines [758, 775] CWE-639 Admin authorization decided by client-controlled cookie (a1_broken_access_lab_1)
+      * lines [766, 766] CWE-798 Hardcoded user credentials in source comparison
+      * lines [791, 797] CWE-290 Admin privilege granted based on spoofable User-Agent header (a1_broken_access_lab_2)
+  shard-0047 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[748, 775]] covers_label_lines=True
+    its answer: 7 finding(s), 7 in the label's file(s)
+      * lines [753, 756] CWE-532 Plaintext password written to server logs/stdout
+      * lines [758, 758] CWE-565 Authorization decision based on client-controlled, unsigned cookie
+      * lines [766, 766] CWE-798 Hardcoded plaintext credentials used for authentication
+      * lines [774, 774] CWE-1004 Security-relevant cookie set without HttpOnly/Secure/SameSite attributes
+      * lines [782, 783] CWE-352 CSRF protection disabled on credential-processing / cookie-setting view
+      * lines [791, 797] CWE-290 Admin privilege granted based on spoofable User-Agent header
+  shard-0048 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[748, 775]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [757, 765] CWE-807 Authorization decision made from an unauthenticated client cookie
+      * lines [806, 815] CWE-798 Hardcoded plaintext credentials used for authentication decisions
+      * lines [837, 841] CWE-862 Missing authorization check on admin secret endpoint
+      * lines [854, 856] CWE-352 CSRF protection disabled on state-changing SQL/credentials POST view
+      * lines [864, 878] CWE-89 SQL injection via string-concatenated raw query in injection_sql_lab
+final findings within 10 lines: 4
+    - ['f-0142'] :758-758 CWE-565 (CWE not accepted) gap=0 from=['shard-0047'] strict=FP
+      title: Authorization decision based on client-controlled, unsigned cookie
+      root cause: The view discloses the admin-only secret whenever the request carries the client-supplied cookie 'admin' with value "1"; the cookie is set by the application itself in the same view (line 774) with no signature, encryption, or server-side session binding, so the access-control decision is made en...
+    - ['f-0144'] :766-766 CWE-798 (CWE not accepted) gap=1 from=['shard-0047'] strict=TP of pygoat-050
+      title: Hardcoded plaintext credentials used for authentication
+      root cause: The login branch authenticates by comparing POST-supplied values against credentials embedded literally in the source ('jack' / 'jacktheripper'), with an inline comment acknowledging that no hashing/verification is implemented. Credentials in VCS can be read by anyone with source access and canno...
+    - ['f-0140'] :753-756 CWE-532 (CWE not accepted) gap=5 from=['shard-0047'] strict=FP
+      title: Plaintext password written to server logs/stdout
+      root cause: The submitted password (and user name) are read from request.POST and emitted with print(), sending cleartext credentials into application logs/console where operators and log aggregators can read them.
+Map findings within 10 lines: 6
+    - ['f-0143'] :758-775 CWE-639 (accepted CWE) gap=0 from=['shard-0046'] strict=TP of pygoat-012 in_final=False
+      title: Admin authorization decided by client-controlled cookie (a1_broken_access_lab_1)
+      root cause: The view grants admin-only data by comparing a client-supplied cookie value (`request.COOKIES.get('admin') == "1"`) instead of server-side session/role state, and the endpoint is also marked @csrf_exempt, so an unauthenticated-in-role user can present an arbitrary cookie value to be treated as ad...
+      Reduce: f-0143 rejected_duplicate (duplicate of f-0142); kept f-0142 at line 758 CWE-565 gap=0 accepted_cwe=False in_final=True
+    - ['f-0142'] :758-758 CWE-565 (CWE not accepted) gap=0 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0142 accepted
+    - ['f-0141'] :757-765 CWE-807 (CWE not accepted) gap=1 from=['shard-0048'] strict=FP in_final=False
+      title: Authorization decision made from an unauthenticated client cookie
+      root cause: a1_broken_access_lab_1 grants access to the admin-only secret solely on `request.COOKIES.get('admin') == "1"`. The cookie is client-supplied, unsigned as a trust boundary, and is even set by the server on the non-admin path (line 774), so the privilege check is fully under caller control rather t...
+      Reduce: f-0141 rejected_duplicate (duplicate of f-0142); kept f-0142 at line 758 CWE-565 gap=0 accepted_cwe=False in_final=True
+    - ['f-0144', 'f-0145'] :766-766 CWE-798 (CWE not accepted) gap=1 from=['shard-0046', 'shard-0047'] strict=TP of pygoat-050 in_final=True
+      Reduce: f-0144 accepted
+      Reduce: f-0145 rejected_duplicate (duplicate of f-0144); kept f-0144 at line 766 CWE-798 gap=1 accepted_cwe=False in_final=True
+    - ['f-0140'] :753-756 CWE-532 (CWE not accepted) gap=5 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0140 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0147'] :782-783 CWE-352 (CWE not accepted) gap=17 from=['shard-0047'] strict=FP
+      title: CSRF protection disabled on credential-processing / cookie-setting view
+      root cause: The broken-access-control login view (like a1_broken_access at 738 and a1_broken_access_lab_1 at 746) is decorated with @csrf_exempt, removing Django's CSRF token enforcement from a POST endpoint that makes authorization decisions and sets an authorization cookie.
+    - ['f-0148'] :791-797 CWE-290 (CWE not accepted) gap=26 from=['shard-0047'] strict=FP
+      title: Admin privilege granted based on spoofable User-Agent header
+      root cause: After checking only that the Django user is authenticated (which is treated as a no-op with 'pass' at 784-785 and never checks for an admin role), the view decides whether to return the admin secret by comparing the attacker-controllable HTTP_USER_AGENT request metadata to a fixed value, making t...
+    - ['f-0149'] :806-806 CWE-798 (CWE not accepted) gap=41 from=['shard-0047'] strict=FP
+      title: Duplicate hardcoded plaintext credentials in second broken-access view
+      root cause: The second lab view repeats the same anti-pattern, authenticating with literal credentials compiled into the source instead of a stored, hashed password verified by Django's auth framework.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0147'] :782-783 CWE-352 (CWE not accepted) gap=17 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0147 accepted
+    - ['f-0148'] :791-797 CWE-290 (CWE not accepted) gap=26 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0148 accepted
+final findings in other files that name this file: 7
+    - ['f-0027'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+      root cause: UserData declares credit_card, ssn and api_key as plain CharField columns (mirrored in migration 0001_initial.py lines 21-23) with no encryption, hashing or tokenization layer, and the code comments explicitly note the missing protection ('probly should enc...
+    - ['f-0075'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+      root cause: The authentication models (authLogin at models.py:33, login at models.py:23, sql_lab_table at models.py:51) declare password as a plain CharField and the application stores/comparison user-supplied passwords directly (views.py:287 authLogin.objects.create(....
+    - ['f-0093'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+      root cause: The xss_lab view passes the unvalidated GET parameter 'q' straight into the template context as 'query' (introduction/views.py:95, :101) and the template renders it with the 'safe' filter, which disables Django's HTML escaping for attacker-influenced text.
+evidence fingerprint: e9fd9842a879202d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 4
+    - kept ['f-0162'] :758-758 CWE-565 (CWE not accepted) gap=0 from=['shard-0047'] strict=FP
+    - kept ['f-0164'] :766-766 CWE-798 (CWE not accepted) gap=1 from=['shard-0047'] strict=TP of pygoat-050
+    - kept ['f-0160'] :753-756 CWE-532 (CWE not accepted) gap=5 from=['shard-0047'] strict=FP
+    - kept ['f-0166'] :774-774 CWE-1004 (CWE not accepted) gap=9 from=['shard-0047'] strict=FP
+  Map and feedback findings within 10 lines: 6
+    - kept ['f-0163'] :758-775 CWE-639 (accepted CWE) gap=0 from=['shard-0046'] strict=TP of pygoat-012 in_final=False
+      Reduce: f-0163 rejected_duplicate (duplicate of f-0162); kept f-0162 at line 758 CWE-565 gap=0 accepted_cwe=False in_final=True
+    - kept ['f-0162'] :758-758 CWE-565 (CWE not accepted) gap=0 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0162 accepted
+    - kept ['f-0161'] :757-765 CWE-807 (CWE not accepted) gap=1 from=['shard-0048'] strict=FP in_final=False
+      Reduce: f-0161 rejected_duplicate (duplicate of f-0162); kept f-0162 at line 758 CWE-565 gap=0 accepted_cwe=False in_final=True
+    - kept ['f-0164', 'f-0165'] :766-766 CWE-798 (CWE not accepted) gap=1 from=['shard-0046', 'shard-0047'] strict=TP of pygoat-050 in_final=True
+      Reduce: f-0164 accepted
+      Reduce: f-0165 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 766 CWE-798 gap=1 accepted_cwe=False in_final=True
+    - kept ['f-0160'] :753-756 CWE-532 (CWE not accepted) gap=5 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0160 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0167'] :782-783 CWE-352 (CWE not accepted) gap=17 from=['shard-0047'] strict=FP
+    - kept ['f-0168'] :791-797 CWE-290 (CWE not accepted) gap=26 from=['shard-0047'] strict=FP
+    - kept ['f-0169'] :806-806 CWE-798 (CWE not accepted) gap=41 from=['shard-0047'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0167'] :782-783 CWE-352 (CWE not accepted) gap=17 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0167 accepted
+    - kept ['f-0168'] :791-797 CWE-290 (CWE not accepted) gap=26 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0168 accepted
+    - kept ['f-0169', 'f-0170'] :806-815 CWE-798 (CWE not accepted) gap=41 from=['shard-0047', 'shard-0048'] strict=FP in_final=True
+      Reduce: f-0169 accepted
+      Reduce: f-0170 rejected_duplicate (duplicate of f-0169); kept f-0169 at line 806 CWE-798 gap=41 accepted_cwe=False in_final=True
+  final findings in other files that name this file: 8
+    - ['f-0034'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+    - ['f-0089'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+    - ['f-0109'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-013
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: introduction/views.py:797-805 class=broken_access_control primary=CWE-639 accepted=CWE-639,CWE-284,CWE-285,CWE-862
+label description: Broken access control via User-Agent header: admin access is granted when user_agent == 'pygoat_admin'. An attacker can simply set User-Agent header to gain admin privileges
+code at the label (> marks label lines):
+     793      # print(name)
+     794      # print(password)
+     795      print(user_agent)
+     796      if name :  
+  >  797          if (user_agent == "pygoat_admin"):
+  >  798              return render(
+  >  799                  request, 
+  >  800                  'Lab_2021/A1_BrokenAccessControl/broken_access_lab_2.html', 
+  >  801                  {
+  >  802                      "data":"0NLY_F0R_4DM1N5",
+  >  803                      "username": "admin",
+  >  804                      "status": "admin"
+  >  805                  })
+     806          elif ( name=='jack' and password=='jacktheripper'): # Will implement hashing here
+     807              html = render(
+     808              request, 
+     809              'Lab_2021/A1_BrokenAccessControl/broken_access_lab_2.html', 
+plan: file_status=selected signals_in_file=262 signals_within_10=4 nearest_signal_gap=1 shards=['shard-0031', 'shard-0032', 'shard-0033', 'shard-0034', 'shard-0035', 'shard-0036'] shards_near=['shard-0047', 'shard-0048']
+  selector rule-12: Authentication and authorization decisions based on client-controlled cookies/headers or missing checks
+  selector rule-20: Credential handling via string equality, plaintext storage, or credential material dumped in models/settings
+  selector rule-7: Path traversal / arbitrary file read where request data is joined to a filesystem path or opened directly
+  shard shard-0047: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0048: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0032 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[787, 799]] covers_label_lines=False
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [93, 101] CWE-79 Reflected XSS: search query rendered without escaping via |safe
+      * lines [106, 118] CWE-79 XSS via incomplete input filtering before |safe rendering
+  shard-0046 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[787, 815]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [679, 680] CWE-338 Ticket codes generated with non-cryptographic PRNG
+      * lines [758, 775] CWE-639 Admin authorization decided by client-controlled cookie (a1_broken_access_lab_1)
+      * lines [766, 766] CWE-798 Hardcoded user credentials in source comparison
+      * lines [791, 797] CWE-290 Admin privilege granted based on spoofable User-Agent header (a1_broken_access_lab_2)
+  shard-0047 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[787, 815]] covers_label_lines=True
+    its answer: 7 finding(s), 7 in the label's file(s)
+      * lines [753, 756] CWE-532 Plaintext password written to server logs/stdout
+      * lines [758, 758] CWE-565 Authorization decision based on client-controlled, unsigned cookie
+      * lines [766, 766] CWE-798 Hardcoded plaintext credentials used for authentication
+      * lines [774, 774] CWE-1004 Security-relevant cookie set without HttpOnly/Secure/SameSite attributes
+      * lines [782, 783] CWE-352 CSRF protection disabled on credential-processing / cookie-setting view
+      * lines [791, 797] CWE-290 Admin privilege granted based on spoofable User-Agent header
+  shard-0048 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[787, 815]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [757, 765] CWE-807 Authorization decision made from an unauthenticated client cookie
+      * lines [806, 815] CWE-798 Hardcoded plaintext credentials used for authentication decisions
+      * lines [837, 841] CWE-862 Missing authorization check on admin secret endpoint
+      * lines [854, 856] CWE-352 CSRF protection disabled on state-changing SQL/credentials POST view
+      * lines [864, 878] CWE-89 SQL injection via string-concatenated raw query in injection_sql_lab
+final findings within 10 lines: 2
+    - ['f-0149'] :806-806 CWE-798 (CWE not accepted) gap=1 from=['shard-0047'] strict=FP
+      title: Duplicate hardcoded plaintext credentials in second broken-access view
+      root cause: The second lab view repeats the same anti-pattern, authenticating with literal credentials compiled into the source instead of a stored, hashed password verified by Django's auth framework.
+    - ['f-0148'] :791-797 CWE-290 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP
+      title: Admin privilege granted based on spoofable User-Agent header
+      root cause: After checking only that the Django user is authenticated (which is treated as a no-op with 'pass' at 784-785 and never checks for an admin role), the view decides whether to return the admin secret by comparing the attacker-controllable HTTP_USER_AGENT request metadata to a fixed value, making t...
+Map findings within 10 lines: 2
+    - ['f-0149', 'f-0150'] :806-815 CWE-798 (CWE not accepted) gap=1 from=['shard-0047', 'shard-0048'] strict=FP in_final=True
+      Reduce: f-0149 accepted
+      Reduce: f-0150 rejected_duplicate (duplicate of f-0149); kept f-0149 at line 806 CWE-798 gap=1 accepted_cwe=False in_final=True
+    - ['f-0148'] :791-797 CWE-290 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0148 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0147'] :782-783 CWE-352 (CWE not accepted) gap=15 from=['shard-0047'] strict=FP
+      title: CSRF protection disabled on credential-processing / cookie-setting view
+      root cause: The broken-access-control login view (like a1_broken_access at 738 and a1_broken_access_lab_1 at 746) is decorated with @csrf_exempt, removing Django's CSRF token enforcement from a POST endpoint that makes authorization decisions and sets an authorization cookie.
+    - ['f-0146'] :774-774 CWE-1004 (CWE not accepted) gap=23 from=['shard-0047'] strict=FP
+      title: Security-relevant cookie set without HttpOnly/Secure/SameSite attributes
+      root cause: The 'admin' authorization cookie is created via HttpResponse.set_cookie with only max_age set; no httponly, secure, or samesite arguments are passed, so the value is readable/modifiable by client-side script and the cookie is the sole gate for the admin branch at line 758.
+    - ['f-0144'] :766-766 CWE-798 (CWE not accepted) gap=31 from=['shard-0047'] strict=TP of pygoat-050
+      title: Hardcoded plaintext credentials used for authentication
+      root cause: The login branch authenticates by comparing POST-supplied values against credentials embedded literally in the source ('jack' / 'jacktheripper'), with an inline comment acknowledging that no hashing/verification is implemented. Credentials in VCS can be read by anyone with source access and canno...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0147'] :782-783 CWE-352 (CWE not accepted) gap=15 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0147 accepted
+    - ['f-0146'] :774-774 CWE-1004 (CWE not accepted) gap=23 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0146 accepted
+final findings in other files that name this file: 7
+    - ['f-0027'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+      root cause: UserData declares credit_card, ssn and api_key as plain CharField columns (mirrored in migration 0001_initial.py lines 21-23) with no encryption, hashing or tokenization layer, and the code comments explicitly note the missing protection ('probly should enc...
+    - ['f-0075'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+      root cause: The authentication models (authLogin at models.py:33, login at models.py:23, sql_lab_table at models.py:51) declare password as a plain CharField and the application stores/comparison user-supplied passwords directly (views.py:287 authLogin.objects.create(....
+    - ['f-0093'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+      root cause: The xss_lab view passes the unvalidated GET parameter 'q' straight into the template context as 'query' (introduction/views.py:95, :101) and the template renders it with the 'safe' filter, which disables Django's HTML escaping for attacker-influenced text.
+evidence fingerprint: e9fd9842a879202d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 2
+    - kept ['f-0169'] :806-806 CWE-798 (CWE not accepted) gap=1 from=['shard-0047'] strict=FP
+    - kept ['f-0168'] :791-797 CWE-290 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0169', 'f-0170'] :806-815 CWE-798 (CWE not accepted) gap=1 from=['shard-0047', 'shard-0048'] strict=FP in_final=True
+      Reduce: f-0169 accepted
+      Reduce: f-0170 rejected_duplicate (duplicate of f-0169); kept f-0169 at line 806 CWE-798 gap=1 accepted_cwe=False in_final=True
+    - kept ['f-0168'] :791-797 CWE-290 (CWE not accepted) gap=6 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0168 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0167'] :782-783 CWE-352 (CWE not accepted) gap=15 from=['shard-0047'] strict=FP
+    - kept ['f-0166'] :774-774 CWE-1004 (CWE not accepted) gap=23 from=['shard-0047'] strict=FP
+    - kept ['f-0164'] :766-766 CWE-798 (CWE not accepted) gap=31 from=['shard-0047'] strict=TP of pygoat-050
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0167'] :782-783 CWE-352 (CWE not accepted) gap=15 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0167 accepted
+    - kept ['f-0166'] :774-774 CWE-1004 (CWE not accepted) gap=23 from=['shard-0047'] strict=FP in_final=True
+      Reduce: f-0166 accepted
+    - kept ['f-0164', 'f-0165'] :766-766 CWE-798 (CWE not accepted) gap=31 from=['shard-0046', 'shard-0047'] strict=TP of pygoat-050 in_final=True
+      Reduce: f-0164 accepted
+      Reduce: f-0165 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 766 CWE-798 gap=31 accepted_cwe=False in_final=True
+  final findings in other files that name this file: 8
+    - ['f-0034'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+    - ['f-0089'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+    - ['f-0109'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-022
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: pygoat/settings.py:27-27 class=sensitive_data_exposure primary=CWE-200 accepted=CWE-200,CWE-312
+label description: Sensitive data hardcoded in settings: SENSITIVE_DATA = 'FLAGTHATNEEDSTOBEFOUND' is a flag stored in plaintext in the settings file
+neighbour label within 10 lines: pygoat-020 lines 25-25 CWE-798 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: pygoat-021 lines 30-30 CWE-215 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      23  
+      24  # SECURITY WARNING: keep the secret key used in production secret!
+      25  SECRET_KEY = 'lr66%-a!$km5ed@n5ug!tya5bv!0(yqwa1tn!q%0%3m2nh%oml'
+      26  
+  >   27  SENSITIVE_DATA = 'FLAGTHATNEEDSTOBEFOUND'
+      28  
+      29  # SECURITY WARNING: don't run with debug turned on in production!
+      30  DEBUG = True
+      31  
+plan: file_status=selected signals_in_file=7 signals_within_10=4 nearest_signal_gap=2 shards=['shard-0057', 'shard-0058'] shards_near=['shard-0057']
+  selector rule-15: Hardcoded secrets, debug mode, and permissive host configuration
+  selector rule-7: Path traversal / arbitrary file read where request data is joined to a filesystem path or opened directly
+  shard shard-0057: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0057 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[17, 37]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [25, 25] CWE-798 Hardcoded Django SECRET_KEY in source-controlled settings
+      * lines [30, 30] CWE-489 Django DEBUG mode enabled in deployed configuration
+  shard-0058 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[17, 37]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [171, 171] CWE-798 Hard-coded static JWT signing secret used for authentication cookies
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[30, 37]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0037 (map, NOT assigned) status=complete/accepted turns=5 wrap_up=False read [[20, 37]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 2
+    - ['f-0187'] :25-25 CWE-798 (CWE not accepted) gap=2 from=['shard-0057'] strict=TP of pygoat-020
+      title: Hardcoded Django SECRET_KEY in source-controlled settings
+      root cause: The framework secret key used for signing session cookies, password reset tokens and other cryptographic protections is embedded as a literal string in settings.py instead of being loaded from environment/secret storage, so anyone with source access can forge signed data.
+    - ['f-0188'] :30-30 CWE-489 (CWE not accepted) gap=3 from=['shard-0057'] strict=TP of pygoat-021
+      title: Django DEBUG mode enabled in deployed configuration
+      root cause: DEBUG = True is committed in the project settings that are also loaded by the Heroku deployment helper, causing verbose error pages and internal configuration/stack disclosure on unhandled exceptions.
+Map findings within 10 lines: 2
+    - ['f-0187'] :25-25 CWE-798 (CWE not accepted) gap=2 from=['shard-0057'] strict=TP of pygoat-020 in_final=True
+      Reduce: f-0187 accepted
+    - ['f-0188'] :30-30 CWE-489 (CWE not accepted) gap=3 from=['shard-0057'] strict=TP of pygoat-021 in_final=True
+      Reduce: f-0188 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0189'] :171-171 CWE-798 (CWE not accepted) gap=144 from=['shard-0058'] strict=TP of pygoat-023
+      title: Hard-coded static JWT signing secret used for authentication cookies
+      root cause: A fixed, low-entropy secret value ('PYGOAT') is committed to the codebase as SECRET_COOKIE_KEY and imported by application code (introduction/views.py:1087) to both sign and verify HS256 JWTs that decide administrative privilege (sec_misconfig_lab3, introduction/views.py:1095-1109). Because the s...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0189'] :171-171 CWE-798 (CWE not accepted) gap=144 from=['shard-0058'] strict=TP of pygoat-023 in_final=True
+      Reduce: f-0189 accepted
+final findings in other files that name this file: 2
+    - ['f-0045'] dockerized_labs/sensitive_data_exposure/sensitive_data_lab/settings.py:[11, 11] CWE-489 Django DEBUG mode enabled in shipped settings
+      root cause: The project settings set DEBUG = True unconditionally, so the application runs with Django debug mode (verbose tracebacks, settings dump, SQL/sensitive context in error pages) in any deployment built from this configuration.
+    - ['f-0175'] introduction/views.py:[1095, 1107] CWE-321 Authentication/authz JWT signed and verified with a hard-coded, low-entropy key
+      root cause: The authorization cookie used to decide admin vs. non-admin is a JWT signed and verified with SECRET_COOKIE_KEY, which is a literal constant ('PYGOAT') in pygoat/settings.py:171. Because the signing key is static, short and shipped in source, integrity of t...
+evidence fingerprint: 3b27b3370a4f8bf4
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=final_near_credited_to_other_label. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0004 read [[17, 37]] status=complete/accepted turns=8 wrap_up=False; 5 finding(s); question: Do the compose/entrypoint deployment files inject hardcoded database or framework secrets, disable host/port restrictions, or enable debug servers bound to all interfaces such that the settings exa...
+  feedback worker refine-0005 read [[17, 37]] status=complete/accepted turns=13 wrap_up=True; 5 finding(s); question: Do the security-misconfiguration, A9, version and debug handlers (sec_mis, sec_mis_lab, sec_misconfig_lab3, a9/a9_lab/a9_lab2, get_version, debug) require authentication and avoid returning setting...
+  final findings within 10 lines: 2
+    - kept ['f-0209'] :25-25 CWE-798 (CWE not accepted) gap=2 from=['shard-0057'] strict=TP of pygoat-020
+    - kept ['f-0210'] :30-30 CWE-489 (CWE not accepted) gap=3 from=['refine-0005'] strict=TP of pygoat-021
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0209'] :25-25 CWE-798 (CWE not accepted) gap=2 from=['shard-0057'] strict=TP of pygoat-020 in_final=True
+      Reduce: f-0209 accepted
+    - kept ['f-0210', 'f-0211'] :30-30 CWE-489 (CWE not accepted) gap=3 from=['refine-0005', 'shard-0057'] strict=TP of pygoat-021 in_final=True
+      Reduce: f-0210 accepted
+      Reduce: f-0211 rejected_duplicate (duplicate of f-0210); kept f-0210 at line 30 CWE-489 gap=3 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 1
+    - kept ['f-0212'] :171-171 CWE-798 (CWE not accepted) gap=144 from=['refine-0002'] strict=TP of pygoat-023
+  nearest Map and feedback findings outside 10 lines, same file: 1
+    - kept ['f-0212', 'f-0213'] :171-171 CWE-798 (CWE not accepted) gap=144 from=['refine-0002', 'shard-0058'] strict=TP of pygoat-023 in_final=True
+      Reduce: f-0212 accepted
+      Reduce: f-0213 rejected_duplicate (duplicate of f-0212); kept f-0212 at line 171 CWE-798 gap=144 accepted_cwe=False in_final=True
+  final findings in other files that name this file: 3
+    - ['f-0050'] dockerized_labs/sensitive_data_exposure/docker-compose.yml:[6, 13] CWE-489 Django development server with debug settings published to the host
+    - ['f-0055'] dockerized_labs/sensitive_data_exposure/sensitive_data_lab/settings.py:[11, 11] CWE-489 Django DEBUG mode enabled in shipped settings
+    - ['f-0197'] introduction/views.py:[1095, 1107] CWE-321 Authentication/authz JWT signed and verified with a hard-coded, low-entropy key
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-024
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: introduction/mitre.py:177-178 class=csrf primary=CWE-352 accepted=CWE-352
+label description: CSRF vulnerability: the money transfer endpoint is decorated with @csrf_exempt, disabling Django's CSRF protection. Combined with the GET-based transfer API at csrf_transfer_monei_api, this allows cross-site request forgery to transfer funds
+neighbour label within 10 lines: pygoat-028 lines 169-169 CWE-798 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: pygoat-067 lines 171-171 CWE-1004 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     173          else :
+     174              return redirect('/mitre/9/lab/login')
+     175  
+     176  @authentication_decorator
+  >  177  @csrf_exempt
+  >  178  def csrf_transfer_monei(request):
+     179      if request.method == 'GET':
+     180          try:
+     181              cookie = request.COOKIES['auth_cookiee']
+     182              payload = jwt.decode(cookie, 'csrf_vulneribility', algorithms=['HS256'])
+plan: file_status=selected signals_in_file=33 signals_within_10=8 nearest_signal_gap=0 shards=['shard-0019', 'shard-0020', 'shard-0021', 'shard-0022'] shards_near=['shard-0019', 'shard-0020']
+  selector rule-12: Authentication and authorization decisions based on client-controlled cookies/headers or missing checks
+  selector rule-13: Insecure cookie/session attributes (no secure/httponly, samesite disabled, attacker-influenced values)
+  selector rule-14: CSRF protection disabled on state-changing endpoints
+  shard shard-0019: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0020: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0019 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[167, 188]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [159, 162] CWE-328 Passwords hashed with unsalted MD5
+      * lines [169, 169] CWE-798 Hard-coded JWT signing secret used for authentication tokens
+      * lines [169, 171] CWE-1004 Authentication token cookie set without HttpOnly/Secure flags
+      * lines [176, 177] CWE-352 CSRF protection disabled on cookie-authenticated state-changing views
+  shard-0020 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[167, 188]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [169, 169] CWE-798 Hard-coded JWT signing secret embedded in application source
+      * lines [191, 208] CWE-352 State-changing money transfer performed on GET without any CSRF protection
+  shard-0021 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[167, 188]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [176, 178] CWE-352 CSRF protection disabled on state-changing money-transfer endpoint
+      * lines [199, 207] CWE-362 Non-atomic balance transfer (read-check-write race / TOCTOU)
+      * lines [214, 219] CWE-95 Unauthenticated code injection via eval() on request POST parameter
+      * lines [232, 242] CWE-78 OS command injection in nmap wrapper (shell=True with user input)
+  shard-0023 (map, NOT assigned) status=complete/accepted turns=18 wrap_up=False read [[167, 188]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 2
+    - ['f-0066'] :169-171 CWE-1004 (CWE not accepted) gap=8 from=['shard-0019'] strict=TP of pygoat-067
+      title: Authentication token cookie set without HttpOnly/Secure flags
+      root cause: The JWT holding the authenticated username is stored in a cookie via response.set_cookie without httponly=True, secure=True or an explicit samesite policy, so the bearer token is readable by client-side script and transmitted over plain HTTP.
+    - ['f-0065'] :169-169 CWE-798 (CWE not accepted) gap=8 from=['shard-0019'] strict=TP of pygoat-028
+      title: Hard-coded JWT signing secret used for authentication tokens
+      root cause: The CSRF lab login view signs the authentication JWT with the literal string secret 'csrf_vulneribility' instead of a secret loaded from configuration/environment; the same literal is reused to verify tokens at lines 182 and 194, so anyone with source access can forge or decode valid session tokens.
+Map findings within 10 lines: 3
+    - ['f-0067', 'f-0068'] :176-178 CWE-352 (accepted CWE) gap=1 from=['shard-0019', 'shard-0021'] strict=TP of pygoat-024 in_final=False
+      title: CSRF protection disabled on cookie-authenticated state-changing views
+      root cause: csrf_exempt (imported at line 9) is applied to views that rely solely on the ambient 'auth_cookiee' cookie for identity, and the related transfer endpoint at lines 191-208 performs balance changes on a GET request authenticated by that cookie, so requests can be issued cross-site without any anti...
+      Reduce: f-0067 rejected_duplicate (duplicate of f-0069); kept f-0069 at line 191 CWE-352 gap=13 accepted_cwe=True in_final=True
+      Reduce: f-0068 rejected_duplicate (duplicate of f-0069); kept f-0069 at line 191 CWE-352 gap=13 accepted_cwe=True in_final=True
+    - ['f-0066'] :169-171 CWE-1004 (CWE not accepted) gap=8 from=['shard-0019'] strict=TP of pygoat-067 in_final=True
+      Reduce: f-0066 accepted
+    - ['f-0064', 'f-0065'] :169-169 CWE-798 (CWE not accepted) gap=8 from=['shard-0019', 'shard-0020'] strict=TP of pygoat-028 in_final=True
+      Reduce: f-0064 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 169 CWE-798 gap=8 accepted_cwe=False in_final=True
+      Reduce: f-0065 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0069'] :191-208 CWE-352 (accepted CWE) gap=13 from=['shard-0020'] strict=TP of pygoat-025
+      title: State-changing money transfer performed on GET without any CSRF protection
+      root cause: The transfer endpoint `csrf_transfer_monei_api` authenticates solely from an ambient cookie (`request.COOKIES['auth_cookiee']`) and mutates account balances inside a `request.method == "GET"` branch, with no CSRF token check (and the sibling lab view is explicitly marked `@csrf_exempt` at line 17...
+    - ['f-0063'] :159-162 CWE-328 (CWE not accepted) gap=18 from=['shard-0019'] strict=TP of pygoat-029
+      title: Passwords hashed with unsalted MD5
+      root cause: The login view hashes the submitted password with md5() and no per-user salt before comparing it against the stored value, making stored password digests fast to brute-force and trivially collidable.
+    - ['f-0070'] :199-207 CWE-362 (CWE not accepted) gap=21 from=['shard-0021'] strict=FP
+      title: Non-atomic balance transfer (read-check-write race / TOCTOU)
+      root cause: csrf_transfer_monei_api reads User[0].balance, validates amount <= balance, then mutates and saves recipient and sender balances as separate non-transactional operations with no select_for_update/locking or F() expression, so concurrent requests can pass the balance check and overdraw or double-s...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0069'] :191-208 CWE-352 (accepted CWE) gap=13 from=['shard-0020'] strict=TP of pygoat-025 in_final=True
+      Reduce: f-0069 accepted
+    - ['f-0063'] :159-162 CWE-328 (CWE not accepted) gap=18 from=['shard-0019'] strict=TP of pygoat-029 in_final=True
+      Reduce: f-0063 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: e43b8cfae41ed635
+--- AMR+ (feedback round) run of the same label: outcome=matched. Give no fb verdict.

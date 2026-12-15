@@ -1,0 +1,529 @@
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0047
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/SysTenantController.java:479-494 class=cwe_915 primary=CWE-915 accepted=CWE-915
+label description: Reviewed Java source location for CWE-915; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-jeecgboot-java-0017 lines 478-498 CWE-840 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     475       * @param
+     476       * @return
+     477       */
+     478      @RequestMapping(value = "/editOwnTenant", method ={RequestMethod.PUT, RequestMethod.POST})
+  >  479      public Result<SysTenant> editOwnTenant(@RequestBody SysTenant tenant,HttpServletRequest req) {
+  >  480          Result<SysTenant> result = new Result();
+  >  481          String tenantId = TokenUtils.getTenantIdByRequest(req);
+  >  482          if(!tenantId.equals(tenant.getId().toString())){
+  >  483              return result.error500("无权修改他人租户！");
+  >  484          }
+  >  485  
+  >  486          SysTenant sysTenant = sysTenantService.getById(tenant.getId());
+  >  487          if(sysTenant==null) {
+  >  488              return result.error500("未找到对应实体");
+  >  489          }
+  >  490          if(oConvertUtils.isEmpty(sysTenant.getHouseNumber())){
+  >  491              tenant.setHouseNumber(RandomUtil.randomStringUpper(6));
+  >  492          }
+  >  493          boolean ok = sysTenantService.updateById(tenant);
+  >  494          if(ok) {
+     495              result.success("修改成功!");
+     496          }
+     497          return result;
+     498      }
+plan: file_status=selected signals_in_file=29 signals_within_10=0 nearest_signal_gap=13 shards=['shard-0266', 'shard-0267', 'shard-0268', 'shard-0269'] shards_near=[]
+  shard shard-0266: status=complete outcome=accepted turns=42 wrap_up=False unresolved=[]
+  shard shard-0267: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+  shard shard-0268: status=complete outcome=accepted turns=29 wrap_up=False unresolved=[]
+  shard shard-0269: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0266 (map, assigned) status=complete/accepted turns=42 wrap_up=False read [[469, 504]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [726, 731] CWE-862 Tenant ownership can be reassigned by any authenticated user (missing authorization check)
+      * lines [799, 808] CWE-862 Tenant application status modifiable by any authenticated user
+      * lines [838, 842] CWE-862 Tenant super-admin application can be approved without any authorization check (privilege escalation)
+      * lines [885, 894] CWE-639 Cross-tenant user listing via caller-supplied tenantId
+  shard-0267 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[469, 504]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [726, 731] CWE-862 Tenant ownership transfer endpoint lacks authorization and ownership verification
+      * lines [799, 808] CWE-862 Tenant application-status update endpoint missing authorization check
+  shard-0268 (map, assigned) status=complete/accepted turns=29 wrap_up=False read [[469, 504]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [455, 471] CWE-862 Cross-tenant user removal: leaveTenant tenant-boundary check is dead code behind a disabled constant flag
+      * lines [547, 559] CWE-639 Tenant user roster endpoint derives tenant scope from a client-controlled header and has no authorization check
+      * lines [644, 654] CWE-639 Tenant status-count endpoint trusts tenantId from the request instead of the authenticated user's tenant
+      * lines [726, 731] CWE-862 Tenant ownership transfer endpoint lacks any permission or ownership check
+  shard-0269 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[469, 504]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0372(not assigned), shard-0375(not assigned), shard-0376(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0307'] :455-471 CWE-862 (CWE not accepted) gap=24 from=['shard-0268'] strict=FP
+      title: Cross-tenant user removal: leaveTenant tenant-boundary check is dead code behind a disabled constant flag
+      root cause: leaveTenant() accepts an arbitrary tenantId and userIds. The only tenant-boundary check is wrapped in `if(MybatisPlusSaasConfig.OPEN_SYSTEM_TENANT_CONTROL && ...)`, and that constant is hard-coded to `false` in MybatisPlusSaasConfig, so the comparison of the session tenant with the supplied tenan...
+    - ['f-0308'] :547-559 CWE-639 (CWE not accepted) gap=53 from=['shard-0268'] strict=FP
+      title: Tenant user roster endpoint derives tenant scope from a client-controlled header and has no authorization check
+      root cause: getUserTenantPageList() has its @RequiresPermissions annotation commented out (line 548) and takes the tenant scope from TenantContext/TenantContext.getTenant(), which is populated directly from the X-Tenant-Id request header in JwtFilter (TenantContext.setTenant(httpServletRequest.getHeader(Comm...
+    - ['f-0309'] :644-654 CWE-639 (CWE not accepted) gap=150 from=['shard-0268'] strict=FP
+      title: Tenant status-count endpoint trusts tenantId from the request instead of the authenticated user's tenant
+      root cause: getTenantStatusCount() resolves the tenant id via TokenUtils.getTenantIdByRequest(req), which reads the request parameter 'tenantId' first and the X-Tenant-Id header second, and only checks that it is non-null. The value is then used directly as the query predicate on sys_user_tenant, so counts f...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0307'] :455-471 CWE-862 (CWE not accepted) gap=24 from=['shard-0268'] strict=FP in_final=True
+      Reduce: f-0307 accepted
+    - ['f-0308'] :547-559 CWE-639 (CWE not accepted) gap=53 from=['shard-0268'] strict=FP in_final=True
+      Reduce: f-0308 accepted
+final findings in other files that name this file: 7
+    - ['f-0379'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantPackServiceImpl.java:[269, 282] CWE-639 Tenant pack lookup and member listing not bound to the caller's tenant (cross-tenant IDOR)
+      root cause: getSysTenantPack(tenantId, packCode) builds a LambdaQueryWrapper filtered only by the caller-supplied packCode/tenantId and returns the record without any check that the authenticated principal belongs to that tenant. The only reachable web entry point, Sys...
+    - ['f-0380'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantServiceImpl.java:[361, 381] CWE-862 Tenant ownership transfer (changeOwenUserTenant) performs no caller authorization check
+      root cause: changeOwenUserTenant(userId, tId) takes both the target tenant id and the new owner user id directly from the request, verifies only that the named user is a member of that tenant (userTenantMapper.userTenantIzExist), and then unconditionally rewrites the t...
+    - ['f-0382'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantServiceImpl.java:[466, 493] CWE-639 Tenant authorization info returned for any tenantId without membership check
+      root cause: getTenantDepartAuthInfo loads the tenant by the id supplied in the request and returns the SysTenant record plus per-pack administrator user counts (and the current user's pack codes) without ever verifying that the authenticated principal belongs to that t...
+evidence fingerprint: 43543b9f0023f087
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=final_near_credited_to_other_label. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0005 read [[469, 504]] status=complete/accepted turns=45 wrap_up=False; 2 finding(s); question: How is tenant scope established for database access, and can it be influenced by request-controlled data rather than the authenticated principal? Determine whether the tenant interceptor/parser is ...
+  final findings within 10 lines: 1
+    - NEW ['f-0317'] :478-497 CWE-639 (CWE not accepted) gap=1 from=['refine-0005'] strict=FP
+      title: Tenant-ownership check in editOwnTenant compares two caller-controlled values instead of the caller's tenant membership
+      root cause: editOwnTenant authorizes the write by comparing the tenantId taken from the request (TokenUtils.getTenantIdByRequest, i.e. X-Tenant-Id header or tenantId parameter) with the id inside the request body (tenant.getId()). Both values originate from the same untrusted request, so the ownership decisi...
+  Map and feedback findings within 10 lines: 1
+    - NEW ['f-0317'] :478-497 CWE-639 (CWE not accepted) gap=1 from=['refine-0005'] strict=FP in_final=True
+      title: Tenant-ownership check in editOwnTenant compares two caller-controlled values instead of the caller's tenant membership
+      root cause: editOwnTenant authorizes the write by comparing the tenantId taken from the request (TokenUtils.getTenantIdByRequest, i.e. X-Tenant-Id header or tenantId parameter) with the id inside the request body (tenant.getId()). Both values originate from the same untrusted request, so the ownership decisi...
+      Reduce: f-0317 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0316'] :455-471 CWE-862 (CWE not accepted) gap=24 from=['shard-0268'] strict=FP
+    - kept ['f-0318'] :547-559 CWE-639 (CWE not accepted) gap=53 from=['shard-0268'] strict=FP
+    - kept ['f-0319'] :644-654 CWE-639 (CWE not accepted) gap=150 from=['shard-0268'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0316'] :455-471 CWE-862 (CWE not accepted) gap=24 from=['shard-0268'] strict=FP in_final=True
+      Reduce: f-0316 accepted
+    - kept ['f-0318'] :547-559 CWE-639 (CWE not accepted) gap=53 from=['shard-0268'] strict=FP in_final=True
+      Reduce: f-0318 accepted
+    - kept ['f-0319'] :644-654 CWE-639 (CWE not accepted) gap=150 from=['shard-0268'] strict=FP in_final=True
+      Reduce: f-0319 accepted
+  final findings in other files that name this file: 7
+    - ['f-0391'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantPackServiceImpl.java:[269, 282] CWE-639 Tenant pack lookup and member listing not bound to the caller's tenant (cross-tenant IDOR)
+    - ['f-0392'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantServiceImpl.java:[361, 381] CWE-862 Tenant ownership transfer (changeOwenUserTenant) performs no caller authorization check
+    - ['f-0393'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantServiceImpl.java:[466, 493] CWE-639 Tenant authorization info returned for any tenantId without membership check
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0053
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: jeecg-boot/jeecg-server-cloud/jeecg-cloud-nacos/docs/DEFAULT_GROUP/jeecg.yaml:6-6 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+scope hint: the path looks like test, documentation, example or vendored code
+code at the label (> marks label lines):
+       2    tomcat:
+       3      max-swallow-size: -1
+       4    error:
+       5      include-exception: true
+  >    6      include-stacktrace: ALWAYS
+       7      include-message: ALWAYS
+       8    compression:
+       9      enabled: true
+      10      min-response-size: 1024
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0054
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: jeecg-boot/jeecg-server-cloud/jeecg-visual/jeecg-cloud-monitor/src/main/resources/application.yml:35-35 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      31        enabled: true
+      32    endpoints:
+      33      web:
+      34        exposure:
+  >   35          include: "*"
+      36    endpoint:
+      37      health:
+      38        show-details: always
+plan: file_status=selected signals_in_file=2 signals_within_10=2 nearest_signal_gap=9 shards=['shard-1101'] shards_near=['shard-1101']
+  selector rule-1: MyBatis mapper XML uses `${...}` text substitution for table/column/order/filter fragments, the primary SQL-injection surface of this codebase (e.g. SysDictM...
+  shard shard-1101: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-1101 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[25, 38]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [13, 16] CWE-798 Hard-coded default credentials for the Spring Boot Admin monitoring server
+      * lines [32, 35] CWE-200 All actuator management endpoints exposed over HTTP in the monitoring service
+  shard-1100 (map, NOT assigned) status=complete/accepted turns=4 wrap_up=False read [[25, 38]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [13, 16] CWE-798 Hardcoded default credentials for the monitor/admin console
+final findings within 10 lines: 1
+    - ['f-0733'] :32-35 CWE-200 (CWE not accepted) gap=3 from=['shard-1101'] strict=FP
+      title: All actuator management endpoints exposed over HTTP in the monitoring service
+      root cause: `management.endpoints.web.exposure.include: "*"` exposes every actuator endpoint (e.g. env, configprops, heapdump, threaddump, loggers, httpexchanges) of the admin/monitor server. This maximises the amount of configuration, environment and runtime data that can be retrieved once the single low-en...
+Map findings within 10 lines: 1
+    - ['f-0733'] :32-35 CWE-200 (CWE not accepted) gap=3 from=['shard-1101'] strict=FP in_final=True
+      Reduce: f-0733 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0731'] :13-16 CWE-798 (CWE not accepted) gap=22 from=['shard-1101'] strict=TP of realvuln-jeecgboot-java-0060
+      title: Hard-coded default credentials for the Spring Boot Admin monitoring server
+      root cause: The monitor service configures Spring Security's single user with literal values (`admin`/`admin`) in the packaged application.yml instead of sourcing them from an external secret or environment variable. The same credentials are additionally propagated into service-registry metadata at lines 25-...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0731', 'f-0732'] :13-16 CWE-798 (CWE not accepted) gap=22 from=['shard-1100', 'shard-1101'] strict=TP of realvuln-jeecgboot-java-0060 in_final=True
+      Reduce: f-0731 accepted
+      Reduce: f-0732 rejected_duplicate (duplicate of f-0731); kept f-0731 at line 13 CWE-798 gap=22 accepted_cwe=False in_final=True
+final findings in other files that name this file: 62
+    - ['f-0011'] jeecg-boot/db/tables_nacos.sql:[115, 118] CWE-1188 Seeded config disables the online-code firewall (dataSourceSafe=false, lowCodeMode=dev)
+      root cause: The initialization data sets `jeecg.firewall.dataSourceSafe: false` and `jeecg.firewall.lowCodeMode: dev` (and the equivalent jmreport firewall block), which removes the framework's restrictions on arbitrary data-source/JMReport online SQL features that the...
+    - ['f-0019'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/desensitization/util/SensitiveInfoUtil.java:[69, 70] CWE-532 Sensitive entity dumped to debug log before masking/encryption
+      root cause: handlerObject() logs the full toString() of the object it is about to desensitize, so the very fields annotated with @SensitiveField (name, ID card, phone, bank card, etc.) are written in clear text to the application log before any masking/encryption is ap...
+    - ['f-0058'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/SpringContextUtils.java:[59, 79] CWE-644 Base-URL construction uses unvalidated Host / X-Forwarded-Scheme headers and feeds server-side generated links
+      root cause: getDomain() derives the application base URL from request.getRequestURL()/request.getServerName() and then overwrites the scheme with the attacker-supplied X-Forwarded-Scheme header via string replacement, without any validation. In the same method the X-Ga...
+evidence fingerprint: 612c6461348cb1bb
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0743'] :32-35 CWE-200 (CWE not accepted) gap=3 from=['shard-1101'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0743'] :32-35 CWE-200 (CWE not accepted) gap=3 from=['shard-1101'] strict=FP in_final=True
+      Reduce: f-0743 accepted
+  nearest final findings outside 10 lines, same file: 1
+    - kept ['f-0741'] :13-16 CWE-798 (CWE not accepted) gap=22 from=['shard-1101'] strict=TP of realvuln-jeecgboot-java-0060
+  nearest Map and feedback findings outside 10 lines, same file: 1
+    - kept ['f-0741', 'f-0742'] :13-16 CWE-798 (CWE not accepted) gap=22 from=['shard-1100', 'shard-1101'] strict=TP of realvuln-jeecgboot-java-0060 in_final=True
+      Reduce: f-0741 accepted
+      Reduce: f-0742 rejected_duplicate (duplicate of f-0741); kept f-0741 at line 13 CWE-798 gap=22 accepted_cwe=False in_final=True
+  final findings in other files that name this file: 66
+    - ['f-0011'] jeecg-boot/db/tables_nacos.sql:[115, 118] CWE-1188 Seeded config disables the online-code firewall (dataSourceSafe=false, lowCodeMode=dev)
+    - ['f-0019'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/desensitization/util/SensitiveInfoUtil.java:[69, 70] CWE-532 Sensitive entity dumped to debug log before masking/encryption
+    - ['f-0053'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/PasswordUtil.java:[26, 37] CWE-916 User password hashing uses legacy PBEWithMD5AndDES with fixed static salt and only 1000 iterations
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0058
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/resources/application.yml:71-71 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      67        host: "localhost"
+      68        port: 15432
+      69        database: "postgres"
+      70        user: "postgres"
+  >   71        password: "123456"
+      72        table: "embeddings"
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 63
+    - ['f-0011'] jeecg-boot/db/tables_nacos.sql:[115, 118] CWE-1188 Seeded config disables the online-code firewall (dataSourceSafe=false, lowCodeMode=dev)
+      root cause: The initialization data sets `jeecg.firewall.dataSourceSafe: false` and `jeecg.firewall.lowCodeMode: dev` (and the equivalent jmreport firewall block), which removes the framework's restrictions on arbitrary data-source/JMReport online SQL features that the...
+    - ['f-0019'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/desensitization/util/SensitiveInfoUtil.java:[69, 70] CWE-532 Sensitive entity dumped to debug log before masking/encryption
+      root cause: handlerObject() logs the full toString() of the object it is about to desensitize, so the very fields annotated with @SensitiveField (name, ID card, phone, bank card, etc.) are written in clear text to the application log before any masking/encryption is ap...
+    - ['f-0058'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/SpringContextUtils.java:[59, 79] CWE-644 Base-URL construction uses unvalidated Host / X-Forwarded-Scheme headers and feeds server-side generated links
+      root cause: getDomain() derives the application base URL from request.getRequestURL()/request.getServerName() and then overwrites the scheme with the attacker-supplied X-Forwarded-Scheme header via string replacement, without any validation. In the same method the X-Ga...
+evidence fingerprint: aadd0471c3421d86
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=no_read script_mode=unread_no_selector_match. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 67
+    - ['f-0011'] jeecg-boot/db/tables_nacos.sql:[115, 118] CWE-1188 Seeded config disables the online-code firewall (dataSourceSafe=false, lowCodeMode=dev)
+    - ['f-0019'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/desensitization/util/SensitiveInfoUtil.java:[69, 70] CWE-532 Sensitive entity dumped to debug log before masking/encryption
+    - ['f-0053'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/PasswordUtil.java:[26, 37] CWE-916 User password hashing uses legacy PBEWithMD5AndDES with fixed static salt and only 1000 iterations
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0059
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/config/EmbedStoreConfigBean.java:40-40 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      36      private String user = "postgres";
+      37      /**
+      38       * 密码
+      39       */
+  >   40      private String password = "postgres";
+      41  
+      42      /**
+      43       * 存储向量的表
+      44       */
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0062
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/constant/PasswordConstant.java:14-14 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      10  
+      11      /**
+      12       * 导入用户默认密码 (重置密码)
+      13       */
+  >   14      String DEFAULT_PASSWORD = "123456";
+      15  }
+plan: file_status=selected signals_in_file=1 signals_within_10=1 nearest_signal_gap=10 shards=['shard-0031'] shards_near=['shard-0031']
+  selector rule-13: Cryptographic primitives, password hashing and encryption helpers that may use weak algorithms (MD5/DES/ECB), fixed IVs/keys or predictable randomness.
+  shard shard-0031: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0031 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[4, 15]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [9, 14] CWE-1391 Hardcoded weak default account password applied to imported and reset users
+final findings within 10 lines: 1
+    - ['f-0017'] :9-14 CWE-1391 (CWE not accepted) gap=5 from=['shard-0031'] strict=FP
+      title: Hardcoded weak default account password applied to imported and reset users
+      root cause: The constant interface defines a fixed literal password ("123456") as the default for newly imported users and for bulk password resets (SysUserServiceImpl.resetToSysPassword, user-import path, and SysUserController /verifyIzDefaultPwd). Because the value is a compile-time literal shared by every...
+Map findings within 10 lines: 1
+    - ['f-0017'] :9-14 CWE-1391 (CWE not accepted) gap=5 from=['shard-0031'] strict=FP in_final=True
+      Reduce: f-0017 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 2
+    - ['f-0398'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysUserServiceImpl.java:[2372, 2378] CWE-1392 User import assigns a single shared default password to every imported account
+      root cause: importSysUser() sets every newly imported user's password to the fixed constant PasswordConstant.DEFAULT_PASSWORD ("123456") before hashing, and stores it without any forced change or per-user random secret, so all imported accounts share one publicly guess...
+    - ['f-0402'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysUserServiceImpl.java:[3152, 3163] CWE-1392 Bulk password reset assigns a hard-coded shared default password
+      root cause: resetToSysPassword() re-encodes every selected account with the constant PasswordConstant.DEFAULT_PASSWORD ("123456") and persists it, so all reset accounts share a publicly known, trivially guessable credential that is never forced to change and is never c...
+evidence fingerprint: 95412f6496975c3b
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0063
+categories: observed=no_read assignment=assigned_unreported script_mode=unread_assigned_lines_not_read
+label: jeecg-boot/jeecg-module-system/jeecg-system-start/src/main/resources/application-postgresql.yml:40-40 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      36        mail.smtp.connectiontimeout: 10000  # 连接超时（毫秒）
+      37        mail.smtp.writetimeout: 10000  # 写入超时（毫秒）
+      38        mail.smtp.auth: true
+      39        smtp.ssl.enable: true
+  >   40        mail.debug: true  # 启用调试模式(查看详细日志)
+      41    ## quartz定时任务,采用数据库方式
+      42    quartz:
+      43      job-store-type: jdbc
+      44      jdbc:
+plan: file_status=selected signals_in_file=1 signals_within_10=0 nearest_signal_gap=317 shards=['shard-1075'] shards_near=[]
+  shard shard-1075: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0064
+categories: observed=no_read assignment=assigned_unreported script_mode=unread_assigned_lines_not_read
+label: jeecg-boot/jeecg-module-system/jeecg-system-start/src/main/resources/application-docker.yml:40-40 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      36        mail.smtp.connectiontimeout: 10000  # 连接超时（毫秒）
+      37        mail.smtp.writetimeout: 10000  # 写入超时（毫秒）
+      38        mail.smtp.auth: true
+      39        smtp.ssl.enable: true
+  >   40        mail.debug: true  # 启用调试模式(查看详细日志)
+      41    ## quartz定时任务,采用数据库方式
+      42    quartz:
+      43      job-store-type: jdbc
+      44      jdbc:
+plan: file_status=selected signals_in_file=1 signals_within_10=0 nearest_signal_gap=287 shards=['shard-1075'] shards_near=[]
+  shard shard-1075: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0065
+categories: observed=no_read assignment=assigned_unreported script_mode=unread_assigned_lines_not_read
+label: jeecg-boot/jeecg-server-cloud/jeecg-cloud-nacos/docs/DEFAULT_GROUP/jeecg-dev-satoken.yaml:6-6 class=cwe_613 primary=CWE-613 accepted=CWE-613
+label description: Reviewed Java source location for CWE-613; evidence and review provenance retained privately.
+scope hint: the path looks like test, documentation, example or vendored code
+code at the label (> marks label lines):
+       2  sa-token:
+       3    # token 名称（同时也是 cookie 名称）
+       4    token-name: X-Access-Token
+       5    # token 有效期（单位：秒） 默认30天，-1 代表永久有效
+  >    6    timeout: 2592000
+       7    # token 最低活跃频率（单位：秒），如果 token 超过此时间没有访问系统就会被冻结，默认-1 代表不限制，永不冻结
+       8    active-timeout: -1
+       9    # 是否允许同一账号多地同时登录 （为 true 时允许一起登录, 为 false 时新登录挤掉旧登录）
+      10    is-concurrent: false
+plan: file_status=selected signals_in_file=3 signals_within_10=0 nearest_signal_gap=58 shards=['shard-1097'] shards_near=[]
+  shard shard-1097: status=complete outcome=accepted turns=2 wrap_up=False unresolved=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0014'] jeecg-boot/db/tables_nacos.sql:[118, 118] CWE-798 Hardcoded JWT signing key committed in Nacos config seed (jeecg-dev-satoken.yaml)
+      root cause: The seeded Nacos configuration `config_info` row for `jeecg-dev-satoken.yaml` statically embeds `sa-token.jwt-secret-key: "dd05f1c54d63749eda95f9fa6d49v442a"` (token-style `jwt-simple`, read from header and body). The same literal is also the `jeecg.signatu...
+evidence fingerprint: df27728774c271c7
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0066
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: jeecg-boot/jeecg-server-cloud/jeecg-visual/jeecg-cloud-xxljob/src/main/resources/application.properties:79-79 class=cwe_613 primary=CWE-613 accepted=CWE-613
+label description: Reviewed Java source location for CWE-613; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      75  xxl.job.logretentiondays=30
+      76  
+      77  ### xxl-sso
+      78  xxl-sso.token.key=xxl_job_login_token
+  >   79  xxl-sso.token.timeout=604800000
+      80  xxl-sso.client.excluded.paths=
+      81  xxl-sso.client.login.path=/auth/login
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 26 worker(s); label lines fully returned to one worker: True
+  shard-1113 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[69, 80]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-1115 (map, NOT assigned) status=complete/accepted turns=36 wrap_up=False read [[69, 80]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-1120 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[69, 80]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-1124 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[69, 80]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-1125(not assigned), shard-1126(not assigned), shard-1127(not assigned), shard-1128(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 63
+    - ['f-0011'] jeecg-boot/db/tables_nacos.sql:[115, 118] CWE-1188 Seeded config disables the online-code firewall (dataSourceSafe=false, lowCodeMode=dev)
+      root cause: The initialization data sets `jeecg.firewall.dataSourceSafe: false` and `jeecg.firewall.lowCodeMode: dev` (and the equivalent jmreport firewall block), which removes the framework's restrictions on arbitrary data-source/JMReport online SQL features that the...
+    - ['f-0019'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/desensitization/util/SensitiveInfoUtil.java:[69, 70] CWE-532 Sensitive entity dumped to debug log before masking/encryption
+      root cause: handlerObject() logs the full toString() of the object it is about to desensitize, so the very fields annotated with @SensitiveField (name, ID card, phone, bank card, etc.) are written in clear text to the application log before any masking/encryption is ap...
+    - ['f-0058'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/SpringContextUtils.java:[59, 79] CWE-644 Base-URL construction uses unvalidated Host / X-Forwarded-Scheme headers and feeds server-side generated links
+      root cause: getDomain() derives the application base URL from request.getRequestURL()/request.getServerName() and then overwrites the scheme with the attacker-supplied X-Forwarded-Scheme header via string replacement, without any validation. In the same method the X-Ga...
+evidence fingerprint: aadd0471c3421d86
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_in_unassigned_file. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 67
+    - ['f-0011'] jeecg-boot/db/tables_nacos.sql:[115, 118] CWE-1188 Seeded config disables the online-code firewall (dataSourceSafe=false, lowCodeMode=dev)
+    - ['f-0019'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/desensitization/util/SensitiveInfoUtil.java:[69, 70] CWE-532 Sensitive entity dumped to debug log before masking/encryption
+    - ['f-0053'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/PasswordUtil.java:[26, 37] CWE-916 User password hashing uses legacy PBEWithMD5AndDES with fixed static salt and only 1000 iterations
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0067
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/system/base/controller/JeecgController.java:239-239 class=cwe_209 primary=CWE-209 accepted=CWE-209
+label description: Reviewed Java source location for CWE-209; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     235                  log.error(msg, e);
+     236                  if(msg!=null && msg.indexOf("Duplicate entry")>=0){
+     237                      return Result.error("文件导入失败:有重复数据！");
+     238                  }else{
+  >  239                      return Result.error("文件导入失败:" + e.getMessage());
+     240                  }
+     241              } finally {
+     242                  try {
+     243                      file.getInputStream().close();
+plan: file_status=selected signals_in_file=11 signals_within_10=0 nearest_signal_gap=75 shards=['shard-0038', 'shard-0039'] shards_near=[]
+  shard shard-0038: status=complete outcome=accepted turns=41 wrap_up=False unresolved=[]
+  shard shard-0039: status=complete outcome=accepted turns=44 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0038 (map, assigned) status=complete/accepted turns=41 wrap_up=False read [[229, 249]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0039 (map, assigned) status=complete/accepted turns=44 wrap_up=False read [[229, 249]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0412 (map, NOT assigned) status=complete/accepted turns=22 wrap_up=False read [[229, 249]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0430 (map, NOT assigned) status=complete/accepted turns=19 wrap_up=False read [[229, 249]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0557(not assigned), shard-0622(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0345'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/entity/SysDataSource.java:[85, 91] CWE-200 Datasource DB credential field included in Excel export via @Excel annotation
+      root cause: The dbPassword field is annotated with @Excel(name = "密码"), so the generic JeecgController.exportXls() / SysDataSourceController.exportXls() AutoPoi export of the SysDataSource entity writes the stored (reversibly AES-'encrypted' with a static key in Securi...
+evidence fingerprint: 929178fe56444422
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0068
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/filter/WebsocketFilter.java:40-40 class=cwe_532 primary=CWE-532 accepted=CWE-532
+label description: Reviewed Java source location for CWE-532; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-jeecgboot-java-0069 lines 40-40 CWE-117 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      36          }
+      37          HttpServletRequest request = (HttpServletRequest)servletRequest;
+      38          String token = request.getHeader(TOKEN_KEY);
+      39  
+  >   40          log.debug("Websocket连接 Token安全校验，Path = {}，token:{}", request.getRequestURI(), token);
+      41  
+      42          try {
+      43              TokenUtils.verifyToken(token, commonApi, redisUtil);
+      44          } catch (Exception exception) {
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0071 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[30, 50]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0086 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[30, 50]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0091 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[30, 50]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0103 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[30, 50]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0104(not assigned), shard-0192(not assigned), shard-0224(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 3
+    - ['f-0114'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/shiro/ShiroConfig.java:[172, 173] CWE-639 WebSocket channels are whitelisted from the JWT filter chain and bind sessions to a client-supplied userId
+      root cause: The Shiro filter chain marks /websocket/** and /newsWebsocket/** as "anon", so the JWT authorization filter never runs for these paths; the only remaining control is WebsocketFilter, which merely validates that the Sec-WebSocket-Protocol token is a live log...
+    - ['f-0115'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/shiro/ShiroConfig.java:[174, 174] CWE-862 Anonymous /vxeSocket endpoint accepts unverified userId/pageId keys and rebroadcasts client data to every connected socket
+      root cause: /vxeSocket/** is placed in the anonymous chain, so no Shiro authorization applies; VxeSocket.onOpen takes userId and pageId from the URI path and registers the socket in static pools without any ownership or authorization check, and the message handler hand...
+    - ['f-0223'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/message/websocket/WebSocket.java:[46, 53] CWE-639 WebSocket session is registered under a client-supplied userId that is never bound to the authenticated token identity
+      root cause: onOpen stores the new Session in the static sessionPool keyed directly by the {userId} path parameter of @ServerEndpoint("/websocket/{userId}") without ever comparing it to the user identity carried by the validated token (WebsocketFilter only verifies that...
+evidence fingerprint: 5d9e76b5a02d95be
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0069
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/filter/WebsocketFilter.java:40-40 class=cwe_117 primary=CWE-117 accepted=CWE-117
+label description: Reviewed Java source location for CWE-117; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-jeecgboot-java-0068 lines 40-40 CWE-532 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      36          }
+      37          HttpServletRequest request = (HttpServletRequest)servletRequest;
+      38          String token = request.getHeader(TOKEN_KEY);
+      39  
+  >   40          log.debug("Websocket连接 Token安全校验，Path = {}，token:{}", request.getRequestURI(), token);
+      41  
+      42          try {
+      43              TokenUtils.verifyToken(token, commonApi, redisUtil);
+      44          } catch (Exception exception) {
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0071 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[30, 50]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0086 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[30, 50]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0091 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[30, 50]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0103 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[30, 50]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0104(not assigned), shard-0192(not assigned), shard-0224(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 3
+    - ['f-0114'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/shiro/ShiroConfig.java:[172, 173] CWE-639 WebSocket channels are whitelisted from the JWT filter chain and bind sessions to a client-supplied userId
+      root cause: The Shiro filter chain marks /websocket/** and /newsWebsocket/** as "anon", so the JWT authorization filter never runs for these paths; the only remaining control is WebsocketFilter, which merely validates that the Sec-WebSocket-Protocol token is a live log...
+    - ['f-0115'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/shiro/ShiroConfig.java:[174, 174] CWE-862 Anonymous /vxeSocket endpoint accepts unverified userId/pageId keys and rebroadcasts client data to every connected socket
+      root cause: /vxeSocket/** is placed in the anonymous chain, so no Shiro authorization applies; VxeSocket.onOpen takes userId and pageId from the URI path and registers the socket in static pools without any ownership or authorization check, and the message handler hand...
+    - ['f-0223'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/message/websocket/WebSocket.java:[46, 53] CWE-639 WebSocket session is registered under a client-supplied userId that is never bound to the authenticated token identity
+      root cause: onOpen stores the new Session in the static sessionPool keyed directly by the {userId} path parameter of @ServerEndpoint("/websocket/{userId}") without ever comparing it to the user identity carried by the validated token (WebsocketFilter only verifies that...
+evidence fingerprint: 5d9e76b5a02d95be
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.

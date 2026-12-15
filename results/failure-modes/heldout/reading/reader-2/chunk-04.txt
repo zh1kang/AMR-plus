@@ -1,0 +1,550 @@
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0041
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/SysUserController.java:1313-1320 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+    1309          if (code.toString().contains("code")) {
+    1310              smsCode = JSONObject.parseObject(code.toString()).getString("code");
+    1311          } else {
+    1312              smsCode = code.toString();
+  > 1313          }
+  > 1314  		if (!smscode.equals(smsCode)) {
+  > 1315  			result.setMessage("手机验证码错误");
+  > 1316  			result.setSuccess(false);
+  > 1317  			return result;
+  > 1318  		}
+  > 1319  		//设置有效时间
+  > 1320  		redisUtil.set(redisKey, code,600);
+    1321  
+    1322  		//新增查询用户名
+    1323  		LambdaQueryWrapper<SysUser> query = new LambdaQueryWrapper<>();
+    1324          query.eq(SysUser::getPhone,phone);
+plan: file_status=selected signals_in_file=90 signals_within_10=3 nearest_signal_gap=3 shards=['shard-0270', 'shard-0271', 'shard-0272', 'shard-0273', 'shard-0274', 'shard-0275'] shards_near=['shard-0275']
+  selector rule-14: Dynamic query construction helpers that build wrappers/filters straight from request parameters (QueryGenerator, QueryWrapper.String, DynamicTable), a second...
+  selector rule-8: Deserialization and untyped JSON parsing of untrusted payloads (ObjectInputStream, XStream, fastjson parseObject/parseArray, Jackson readValue) that may enab...
+  shard shard-0275: status=complete outcome=accepted turns=12 wrap_up=False unresolved=[]
+reads within 10 lines: 16 worker(s); label lines fully returned to one worker: True
+  shard-0270 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[1303, 1330]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0271 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[1303, 1330]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [203, 221] CWE-915 User edit endpoint mass-assigns arbitrary SysUser fields including userIdentity, status and delFlag
+      * lines [419, 436] CWE-639 Password change endpoint resolves target account from request body without ownership or old-password verification
+  shard-0272 (map, assigned) status=complete/accepted turns=44 wrap_up=False read [[1303, 1330]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [417, 436] CWE-620 Password change endpoint resets any user's password without verifying the current password or ownership
+  shard-0092 (map, NOT assigned) status=complete/accepted turns=31 wrap_up=False read [[1320, 1330]] covers_label_lines=False
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0093(not assigned), shard-0095(not assigned), shard-0106(not assigned), shard-0240(not assigned)
+final findings within 10 lines: 1
+    - ['f-0326'] :1303-1318 CWE-307 (CWE not accepted) gap=10 from=['shard-0275'] strict=TP of realvuln-jeecgboot-java-0040
+      title: Unthrottled SMS verification-code validation on anonymously reachable account-recovery endpoints
+      root cause: phoneVerification (and the same pattern reused by passwordChange further down the file, and by /register) compares the caller-supplied smscode against the 6-digit value stored in Redis and simply returns an error on mismatch. There is no attempt counter, lockout, CAPTCHA requirement or key invali...
+Map findings within 10 lines: 1
+    - ['f-0326'] :1303-1318 CWE-307 (CWE not accepted) gap=10 from=['shard-0275'] strict=TP of realvuln-jeecgboot-java-0040 in_final=True
+      Reduce: f-0326 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0327'] :1343-1347 CWE-598 (CWE not accepted) gap=23 from=['shard-0096'] strict=FP
+      title: Password submitted as GET query parameter on the anonymous passwordChange endpoint
+      root cause: The password-reset handler is mapped with @GetMapping and binds the new password via @RequestParam, so the credential is carried in the URL query string of an endpoint that is anonymous in the Shiro chain; URL query strings are routinely retained in access logs, proxies and browser history.
+    - ['f-0328'] :1358-1383 CWE-307 (CWE not accepted) gap=38 from=['shard-0276'] strict=FP
+      title: Unauthenticated password-reset endpoint verifies SMS code with no attempt limit or invalidation on failure
+      root cause: passwordChange is registered as an anonymous URL (/sys/user/passwordChange, ShiroConfig:119) and is the only credential required to rewrite a user's password. The handler reads the SMS code from Redis (line 1358), compares it with a plain string equality (line 1379) and returns on mismatch withou...
+    - ['f-0329'] :1390-1392 CWE-916 (CWE not accepted) gap=70 from=['shard-0276'] strict=FP
+      title: Password stored with legacy PBEWithMD5AndDES and static salt (insufficient computational effort)
+      root cause: The reset flow re-hashes the new password with PasswordUtil.encrypt, whose implementation (jeecg-boot-base-core .../common/util/PasswordUtil.java:26-37, 93-107) is PBEWithMD5AndDES with only 1000 iterations, a hard-coded class constant SALT="63293188" used as getStaticSalt(), and exceptions swall...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0327'] :1343-1347 CWE-598 (CWE not accepted) gap=23 from=['shard-0096'] strict=FP in_final=True
+      Reduce: f-0327 accepted
+    - ['f-0328'] :1358-1383 CWE-307 (CWE not accepted) gap=38 from=['shard-0276'] strict=FP in_final=True
+      Reduce: f-0328 accepted
+final findings in other files that name this file: 13
+    - ['f-0017'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/constant/PasswordConstant.java:[9, 14] CWE-1391 Hardcoded weak default account password applied to imported and reset users
+      root cause: The constant interface defines a fixed literal password ("123456") as the default for newly imported users and for bulk password resets (SysUserServiceImpl.resetToSysPassword, user-import path, and SysUserController /verifyIzDefaultPwd). Because the value i...
+    - ['f-0065'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/SqlInjectionUtil.java:[259, 264] CWE-20 Array overload of filterContent aborts the whole check when one element is empty, leaving the remaining user values unvalidated
+      root cause: In filterContent(String[] values, String customXssString) the loop uses `return` instead of `continue` when an element is empty, so the very first null/blank element terminates validation for every following element; the check is fail-open for callers such ...
+    - ['f-0084'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/oConvertUtils.java:[1212, 1235] CWE-915 Mass-assignment style property copy from request object onto persisted entity (no field whitelist)
+      root cause: copyNonNullFields(Object source, Object target) builds an ignore-list only from properties whose value is null in the source (getNullPropertyNames -> PropertyDescriptor::getName + getPropertyValue == null) and then calls BeanUtils.copyProperties(source, tar...
+evidence fingerprint: 78fbb55f45ed917b
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=final_near_credited_to_other_label. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0336'] :1303-1318 CWE-307 (CWE not accepted) gap=10 from=['shard-0275'] strict=TP of realvuln-jeecgboot-java-0040
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0336'] :1303-1318 CWE-307 (CWE not accepted) gap=10 from=['shard-0275'] strict=TP of realvuln-jeecgboot-java-0040 in_final=True
+      Reduce: f-0336 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0337'] :1343-1347 CWE-598 (CWE not accepted) gap=23 from=['shard-0096'] strict=FP
+    - kept ['f-0338'] :1358-1383 CWE-307 (CWE not accepted) gap=38 from=['shard-0276'] strict=FP
+    - kept ['f-0339'] :1390-1392 CWE-916 (CWE not accepted) gap=70 from=['shard-0276'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0337'] :1343-1347 CWE-598 (CWE not accepted) gap=23 from=['shard-0096'] strict=FP in_final=True
+      Reduce: f-0337 accepted
+    - kept ['f-0338'] :1358-1383 CWE-307 (CWE not accepted) gap=38 from=['shard-0276'] strict=FP in_final=True
+      Reduce: f-0338 accepted
+    - kept ['f-0339'] :1390-1392 CWE-916 (CWE not accepted) gap=70 from=['shard-0276'] strict=FP in_final=True
+      Reduce: f-0339 accepted
+  final findings in other files that name this file: 13
+    - ['f-0017'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/constant/PasswordConstant.java:[9, 14] CWE-1391 Hardcoded weak default account password applied to imported and reset users
+    - ['f-0065'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/SqlInjectionUtil.java:[258, 266] CWE-20 Array overload of filterContent aborts validation on first empty element, leaving remaining values unchecked
+    - ['f-0086'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/oConvertUtils.java:[1212, 1235] CWE-915 Mass-assignment style property copy from request object onto persisted entity (no field whitelist)
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0042
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/SysUserController.java:1736-1767 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+    1732       * 根据用户名修改手机号[该方法未使用]
+    1733       * @param json
+    1734       * @return
+    1735       */
+  > 1736      @RequestMapping(value = "/updateMobile", method = RequestMethod.PUT)
+  > 1737      public Result<?> changMobile(@RequestBody JSONObject json,HttpServletRequest request) {
+  > 1738          String smscode = json.getString("smscode");
+  > 1739          String phone = json.getString("phone");
+  > 1740          Result<SysUser> result = new Result<SysUser>();
+  > 1741          //获取登录用户名
+  > 1742          String username = JwtUtil.getUserNameByToken(request);
+  > 1743          if(oConvertUtils.isEmpty(username) || oConvertUtils.isEmpty(smscode) || oConvertUtils.isEmpty(phone)) {
+  > 1744              result.setMessage("修改手机号失败！");
+  > 1745              result.setSuccess(false);
+  > 1746              return result;
+  > 1747          }
+  > 1748          // 代码逻辑说明: VUEN-2245 【漏洞】发现新漏洞待处理20220906
+  > 1749          String redisKey = CommonConstant.PHONE_REDIS_KEY_PRE+phone;
+  > 1750          Object object= redisUtil.get(redisKey);
+  > 1751          if(null==object) {
+  > 1752              result.setMessage("短信验证码失效！");
+  > 1753              result.setSuccess(false);
+  > 1754              return result;
+  > 1755          }
+  > 1756          if(!smscode.equals(object.toString())) {
+  > 1757              result.setMessage("短信验证码不匹配！");
+  > 1758              result.setSuccess(false);
+  > 1759              return result;
+  > 1760          }
+  > 1761          SysUser user = sysUserService.getUserByName(username);
+  > 1762          if(user==null) {
+  > 1763              return Result.error("用户不存在！");
+  > 1764          }
+  > 1765          user.setPhone(phone);
+  > 1766          sysUserService.updateById(user);
+  > 1767          return Result.ok("手机号设置成功!");
+    1768      }
+    1769  
+    1770  
+    1771      /**
+plan: file_status=selected signals_in_file=90 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0270', 'shard-0271', 'shard-0272', 'shard-0273', 'shard-0274', 'shard-0275'] shards_near=['shard-0277']
+  selector rule-12: Token/JWT handling (signing key, algorithm choice, claim parsing, redis token cache) where weak verification or hardcoded secrets cause authentication bypass.
+  shard shard-0277: status=complete outcome=accepted turns=27 wrap_up=False unresolved=[]
+reads within 10 lines: 14 worker(s); label lines fully returned to one worker: True
+  shard-0270 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[1726, 1777]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0271 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[1726, 1777]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [203, 221] CWE-915 User edit endpoint mass-assigns arbitrary SysUser fields including userIdentity, status and delFlag
+      * lines [419, 436] CWE-639 Password change endpoint resolves target account from request body without ownership or old-password verification
+  shard-0272 (map, assigned) status=complete/accepted turns=44 wrap_up=False read [[1726, 1777]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [417, 436] CWE-620 Password change endpoint resets any user's password without verifying the current password or ownership
+  shard-0274 (map, assigned) status=complete/accepted turns=22 wrap_up=False read [[1726, 1777]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [829, 837] CWE-862 User-group membership removal endpoint lacks any authorization check
+      * lines [851, 859] CWE-862 Batch user-group membership removal endpoint lacks any authorization check
+  and 4 more reader(s): shard-0275(assigned), shard-0276(assigned), shard-0213(not assigned), shard-0240(not assigned)
+final findings within 10 lines: 1
+    - ['f-0332'] :1776-1786 CWE-862 (CWE not accepted) gap=9 from=['shard-0277'] strict=FP
+      title: Missing authorization on /sys/user/getMultiUser exposes arbitrary user records
+      root cause: getMultiUser takes a fully caller-bound SysUser entity, feeds it to QueryGenerator.initQueryWrapper and returns the resulting list of user records with no permission annotation and no ownership/tenant scoping; only password and salt are nulled, so all other personal fields of matching users are r...
+Map findings within 10 lines: 1
+    - ['f-0332'] :1776-1786 CWE-862 (CWE not accepted) gap=9 from=['shard-0277'] strict=FP in_final=True
+      Reduce: f-0332 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0331'] :1686-1716 CWE-862 (CWE not accepted) gap=50 from=['shard-0277'] strict=FP
+      title: Missing authorization on /sys/user/appQueryUser allows full user-directory enumeration
+      root cause: The mobile user query endpoint builds a LambdaQueryWrapper directly from caller-supplied keyword/username/page parameters and returns full SysUser records (including phone, email, birthday), but unlike the other endpoints in this controller it declares neither @RequiresPermissions nor @Permission...
+    - ['f-0330'] :1620-1630 CWE-639 (CWE not accepted) gap=116 from=['shard-0277'] strict=FP
+      title: Device clientId rebinding keyed on caller-supplied value modifies other users' records
+      root cause: saveClientId performs a state-changing operation over GET and passes the caller-controlled clientId into updateClientId, which first clears client_id on every user row whose client_id equals that value (SysUserServiceImpl.java:3176-3183) before binding it to the current user. The key that selects...
+    - ['f-0333'] :2019-2035 CWE-639 (CWE not accepted) gap=252 from=['shard-0278'] strict=NS
+      title: Tenant user edit endpoint authorizes only on tenant membership, letting any authenticated user modify other users' work number, departments and positions
+      root cause: editTenantUser takes the tenant from a client-controlled value (TokenUtils.getTenantIdByRequest reads the tenantId request parameter / X-Tenant-Id header) and the target user from the request body (sysUser.getId()). The only authorization performed is a SysUserTenant membership lookup for that (h...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0331'] :1686-1716 CWE-862 (CWE not accepted) gap=50 from=['shard-0277'] strict=FP in_final=True
+      Reduce: f-0331 accepted
+    - ['f-0330'] :1620-1630 CWE-639 (CWE not accepted) gap=116 from=['shard-0277'] strict=FP in_final=True
+      Reduce: f-0330 accepted
+final findings in other files that name this file: 13
+    - ['f-0017'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/constant/PasswordConstant.java:[9, 14] CWE-1391 Hardcoded weak default account password applied to imported and reset users
+      root cause: The constant interface defines a fixed literal password ("123456") as the default for newly imported users and for bulk password resets (SysUserServiceImpl.resetToSysPassword, user-import path, and SysUserController /verifyIzDefaultPwd). Because the value i...
+    - ['f-0065'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/SqlInjectionUtil.java:[259, 264] CWE-20 Array overload of filterContent aborts the whole check when one element is empty, leaving the remaining user values unvalidated
+      root cause: In filterContent(String[] values, String customXssString) the loop uses `return` instead of `continue` when an element is empty, so the very first null/blank element terminates validation for every following element; the check is fail-open for callers such ...
+    - ['f-0084'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/oConvertUtils.java:[1212, 1235] CWE-915 Mass-assignment style property copy from request object onto persisted entity (no field whitelist)
+      root cause: copyNonNullFields(Object source, Object target) builds an ignore-list only from properties whose value is null in the source (getNullPropertyNames -> PropertyDescriptor::getName + getPropertyValue == null) and then calls BeanUtils.copyProperties(source, tar...
+evidence fingerprint: 78fbb55f45ed917b
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0342'] :1776-1786 CWE-862 (CWE not accepted) gap=9 from=['shard-0277'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0342'] :1776-1786 CWE-862 (CWE not accepted) gap=9 from=['shard-0277'] strict=FP in_final=True
+      Reduce: f-0342 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0341'] :1686-1716 CWE-862 (CWE not accepted) gap=50 from=['shard-0277'] strict=FP
+    - kept ['f-0340'] :1620-1630 CWE-639 (CWE not accepted) gap=116 from=['shard-0277'] strict=FP
+    - kept ['f-0343'] :2019-2035 CWE-639 (CWE not accepted) gap=252 from=['shard-0278'] strict=NS
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0341'] :1686-1716 CWE-862 (CWE not accepted) gap=50 from=['shard-0277'] strict=FP in_final=True
+      Reduce: f-0341 accepted
+    - kept ['f-0340'] :1620-1630 CWE-639 (CWE not accepted) gap=116 from=['shard-0277'] strict=FP in_final=True
+      Reduce: f-0340 accepted
+    - kept ['f-0343'] :2019-2035 CWE-639 (CWE not accepted) gap=252 from=['shard-0278'] strict=NS in_final=True
+      Reduce: f-0343 accepted
+  final findings in other files that name this file: 13
+    - ['f-0017'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/constant/PasswordConstant.java:[9, 14] CWE-1391 Hardcoded weak default account password applied to imported and reset users
+    - ['f-0065'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/SqlInjectionUtil.java:[258, 266] CWE-20 Array overload of filterContent aborts validation on first empty element, leaving remaining values unchecked
+    - ['f-0086'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/oConvertUtils.java:[1212, 1235] CWE-915 Mass-assignment style property copy from request object onto persisted entity (no field whitelist)
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0043
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/ThirdLoginController.java:380-407 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     376  	 * @return
+     377  	 */
+     378  	@Operation(summary="手机号登录接口")
+     379  	@PostMapping("/bindingThirdPhone")
+  >  380  	@ResponseBody
+  >  381  	public Result<String> bindingThirdPhone(@RequestBody JSONObject jsonObject) {
+  >  382  		Result<String> result = new Result<String>();
+  >  383  		String phone = jsonObject.getString("mobile");
+  >  384  		String thirdUserUuid = jsonObject.getString("thirdUserUuid");
+  >  385  		// 校验验证码
+  >  386  		String captcha = jsonObject.getString("captcha");
+  >  387  		// 代码逻辑说明: VUEN-2245 【漏洞】发现新漏洞待处理20220906
+  >  388  		String redisKey = CommonConstant.PHONE_REDIS_KEY_PRE+phone;
+  >  389  		Object captchaCache = redisUtil.get(redisKey);
+  >  390  		if (oConvertUtils.isEmpty(captcha) || !captcha.equals(captchaCache)) {
+  >  391  			result.setMessage("验证码错误");
+  >  392  			result.setSuccess(false);
+  >  393  			return result;
+  >  394  		}
+  >  395  		//校验用户有效性
+  >  396  		SysUser sysUser = sysUserService.getUserByPhone(phone);
+  >  397  		if(sysUser != null){
+  >  398  			// 存在用户，直接绑定
+  >  399  			sysThirdAccountService.updateThirdUserId(sysUser,thirdUserUuid);
+  >  400  		}else{
+  >  401  			// 不存在手机号，创建用户
+  >  402  			sysUser = sysThirdAccountService.createUser(phone,thirdUserUuid,CommonConstant.TENANT_ID_DEFAULT_VALUE);
+  >  403  		}
+  >  404  		String token = saveToken(sysUser);
+  >  405  		result.setSuccess(true);
+  >  406  		result.setResult(token);
+  >  407  		return result;
+     408  	}
+     409  
+     410  	/**
+     411  	 * 企业微信/钉钉 OAuth2登录
+plan: file_status=selected signals_in_file=12 signals_within_10=0 nearest_signal_gap=39 shards=['shard-0281', 'shard-0282'] shards_near=[]
+  shard shard-0281: status=complete outcome=accepted turns=41 wrap_up=False unresolved=[]
+  shard shard-0282: status=complete outcome=accepted turns=19 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0281 (map, assigned) status=complete/accepted turns=41 wrap_up=False read [[370, 417]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [141, 154] CWE-639 Feishu callback derives the tenant id from an unverified client-supplied state value before account lookup/creation
+      * lines [169, 170] CWE-352 OAuth third-party login callback processes the authorization response without validating the state parameter
+      * lines [386, 404] CWE-294 Third-party phone binding accepts an SMS verification code without invalidating it after use
+      * lines [541, 561] CWE-601 OAuth2 login callback redirects to an attacker-controlled URL taken from the request state parameter
+      * lines [691, 706] CWE-601 DingTalk OAuth login endpoint redirects to a user-supplied state value containing the issued token
+  shard-0282 (map, assigned) status=complete/accepted turns=19 wrap_up=False read [[370, 417]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [539, 561] CWE-601 OAuth2 callback redirects to an unvalidated, request-supplied 'state' value
+  shard-0240 (map, NOT assigned) status=complete/accepted turns=45 wrap_up=False read [[370, 417]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0304 (map, NOT assigned) status=complete/accepted turns=24 wrap_up=False read [[370, 417]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0379(not assigned), shard-0399(not assigned)
+final findings within 10 lines: 1
+    - ['f-0340'] :386-404 CWE-294 (CWE not accepted) gap=0 from=['shard-0281'] strict=FP
+      title: Third-party phone binding accepts an SMS verification code without invalidating it after use
+      root cause: bindingThirdPhone() reads the code from the shared `PHONE_REDIS_KEY_PRE + phone` key and compares it, but never deletes the key on success (unlike LoginController.phoneLogin which calls redisUtil.removeAll(redisKey)). The same code therefore stays valid for its full TTL and can be replayed, and t...
+Map findings within 10 lines: 1
+    - ['f-0340'] :386-404 CWE-294 (CWE not accepted) gap=0 from=['shard-0281'] strict=FP in_final=True
+      Reduce: f-0340 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0342'] :541-561 CWE-601 (CWE not accepted) gap=134 from=['shard-0281'] strict=TP of realvuln-jeecgboot-java-0055
+      title: OAuth2 login callback redirects to an attacker-controlled URL taken from the request state parameter
+      root cause: oauth2LoginCallback() uses the client-supplied `state` parameter as the redirect target: it strips the query part into `state`/`redirect`, appends the freshly issued login token, and calls response.sendRedirect(state) without validating that the target is a relative internal path. The endpoint is...
+    - ['f-0339'] :169-170 CWE-352 (CWE not accepted) gap=211 from=['shard-0281'] strict=FP
+      title: OAuth third-party login callback processes the authorization response without validating the state parameter
+      root cause: render() (line 127) generates a one-time state value via AuthStateUtils.createState() and sends it to the provider, but loginThird() binds the AuthCallback straight from the request and calls factory.get(source).login(callback) without ever comparing the returned state to a server-side/session va...
+    - ['f-0338'] :141-154 CWE-639 (CWE not accepted) gap=239 from=['shard-0281'] strict=FP
+      title: Feishu callback derives the tenant id from an unverified client-supplied state value before account lookup/creation
+      root cause: The Feishu branch parses `feishuTenantId` out of the raw `state` request parameter (`Integer.parseInt(stateParam.split("_", 2)[0])`) and passes it into thirdAppFeishuService.oauth2Login(), which uses it as the tenant key for SysThirdAccount lookup/creation and tenant validity checks. Because the ...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0341'] :539-561 CWE-601 (CWE not accepted) gap=132 from=['shard-0282'] strict=TP of realvuln-jeecgboot-java-0055 in_final=False
+      title: OAuth2 callback redirects to an unvalidated, request-supplied 'state' value
+      root cause: In oauth2LoginCallback the request parameter 'state' is used directly as the redirect base: it is split on '?', the trailing fragment is re-appended unvalidated, and the resulting string (which also carries the freshly minted oauth2LoginToken) is passed to response.sendRedirect(state) with no sch...
+      Reduce: f-0341 rejected_duplicate (duplicate of f-0342); kept f-0342 at line 541 CWE-601 gap=134 accepted_cwe=False in_final=True
+    - ['f-0342'] :541-561 CWE-601 (CWE not accepted) gap=134 from=['shard-0281'] strict=FP in_final=True
+      Reduce: f-0342 accepted
+final findings in other files that name this file: 1
+    - ['f-0083'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/oConvertUtils.java:[680, 688] CWE-330 Security-sensitive salt and password values generated with non-cryptographic java.util.Random
+      root cause: oConvertUtils.randomGen() builds a random string from an alphabet using java.util.Random, a linear-congruential PRNG whose output is predictable when its state/seed is known or observed. Callers use this method to produce password salts (e.g. SysUserControl...
+evidence fingerprint: 7379de09cba2c072
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0350'] :386-404 CWE-294 (CWE not accepted) gap=0 from=['shard-0281'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0350'] :386-404 CWE-294 (CWE not accepted) gap=0 from=['shard-0281'] strict=FP in_final=True
+      Reduce: f-0350 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0352'] :541-561 CWE-601 (CWE not accepted) gap=134 from=['shard-0281'] strict=TP of realvuln-jeecgboot-java-0055
+    - kept ['f-0348'] :141-154 CWE-639 (CWE not accepted) gap=239 from=['shard-0281'] strict=FP
+    - NEW ['f-0353'] :691-706 CWE-601 (CWE not accepted) gap=284 from=['shard-0281'] strict=TP of realvuln-jeecgboot-java-0056
+      title: DingTalk OAuth login endpoint redirects to a user-supplied state value containing the issued token
+      root cause: OauthDingDingLogin() applies the same pattern as the OAuth2 callback: the `state` request parameter is split, the login JWT is appended to the attacker-supplied portion, and response.sendRedirect(state) is executed without allow-listing the redirect target.
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0351'] :539-561 CWE-601 (CWE not accepted) gap=132 from=['shard-0282'] strict=TP of realvuln-jeecgboot-java-0055 in_final=False
+      Reduce: f-0351 rejected_duplicate (duplicate of f-0352); kept f-0352 at line 541 CWE-601 gap=134 accepted_cwe=False in_final=True
+    - kept ['f-0352'] :541-561 CWE-601 (CWE not accepted) gap=134 from=['shard-0281'] strict=FP in_final=True
+      Reduce: f-0352 accepted
+    - kept ['f-0349'] :169-170 CWE-352 (CWE not accepted) gap=211 from=['shard-0281'] strict=FP in_final=False
+      Reduce: f-0349 rejected_other (unsupported: evidence does not establish that the JustAuth login call fails to validate the generated state)
+  first-pass findings no longer listed near the label: final line 169 CWE-352
+  final findings in other files that name this file: 2
+    - ['f-0053'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/PasswordUtil.java:[26, 37] CWE-916 User password hashing uses legacy PBEWithMD5AndDES with fixed static salt and only 1000 iterations
+    - ['f-0085'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/oConvertUtils.java:[680, 688] CWE-330 Security-sensitive salt and password values generated with non-cryptographic java.util.Random
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0044
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysThirdAccountServiceImpl.java:87-112 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      83          sysThirdAccountMapper.update(sysThirdAccount,query);
+      84      }
+      85      
+      86      @Override
+  >   87      public SysUser createUser(String phone, String thirdUserUuid, Integer tenantId) {
+  >   88         //先查询第三方，获取登录方式
+  >   89          LambdaQueryWrapper<SysThirdAccount> query = new LambdaQueryWrapper<>();
+  >   90          query.eq(SysThirdAccount::getThirdUserUuid,thirdUserUuid);
+  >   91          query.eq(SysThirdAccount::getTenantId,tenantId);
+  >   92          SysThirdAccount account = sysThirdAccountMapper.selectOne(query);
+  >   93          //通过用户名查询数据库是否已存在
+  >   94          SysUser userByName = sysUserMapper.getUserByName(thirdUserUuid);
+  >   95          if(null!=userByName){
+  >   96              //如果账号存在的话，则自动加上一个时间戳
+  >   97              String format = DateUtils.yyyymmddhhmmss.get().format(new Date());
+  >   98              thirdUserUuid = thirdUserUuid + format;
+  >   99          }
+  >  100          //添加用户
+  >  101          SysUser user = new SysUser();
+  >  102          user.setActivitiSync(CommonConstant.ACT_SYNC_1);
+  >  103          user.setDelFlag(CommonConstant.DEL_FLAG_0);
+  >  104          user.setStatus(1);
+  >  105          user.setUsername(thirdUserUuid);
+  >  106          user.setPhone(phone);
+  >  107          //设置初始密码
+  >  108          String salt = oConvertUtils.randomGen(8);
+  >  109          user.setSalt(salt);
+  >  110          String passwordEncode = PasswordUtil.encrypt(user.getUsername(), "123456", salt);
+  >  111          user.setPassword(passwordEncode);
+  >  112          user.setRealname(account.getRealname());
+     113          user.setAvatar(account.getAvatar());
+     114          String s = this.saveThirdUser(user);
+     115          //更新用户第三方账户表的userId
+     116          SysThirdAccount sysThirdAccount = new SysThirdAccount();
+plan: file_status=selected signals_in_file=20 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0378', 'shard-0379', 'shard-0380'] shards_near=['shard-0379']
+  selector rule-13: Cryptographic primitives, password hashing and encryption helpers that may use weak algorithms (MD5/DES/ECB), fixed IVs/keys or predictable randomness.
+  selector rule-14: Dynamic query construction helpers that build wrappers/filters straight from request parameters (QueryGenerator, QueryWrapper.String, DynamicTable), a second...
+  shard shard-0379: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0378 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[77, 122]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [107, 111] CWE-1392 Third-party auto-provisioned accounts are created with a hardcoded default local password
+  shard-0379 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[77, 122]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [107, 111] CWE-798 Auto-provisioned third-party login accounts are created with a hardcoded default password
+  shard-0380 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[77, 122]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [107, 114] CWE-798 Auto-provisioned third-party accounts are created with a hard-coded initial password
+  shard-0281 (map, NOT assigned) status=complete/accepted turns=41 wrap_up=False read [[77, 122]] covers_label_lines=True
+    its answer: 5 finding(s), 0 in the label's file(s)
+  and 1 more reader(s): shard-0304(not assigned)
+final findings within 10 lines: 1
+    - ['f-0390'] :107-111 CWE-798 (CWE not accepted) gap=0 from=['shard-0379'] strict=FP
+      title: Auto-provisioned third-party login accounts are created with a hardcoded default password
+      root cause: createUser() derives the new account name from the third-party UUID, generates a random salt, but then always encrypts the literal string "123456" as the password for the new SysUser. Every account provisioned through the anonymous third-login / phone-binding flow therefore shares the same known ...
+Map findings within 10 lines: 2
+    - ['f-0391'] :107-111 CWE-1392 (CWE not accepted) gap=0 from=['shard-0378'] strict=FP in_final=False
+      title: Third-party auto-provisioned accounts are created with a hardcoded default local password
+      root cause: createUser() provisions a SysUser from third-party identity data and sets the local account password to the literal "123456" (hashed with the account salt), rather than to an unusable random value or a forced-reset state. Every account created through this path therefore shares a known, guessable...
+      Reduce: f-0391 rejected_duplicate (duplicate of f-0390); kept f-0390 at line 107 CWE-798 gap=0 accepted_cwe=False in_final=True
+    - ['f-0390', 'f-0392'] :107-114 CWE-798 (CWE not accepted) gap=0 from=['shard-0379', 'shard-0380'] strict=FP in_final=True
+      Reduce: f-0390 accepted
+      Reduce: f-0392 rejected_duplicate (duplicate of f-0390); kept f-0390 at line 107 CWE-798 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: f1edec6bedeae606
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - NEW ['f-0402'] :107-111 CWE-1392 (CWE not accepted) gap=0 from=['shard-0378'] strict=FP
+      title: Third-party auto-provisioned accounts are created with a hardcoded default local password
+      root cause: createUser() provisions a SysUser from third-party identity data and sets the local account password to the literal "123456" (hashed with the account salt), rather than to an unusable random value or a forced-reset state. Every account created through this path therefore shares a known, guessable...
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0402'] :107-111 CWE-1392 (CWE not accepted) gap=0 from=['shard-0378'] strict=FP in_final=True
+      Reduce: f-0402 accepted
+    - kept ['f-0401', 'f-0403'] :107-114 CWE-798 (CWE not accepted) gap=0 from=['shard-0379', 'shard-0380'] strict=FP in_final=False
+      Reduce: f-0401 rejected_duplicate (duplicate of f-0402); kept f-0402 at line 107 CWE-1392 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0403 rejected_duplicate (duplicate of f-0402); kept f-0402 at line 107 CWE-1392 gap=0 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  first-pass findings no longer listed near the label: final line 107 CWE-798
+  final findings in other files that name this file: 0
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0045
+categories: observed=map_only assignment=map_only script_mode=reduce_dropped_strict_match_as_unsupported
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/openapi/controller/OpenApiController.java:201-261 class=cwe_918 primary=CWE-918 accepted=CWE-918
+label description: Reviewed Java source location for CWE-918; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     197          //     可通过配置 jeecg.domainUrl.back 显式指定本机自代理地址。
+     198          //  2) 完整URL（http(s)://host:port/path）：直接使用，适用于微服务模式下接口部署在其他微服务模块（如 erp 7003）的场景
+     199          String lowerUrl = url.toLowerCase();
+     200          //update-begin---author:zhang ---date:20260806  for：【issues/9794】OpenAPI 相对 originUrl 自代理使用入站 Host/port，Docker 端口映射时 Connection refused-----------
+  >  201          if (!lowerUrl.startsWith("http://") && !lowerUrl.startsWith("https://")) {
+  >  202              String baseUrl = null;
+  >  203              if (jeecgBaseConfig.getDomainUrl() != null && oConvertUtils.isNotEmpty(jeecgBaseConfig.getDomainUrl().getBack())) {
+  >  204                  baseUrl = jeecgBaseConfig.getDomainUrl().getBack();
+  >  205              } else {
+  >  206                  baseUrl = CommonUtils.getBaseUrl(request);
+  >  207              }
+  >  208              CommonUtils.checkInternalUrl(baseUrl);
+  >  209              url = baseUrl + url;
+  >  210          }
+  >  211          //update-end---author:zhang ---date:20260806  for：【issues/9794】OpenAPI 相对 originUrl 自代理使用入站 Host/port，Docker 端口映射时 Connection refused-----------
+  >  212          //update-end---author:wangshuai ---date:20260616  for：【issues/9695】修复SSRF漏洞，校验baseUrl必须为内网地址-----------
+  >  213          //update-end---author:scott ---date:20260430  for：【issues/9590】微服务nginx部署openApi接口访问不到-----------
+  >  214  
+  >  215          // 将 originUrl 中的路径占位符 {key} 替换为调用方传入的 query 参数值，
+  >  216          // 替换过的 key 收集到 pathVarKeys，后续不再重复追加到 query string
+  >  217          Set<String> pathVarKeys = new HashSet<>();
+  >  218          if (url.contains("{")) {
+      ...
+  >  244                              }
+  >  245                              OpenApiParam openApiParam = openApiParamMap.get(k);
+  >  246                              if (Objects.nonNull(openApiParam)) {
+  >  247                                  if(v==null&&StrUtil.isNotEmpty(openApiParam.getDefaultValue())){
+  >  248                                      builder.queryParam(openApiParam.getParamKey(), openApiParam.getDefaultValue());
+  >  249                                  }
+  >  250                                  if (v!=null){
+  >  251                                      builder.queryParam(openApiParam.getParamKey(), v);
+  >  252                                  }
+  >  253                              }
+  >  254                          });
+  >  255                      }
+  >  256                  }
+  >  257  
+  >  258              }
+  >  259          }
+  >  260          URI targetUrl = builder.build().encode().toUri();
+  >  261          return restTemplate.exchange(targetUrl.toString(), Objects.requireNonNull(HttpMethod.valueOf(method)), httpEntity, Result.class, request.getParameterMap()).getBody();
+     262      }
+     263  
+     264      /**
+     265       * 生成接口访问令牌 Token
+plan: file_status=selected signals_in_file=30 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0227', 'shard-0228', 'shard-0229', 'shard-0230'] shards_near=['shard-0228']
+  selector rule-7: Server-side HTTP fetch sinks (OpenAPI forwarding, knowledge-base web page parsing, remote image/voice download, sign-util HTTP) where the URL may be attacker...
+  selector rule-8: Deserialization and untyped JSON parsing of untrusted payloads (ObjectInputStream, XStream, fastjson parseObject/parseArray, Jackson readValue) that may enab...
+  shard shard-0228: status=complete outcome=accepted turns=35 wrap_up=False unresolved=[]
+reads within 10 lines: 16 worker(s); label lines fully returned to one worker: True
+  shard-0052 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[191, 259]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0053 (map, NOT assigned) status=complete/accepted turns=27 wrap_up=False read [[191, 271]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0066 (map, NOT assigned) status=complete/accepted turns=24 wrap_up=False read [[191, 271]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0067 (map, NOT assigned) status=complete/accepted turns=43 wrap_up=False read [[191, 259]] covers_label_lines=False
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0071(not assigned), shard-0097(not assigned), shard-0098(not assigned), shard-0123(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 1
+    - ['f-0228'] :218-226 CWE-918 (accepted CWE) gap=0 from=['shard-0227'] strict=TP of realvuln-jeecgboot-java-0045 in_final=False
+      title: OpenAPI proxy builds target URL from caller-supplied parameters after SSRF/path validation
+      root cause: In call(), the configured originUrl is validated by validOriginUrl() (scheme/host/SSRF/`..` checks) at line 182, but unvalidated request parameter values are then spliced into the very same URL string that is used for the server-side request (url.replace(placeholder, entry.getValue()[0])), and th...
+      Reduce: f-0228 rejected_other (source evidence does not establish that caller-controlled substitutions alter the validated scheme/host, so the claim...)
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0227'] :73-80 CWE-862 (CWE not accepted) gap=128 from=['shard-0228'] strict=TP of realvuln-jeecgboot-java-0033
+      title: OpenAPI management read endpoints (list/queryById/swagger json) lack permission checks while sibling write endpoints enforce them
+      root cause: The controller applies @RequiresPermissions("openapi:open_api:add|edit|delete") to mutating endpoints but leaves the list, queryById and /openapi/json endpoints with authentication only, so any authenticated low-privileged account can enumerate API definitions, their internal originUrl targets an...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0227'] :73-80 CWE-862 (CWE not accepted) gap=128 from=['shard-0228'] strict=TP of realvuln-jeecgboot-java-0033 in_final=True
+      Reduce: f-0227 accepted
+final findings in other files that name this file: 1
+    - ['f-0230'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/openapi/filter/ApiAuthFilter.java:[47, 51] CWE-288 OpenAPI auth/signature filter short-circuits on OPTIONS while the call endpoint also handles OPTIONS, bypassing appkey-signature and per-API permis...
+      root cause: ApiAuthFilter returns early for any OPTIONS request (filterChain.doFilter without checkWhiteList/checkSignValid/checkSignature/checkPermission), and OpenApiController#call is mapped for RequestMethod.OPTIONS (/openapi/call/{path}, Shiro 'anon'), so an OPTIO...
+evidence fingerprint: 1890794982491a2a
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0046
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/system/base/controller/JeecgController.java:52-76 class=cwe_400 primary=CWE-400 accepted=CWE-400
+label description: Reviewed Java source location for CWE-400; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      48       * 导出excel
+      49       *
+      50       * @param request
+      51       */
+  >   52      protected ModelAndView exportXls(HttpServletRequest request, T object, Class<T> clazz, String title) {
+  >   53          // Step.1 组装查询条件
+  >   54          QueryWrapper<T> queryWrapper = QueryGenerator.initQueryWrapper(object, request.getParameterMap());
+  >   55          LoginUser sysUser = (LoginUser) SecurityUtils.getSubject().getPrincipal();
+  >   56  
+  >   57          // 过滤选中数据
+  >   58          String selections = request.getParameter("selections");
+  >   59          if (oConvertUtils.isNotEmpty(selections)) {
+  >   60              List<String> selectionList = Arrays.asList(selections.split(","));
+  >   61              queryWrapper.in("id",selectionList);
+  >   62          }
+  >   63          // Step.2 获取导出数据
+  >   64          List<T> exportList = service.list(queryWrapper);
+  >   65  
+  >   66          // Step.3 AutoPoi 导出Excel
+  >   67          ModelAndView mv = new ModelAndView(new JeecgEntityExcelView());
+  >   68          //此处设置的filename无效 ,前端会重更新设置一下
+  >   69          mv.addObject(NormalExcelConstants.FILE_NAME, title);
+  >   70          mv.addObject(NormalExcelConstants.CLASS, clazz);
+  >   71          // 代码逻辑说明: 【QQYUN-13930】统一改成导出xlsx格式---
+  >   72          ExportParams exportParams=new ExportParams(title + "报表", "导出人:" + sysUser.getRealname(), title, ExcelType.XSSF);
+  >   73          exportParams.setImageBasePath(jeecgBaseConfig.getPath().getUpload());
+  >   74          mv.addObject(NormalExcelConstants.PARAMS,exportParams);
+  >   75          mv.addObject(NormalExcelConstants.DATA_LIST, exportList);
+  >   76          // 代码逻辑说明: 【issues/9052】BasicTable列表页导出excel可以指定列---
+      77          String exportFields = request.getParameter(NormalExcelConstants.EXPORT_FIELDS);
+      78          if(oConvertUtils.isNotEmpty(exportFields)){
+      79              mv.addObject(NormalExcelConstants.EXPORT_FIELDS, exportFields);
+      80          }
+plan: file_status=selected signals_in_file=11 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0038', 'shard-0039'] shards_near=['shard-0038']
+  selector rule-12: Token/JWT handling (signing key, algorithm choice, claim parsing, redis token cache) where weak verification or hardcoded secrets cause authentication bypass.
+  selector rule-14: Dynamic query construction helpers that build wrappers/filters straight from request parameters (QueryGenerator, QueryWrapper.String, DynamicTable), a second...
+  shard shard-0038: status=complete outcome=accepted turns=41 wrap_up=False unresolved=[]
+reads within 10 lines: 17 worker(s); label lines fully returned to one worker: True
+  shard-0038 (map, assigned) status=complete/accepted turns=41 wrap_up=False read [[42, 86]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0039 (map, assigned) status=complete/accepted turns=44 wrap_up=False read [[42, 86]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0172 (map, NOT assigned) status=complete/accepted turns=36 wrap_up=False read [[42, 86]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0196 (map, NOT assigned) status=complete/accepted turns=44 wrap_up=False read [[42, 86]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Investigation notes (evidence reviewed, no supported finding): - Candidates 1, 2, 3, 5, 6, 7, 8 (`QueryGenerator.initQueryWrapper(entity, request.getParameterMap())` in `JeecgOrderErpMainController` lines 137/154 and `JeecgOrderMainController` lines 81/183): the sink delegates to `org.jeecg.common.system.query.QueryGenerator` (`installMplus`, lines 125‑224), where all condition values are bound through `QueryWrapper.eq/ne/gt/ge/lt/le/like/likeLeft/likeRight/in` (parameterized, `addEasyQuery` ...
+  and 4 more reader(s): shard-0245(not assigned), shard-0254(not assigned), shard-0287(not assigned), shard-0288(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0345'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/entity/SysDataSource.java:[85, 91] CWE-200 Datasource DB credential field included in Excel export via @Excel annotation
+      root cause: The dbPassword field is annotated with @Excel(name = "密码"), so the generic JeecgController.exportXls() / SysDataSourceController.exportXls() AutoPoi export of the SysDataSource entity writes the stored (reversibly AES-'encrypted' with a static key in Securi...
+evidence fingerprint: 929178fe56444422
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.

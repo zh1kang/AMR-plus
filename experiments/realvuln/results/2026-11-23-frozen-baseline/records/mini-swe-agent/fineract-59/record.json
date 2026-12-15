@@ -1,0 +1,145 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-59/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 237,\n    \"end_line\": 249,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection via report parameter used in display-literal position\",\n    \"evidence\": \"For a report whose SQL contains `'${param}' AS ...`, the request-supplied value is written straight into a quoted SQL literal with `sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\")`. Only the parameter's configured type name is checked (number/integer/date); the value itself is never validated or bound, so a quote in the value breaks out of the literal before the query is executed by JdbcTemplate.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java\",\n    \"start_line\": 48,\n    \"end_line\": 68,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS certificate and hostname validation disabled for outgoing template requests\",\n    \"evidence\": \"`relaxHostChecking` installs an `SSLSocketFactory` built from `ctx.init(null, new TrustManager[] { new AlwaysTrustManager() }, null)` and sets `setHostnameVerifier(TRUSTING_HOSTNAME_VERIFIER)`; `AlwaysTrustManager.checkServerTrusted` is empty and the verifier returns `true`, so any certificate from any host is accepted.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java\",\n    \"start_line\": 135,\n    \"end_line\": 176,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery when fetching template URLs\",\n    \"evidence\": \"The URL is taken from the template definition and only validated against a whitelist when `fineract.template.regexWhitelistEnabled` is explicitly turned on (off by default); it is then passed directly to `URI.create(url).toURL().openConnection()`. The current user's platform auth token / basic credentials are additionally attached to that request.\"\n  },\n  {\n    \"file\": \"fineract-core/src/main/java/org/apache/fineract/useradministration/domain/AppUser.java\",\n    \"start_line\": 608,\n    \"end_line\": 618,\n    \"cwe\": \"CWE-863\",\n    \"title\": \"Read-only super-user permission accepted for create/update/delete authorization checks\",\n    \"evidence\": \"`validateHasPermission(prefix, resourceType)` is shared by `validateHasReadPermission`, `validateHasCreatePermission`, `validateHasUpdatePermission` and `validateHasDeletePermission`, and grants access when the user holds any of `ALL_FUNCTIONS`, `ALL_FUNCTIONS_READ` or the prefixed permission. A user with only the read-only `ALL_FUNCTIONS_READ` grant therefore passes write/delete checks.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/api/RunreportsApiResource.java\",\n    \"start_line\": 64,\n    \"end_line\": 85,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Report metadata endpoint lacks the report permission check\",\n    \"evidence\": \"`retrieveAllAvailableExports` resolves and exposes a report's existence and export targets (`getReportType(reportName, ...)`) without calling `checkUserPermissionForReport`, which the sibling `processReportRequest` path requires before running a report.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/OidcFederationSecurityConfig.java\",\n    \"start_line\": 127,\n    \"end_line\": 134,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"OIDC federation chain protects /api/** with authentication only, without per-endpoint permissions\",\n    \"evidence\": \"The chain matches all `/api/**` and authorizes with `.anyRequest().authenticated()`; the per-endpoint `hasAnyAuthority(\\\"READ_...\\\", \\\"CREATE_...\\\")` mapping that SecurityConfig enforces for basic-auth mode is not applied here, so any authenticated federated principal may reach every API operation.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/OidcTenantAwareFilter.java\",\n    \"start_line\": 92,\n    \"end_line\": 137,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Tenant context derived from unverified JWT claim or client-controlled header/parameter\",\n    \"evidence\": \"The bearer token is parsed with `JWTParser.parse(token)` and the `iss` claim and a configurable custom claim are used to select the tenant database before any signature verification; if no configured issuer matches, `request.getHeader(\\\"Fineract-Platform-TenantId\\\")` and the `tenantIdentifier` query parameter are trusted verbatim, letting the caller choose which tenant's data the request is processed against.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java\",\n    \"start_line\": 95,\n    \"end_line\": 98,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Submitted password and request body included in generated error message\",\n    \"evidence\": \"When username or password is missing the thrown `IllegalArgumentException` embeds the raw request payload plus `request.password` (\\\"... of POST to /authentication: \\\" + apiRequestBodyAsJson + \\\"; username=\\\" + request.username + \\\", password=\\\" + request.password), exposing credentials in the API response and logs.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 111,\n    \"end_line\": 121,\n    \"cwe\": \"CWE-1236\",\n    \"title\": \"CSV export writes report data without formula neutralization\",\n    \"evidence\": \"`generateCsvFileBuffer` streams report columns and values into a `CSVPrinter` using `CSVFormat.EXCEL` and `printer.printRecord(row.getRow())`; cell values that start with `=`, `+`, `-` or `@` are not escaped or prefixed, so exported CSV opened in a spreadsheet evaluates embedded formulas.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 817
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795430568,
+      "seconds": 817,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 120,
+    "requests_without_usage": 0,
+    "prompt_tokens": 11908757,
+    "completion_tokens": 35995,
+    "cached_tokens": 11715748,
+    "reasoning_tokens": 20538,
+    "cost_usd": 0.080008,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 817,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 237,
+      "end_line": 249,
+      "cwe": "CWE-89",
+      "title": "SQL injection via report parameter used in display-literal position",
+      "evidence": "For a report whose SQL contains `'${param}' AS ...`, the request-supplied value is written straight into a quoted SQL literal with `sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\")`. Only the parameter's configured type name is checked (number/integer/date); the value itself is never validated or bound, so a quote in the value breaks out of the literal before the query is executed by JdbcTemplate."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java",
+      "start_line": 48,
+      "end_line": 68,
+      "cwe": "CWE-295",
+      "title": "TLS certificate and hostname validation disabled for outgoing template requests",
+      "evidence": "`relaxHostChecking` installs an `SSLSocketFactory` built from `ctx.init(null, new TrustManager[] { new AlwaysTrustManager() }, null)` and sets `setHostnameVerifier(TRUSTING_HOSTNAME_VERIFIER)`; `AlwaysTrustManager.checkServerTrusted` is empty and the verifier returns `true`, so any certificate from any host is accepted."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java",
+      "start_line": 135,
+      "end_line": 176,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery when fetching template URLs",
+      "evidence": "The URL is taken from the template definition and only validated against a whitelist when `fineract.template.regexWhitelistEnabled` is explicitly turned on (off by default); it is then passed directly to `URI.create(url).toURL().openConnection()`. The current user's platform auth token / basic credentials are additionally attached to that request."
+    },
+    {
+      "file": "fineract-core/src/main/java/org/apache/fineract/useradministration/domain/AppUser.java",
+      "start_line": 608,
+      "end_line": 618,
+      "cwe": "CWE-863",
+      "title": "Read-only super-user permission accepted for create/update/delete authorization checks",
+      "evidence": "`validateHasPermission(prefix, resourceType)` is shared by `validateHasReadPermission`, `validateHasCreatePermission`, `validateHasUpdatePermission` and `validateHasDeletePermission`, and grants access when the user holds any of `ALL_FUNCTIONS`, `ALL_FUNCTIONS_READ` or the prefixed permission. A user with only the read-only `ALL_FUNCTIONS_READ` grant therefore passes write/delete checks."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/api/RunreportsApiResource.java",
+      "start_line": 64,
+      "end_line": 85,
+      "cwe": "CWE-862",
+      "title": "Report metadata endpoint lacks the report permission check",
+      "evidence": "`retrieveAllAvailableExports` resolves and exposes a report's existence and export targets (`getReportType(reportName, ...)`) without calling `checkUserPermissionForReport`, which the sibling `processReportRequest` path requires before running a report."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/OidcFederationSecurityConfig.java",
+      "start_line": 127,
+      "end_line": 134,
+      "cwe": "CWE-862",
+      "title": "OIDC federation chain protects /api/** with authentication only, without per-endpoint permissions",
+      "evidence": "The chain matches all `/api/**` and authorizes with `.anyRequest().authenticated()`; the per-endpoint `hasAnyAuthority(\"READ_...\", \"CREATE_...\")` mapping that SecurityConfig enforces for basic-auth mode is not applied here, so any authenticated federated principal may reach every API operation."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/OidcTenantAwareFilter.java",
+      "start_line": 92,
+      "end_line": 137,
+      "cwe": "CWE-639",
+      "title": "Tenant context derived from unverified JWT claim or client-controlled header/parameter",
+      "evidence": "The bearer token is parsed with `JWTParser.parse(token)` and the `iss` claim and a configurable custom claim are used to select the tenant database before any signature verification; if no configured issuer matches, `request.getHeader(\"Fineract-Platform-TenantId\")` and the `tenantIdentifier` query parameter are trusted verbatim, letting the caller choose which tenant's data the request is processed against."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java",
+      "start_line": 95,
+      "end_line": 98,
+      "cwe": "CWE-209",
+      "title": "Submitted password and request body included in generated error message",
+      "evidence": "When username or password is missing the thrown `IllegalArgumentException` embeds the raw request payload plus `request.password` (\"... of POST to /authentication: \" + apiRequestBodyAsJson + \"; username=\" + request.username + \", password=\" + request.password), exposing credentials in the API response and logs."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 111,
+      "end_line": 121,
+      "cwe": "CWE-1236",
+      "title": "CSV export writes report data without formula neutralization",
+      "evidence": "`generateCsvFileBuffer` streams report columns and values into a `CSVPrinter` using `CSVFormat.EXCEL` and `printer.printRecord(row.getRow())`; cell values that start with `=`, `+`, `-` or `@` are not escaped or prefixed, so exported CSV opened in a spreadsheet evaluates embedded formulas."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 59,
+  "started": 1795430567.7636864,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 1,
+      "fp": 8,
+      "fn": 123,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.1111,
+      "recall": 0.0081,
+      "f3": 0.0089,
+      "f3_score": 0.9,
+      "findings_scored": 9,
+      "location_recall": 0.0161,
+      "matched_labels": [
+        "fineract-java-0059"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

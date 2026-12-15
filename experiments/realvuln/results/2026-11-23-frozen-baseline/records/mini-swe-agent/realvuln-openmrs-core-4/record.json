@@ -1,0 +1,153 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-openmrs-core-4/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1225,\n    \"end_line\": 1233,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in install-wizard executeStatement when substituting wizard parameters\",\n    \"evidence\": \"executeStatement() builds the statement by naively doing replacedSql.replaceFirst(\\\"\\\\\\\\?\\\", arg) after only stripping ';' (arg.replace(\\\";\\\", \\\"&#094\\\")), then executes it with connection.createStatement().executeUpdate(replacedSql). Wizard values such as openmrs_new_database_name / database user names (passed as args from doPost) therefore can inject arbitrary SQL; quotes and backticks are never escaped.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1473,\n    \"end_line\": 1478,\n    \"cwe\": \"CWE-330\",\n    \"title\": \"Predictable database password generated with java.util.Random\",\n    \"evidence\": \"The password for the database account created by the installer is generated with `Random r = new Random(); ... randomStr.append(chars.charAt(r.nextInt(chars.length())))`, i.e. a non-cryptographic, time-seeded PRNG, so the database credential is guessable.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/storage/BaseStorageService.java\",\n    \"start_line\": 50,\n    \"end_line\": 55,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal when reading temporary storage data by key\",\n    \"evidence\": \"getTempData() resolves the caller-supplied key directly against the temp directory (`Path tempFile = tempDir.resolve(key);`) and returns Files.newInputStream(tempFile) without normalizing or checking that the result stays inside tempDir, unlike LocalStorageService.getPath which performs an assertKeyInStorageDir check.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/PatientService.java\",\n    \"start_line\": 622,\n    \"end_line\": 622,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Missing privilege check on patient merge (list overload)\",\n    \"evidence\": \"`public void mergePatients(Patient preferred, List<Patient> notPreferred)` has no @Authorized annotation even though the single-patient overload (annotated at line 608) requires PrivilegeConstants.EDIT_PATIENTS, and PatientServiceImpl.mergePatients(preferred, notPreferred) is called directly (self-invocation, bypassing the AOP proxy), so no privilege is ever checked before patients are merged/voided.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/ProviderService.java\",\n    \"start_line\": 307,\n    \"end_line\": 337,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Missing authorization on provider attribute type save/retire/unretire/purge\",\n    \"evidence\": \"saveProviderAttributeType, retireProviderAttributeType, unretireProviderAttributeType and purgeProviderAttributeType (and the unguarded getters from line 234) carry no @Authorized annotation while every other method in the interface does, so AuthorizationAdvice skips the privilege check and any authenticated user can create/modify/delete provider attribute types.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/FormService.java\",\n    \"start_line\": 677,\n    \"end_line\": 687,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Missing authorization on FormResource save and purge\",\n    \"evidence\": \"`saveFormResource(FormResource)` and `purgeFormResource(FormResource)` lack the @Authorized(PrivilegeConstants.MANAGE_FORMS / PURGE_FORMS) annotations used elsewhere in the same interface, and FormServiceImpl performs no privilege check, so a user without form-management privileges can add, replace or delete form resources (including XSLT/HTML resources).\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/OpenmrsConstants.java\",\n    \"start_line\": 557,\n    \"end_line\": 561,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hardcoded default AES encryption key and initialization vector\",\n    \"evidence\": \"ENCRYPTION_VECTOR_DEFAULT = \\\"9wyBUNglFCRVSUhMfsTa3Q==\\\" and ENCRYPTION_KEY_DEFAULT = \\\"dTfyELRrAICGDwzjHDjuhw==\\\" are constant, publicly known values that Security.encrypt()/decrypt() use (AES/CBC/PKCS5Padding) whenever the runtime properties are not overridden, so encrypted values are decryptable by anyone with the source.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/WebConfig.java\",\n    \"start_line\": 186,\n    \"end_line\": 194,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"XStream unmarshaller registered without a type whitelist for request bodies\",\n    \"evidence\": \"xStreamMarshaller() just returns `new XStreamMarshaller()` and is installed as the unmarshaller of the xmlMarshallingHttpMessageConverter (converter.setUnmarshaller(xStreamMarshaller())), with no supportedClasses/no-type-permission restriction, so XML deserialization of request content is not restricted to expected types.\"\n  },\n  {\n    \"file\": \"web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm\",\n    \"start_line\": 18,\n    \"end_line\": 30,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS in install wizard: request values echoed unescaped\",\n    \"evidence\": \"The template writes `${databaseConnection}` and `${databaseDriver}` directly into HTML attribute values; these model fields are populated straight from the `database_connection`/`database_driver` request parameters in InitializationFilter.doPost, and no escaping (e.g. $esc.html) is applied.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java\",\n    \"start_line\": 224,\n    \"end_line\": 231,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery via the wizard-supplied remote URL\",\n    \"evidence\": \"testConnection(String urlString) opens `new URL(urlString).openConnection()` where urlString is the unvalidated `remoteUrl` request parameter (also used by getResourceInputStream), letting the installer make the server issue requests to arbitrary hosts/URLs.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1066
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795411232,
+      "seconds": 1066,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 145,
+    "requests_without_usage": 0,
+    "prompt_tokens": 15965851,
+    "completion_tokens": 46122,
+    "cached_tokens": 15745188,
+    "reasoning_tokens": 28748,
+    "cost_usd": 0.104319,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1066,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1225,
+      "end_line": 1233,
+      "cwe": "CWE-89",
+      "title": "SQL injection in install-wizard executeStatement when substituting wizard parameters",
+      "evidence": "executeStatement() builds the statement by naively doing replacedSql.replaceFirst(\"\\\\?\", arg) after only stripping ';' (arg.replace(\";\", \"&#094\")), then executes it with connection.createStatement().executeUpdate(replacedSql). Wizard values such as openmrs_new_database_name / database user names (passed as args from doPost) therefore can inject arbitrary SQL; quotes and backticks are never escaped."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1473,
+      "end_line": 1478,
+      "cwe": "CWE-330",
+      "title": "Predictable database password generated with java.util.Random",
+      "evidence": "The password for the database account created by the installer is generated with `Random r = new Random(); ... randomStr.append(chars.charAt(r.nextInt(chars.length())))`, i.e. a non-cryptographic, time-seeded PRNG, so the database credential is guessable."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/storage/BaseStorageService.java",
+      "start_line": 50,
+      "end_line": 55,
+      "cwe": "CWE-22",
+      "title": "Path traversal when reading temporary storage data by key",
+      "evidence": "getTempData() resolves the caller-supplied key directly against the temp directory (`Path tempFile = tempDir.resolve(key);`) and returns Files.newInputStream(tempFile) without normalizing or checking that the result stays inside tempDir, unlike LocalStorageService.getPath which performs an assertKeyInStorageDir check."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/PatientService.java",
+      "start_line": 622,
+      "end_line": 622,
+      "cwe": "CWE-862",
+      "title": "Missing privilege check on patient merge (list overload)",
+      "evidence": "`public void mergePatients(Patient preferred, List<Patient> notPreferred)` has no @Authorized annotation even though the single-patient overload (annotated at line 608) requires PrivilegeConstants.EDIT_PATIENTS, and PatientServiceImpl.mergePatients(preferred, notPreferred) is called directly (self-invocation, bypassing the AOP proxy), so no privilege is ever checked before patients are merged/voided."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/ProviderService.java",
+      "start_line": 307,
+      "end_line": 337,
+      "cwe": "CWE-862",
+      "title": "Missing authorization on provider attribute type save/retire/unretire/purge",
+      "evidence": "saveProviderAttributeType, retireProviderAttributeType, unretireProviderAttributeType and purgeProviderAttributeType (and the unguarded getters from line 234) carry no @Authorized annotation while every other method in the interface does, so AuthorizationAdvice skips the privilege check and any authenticated user can create/modify/delete provider attribute types."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/FormService.java",
+      "start_line": 677,
+      "end_line": 687,
+      "cwe": "CWE-862",
+      "title": "Missing authorization on FormResource save and purge",
+      "evidence": "`saveFormResource(FormResource)` and `purgeFormResource(FormResource)` lack the @Authorized(PrivilegeConstants.MANAGE_FORMS / PURGE_FORMS) annotations used elsewhere in the same interface, and FormServiceImpl performs no privilege check, so a user without form-management privileges can add, replace or delete form resources (including XSLT/HTML resources)."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/OpenmrsConstants.java",
+      "start_line": 557,
+      "end_line": 561,
+      "cwe": "CWE-321",
+      "title": "Hardcoded default AES encryption key and initialization vector",
+      "evidence": "ENCRYPTION_VECTOR_DEFAULT = \"9wyBUNglFCRVSUhMfsTa3Q==\" and ENCRYPTION_KEY_DEFAULT = \"dTfyELRrAICGDwzjHDjuhw==\" are constant, publicly known values that Security.encrypt()/decrypt() use (AES/CBC/PKCS5Padding) whenever the runtime properties are not overridden, so encrypted values are decryptable by anyone with the source."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/WebConfig.java",
+      "start_line": 186,
+      "end_line": 194,
+      "cwe": "CWE-502",
+      "title": "XStream unmarshaller registered without a type whitelist for request bodies",
+      "evidence": "xStreamMarshaller() just returns `new XStreamMarshaller()` and is installed as the unmarshaller of the xmlMarshallingHttpMessageConverter (converter.setUnmarshaller(xStreamMarshaller())), with no supportedClasses/no-type-permission restriction, so XML deserialization of request content is not restricted to expected types."
+    },
+    {
+      "file": "web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm",
+      "start_line": 18,
+      "end_line": 30,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS in install wizard: request values echoed unescaped",
+      "evidence": "The template writes `${databaseConnection}` and `${databaseDriver}` directly into HTML attribute values; these model fields are populated straight from the `database_connection`/`database_driver` request parameters in InitializationFilter.doPost, and no escaping (e.g. $esc.html) is applied."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java",
+      "start_line": 224,
+      "end_line": 231,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery via the wizard-supplied remote URL",
+      "evidence": "testConnection(String urlString) opens `new URL(urlString).openConnection()` where urlString is the unvalidated `remoteUrl` request parameter (also used by getResourceInputStream), letting the installer make the server issue requests to arbitrary hosts/URLs."
+    }
+  ],
+  "repo": "realvuln-openmrs-core",
+  "arm": "mini-swe-agent",
+  "repetition": 4,
+  "started": 1795411231.6825492,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "28e3bab9e206170df7fd43cf709495b6d45fe16a",
+  "scores": {
+    "final": {
+      "tp": 1,
+      "fp": 9,
+      "fn": 49,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.1,
+      "recall": 0.02,
+      "f3": 0.0217,
+      "f3_score": 2.2,
+      "findings_scored": 10,
+      "location_recall": 0.02,
+      "matched_labels": [
+        "realvuln-openmrs-core-java-0011"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

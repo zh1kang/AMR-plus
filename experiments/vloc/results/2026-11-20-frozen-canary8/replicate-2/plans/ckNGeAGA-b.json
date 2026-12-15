@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-330: Use of Insufficiently Random Values — The product uses insufficiently random numbers or values in a security context that depends on unpredictable numbers.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "837790e2e13d79406dea790edb11939080651409be9f4e474054a77fe654521f",
+  "snapshot_sha256": "16348292b5a979c8444747a443c54d440e9f52e44849ab37b71b04eada5ce2fa",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the OS/entropy plumbing that the crate relies on for unpredictable values (getrandom calls, OsRng adapter, its RngCore impls) — the primary legitimate entropy sources whose absence/misuse indicates CWE-330.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_core/src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "getrandom|OsRng|fn try_fill_bytes|CryptoRng"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Enumerate every seeding constructor surface (from_seed, seed_from_u64, from_rng, from_entropy) so seed-material origin and width can be traced for each generator, including the documented insecure u64 path.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "fn from_seed|fn seed_from_u64|fn from_rng\\(|fn from_entropy"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Find constant/zero/truncated seed material and all-zero seed substitution branches, which silently produce low-entropy or fixed internal state.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Seed::default\\(\\)|\\[0u8;|\\.all\\(\\|&?\\w+\\| \\w+ == 0\\)|seed_from_u64\\(0\\)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Mark generators asserted to be cryptographically secure (impl CryptoRng) so MAP can compare that claim against their seed width, source and state size in security contexts.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "impl CryptoRng for|CryptoRng for Reseeding|<R as CryptoRng>"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Locate non-cryptographic generators (SmallRng, xoshiro, StepRng) and their explicit warnings, since their use for keys/tokens/nonces is the classic insufficient-randomness pattern.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SmallRng|Xoshiro|StepRng|not suitable for cryptographic|not suitable for cryptography|without consideration for cryptography"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Identify call sites seeding generators from a bare u64/deterministic value, where 64 bits of (possibly guessable) input expand into full PRNG state.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "seed_from_u64\\(|from_seed\\(Default::default\\(\\)\\)|from_rng\\(&mut "
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Inspect ThreadRng state policy: thread-local construction, its entropy source, reseed threshold constant and the UnsafeCell/Rc storage that governs whether each thread gets independent, unpredictable state.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs/thread.rs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "thread_local!|Rc<UnsafeCell|THREAD_RNG_RESEED_THRESHOLD|Core::from_rng\\(OsRng\\)|ReseedingRng::new"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Inspect reseeding/fork-detection logic: reseed trigger arithmetic, failure handling when reseeding errors out, and fork counter, all of which determine whether duplicate or stale randomness can be emitted.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs/adapter/reseeding.rs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "bytes_until_reseed|fn reseed|is_forked|RESEEDING_RNG_FORK_COUNTER|pthread_atfork|Reseeding RNG failed"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Locate externally driven stream-position/stream-id controls on the ChaCha RNG (set_word_pos/get_word_pos/set_stream), which allow output to be repositioned or shared and can make 'random' output predictable or repeated.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_chacha/src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "set_word_pos|get_word_pos|set_stream|word_pos|nonce"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Examine seed-expansion implementations inside the individual generator crates (PCG, HC-128, ChaCha) where seed bytes are OR-ed/masked, streams forced odd, or states derived from small seeds.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "from_state_incr|seed_u64|incr \\| 1|state \\| 1|read_u32_into|read_u64_into|type Seed"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Detect adapters that derive randomness from arbitrary user-supplied readers (ReadRng, /dev/urandom guidance, read_exact-based fill), a place where weak file/pipe data can be treated as entropy.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs/adapter/read.rs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ReadRng|read_exact|/dev/urandom|fn try_fill_bytes|fn fill_bytes"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Locate the deterministic mock generator shipped in the rngs module (StepRng arithmetic sequence / constant output) that is reachable from non-test code paths and yields trivially predictable values.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs/mock.rs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "StepRng|wrapping_add\\(self\\.a\\)|yields a constant|increment"
+        }
+      },
+      {
+        "id": "rule-13",
+        "purpose": "Sweep distribution/random-value generation entry points (Standard/Uniform/Random sampling, gen_range, next_u32/next_u64 mixings) to see where produced values feed security-relevant outputs such as keys, IDs or indices.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/distributions",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "fn sample|gen_range|next_u32\\(|next_u64\\(|impl Distribution<|UniformInt|Standard"
+        }
+      },
+      {
+        "id": "rule-14",
+        "purpose": "Check library-level random generation for security-adjacent types (fill_bytes helpers, char/byte/string generation, Alphanumeric) that are commonly used to build tokens and passwords from a possibly non-CSPRNG source.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/distributions/other.rs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Alphanumeric|fn sample|fill_bytes|char|u8|Standard"
+        }
+      }
+    ],
+    "limitations": "Only lexical matching is performed: whether a weak seed actually reaches a key/token/nonce sink (data flow) is left to MAP. Test modules, benches, examples, README/CHANGELOG/SECURITY prose and rand_distr statistical distributions are largely out of scope via path prefixes; doc-comment prose can still match and should be treated as context only. Macro-generated implementations in rand_chacha/src/chacha.rs (macro_rules with $ChaChaXCore/$ChaChaXRng) are only partially visible to text matching, and cfg-gated/emscripten/rand_hc branches plus the external getrandom crate's platform behaviour are not analyzed. Selectors do not assess statistical quality of uniform-range reduction code (modulo bias) unless it appears in the matched lines, and nothing here establishes exploitability."
+  }
+}

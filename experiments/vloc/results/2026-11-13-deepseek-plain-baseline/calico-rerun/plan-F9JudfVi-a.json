@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "8df50fc821f6d27572a9d19e74dde572b995ca60a1040f76ed7eaeffb4944abb",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "SUID-bit granting in the CNI installer: setSuidBit()/8388608 and binary-copy helpers decide which installed executables run with root effective privileges on the host, i.e. the privilege assigned to the installer actor's artifacts (cni-plugin/pkg/install/install.go:179-191, 508-524).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cni-plugin",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "setSuidBit|copyFileAndPermissions|8388608|-> chmod|os\\.Chmod\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "World-writable permission assignments that widen the set of principals able to reach a privileged channel: 0777 unix sockets and directories (app-policy dikastes socket 'anyone on system can connect', pod2daemon binder UDS, flexvol/CSI dirs), plus Chmod/MkdirAll/WriteFile mode literals.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "0777|0666|os\\.Chmod\\(|MkdirAll\\([^)]*,[[:space:]]*0?7|WriteFile\\([^)]*,[[:space:]]*0?[67]"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Calico apiserver authentication/authorization wiring: where the delegating Authorizer is installed, how AlwaysAllowPaths is rewritten (e.g. /readyz removal), and the DisableAuth testing switch that skips per-request privilege checks (apiserver/cmd/apiserver/server/options.go:136-159, apiserver/pkg/apiserver/apiserver.go:106).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Authoriz|AlwaysAllowPaths|DisableAuth|authorizer\\.Authorizer|Complete\\(serverConfig"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Workload/pod specs synthesized by product code that grant elevated sphere of host control: privileged containers, host namespaces, and privilege-escalation settings (e.g. kube-controllers flannelmigration k8s_resources.go:226-231 creating a Privileged + HostNetwork pod running /bin/sh on a hostPath mount).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Privileged:[[:space:]]*&|\\.Privileged|AllowPrivilegeEscalation|HostNetwork:[[:space:]]*|HostPID:|HostIPC:|RunAsNonRoot|RunAsUser|Capabilit"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Declarative privilege assignment: RBAC objects and rules (ClusterRole/Role/Binding, cluster-admin, wildcard verbs/resources/apiGroups) in manifests and Helm charts that define what each Calico component service account may do.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "kind: (ClusterRole|ClusterRoleBinding|Role|RoleBinding)|cluster-admin|^[[:space:]]*verbs:|^[[:space:]]*apiGroups:|^[[:space:]]*- '[*]'|^[[:space:]]*- \"[*]\""
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Identity material handling that determines which principal is trusted: service-account token issuance/refresh and caller-identity extraction used for per-workload authorization (node/pkg/cni/token_watch.go NewTokenRefresher, cni-plugin install.go:485-505 writing the CNI kubeconfig token, pod2daemon/binder CallerFromContext/CallerFromAuthInfo, felix/policysync/server.go:56-65).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "NewTokenRefresher|TokenRefresher|ServiceAccountToken|ServiceAccountName|CallerFromContext|CallerFromAuthInfo|Impersonat|AuthInfo"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Ownership/permission assignment to a (configurable) non-root UID and explicit root gating: hostpath-init chowns /var/lib,/var/run,/var/log/calico to $NODE_USER_ID, and root checks that gate operations (node/pkg/hostpathinit/hostpath_init.go:31-95, calicoctl/.../node/permissions.go:24).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Chown|os\\.Getuid|os\\.Geteuid|NODE_USER_ID|uidStr|GetHostPath"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Authorization-decision code for the app-layer-policy ext_authz server: how ALLOW/DENY verdicts are produced, the default-deny initialization, and the gRPC authorization servers registered for Envoy (app-policy/checker/check.go:29-49, 95-138; app-policy/cmd/dikastes/dikastes.go:103-118).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "app-policy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "PERMISSION_DENIED|Code_OK|RegisterAuthorizationServer|checkStore|status\\.Status\\{Code"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Node-agent start-up path that runs privileged initialization (hostpath-init), and any capability/privilege handling in the node daemon where privilege separation between init and steady-state could be incomplete (node/cmd/calico-node/main.go:173).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "node",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "hostpathinit|privileged|Privilege|Capabilit|runAsRoot|Running as root"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Calico API strategy/validation hooks for resources whose caller-supplied fields influence node ownership or cluster-wide state (defaults applied in PrepareForCreate/PrepareForUpdate and Validate), where privilege-relevant fields may be defaulted rather than checked.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver/pkg/registry",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func .*PrepareForCreate|func .*PrepareForUpdate|func .*Validate\\(|DefaultInfo\\(|strategy\\.Strategy"
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical heuristics over a mixed Go/Helm/manifests tree and only surface candidate sites; reachability, trust boundaries, and whether a privilege assignment is intended or vulnerable must be settled by MAP. Generated and vendored code (api/pkg/client/**, api/pkg/openapi/openapi_generated.go, zz_generated.*.go, felix/bpf-gpl/include/libbpf, felix/proto/*.pb.go) and test/e2e code (*_test.go, felix/fv, tests/, confd/tests, process/testing) are high-noise and were deliberately not targeted, so admin-path checks living only in those trees are out of scope. The allowed language enum has no YAML id, so the RBAC selector (rule-5) uses an unrestricted language list and therefore also matches Go string literals such as calicoctl/.../crds.go and the Helm-templated RBAC; RBAC generated at runtime by the tigera-operator (a separate repository) is not present here and is only indirectly covered. ClusterRole emission inside Go code, kustomize/Kustomization files, and third-party dependency authorization behavior (k8s.io/apiserver delegated authorizer, client-go) are not covered. rule-1 and rule-7 target deliberate, documented design choices (SUID helper binaries, non-root chown) and are reported as privilege-assignment surfaces only, not as defects. Helm {{ }} expressions make some manifests only partially matchable lexically; multi-line YAML blocks (space-delimited privilege contexts) may need MAP inspection beyond single-line matches."
+  }
+}

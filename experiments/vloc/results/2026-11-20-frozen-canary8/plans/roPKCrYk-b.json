@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-400: Uncontrolled Resource Consumption — The product does not properly control the allocation and maintenance of a limited resource.\n\nCWE-835: Loop with Unreachable Exit Condition ('Infinite Loop') — The product contains an iteration or loop with an exit condition that cannot be reached, i.e., an infinite loop.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b3724dcc3f0f8007aec96d3b93f44a909dc1cce81d9d5f218edc6c22213db730",
+  "snapshot_sha256": "b189ec2618780fe4dd3e8b99cf0feb0422cb11b5cc478531ae18ed76fd764676",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Unbounded whole-stream reads (io.ReadAll) of registry layers, HTTP bodies, and user-supplied files/stdin — the classic unbounded-allocation sink for CWE-400; used to locate every call site that materializes an attacker-influenced stream fully into memory.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "io\\.ReadAll\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Outbound HTTP fetch of a caller-controlled reference (cosign blob/attachment loading, git repo key retrieval) followed by body consumption; identifies network response bodies that are read without size caps or timeouts.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "http\\.(Get|Post)\\(|resp\\.Body|\\.Body\\)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Compressed/Uncompressed layer accessors: content that is inflated before being read is a decompression-amplification surface (small registry blob expanding into very large in-memory buffers).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\.(Uncompressed|Compressed)\\(\\)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Recursive signed-entity / image-index traversal (mutate.Map, walk.SignedEntity, per-child SignedImageIndex lookup). Recursion follows nested manifests from a remote index with no depth or breadth bound, so crafted nesting can drive unbounded recursion and allocation (CWE-400, secondary CWE-674/CWE-835 risk).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "mutate\\.Map\\(|walk\\.SignedEntity\\(|SignedImageIndex\\(desc\\.Digest\\)"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Bare unconditional loops (`for {`) are the primary CWE-835 shape; each occurrence must be checked for a reachable break/return that does not depend solely on a well-behaved decoder or remote peer.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "for \\{|for ; ;"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Multi-document YAML/JSON stream decoding loops over an untrusted file: termination depends on the decoder returning io.EOF, so a stream that never signals EOF keeps the loop running (CWE-835) and keeps appending results (CWE-400).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "NewYAMLOrJSONDecoder|dec\\.Decode\\(|decoder\\.Decode\\("
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Retry/backoff/sleep and absence of deadline or timeout scoping around looped remote operations; relevant to loop termination and to unbounded wall-clock/time resource use.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "time\\.Sleep|WithTimeout|WithDeadline|backoff|Retry|retry"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Explicit buffer sizing and repetition primitives: allocations whose length comes from attacker-observable values (declared sizes, header fields, counts) rather than fixed constants.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "make\\(\\[\\]byte, |make\\(\\[\\]byte, 0, |bytes\\.Repeat|make\\(\\[\\][A-Za-z_]+, "
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Signature/attestation enumeration that collects every layer of an attacker-writable signature image into one slice; registry-controlled layer counts translate directly into unbounded memory growth in verification and download paths.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\.Get\\(\\)|Get\\(\\) \\(\\[\\]oci\\.Signature"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Unbounded local/stdin input intake for blob signing, attestation, and key import; a caller-supplied file descriptor or pipe with no size ceiling (also covers pipe blocking as a loop/hang condition).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Stdin|os\\.ReadFile|ReadAll\\(in\\)|ReadString\\("
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Nested/aggregated decode of attacker-provided JSON (attestation payloads, DSSE bodies, Rekor entries) where document depth/size is not bounded before unmarshal, contributing to parser-driven resource exhaustion.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "json\\.Unmarshal\\(|UnmarshalProposedEntry|map\\[string\\]interface\\{\\}"
+        }
+      }
+    ],
+    "limitations": "Lexical Go regexes only, with no data-flow, taint, or call-graph reasoning; responsibility for confirming reachability from untrusted input and for judging whether a bound exists elsewhere (context deadlines, io.LimitReader, registry client caps) passes to MAP. Third-party modules are not in the snapshot (go.mod/go.sum only), so limits implemented inside github.com/google/go-containerregistry, sigstore/sigstore, and rekor clients are invisible; the same is true for gzip/zlib decoders, which appear only indirectly through .Compressed()/.Uncompressed(). *Test.go files, test/ scripts, and doc/ prose are in the inventory and will match several selectors, but are excluded from findings per scope; testdata blobs and binary fixtures are not matched by source-text patterns. Patterns are case-sensitive ASCII and will miss idiom variants such as goroutine-per-item fan-out, channel-filling producers, deferred Close without size caps, and loops written as `for ok {`/`for ;` with trailing statements on the same line as the condition."
+  }
+}

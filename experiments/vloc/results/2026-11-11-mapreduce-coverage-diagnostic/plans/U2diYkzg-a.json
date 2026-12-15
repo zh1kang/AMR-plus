@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management \u2014 The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "b7facebf9df7c7f6ea81e78cd6dfc40f1fd021e89d7d32a7d833bd4566519b53",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate server-side authentication, authorization, role/permission evaluation, and API request checks where actor privileges are assigned or enforced.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(Authori[sz]|CheckPermission|permission|Permission|role|Role|identity|Identity|rbac|RBAC|authenticat|trust|certificate)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find project-scoped access control and permission mapping logic that may constrain actor capabilities.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/project",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(permission|Permission|role|Role|project|Project|member|Member|restricted|Restricted|access)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Locate privilege changes, identity/group handling, and operating-system credential manipulation in daemon and execution paths.",
+        "languages": [
+          "go",
+          "c"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(Setuid|Setgid|setuid|setgid|setgroups|Setgroups|capabilit|Capabilities|uid|gid|UserID|GroupID|userns|userNS|privilege|Privilege)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Locate endpoint and request handlers that may expose privileged operations or apply actor checks.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/endpoints",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(auth|Auth|permission|Permission|certificate|Certificate|trust|Trust|request|Request|remote|Remote)"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Locate agent-side authentication and authorization controls, which form a separate API boundary.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd-agent",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(auth|Auth|permission|Permission|certificate|Certificate|trust|Trust|user|User|request|Request)"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Locate CLI/configuration handling for credentials and trust administration that can affect assigned access.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxc",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(trust|Trust|certificate|Certificate|permission|Permission|project|Project|remote|Remote|token|Token)"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Locate externally authenticated identity and RBAC request/server integration beyond core endpoint handlers.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "test/macaroon-identity",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(identity|Identity|auth|Auth|role|Role|permission|Permission|credential|Credential)"
+        }
+      }
+    ],
+    "limitations": "Selectors focus on Go/C implementation paths and likely authorization, identity, project, and credential boundaries; lexical matching can miss indirect checks, dynamically constructed authorization decisions, or privilege semantics expressed without these terms. Documentation, generated/vendor content, and tests are not targeted."
+  }
+}

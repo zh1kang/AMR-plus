@@ -1,0 +1,527 @@
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0001
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/controller/AiragKnowledgeController.java:176-183 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     172       * @return
+     173       * @author chenrui
+     174       * @date 2025/2/18 17:09
+     175       */
+  >  176      @GetMapping(value = "/queryById")
+  >  177      public Result<AiragKnowledge> queryById(@RequestParam(name = "id", required = true) String id) {
+  >  178          AiragKnowledge airagKnowledge = airagKnowledgeService.getById(id);
+  >  179          if (airagKnowledge == null) {
+  >  180              return Result.error("未找到对应数据");
+  >  181          }
+  >  182          return Result.OK(airagKnowledge);
+  >  183      }
+     184  
+     185      /**
+     186       * 文档分页查询
+     187       *
+plan: file_status=selected signals_in_file=8 signals_within_10=0 nearest_signal_gap=20 shards=['shard-0141'] shards_near=[]
+  shard shard-0141: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0141 (map, assigned) status=complete/accepted turns=25 wrap_up=False read [[166, 193]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0145 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[166, 193]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [176, 183] CWE-862 Knowledge-base read/write endpoints lack permission and ownership checks
+  shard-0159 (map, NOT assigned) status=complete/accepted turns=33 wrap_up=False read [[170, 193]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0162 (map, NOT assigned) status=complete/accepted turns=18 wrap_up=False read [[166, 193]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0164(not assigned), shard-0166(not assigned), shard-0168(not assigned)
+final findings within 10 lines: 1
+    - ['f-0154'] :176-183 CWE-862 (CWE not accepted) gap=0 from=['shard-0145'] strict=FP
+      title: Knowledge-base read/write endpoints lack permission and ownership checks
+      root cause: Most AiragKnowledgeController operations are guarded with @RequiresPermissions (e.g. list/add/edit/delete/doc:list at lines 64, 84, 104, 150, 197), but queryById, /embedding/hitTest/{knowId}, /embedding/search, /query/batch/byId, /plugin/add and /plugin/query have no permission annotation and no ...
+Map findings within 10 lines: 1
+    - ['f-0154'] :176-183 CWE-862 (CWE not accepted) gap=0 from=['shard-0145'] strict=FP in_final=True
+      Reduce: f-0154 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 3
+    - ['f-0158'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/entity/AiragKnowledge.java:[67, 75] CWE-915 Tenant/org ownership fields of AiragKnowledge are mass-assignable from the request body
+      root cause: The AiragKnowledge DTO declares tenantId (and sysOrgCode) as plain fields with no read-only/null-safe handling, and the controller binds it directly with @RequestBody for both /airag/knowledge/add and /airag/knowledge/edit. The MybatisInterceptor only injec...
+    - ['f-0169'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/mapper/AiragKnowledgeMapper.java:[23, 24] CWE-639 Knowledge base lookup ignores tenant filter on request-supplied knowledge IDs
+      root cause: AiragKnowledgeMapper exposes getByIdIgnoreTenant annotated with @InterceptorIgnore(tenantLine = "true") and backed by 'SELECT * FROM airag_knowledge WHERE id = #{id}' (mapper xml) with no tenant predicate. The knowledge retrieval path in EmbeddingHandler.se...
+    - ['f-0182'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/prompts/controller/AiragPromptsController.java:[160, 173] CWE-862 Missing function-level authorization on prompt recycle-bin and CRUD endpoints
+      root cause: AiragPromptsController declares no @RequiresPermissions (or equivalent) annotations on any handler, unlike every sibling AI module controller (AiragModelController, AiragAppController, AiragKnowledgeController, AiragMcpController, AigcWordTemplateController...
+evidence fingerprint: 3c894ea66da35144
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0004 read [[166, 193]] status=complete/accepted turns=32 wrap_up=False; 4 finding(s); question: For the AI-module controllers that expose state-changing operations (model/knowledge/prompt/OCR/Word-template management, knowledge document handling), does each handler enforce a permission or own...
+  final findings within 10 lines: 1
+    - kept ['f-0157'] :176-183 CWE-862 (CWE not accepted) gap=0 from=['shard-0145'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0157'] :176-183 CWE-862 (CWE not accepted) gap=0 from=['shard-0145'] strict=FP in_final=True
+      Reduce: f-0157 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 2
+    - ['f-0161'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/entity/AiragKnowledge.java:[67, 75] CWE-915 Tenant/org ownership fields of AiragKnowledge are mass-assignable from the request body
+    - ['f-0172'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/mapper/AiragKnowledgeMapper.java:[23, 24] CWE-639 Knowledge base lookup ignores tenant filter on request-supplied knowledge IDs
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0002
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/controller/AiragKnowledgeController.java:365-370 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-jeecgboot-java-0014 lines 379-399 CWE-862 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     361       * @return
+     362       * @author chenrui
+     363       * @date 2025/2/27 16:44
+     364       */
+  >  365      @GetMapping(value = "/query/batch/byId")
+  >  366      public Result<?> queryBatchByIds(@RequestParam(name = "ids", required = true) String ids) {
+  >  367          List<String> idList = Arrays.asList(ids.split(","));
+  >  368          List<AiragKnowledge> airagKnowledges = airagKnowledgeService.listByIds(idList);
+  >  369          return Result.OK(airagKnowledges);
+  >  370      }
+     371      
+     372      /**
+     373       * 添加记忆
+     374       *
+plan: file_status=selected signals_in_file=8 signals_within_10=0 nearest_signal_gap=48 shards=['shard-0141'] shards_near=[]
+  shard shard-0141: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0141 (map, assigned) status=complete/accepted turns=25 wrap_up=False read [[355, 380]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0145 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[355, 380]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [176, 183] CWE-862 Knowledge-base read/write endpoints lack permission and ownership checks
+  shard-0153 (map, NOT assigned) status=complete/accepted turns=30 wrap_up=False read [[355, 380]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0154 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[355, 380]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0155(not assigned), shard-0159(not assigned), shard-0162(not assigned), shard-0166(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0154'] :176-183 CWE-862 (CWE not accepted) gap=189 from=['shard-0145'] strict=FP
+      title: Knowledge-base read/write endpoints lack permission and ownership checks
+      root cause: Most AiragKnowledgeController operations are guarded with @RequiresPermissions (e.g. list/add/edit/delete/doc:list at lines 64, 84, 104, 150, 197), but queryById, /embedding/hitTest/{knowId}, /embedding/search, /query/batch/byId, /plugin/add and /plugin/query have no permission annotation and no ...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0154'] :176-183 CWE-862 (CWE not accepted) gap=189 from=['shard-0145'] strict=FP in_final=True
+      Reduce: f-0154 accepted
+final findings in other files that name this file: 3
+    - ['f-0158'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/entity/AiragKnowledge.java:[67, 75] CWE-915 Tenant/org ownership fields of AiragKnowledge are mass-assignable from the request body
+      root cause: The AiragKnowledge DTO declares tenantId (and sysOrgCode) as plain fields with no read-only/null-safe handling, and the controller binds it directly with @RequestBody for both /airag/knowledge/add and /airag/knowledge/edit. The MybatisInterceptor only injec...
+    - ['f-0169'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/mapper/AiragKnowledgeMapper.java:[23, 24] CWE-639 Knowledge base lookup ignores tenant filter on request-supplied knowledge IDs
+      root cause: AiragKnowledgeMapper exposes getByIdIgnoreTenant annotated with @InterceptorIgnore(tenantLine = "true") and backed by 'SELECT * FROM airag_knowledge WHERE id = #{id}' (mapper xml) with no tenant predicate. The knowledge retrieval path in EmbeddingHandler.se...
+    - ['f-0182'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/prompts/controller/AiragPromptsController.java:[160, 173] CWE-862 Missing function-level authorization on prompt recycle-bin and CRUD endpoints
+      root cause: AiragPromptsController declares no @RequiresPermissions (or equivalent) annotations on any handler, unlike every sibling AI module controller (AiragModelController, AiragAppController, AiragKnowledgeController, AiragMcpController, AigcWordTemplateController...
+evidence fingerprint: 3c894ea66da35144
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 1
+    - kept ['f-0157'] :176-183 CWE-862 (CWE not accepted) gap=189 from=['shard-0145'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 1
+    - kept ['f-0157'] :176-183 CWE-862 (CWE not accepted) gap=189 from=['shard-0145'] strict=FP in_final=True
+      Reduce: f-0157 accepted
+  final findings in other files that name this file: 2
+    - ['f-0161'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/entity/AiragKnowledge.java:[67, 75] CWE-915 Tenant/org ownership fields of AiragKnowledge are mass-assignable from the request body
+    - ['f-0172'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/mapper/AiragKnowledgeMapper.java:[23, 24] CWE-639 Knowledge base lookup ignores tenant filter on request-supplied knowledge IDs
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0003
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/SysAnnouncementSendController.java:116-131 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     112  	  *  编辑
+     113  	 * @param sysAnnouncementSend
+     114  	 * @return
+     115  	 */
+  >  116  	@PutMapping(value = "/edit")
+  >  117  	public Result<SysAnnouncementSend> eidt(@RequestBody SysAnnouncementSend sysAnnouncementSend) {
+  >  118  		Result<SysAnnouncementSend> result = new Result<SysAnnouncementSend>();
+  >  119  		SysAnnouncementSend sysAnnouncementSendEntity = sysAnnouncementSendService.getById(sysAnnouncementSend.getId());
+  >  120  		if(sysAnnouncementSendEntity==null) {
+  >  121  			result.error500("未找到对应实体");
+  >  122  		}else {
+  >  123  			boolean ok = sysAnnouncementSendService.updateById(sysAnnouncementSend);
+  >  124  			//TODO 返回false说明什么？
+  >  125  			if(ok) {
+  >  126  				result.success("操作成功!");
+  >  127  			}
+  >  128  		}
+  >  129  		
+  >  130  		return result;
+  >  131  	}
+     132  	
+     133  	/**
+     134  	  *   通过id删除
+     135  	 * @param id
+plan: file_status=selected signals_in_file=17 signals_within_10=0 nearest_signal_gap=36 shards=['shard-0242', 'shard-0243', 'shard-0244'] shards_near=[]
+  shard shard-0242: status=complete outcome=accepted turns=29 wrap_up=False unresolved=[]
+  shard shard-0243: status=complete outcome=accepted turns=17 wrap_up=False unresolved=[]
+  shard shard-0244: status=complete outcome=accepted turns=46 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0242 (map, assigned) status=complete/accepted turns=29 wrap_up=False read [[106, 141]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [69, 83] CWE-862 Missing authorization and row-level filtering on announcement-send CRUD endpoints
+      * lines [272, 276] CWE-639 Authorization bypass (IDOR) in announcement-send detail lookup
+  shard-0243 (map, assigned) status=complete/accepted turns=17 wrap_up=False read [[106, 141]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0244 (map, assigned) status=complete/accepted turns=46 wrap_up=False read [[106, 141]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [272, 276] CWE-639 Missing ownership check when reading a message record by sendId (IDOR)
+  shard-0327 (map, NOT assigned) status=complete/accepted turns=37 wrap_up=False read [[106, 141]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0269'] :69-83 CWE-862 (CWE not accepted) gap=47 from=['shard-0242'] strict=FP
+      title: Missing authorization and row-level filtering on announcement-send CRUD endpoints
+      root cause: The SysAnnouncementSendController class carries no @RequiresPermissions on /list, /add, /edit, /queryById (unlike SysAnnouncementController which annotates each management endpoint), and the paged query builds its wrapper only from the bound entity/params, so every authenticated user can enumerat...
+    - ['f-0271'] :272-276 CWE-639 (accepted CWE) gap=141 from=['shard-0244'] strict=FP
+      title: Missing ownership check when reading a message record by sendId (IDOR)
+      root cause: GET /sys/sysAnnouncementSend/getOne passes the caller-supplied sendId straight to sysAnnouncementSendService.getOne(sendId), which executes SysAnnouncementSendMapper.getOne with only `sas.id = #{sendId}` and no user scoping. Unlike the other endpoints in this same controller (e.g. getMyAnnounceme...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0269'] :69-83 CWE-862 (CWE not accepted) gap=47 from=['shard-0242'] strict=FP in_final=True
+      Reduce: f-0269 accepted
+    - ['f-0270', 'f-0271'] :272-276 CWE-639 (accepted CWE) gap=141 from=['shard-0242', 'shard-0244'] strict=FP in_final=True
+      Reduce: f-0270 rejected_duplicate (duplicate of f-0271); kept f-0271 at line 272 CWE-639 gap=141 accepted_cwe=True in_final=True
+      Reduce: f-0271 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: c97ad57688f44931
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0004
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/SysAnnouncementSendController.java:177-188 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     173  	  * 通过id查询
+     174  	 * @param id
+     175  	 * @return
+     176  	 */
+  >  177  	@GetMapping(value = "/queryById")
+  >  178  	public Result<SysAnnouncementSend> queryById(@RequestParam(name="id",required=true) String id) {
+  >  179  		Result<SysAnnouncementSend> result = new Result<SysAnnouncementSend>();
+  >  180  		SysAnnouncementSend sysAnnouncementSend = sysAnnouncementSendService.getById(id);
+  >  181  		if(sysAnnouncementSend==null) {
+  >  182  			result.error500("未找到对应实体");
+  >  183  		}else {
+  >  184  			result.setResult(sysAnnouncementSend);
+  >  185  			result.setSuccess(true);
+  >  186  		}
+  >  187  		return result;
+  >  188  	}
+     189  	
+     190  	/**
+     191  	 * @功能：更新用户系统消息阅读状态
+     192  	 * @param json
+plan: file_status=selected signals_in_file=17 signals_within_10=0 nearest_signal_gap=11 shards=['shard-0242', 'shard-0243', 'shard-0244'] shards_near=[]
+  shard shard-0242: status=complete outcome=accepted turns=29 wrap_up=False unresolved=[]
+  shard shard-0243: status=complete outcome=accepted turns=17 wrap_up=False unresolved=[]
+  shard shard-0244: status=complete outcome=accepted turns=46 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0242 (map, assigned) status=complete/accepted turns=29 wrap_up=False read [[167, 198]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [69, 83] CWE-862 Missing authorization and row-level filtering on announcement-send CRUD endpoints
+      * lines [272, 276] CWE-639 Authorization bypass (IDOR) in announcement-send detail lookup
+  shard-0243 (map, assigned) status=complete/accepted turns=17 wrap_up=False read [[167, 198]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0244 (map, assigned) status=complete/accepted turns=46 wrap_up=False read [[167, 198]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [272, 276] CWE-639 Missing ownership check when reading a message record by sendId (IDOR)
+  shard-0327 (map, NOT assigned) status=complete/accepted turns=37 wrap_up=False read [[167, 198]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 1 more reader(s): shard-0329(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0271'] :272-276 CWE-639 (accepted CWE) gap=84 from=['shard-0244'] strict=FP
+      title: Missing ownership check when reading a message record by sendId (IDOR)
+      root cause: GET /sys/sysAnnouncementSend/getOne passes the caller-supplied sendId straight to sysAnnouncementSendService.getOne(sendId), which executes SysAnnouncementSendMapper.getOne with only `sas.id = #{sendId}` and no user scoping. Unlike the other endpoints in this same controller (e.g. getMyAnnounceme...
+    - ['f-0269'] :69-83 CWE-862 (CWE not accepted) gap=108 from=['shard-0242'] strict=FP
+      title: Missing authorization and row-level filtering on announcement-send CRUD endpoints
+      root cause: The SysAnnouncementSendController class carries no @RequiresPermissions on /list, /add, /edit, /queryById (unlike SysAnnouncementController which annotates each management endpoint), and the paged query builds its wrapper only from the bound entity/params, so every authenticated user can enumerat...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0270', 'f-0271'] :272-276 CWE-639 (accepted CWE) gap=84 from=['shard-0242', 'shard-0244'] strict=FP in_final=True
+      Reduce: f-0270 rejected_duplicate (duplicate of f-0271); kept f-0271 at line 272 CWE-639 gap=84 accepted_cwe=True in_final=True
+      Reduce: f-0271 accepted
+    - ['f-0269'] :69-83 CWE-862 (CWE not accepted) gap=108 from=['shard-0242'] strict=FP in_final=True
+      Reduce: f-0269 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: c97ad57688f44931
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0012
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_at_turn_limit
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/SysDictController.java:844-852 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     840  	 * @param sysDictVo
+     841  	 * @param request
+     842  	 * @return
+     843  	 */
+  >  844  	@PostMapping("/addDictByLowAppId")
+  >  845  	public Result<String> addDictByLowAppId(@RequestBody SysDictVo sysDictVo,HttpServletRequest request){
+  >  846  		String lowAppId = oConvertUtils.getString(TokenUtils.getLowAppIdByRequest(request));
+  >  847  		String tenantId = oConvertUtils.getString(TokenUtils.getTenantIdByRequest(request));
+  >  848  		sysDictVo.setLowAppId(lowAppId);
+  >  849  		sysDictVo.setTenantId(oConvertUtils.getInteger(tenantId, null));
+  >  850  		sysDictService.addDictByLowAppId(sysDictVo);
+  >  851  		return Result.ok("添加成功");
+  >  852  	}
+     853  
+     854  	@PutMapping("/editDictByLowAppId")
+     855  	public Result<String> editDictByLowAppId(@RequestBody SysDictVo sysDictVo,HttpServletRequest request){
+     856  		String lowAppId = oConvertUtils.getString(TokenUtils.getLowAppIdByRequest(request));
+plan: file_status=selected signals_in_file=14 signals_within_10=0 nearest_signal_gap=201 shards=['shard-0252', 'shard-0253', 'shard-0254'] shards_near=[]
+  shard shard-0252: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+  shard shard-0253: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+  shard shard-0254: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0252 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[834, 862]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0253 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[834, 862]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [562, 601] CWE-862 Global dictionary cache flush endpoint exposed without authorization
+      * lines [742, 751] CWE-862 Physical dictionary deletion endpoint lacks any permission check
+      * lines [816, 825] CWE-209 Raw SQL exception message returned to the client
+  shard-0254 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[834, 862]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0316 (map, NOT assigned) status=complete/accepted turns=39 wrap_up=False read [[860, 862]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0317(not assigned), shard-0365(not assigned), shard-0366(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0294'] :816-825 CWE-209 (CWE not accepted) gap=28 from=['shard-0253'] strict=FP
+      title: Raw SQL exception message returned to the client
+      root cause: The controller-local @ExceptionHandler for java.sql.SQLException returns the database driver message verbatim in the response body (Result.error("校验失败，sql解析异常！" + msg)); only extractvalue/updatexml are suppressed, so other SQL parser/driver diagnostics (table and column names, constraint details,...
+    - ['f-0295'] :889-891 CWE-209 (CWE not accepted) gap=37 from=['shard-0318'] strict=FP
+      title: Raw exception message returned to the client by the dictionary query endpoint
+      root cause: The catch block of queryTableDataForLinkRecord returns `Result.error("查询失败：" + e.getMessage())`, propagating internal SQL/driver error text (table and column names, statement fragments) to the requester instead of a generic message, which aids schema discovery and SQL-injection probing.
+    - ['f-0293'] :742-751 CWE-862 (accepted CWE) gap=102 from=['shard-0253'] strict=TP of realvuln-jeecgboot-java-0011
+      title: Physical dictionary deletion endpoint lacks any permission check
+      root cause: The /sys/dict/deletePhysic/{id} handler calls sysDictService.deleteOneDictPhysically(id) with no @RequiresPermissions annotation, unlike the sibling destructive endpoints (/delete at line 525, /deleteBatch at line 544, /deleteRecycleBin at line 796). Shiro's global jwt filter only enforces authen...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0294'] :816-825 CWE-209 (CWE not accepted) gap=28 from=['shard-0253'] strict=FP in_final=True
+      Reduce: f-0294 accepted
+    - ['f-0295'] :889-891 CWE-209 (CWE not accepted) gap=37 from=['shard-0318'] strict=FP in_final=True
+      Reduce: f-0295 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: b6b34e8bcd7369b2
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_at_turn_limit. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0002 read [[860, 862]] status=complete/accepted turns=33 wrap_up=False; 2 finding(s); question: For the dict-table / arbitrary-table query statements whose mapper uses ${table}, ${text}, ${code}, ${fields} and ${filterSql}, does every caller in the service layer first apply the dictionary tab...
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0303'] :816-825 CWE-209 (CWE not accepted) gap=28 from=['shard-0253'] strict=FP
+    - kept ['f-0304'] :889-891 CWE-209 (CWE not accepted) gap=37 from=['shard-0318'] strict=FP
+    - kept ['f-0302'] :742-751 CWE-862 (accepted CWE) gap=102 from=['shard-0253'] strict=TP of realvuln-jeecgboot-java-0011
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0303'] :816-825 CWE-209 (CWE not accepted) gap=28 from=['shard-0253'] strict=FP in_final=True
+      Reduce: f-0303 accepted
+    - kept ['f-0304'] :889-891 CWE-209 (CWE not accepted) gap=37 from=['shard-0318'] strict=FP in_final=True
+      Reduce: f-0304 accepted
+    - kept ['f-0302'] :742-751 CWE-862 (accepted CWE) gap=102 from=['shard-0253'] strict=TP of realvuln-jeecgboot-java-0011 in_final=True
+      Reduce: f-0302 accepted
+  final findings in other files that name this file: 2
+    - ['f-0387'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysDictServiceImpl.java:[693, 711] CWE-89 Tree dictionary whitelist check covers only table/text/code while pidField, hasChildField and caller-supplied query keys are also interpolated with...
+    - ['f-0713'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/resources/jeecg/code-template/one2/java/${bussiPackage}/controller/${entityPackage}/${entityName}Controller.javai:[98, 144] CWE-862 Generated CRUD controller template omits any function-level authorization checks
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0013
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/ThirdAppController.java:377-404 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     373       * 添加第三方app配置
+     374       *
+     375       * @param appConfig
+     376       * @return
+  >  377       */
+  >  378      @RequestMapping(value = "/addThirdAppConfig", method = RequestMethod.POST)
+  >  379      public Result<String> addThirdAppConfig(@RequestBody SysThirdAppConfig appConfig) {
+  >  380          Result<String> result = new Result<>();
+  >  381          //根据当前登录租户id和第三方类别判断是否已经创建
+  >  382          Integer tenantId = oConvertUtils.isNotEmpty(appConfig.getTenantId()) ? appConfig.getTenantId() : oConvertUtils.getInt(TenantContext.getTenant(), 0);
+  >  383          SysThirdAppConfig config = appConfigService.getThirdConfigByThirdType(tenantId, appConfig.getThirdType());
+  >  384          if (null != config) {
+  >  385              result.error500("操作失败,同一个租户下只允许绑定一个钉钉或者企业微信");
+  >  386              return result;
+  >  387          }
+  >  388          String clientId = appConfig.getClientId();
+  >  389          //通过应用key获取第三方配置
+  >  390          List<SysThirdAppConfig> thirdAppConfigByClientId = appConfigService.getThirdAppConfigByClientId(clientId);
+  >  391          if(CollectionUtil.isNotEmpty(thirdAppConfigByClientId)){
+  >  392              result.error500("AppKey已存在，请勿重复添加");
+  >  393              return result;
+  >  394          }
+  >  395          try {
+  >  396              appConfig.setTenantId(oConvertUtils.getInt(TenantContext.getTenant(),0));
+  >  397              appConfigService.save(appConfig);
+  >  398              result.success("添加成功！");
+  >  399          } catch (Exception e) {
+  >  400              log.error(e.getMessage(), e);
+  >  401              result.error500("操作失败");
+  >  402          }
+  >  403          return result;
+  >  404      }
+     405  
+     406      /**
+     407       * 编辑第三方app配置
+     408       *
+plan: file_status=selected signals_in_file=9 signals_within_10=0 nearest_signal_gap=75 shards=['shard-0280'] shards_near=[]
+  shard shard-0280: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0280 (map, assigned) status=complete/accepted turns=25 wrap_up=False read [[367, 414]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [412, 438] CWE-639 editThirdAppConfig updates an arbitrary third-party app configuration without permission or tenant ownership checks
+      * lines [472, 492] CWE-200 Third-party app configuration (including clientSecret) returned to any authenticated user and for an arbitrary tenantId
+      * lines [576, 588] CWE-639 deleteThirdAccountById authorizes on the client-supplied sysUserId instead of the stored binding owner, allowing deletion of ot...
+  shard-0304 (map, NOT assigned) status=complete/accepted turns=24 wrap_up=False read [[367, 414]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0305 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[367, 414]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 1
+    - ['f-0335'] :412-438 CWE-639 (CWE not accepted) gap=8 from=['shard-0280'] strict=FP
+      title: editThirdAppConfig updates an arbitrary third-party app configuration without permission or tenant ownership checks
+      root cause: editThirdAppConfig has no @RequiresPermissions (unlike deleteThirdAppConfig) and loads/updates the record only by the id supplied in the request body, without verifying that the record belongs to the caller's tenant. A caller can therefore modify integrations (clientId/clientSecret/tenantId/statu...
+Map findings within 10 lines: 1
+    - ['f-0335'] :412-438 CWE-639 (CWE not accepted) gap=8 from=['shard-0280'] strict=FP in_final=True
+      Reduce: f-0335 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0336'] :472-492 CWE-200 (CWE not accepted) gap=68 from=['shard-0280'] strict=FP
+      title: Third-party app configuration (including clientSecret) returned to any authenticated user and for an arbitrary tenantId
+      root cause: getThirdAppByTenantId() builds a LambdaQueryWrapper on sys_third_app_config using a caller-supplied tenantId and returns the whole SysThirdAppConfig entity (which contains clientId/clientSecret/corpId/agentId) via Result. The endpoint has no @RequiresPermissions and no ownership/tenant restrictio...
+    - ['f-0337'] :576-588 CWE-639 (CWE not accepted) gap=172 from=['shard-0280'] strict=FP
+      title: deleteThirdAccountById authorizes on the client-supplied sysUserId instead of the stored binding owner, allowing deletion of other users' third-party account bindings
+      root cause: The ownership check compares the session user id with sysThirdAccount.getSysUserId() taken from the JSON request body, then deletes by the independently supplied id (appConfigService.getById/removeById on the third account). An attacker can set sysUserId to their own id while pointing id at anoth...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0336'] :472-492 CWE-200 (CWE not accepted) gap=68 from=['shard-0280'] strict=FP in_final=True
+      Reduce: f-0336 accepted
+    - ['f-0337'] :576-588 CWE-639 (CWE not accepted) gap=172 from=['shard-0280'] strict=FP in_final=True
+      Reduce: f-0337 accepted
+final findings in other files that name this file: 2
+    - ['f-0346'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/entity/SysThirdAppConfig.java:[49, 52] CWE-200 Third-party app client secret stored on a serializable entity and returned in API responses
+      root cause: SysThirdAppConfig declares the DingTalk/WeCom/Feishu application secret (`clientSecret`) as a plain Lombok-@Data property with no write-only/nullify serialization guard (unlike SysDataSource, which annotates its password field with @JsonProperty(access = WR...
+    - ['f-0409'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/ThirdAppWechatEnterpriseServiceImpl.java:[249, 266] CWE-639 Department import writes SysDepart rows for a caller-controlled tenantId with no tenant authorization check
+      root cause: syncThirdAppDepartmentToLocal(Integer tenantId, Map<String,String> map) is invoked with a tenant id taken directly from the HTTP request (TokenUtils.getTenantIdByRequest in ThirdAppController#syncWechatEnterpriseDepartAndUserToLocal) and then propagates it ...
+evidence fingerprint: 674a76141564145b
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0014
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/controller/AiragKnowledgeController.java:379-399 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     375       * @param airagKnowledgeDoc
+     376       * @return
+     377       */
+     378      @Operation(summary = "添加记忆")
+  >  379      @PostMapping(value = "/plugin/add")
+  >  380      public Result<?> add(@RequestBody AiragKnowledgeDoc airagKnowledgeDoc, HttpServletRequest request) {
+  >  381          if (oConvertUtils.isEmpty(airagKnowledgeDoc.getKnowledgeId())) {
+  >  382              return Result.error("知识库ID不能为空");
+  >  383          }
+  >  384          if (oConvertUtils.isEmpty(airagKnowledgeDoc.getContent())) {
+  >  385              return Result.error("内容不能为空");
+  >  386          }
+  >  387  
+  >  388          // 设置默认值
+  >  389          if (oConvertUtils.isEmpty(airagKnowledgeDoc.getTitle())) {
+  >  390              // 取内容前20个字作为标题
+  >  391              String content = airagKnowledgeDoc.getContent();
+  >  392              String title = content.length() > 20 ? content.substring(0, 20) : content;
+  >  393              airagKnowledgeDoc.setTitle(title);
+  >  394          }
+  >  395  
+  >  396          airagKnowledgeDoc.setType(LLMConsts.KNOWLEDGE_DOC_TYPE_TEXT);
+  >  397          // 保存并构建向量
+  >  398          return airagKnowledgeDocService.editDocument(airagKnowledgeDoc);
+  >  399      }
+     400  
+     401      /**
+     402       * 查询记忆
+     403       *
+plan: file_status=selected signals_in_file=8 signals_within_10=0 nearest_signal_gap=19 shards=['shard-0141'] shards_near=[]
+  shard shard-0141: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0141 (map, assigned) status=complete/accepted turns=25 wrap_up=False read [[369, 409]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0145 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[369, 409]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [176, 183] CWE-862 Knowledge-base read/write endpoints lack permission and ownership checks
+  shard-0153 (map, NOT assigned) status=complete/accepted turns=30 wrap_up=False read [[369, 409]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0154 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[369, 409]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0155(not assigned), shard-0159(not assigned), shard-0162(not assigned), shard-0166(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0154'] :176-183 CWE-862 (accepted CWE) gap=203 from=['shard-0145'] strict=FP
+      title: Knowledge-base read/write endpoints lack permission and ownership checks
+      root cause: Most AiragKnowledgeController operations are guarded with @RequiresPermissions (e.g. list/add/edit/delete/doc:list at lines 64, 84, 104, 150, 197), but queryById, /embedding/hitTest/{knowId}, /embedding/search, /query/batch/byId, /plugin/add and /plugin/query have no permission annotation and no ...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0154'] :176-183 CWE-862 (accepted CWE) gap=203 from=['shard-0145'] strict=FP in_final=True
+      Reduce: f-0154 accepted
+final findings in other files that name this file: 3
+    - ['f-0158'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/entity/AiragKnowledge.java:[67, 75] CWE-915 Tenant/org ownership fields of AiragKnowledge are mass-assignable from the request body
+      root cause: The AiragKnowledge DTO declares tenantId (and sysOrgCode) as plain fields with no read-only/null-safe handling, and the controller binds it directly with @RequestBody for both /airag/knowledge/add and /airag/knowledge/edit. The MybatisInterceptor only injec...
+    - ['f-0169'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/mapper/AiragKnowledgeMapper.java:[23, 24] CWE-639 Knowledge base lookup ignores tenant filter on request-supplied knowledge IDs
+      root cause: AiragKnowledgeMapper exposes getByIdIgnoreTenant annotated with @InterceptorIgnore(tenantLine = "true") and backed by 'SELECT * FROM airag_knowledge WHERE id = #{id}' (mapper xml) with no tenant predicate. The knowledge retrieval path in EmbeddingHandler.se...
+    - ['f-0182'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/prompts/controller/AiragPromptsController.java:[160, 173] CWE-862 Missing function-level authorization on prompt recycle-bin and CRUD endpoints
+      root cause: AiragPromptsController declares no @RequiresPermissions (or equivalent) annotations on any handler, unlike every sibling AI module controller (AiragModelController, AiragAppController, AiragKnowledgeController, AiragMcpController, AigcWordTemplateController...
+evidence fingerprint: 3c894ea66da35144
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 1
+    - kept ['f-0157'] :176-183 CWE-862 (accepted CWE) gap=203 from=['shard-0145'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 1
+    - kept ['f-0157'] :176-183 CWE-862 (accepted CWE) gap=203 from=['shard-0145'] strict=FP in_final=True
+      Reduce: f-0157 accepted
+  final findings in other files that name this file: 2
+    - ['f-0161'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/entity/AiragKnowledge.java:[67, 75] CWE-915 Tenant/org ownership fields of AiragKnowledge are mass-assignable from the request body
+    - ['f-0172'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/llm/mapper/AiragKnowledgeMapper.java:[23, 24] CWE-639 Knowledge base lookup ignores tenant filter on request-supplied knowledge IDs
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0015
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=reported_range_covers_label_start_outside
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/SysGatewayRouteController.java:62-66 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      58  		}
+      59  		return Result.ok(array);
+      60  	}
+      61  
+  >   62  	@GetMapping(value = "/clearRedis")
+  >   63  	public Result<?> clearRedis() {
+  >   64  		sysGatewayRouteService.clearRedis();
+  >   65  		return Result.ok("清除成功！");
+  >   66  	}
+      67  
+      68      /**
+      69       * 通过id删除
+      70       *
+plan: file_status=selected signals_in_file=6 signals_within_10=2 nearest_signal_gap=7 shards=['shard-0255'] shards_near=['shard-0255']
+  selector rule-8: Deserialization and untyped JSON parsing of untrusted payloads (ObjectInputStream, XStream, fastjson parseObject/parseArray, Jackson readValue) that may enab...
+  shard shard-0255: status=complete outcome=accepted turns=37 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0255 (map, assigned) status=complete/accepted turns=37 wrap_up=False read [[52, 76]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [44, 66] CWE-862 Gateway route configuration listing and route-cache flush exposed without permission checks
+  shard-0294 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[52, 76]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0295 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[52, 76]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0366 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[52, 76]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0296'] :44-66 CWE-862 (accepted CWE) gap=18 from=['shard-0255'] strict=FP
+      title: Gateway route configuration listing and route-cache flush exposed without permission checks
+      root cause: The gateway routing controller annotates its mutating endpoints with @RequiresPermissions (e.g. lines 37, 74, 100, 121, 140) but leaves the route listing (queryPageList) and the state-changing cache flush (clearRedis) unannotated, so the Shiro permission interceptor is not applied to them. Authen...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0296'] :44-66 CWE-862 (accepted CWE) gap=18 from=['shard-0255'] strict=FP in_final=True
+      Reduce: f-0296 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 689b7a7cdce301cd
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.

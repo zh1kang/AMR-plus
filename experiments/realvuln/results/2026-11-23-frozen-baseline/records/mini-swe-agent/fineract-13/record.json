@@ -1,0 +1,113 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-13/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 237,\n    \"end_line\": 250,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection: user-supplied report parameter concatenated into SQL string in display-literal substitution\",\n    \"evidence\": \"For every request parameter whose placeholder appears in an `'${param}' AS <alias>` position, the raw value is spliced into the SQL text with `sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\")`; Matcher.quoteReplacement only escapes regex metacharacters, not SQL quotes, and this path never calls castParamValue/InputValidator, so an apostrophe in the value breaks out of the string literal (the type gate at lines 242-243 only checks the registered format-type name, and 'integer' is not covered by the 'number' validation profile).\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/OidcFederationSecurityConfig.java\",\n    \"start_line\": 128,\n    \"end_line\": 131,\n    \"cwe\": \"CWE-863\",\n    \"title\": \"Incorrect authorization: OIDC filter chain authorizes any authenticated user on all /api/** endpoints\",\n    \"evidence\": \"The OIDC federation chain matches `/api/**` at @Order(100) (i.e. it shadows SecurityConfig's fine-grained chain) but only declares `.requestMatchers(HttpMethod.POST, \\\"/api/*/echo\\\").permitAll().anyRequest().authenticated()`, so the per-endpoint authority rules (e.g. READ_DOCUMENT, CREATE_CLIENT, UPDATE_BUSINESS_DATE) and the TWOFACTOR_AUTHENTICATED requirement are not applied to OIDC-authenticated callers; endpoints such as DocumentApiResource perform no in-code permission check, so any federated user reaches them regardless of role.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java\",\n    \"start_line\": 95,\n    \"end_line\": 97,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Clear-text password/credentials included in error message returned to the client\",\n    \"evidence\": \"When username or password is missing the method throws `new IllegalArgumentException(\\\"... POST to /authentication: \\\" + apiRequestBodyAsJson + \\\"; username=\\\" + request.username + \\\", password=\\\" + request.password)`, embedding the submitted request body and the clear-text password in the exception message that is serialized back in the HTTP error response (and written to logs).\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java\",\n    \"start_line\": 50,\n    \"end_line\": 70,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"Outbound HTTP client accepts any TLS certificate and hostname by default (disabled certificate validation)\",\n    \"evidence\": \"When `fineract.insecure-http-client` is enabled the bean installs an X509TrustManager whose checkServerTrusted/checkClientTrusted are empty plus `HostnameVerifier ... -> true`, disabling both certificate and hostname verification for every outbound OkHttp call (webhooks, SMS, credit bureau); that flag defaults to `true` in application.properties (`fineract.insecure-http-client=${FINERACT_INSECURE_HTTP_CLIENT:true}`), so MITM protection is off unless the operator explicitly changes it.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java\",\n    \"start_line\": 57,\n    \"end_line\": 74,\n    \"cwe\": \"CWE-287\",\n    \"title\": \"External IdP identity linked to existing Fineract account purely on unverified username/email claims\",\n    \"evidence\": \"resolveOrCreate first binds the token to an existing account by `appUserRepository.findAppUserByName(username)` and then falls back to `appUserRepository.findActiveUserByEmail(email)`, where both username and email are taken from arbitrary JWT claims (FineractOidcUserService#resolveUser reads the configurable username claim and the `email` claim); nothing verifies that these claims are issuer-asserted/verified, so any account at a configured IdP that carries a victim's username or email is authenticated as that Fineract user.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 904
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795423405,
+      "seconds": 904,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 109,
+    "requests_without_usage": 0,
+    "prompt_tokens": 11460814,
+    "completion_tokens": 43473,
+    "cached_tokens": 11254180,
+    "reasoning_tokens": 28096,
+    "cost_usd": 0.080299,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 904,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 237,
+      "end_line": 250,
+      "cwe": "CWE-89",
+      "title": "SQL injection: user-supplied report parameter concatenated into SQL string in display-literal substitution",
+      "evidence": "For every request parameter whose placeholder appears in an `'${param}' AS <alias>` position, the raw value is spliced into the SQL text with `sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\")`; Matcher.quoteReplacement only escapes regex metacharacters, not SQL quotes, and this path never calls castParamValue/InputValidator, so an apostrophe in the value breaks out of the string literal (the type gate at lines 242-243 only checks the registered format-type name, and 'integer' is not covered by the 'number' validation profile)."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/OidcFederationSecurityConfig.java",
+      "start_line": 128,
+      "end_line": 131,
+      "cwe": "CWE-863",
+      "title": "Incorrect authorization: OIDC filter chain authorizes any authenticated user on all /api/** endpoints",
+      "evidence": "The OIDC federation chain matches `/api/**` at @Order(100) (i.e. it shadows SecurityConfig's fine-grained chain) but only declares `.requestMatchers(HttpMethod.POST, \"/api/*/echo\").permitAll().anyRequest().authenticated()`, so the per-endpoint authority rules (e.g. READ_DOCUMENT, CREATE_CLIENT, UPDATE_BUSINESS_DATE) and the TWOFACTOR_AUTHENTICATED requirement are not applied to OIDC-authenticated callers; endpoints such as DocumentApiResource perform no in-code permission check, so any federated user reaches them regardless of role."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java",
+      "start_line": 95,
+      "end_line": 97,
+      "cwe": "CWE-209",
+      "title": "Clear-text password/credentials included in error message returned to the client",
+      "evidence": "When username or password is missing the method throws `new IllegalArgumentException(\"... POST to /authentication: \" + apiRequestBodyAsJson + \"; username=\" + request.username + \", password=\" + request.password)`, embedding the submitted request body and the clear-text password in the exception message that is serialized back in the HTTP error response (and written to logs)."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java",
+      "start_line": 50,
+      "end_line": 70,
+      "cwe": "CWE-295",
+      "title": "Outbound HTTP client accepts any TLS certificate and hostname by default (disabled certificate validation)",
+      "evidence": "When `fineract.insecure-http-client` is enabled the bean installs an X509TrustManager whose checkServerTrusted/checkClientTrusted are empty plus `HostnameVerifier ... -> true`, disabling both certificate and hostname verification for every outbound OkHttp call (webhooks, SMS, credit bureau); that flag defaults to `true` in application.properties (`fineract.insecure-http-client=${FINERACT_INSECURE_HTTP_CLIENT:true}`), so MITM protection is off unless the operator explicitly changes it."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java",
+      "start_line": 57,
+      "end_line": 74,
+      "cwe": "CWE-287",
+      "title": "External IdP identity linked to existing Fineract account purely on unverified username/email claims",
+      "evidence": "resolveOrCreate first binds the token to an existing account by `appUserRepository.findAppUserByName(username)` and then falls back to `appUserRepository.findActiveUserByEmail(email)`, where both username and email are taken from arbitrary JWT claims (FineractOidcUserService#resolveUser reads the configurable username claim and the `email` claim); nothing verifies that these claims are issuer-asserted/verified, so any account at a configured IdP that carries a victim's username or email is authenticated as that Fineract user."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 13,
+  "started": 1795423404.616659,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 1,
+      "fp": 4,
+      "fn": 123,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.2,
+      "recall": 0.0081,
+      "f3": 0.0089,
+      "f3_score": 0.9,
+      "findings_scored": 5,
+      "location_recall": 0.0242,
+      "matched_labels": [
+        "fineract-java-0107"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

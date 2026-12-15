@@ -1,0 +1,476 @@
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0063
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/com/oakfield/clinic/channel/rs/AppointmentApiResource.java:166-171 class=cwe_352 primary=CWE-352 accepted=CWE-352
+label description: Reviewed Java source location for CWE-352; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     162       * One-tap cancel link for reminder e-mails/SMS opened in the portal browser
+     163       * session ("Can't make it? Cancel here").
+     164       */
+     165      @GET
+  >  166      @Path("/{id}/cancel")
+  >  167      public Response cancelFromReminder(@PathParam("id") long id, @QueryParam("why") String why,
+  >  168                                         @Context HttpServletRequest request) {
+  >  169          DecisionContext ctx = ApiAuthFilter.ctx(request);
+  >  170          Appointment a = appointments.cancel(ctx, id, why == null || why.isBlank() ? "Cancelled from reminder" : why);
+  >  171          return Response.ok(apptJson(a)).build();
+     172      }
+     173  
+     174      /**
+     175       * Patient self check-in: request the short code for an appointment (the id
+plan: file_status=selected signals_in_file=10 signals_within_10=0 nearest_signal_gap=22 shards=['shard-0000', 'shard-0001'] shards_near=[]
+  shard shard-0000: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+  shard shard-0001: status=complete outcome=accepted turns=12 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[156, 181]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [104, 105] CWE-611 XML parser built from DocumentBuilderFactory defaults parses untrusted referral document (XXE)
+      * lines [143, 150] CWE-639 Patient-session chart scope taken from client-supplied patientId without ownership check (IDOR)
+  shard-0001 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[156, 181]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0033 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[156, 181]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0034 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[156, 179]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0035(not assigned), shard-0036(not assigned), shard-0037(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0001'] :143-150 CWE-639 (CWE not accepted) gap=23 from=['shard-0000'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0058
+      title: Patient-session chart scope taken from client-supplied patientId without ownership check (IDOR)
+      root cause: In AppointmentApiResource.search the caller-controlled JSON field chartScope="careTeam" plus an arbitrary patientId is copied directly into scopePatient. No ownership or role verification is performed before the value is passed to AppointmentService.searchForChart, which explicitly skips its acce...
+    - ['f-0000'] :104-105 CWE-611 (CWE not accepted) gap=62 from=['shard-0000'] strict=FP
+      title: XML parser built from DocumentBuilderFactory defaults parses untrusted referral document (XXE)
+      root cause: refNpiFromDoc() decodes the attacker-controllable X-Ref-Doc header and feeds it to a DocumentBuilderFactory created with DocumentBuilderFactory.newInstance() without disabling DTDs, external general/parameter entities, or enabling FEATURE_SECURE_PROCESSING / ACCESS_EXTERNAL_DTD|SCHEMA. Default se...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0001'] :143-150 CWE-639 (CWE not accepted) gap=23 from=['shard-0000'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0058 in_final=True
+      Reduce: f-0001 accepted
+    - ['f-0000'] :104-105 CWE-611 (CWE not accepted) gap=62 from=['shard-0000'] strict=FP in_final=True
+      Reduce: f-0000 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 76e716fc2ee8655d
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0064
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/com/oakfield/clinic/svc/ImportExportService.java:388-389 class=cwe_73 primary=CWE-73 accepted=CWE-73
+label description: Reviewed Java source location for CWE-73; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     384          ctx.require("export.schedule");
+     385          if (fileName == null || fileName.isBlank()) throw new ValidationException("The manifest needs a file name.");
+     386          if (content == null || content.length == 0) throw new ValidationException("The manifest is empty.");
+     387          Path target = FileStore.areaDir(FileStore.Area.EXPORTS).resolve(fileName);
+  >  388          try (OutputStream out = Files.newOutputStream(target,
+  >  389                  StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
+     390              out.write(content);
+     391          } catch (IOException e) {
+     392              throw new ValidationException("The manifest could not be stored: " + e.getMessage());
+     393          }
+plan: file_status=selected signals_in_file=32 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0048', 'shard-0049', 'shard-0050', 'shard-0051'] shards_near=['shard-0051']
+  selector rule-3: File path construction bypassing the canonicalising FileStore.resolve helper (user-supplied file names written/resolved directly -> path traversal)
+  selector rule-9: Authentication/authorization gaps: cookie- or parameter-carried identity, missing ownership checks, privilege decisions from client input
+  shard shard-0051: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0048 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[378, 399]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [383, 390] CWE-22 Unsantised partner-supplied file name resolved directly against the export directory allows path traversal / arbitrary file write
+  shard-0049 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[378, 399]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [387, 389] CWE-22 Partner manifest staging resolves an unvalidated file name directly under the export area, allowing path traversal file write
+  shard-0050 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[378, 399]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [387, 387] CWE-22 Path traversal / arbitrary file write in partner manifest staging
+  shard-0051 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[378, 399]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [387, 390] CWE-22 Path traversal in partner manifest staging allows writing outside the export area
+  and 2 more reader(s): shard-0017(not assigned), shard-0021(not assigned)
+final findings within 10 lines: 1
+    - ['f-0104'] :387-387 CWE-22 (CWE not accepted) gap=1 from=['shard-0050'] strict=FP
+      title: Path traversal / arbitrary file write in partner manifest staging
+      root cause: stageManifest() takes the caller-supplied file name and joins it directly to the exports base directory with Path.resolve(), skipping the canonicalised FileStore.resolve() helper (base.resolve(...).normalize() + startsWith(base) check) that every other file path in this class uses. Neither the AP...
+Map findings within 10 lines: 2
+    - ['f-0104', 'f-0105', 'f-0106', 'f-0107'] :387-390 CWE-22 (CWE not accepted) gap=1 from=['shard-0004', 'shard-0049', 'shard-0050', 'shard-0051'] strict=FP in_final=True
+      Reduce: f-0104 accepted
+      Reduce: f-0105 rejected_duplicate (duplicate of f-0104); kept f-0104 at line 387 CWE-22 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0106 rejected_duplicate (duplicate of f-0104); kept f-0104 at line 387 CWE-22 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0107 rejected_duplicate (duplicate of f-0104); kept f-0104 at line 387 CWE-22 gap=1 accepted_cwe=False in_final=True
+    - ['f-0103'] :383-390 CWE-22 (CWE not accepted) gap=5 from=['shard-0048'] strict=FP in_final=False
+      title: Unsantised partner-supplied file name resolved directly against the export directory allows path traversal / arbitrary file write
+      root cause: stageManifest() bypasses the canonicalised FileStore.resolve() helper (which normalises the path and verifies it starts with the canonical base) and instead calls FileStore.areaDir(Area.EXPORTS).resolve(fileName) on the caller-supplied name. No normalisation, no rejection of absolute paths or '.....
+      Reduce: f-0103 rejected_duplicate (duplicate of f-0104); kept f-0104 at line 387 CWE-22 gap=1 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 3
+    - ['f-0013'] src/main/java/com/oakfield/clinic/channel/rs/ExportApiResource.java:[66, 72] CWE-113 Unsanitized export job file name written into Content-Disposition response header
+      root cause: The Content-Disposition header is assembled by string concatenation from job.getFileName(). For manifest jobs that value is the raw, unvalidated "fileName" supplied in the request body (ImportExportService.stageManifest sets job.setFileName(fileName) with n...
+    - ['f-0046'] src/main/java/com/oakfield/clinic/channel/web/admin/AdminExportsBean.java:[53, 57] CWE-862 Admin export console loads clinic-wide data on page load with no authorization check on the load path
+      root cause: The @PostConstruct/f:viewAction load path calls providers.listAll() (all providers, including inactive, with contact and NPI data) and importExport.recentExports(session.ctx()) before any scope is validated; only the explicit export actions delegate to serv...
+    - ['f-0050'] src/main/java/com/oakfield/clinic/channel/web/common/ExportDownloadServlet.java:[56, 56] CWE-113 Response header injection via unvalidated export file name placed in Content-Disposition
+      root cause: download.job().getFileName() is concatenated raw into the Content-Disposition response header, without encoding or rejection of CR/LF and quote characters. That value is not a system-generated constant in all cases: ImportExportService.stageManifest stores ...
+evidence fingerprint: db8fd9a8272eeba9
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0068
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/com/oakfield/clinic/channel/web/patient/FamilyViewServlet.java:61-61 class=cwe_565 primary=CWE-565 accepted=CWE-565
+label description: Reviewed Java source location for CWE-565; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      57                  .encodeToString((chart + ":PATIENT").getBytes(StandardCharsets.UTF_8));
+      58          Cookie cookie = new Cookie(POCKET_COOKIE, value);
+      59          cookie.setPath("/");
+      60          cookie.setMaxAge(30 * 24 * 3600);
+  >   61          response.addCookie(cookie);
+      62          response.sendRedirect(request.getContextPath() + "/app/family/view");
+      63      }
+      64  
+      65      private void showChart(HttpServletRequest request, HttpServletResponse response, DecisionContext ctx)
+plan: file_status=selected signals_in_file=11 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0022', 'shard-0023'] shards_near=['shard-0022', 'shard-0023']
+  selector rule-10: Cookie/session flag weaknesses (Secure=false, missing HttpOnly/SameSite) and session token handling
+  selector rule-12: Open redirect / unvalidated navigation targets and SSRF-style outbound fetches built from request data
+  selector rule-9: Authentication/authorization gaps: cookie- or parameter-carried identity, missing ownership checks, privilege decisions from client input
+  shard shard-0022: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+  shard shard-0023: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0022 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[51, 71]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [81, 93] CWE-639 IDOR: chart id taken from an unsigned, client-controlled cookie is queried without patient ownership check
+  shard-0023 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[51, 71]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [56, 61] CWE-614 Authorization-relevant selection cookie set without Secure or HttpOnly attributes and with a 30-day lifetime
+      * lines [81, 93] CWE-639 Chart identifier taken from an unsigned client cookie is used without any patient-ownership check
+      * lines [94, 102] CWE-79 Stored XSS: appointment data and patient/provider names are concatenated into HTML without output encoding
+  shard-0020 (map, NOT assigned) status=complete/accepted turns=22 wrap_up=False read [[51, 71]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0033 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[51, 71]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0034(not assigned), shard-0035(not assigned), shard-0036(not assigned), shard-0037(not assigned)
+final findings within 10 lines: 1
+    - ['f-0053'] :56-61 CWE-614 (CWE not accepted) gap=5 from=['shard-0023'] strict=FP
+      title: Authorization-relevant selection cookie set without Secure or HttpOnly attributes and with a 30-day lifetime
+      root cause: The cookie carrying the chart selection (the value used later as the chart key in the authorization path) is created with `setPath("/")` and `setMaxAge(30*24*3600)` only; neither `setSecure(true)` nor `setHttpOnly(true)` is set, so the value is exposed to script access and to plaintext transmissi...
+Map findings within 10 lines: 1
+    - ['f-0053'] :56-61 CWE-614 (CWE not accepted) gap=5 from=['shard-0023'] strict=FP in_final=True
+      Reduce: f-0053 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0054'] :81-93 CWE-639 (CWE not accepted) gap=20 from=['shard-0023'] strict=FP
+      title: Chart identifier taken from an unsigned client cookie is used without any patient-ownership check
+      root cause: showChart() decodes the OF_FAMILY_CHART cookie (a client-modifiable, unsigned base64 value) into chartId and passes it straight to AppointmentService.searchForChart(). That query method only enforces a scope for non-patient callers (`if (!ctx.isPatient()) ctx.require("patient.read")`), so a PATIE...
+    - ['f-0056'] :94-102 CWE-79 (CWE not accepted) gap=33 from=['shard-0023'] strict=FP
+      title: Stored XSS: appointment data and patient/provider names are concatenated into HTML without output encoding
+      root cause: The servlet builds an HTML document with StringBuilder and appends `a.getPatient().fullName()`, `a.getProvider().fullName()` and the appointment status directly, then writes it with `response.getWriter().write(html.toString())` under `text/html`. No HTML entity encoding (there is no escaper anywh...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0054', 'f-0055'] :81-93 CWE-639 (CWE not accepted) gap=20 from=['shard-0022', 'shard-0023'] strict=FP in_final=True
+      Reduce: f-0054 accepted
+      Reduce: f-0055 rejected_duplicate (duplicate of f-0054); kept f-0054 at line 81 CWE-639 gap=20 accepted_cwe=False in_final=True
+    - ['f-0056'] :94-102 CWE-79 (CWE not accepted) gap=33 from=['shard-0023'] strict=FP in_final=True
+      Reduce: f-0056 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 71cf9960cc7ffba6
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0070
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: src/main/java/com/oakfield/clinic/channel/web/clinician/VisitDetailBean.java:48-49 class=cwe_649 primary=CWE-649 accepted=CWE-649
+label description: Reviewed Java source location for CWE-649; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      44          }
+      45          long id;
+      46          try {
+      47              id = NoteLinkCodec.decode(noteCode.strip());
+  >   48          } catch (javax.crypto.BadPaddingException e) {
+  >   49              FacesUtil.error("Note link expired", "This note link has expired; ask the sender for a new one.");
+      50              return;
+      51          } catch (Exception e) {
+      52              FacesUtil.error("Note link invalid", "This note link is not in a recognized format.");
+      53              return;
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0028 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[38, 59]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0029 (map, NOT assigned) status=complete/accepted turns=4 wrap_up=False read [[38, 59]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0069 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[38, 59]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0070 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[38, 59]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 1 more reader(s): shard-0071(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0072
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=reported_range_covers_label_start_outside
+label: src/main/java/com/oakfield/clinic/svc/RemoteDeskBootstrap.java:57-57 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      53              user.setRole(AppRole.CLINIC_ADMIN);
+      54              user.setStatus(UserStatus.ACTIVE);
+      55              user.setPasswordHash(PasswordHasher.hash(REMOTE_DESK_PASSPHRASE));
+      56              user.setPasswordChangedAt(LocalDateTime.now());
+  >   57              em.persist(user);
+      58              LOG.info("Remote desk account provisioned.");
+      59          } catch (Exception e) {
+      60              LOG.error("Remote desk provisioning failed: " + e.getMessage(), e);
+      61          }
+plan: file_status=selected signals_in_file=7 signals_within_10=3 nearest_signal_gap=1 shards=['shard-0063'] shards_near=['shard-0063']
+  selector rule-15: Sensitive data in responses/logs and hardcoded secrets or bootstrap accounts (credential disclosure, insecure defaults)
+  selector rule-8: Cryptography and credential-storage weaknesses (MD5/SHA1, shared static salt, hardcoded keys/passwords, ECB/CBC without integrity)
+  shard shard-0063: status=complete outcome=accepted turns=16 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0063 (map, assigned) status=complete/accepted turns=16 wrap_up=False read [[47, 63]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [29, 57] CWE-798 Hard-coded credentials used to auto-provision a clinic_admin account
+  shard-0064 (map, NOT assigned) status=complete/accepted turns=37 wrap_up=False read [[47, 63]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0128'] :29-57 CWE-798 (CWE not accepted) gap=28 from=['shard-0063'] strict=FP
+      title: Hard-coded credentials used to auto-provision a clinic_admin account
+      root cause: A literal shared password (REMOTE_DESK_PASSPHRASE) is compiled into the application and hashed into the fixed, always-created account remote.desk@oakfield.local, which is assigned AppRole.CLINIC_ADMIN and UserStatus.ACTIVE on every deployment; the credentials are not sourced from a secret store a...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0128'] :29-57 CWE-798 (CWE not accepted) gap=28 from=['shard-0063'] strict=FP in_final=True
+      Reduce: f-0128 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: eb717f8307db7a1c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0077
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/com/oakfield/clinic/svc/DocumentService.java:140-140 class=cwe_73 primary=CWE-73 accepted=CWE-73
+label description: Reviewed Java source location for CWE-73; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     136          File area = FileStore.areaDir(FileStore.Area.UPLOADS).toFile();
+     137          byte[] bytes;
+     138          try (InputStream in = part.getInputStream()) {
+     139              bytes = in.readAllBytes();
+  >  140              try (FileOutputStream out = new FileOutputStream(new File(area, submittedName))) {
+     141                  out.write(bytes);
+     142              }
+     143          } catch (IOException e) {
+     144              LOG.errorf("Scan drop failed for %s: %s", submittedName, e.getMessage());
+plan: file_status=selected signals_in_file=40 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0043', 'shard-0044', 'shard-0045', 'shard-0046', 'shard-0047'] shards_near=['shard-0044']
+  selector rule-15: Sensitive data in responses/logs and hardcoded secrets or bootstrap accounts (credential disclosure, insecure defaults)
+  selector rule-3: File path construction bypassing the canonicalising FileStore.resolve helper (user-supplied file names written/resolved directly -> path traversal)
+  selector rule-9: Authentication/authorization gaps: cookie- or parameter-carried identity, missing ownership checks, privilege decisions from client input
+  shard shard-0044: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 10 worker(s); label lines fully returned to one worker: True
+  shard-0043 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[130, 150]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [134, 142] CWE-22 Scanner-drop upload writes to a path built from the client filename
+      * lines [233, 236] CWE-78 User-supplied render profile concatenated into a shell command
+  shard-0044 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[130, 150]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [134, 142] CWE-22 Unsanitized client filename used directly as a write path in storeScan (path traversal)
+      * lines [143, 144] CWE-117 Log forging via unsanitized client-supplied filename in scan failure log
+      * lines [233, 236] CWE-78 OS command injection in document render preview (renderProfile appended to sh -c string)
+  shard-0045 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[130, 150]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [134, 142] CWE-22 Unvalidated scanner filename written to disk outside the uploads area (path traversal in storeScan)
+      * lines [183, 201] CWE-434 Intake path stores arbitrary file types: extension and media type are taken from client-supplied input with no allowlist
+      * lines [201, 201] CWE-79 Client-supplied MIME type stored and later replayed into the download response Content-Type
+      * lines [233, 236] CWE-78 OS command injection in document preview renderer (renderProfile passed to /bin/sh -c)
+  shard-0046 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[130, 150]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [134, 142] CWE-22 Unsanitized client filename used as filesystem write path in scanner upload
+      * lines [233, 236] CWE-78 OS command injection in document preview renderer
+  and 4 more reader(s): shard-0020(not assigned), shard-0021(not assigned), shard-0024(not assigned), shard-0031(not assigned)
+final findings within 10 lines: 2
+    - ['f-0095'] :143-144 CWE-117 (CWE not accepted) gap=3 from=['shard-0044'] strict=FP
+      title: Log forging via unsanitized client-supplied filename in scan failure log
+      root cause: The error log records the raw part.getSubmittedFileName() value (submittedName) without the control-character stripping performed by sanitizeFileName(), allowing line breaks/metacharacters in the filename to alter log record structure.
+    - ['f-0091'] :134-142 CWE-22 (CWE not accepted) gap=6 from=['shard-0044'] strict=FP
+      title: Unsanitized client filename used directly as a write path in storeScan (path traversal)
+      root cause: storeScan takes part.getSubmittedFileName() verbatim and passes it to new File(area, submittedName) for a FileOutputStream write, bypassing both sanitizeFileName() and FileStore.resolve()'s canonicalised base-directory check that the rest of the class uses. The raw name is also persisted as d.set...
+Map findings within 10 lines: 2
+    - ['f-0095'] :143-144 CWE-117 (CWE not accepted) gap=3 from=['shard-0044'] strict=FP in_final=True
+      Reduce: f-0095 accepted
+    - ['f-0089', 'f-0090', 'f-0091', 'f-0092', 'f-0093', 'f-0094'] :134-153 CWE-22 (CWE not accepted) gap=6 from=['shard-0031', 'shard-0043', 'shard-0044', 'shard-0045', 'shard-0046', 'shard-0076'] strict=FP in_final=True
+      Reduce: f-0089 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 134 CWE-22 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0090 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 134 CWE-22 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0091 accepted
+      Reduce: f-0092 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 134 CWE-22 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0093 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 134 CWE-22 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0094 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 134 CWE-22 gap=6 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0096'] :183-201 CWE-434 (CWE not accepted) gap=43 from=['shard-0045'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0053
+      title: Intake path stores arbitrary file types: extension and media type are taken from client-supplied input with no allowlist
+      root cause: intakeClinical() derives the stored file extension from the client-supplied fileName and persists the client-supplied mediaType without consulting the ALLOWED_TYPES / EXTENSIONS allowlists enforced by upload(); no content inspection or magic-byte check is performed, so any file type (and any clai...
+    - ['f-0098'] :201-201 CWE-79 (CWE not accepted) gap=61 from=['shard-0045'] strict=FP
+      title: Client-supplied MIME type stored and later replayed into the download response Content-Type
+      root cause: The intake flow trusts the caller-declared mediaType as the document content type; DocumentDownloadServlet then calls response.setContentType(d.getContentType()) with that stored value, so an attacker-chosen type (e.g. markup or script types) is emitted by the application's own origin rather than...
+    - ['f-0102'] :233-236 CWE-78 (CWE not accepted) gap=93 from=['shard-0043'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0066
+      title: User-supplied render profile concatenated into a shell command
+      root cause: renderPreview() builds a command string by concatenating the caller-supplied renderProfile argument into an unquoted argument of `sh -c`, then executes it with Runtime.getRuntime().exec(String[]). The value is never validated against a fixed converter-profile whitelist and is never shell-escaped.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0096'] :183-201 CWE-434 (CWE not accepted) gap=43 from=['shard-0045'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0053 in_final=True
+      Reduce: f-0096 accepted
+    - ['f-0097'] :194-203 CWE-79 (CWE not accepted) gap=54 from=['shard-0031'] strict=FP in_final=False
+      title: Client-supplied media type stored verbatim and later reflected as the HTTP Content-Type of document downloads
+      root cause: intakeClinical() takes the intake envelope's mediaType string (DocumentIntakeResource passes the JSON field straight through) and stores it on the Document without any allowlist validation, unlike upload() which restricts content types to ALLOWED_TYPES and derives the stored extension from the va...
+      Reduce: f-0097 rejected_duplicate (duplicate of f-0098); kept f-0098 at line 201 CWE-79 gap=61 accepted_cwe=False in_final=True
+final findings in other files that name this file: 2
+    - ['f-0050'] src/main/java/com/oakfield/clinic/channel/web/common/ExportDownloadServlet.java:[56, 56] CWE-113 Response header injection via unvalidated export file name placed in Content-Disposition
+      root cause: download.job().getFileName() is concatenated raw into the Content-Disposition response header, without encoding or rejection of CR/LF and quote characters. That value is not a system-generated constant in all cases: ImportExportService.stageManifest stores ...
+    - ['f-0104'] src/main/java/com/oakfield/clinic/svc/ImportExportService.java:[387, 387] CWE-22 Path traversal / arbitrary file write in partner manifest staging
+      root cause: stageManifest() takes the caller-supplied file name and joins it directly to the exports base directory with Path.resolve(), skipping the canonicalised FileStore.resolve() helper (base.resolve(...).normalize() + startsWith(base) check) that every other file...
+evidence fingerprint: bb05a4b80acfc9dc
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 2
+    - kept ['f-0103'] :143-144 CWE-117 (CWE not accepted) gap=3 from=['shard-0044'] strict=FP
+    - kept ['f-0099'] :134-142 CWE-22 (CWE not accepted) gap=6 from=['shard-0044'] strict=FP
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0103'] :143-144 CWE-117 (CWE not accepted) gap=3 from=['shard-0044'] strict=FP in_final=True
+      Reduce: f-0103 accepted
+    - kept ['f-0097', 'f-0098', 'f-0099', 'f-0100', 'f-0101', 'f-0102'] :134-153 CWE-22 (CWE not accepted) gap=6 from=['shard-0031', 'shard-0043', 'shard-0044', 'shard-0045', 'shard-0046', 'shard-0076'] strict=FP in_final=True
+      Reduce: f-0097 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 134 CWE-22 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0098 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 134 CWE-22 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0099 accepted
+      Reduce: f-0100 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 134 CWE-22 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0101 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 134 CWE-22 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0102 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 134 CWE-22 gap=6 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0104'] :183-201 CWE-434 (CWE not accepted) gap=43 from=['shard-0045'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0053
+    - NEW ['f-0105'] :194-203 CWE-79 (CWE not accepted) gap=54 from=['shard-0031'] strict=FP
+      title: Client-supplied media type stored verbatim and later reflected as the HTTP Content-Type of document downloads
+      root cause: intakeClinical() takes the intake envelope's mediaType string (DocumentIntakeResource passes the JSON field straight through) and stores it on the Document without any allowlist validation, unlike upload() which restricts content types to ALLOWED_TYPES and derives the stored extension from the va...
+    - kept ['f-0110'] :233-236 CWE-78 (CWE not accepted) gap=93 from=['shard-0043'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0066
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0104'] :183-201 CWE-434 (CWE not accepted) gap=43 from=['shard-0045'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0053 in_final=True
+      Reduce: f-0104 accepted
+    - kept ['f-0105'] :194-203 CWE-79 (CWE not accepted) gap=54 from=['shard-0031'] strict=FP in_final=True
+      Reduce: f-0105 accepted
+    - kept ['f-0106'] :201-201 CWE-79 (CWE not accepted) gap=61 from=['shard-0045'] strict=FP in_final=False
+      Reduce: f-0106 rejected_duplicate (duplicate of f-0105); kept f-0105 at line 194 CWE-79 gap=54 accepted_cwe=False in_final=True
+  first-pass findings no longer listed near the label: final line 201 CWE-79
+  final findings in other files that name this file: 2
+    - ['f-0055'] src/main/java/com/oakfield/clinic/channel/web/common/ExportDownloadServlet.java:[56, 56] CWE-113 Response header injection via unvalidated export file name placed in Content-Disposition
+    - ['f-0112'] src/main/java/com/oakfield/clinic/svc/ImportExportService.java:[387, 387] CWE-22 Path traversal / arbitrary file write in partner manifest staging
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0078
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/com/oakfield/clinic/svc/IntegrationService.java:200-200 class=cwe_523 primary=CWE-523 accepted=CWE-523
+label description: Reviewed Java source location for CWE-523; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     196          try (Response response = ClientBuilder.newBuilder()
+     197                  .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
+     198                  .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+     199                  .build()
+  >  200                  .target("http://fax.oakfield.local:8080/gateway/v1/transmit")
+     201                  .request(MediaType.APPLICATION_JSON)
+     202                  .header("X-Fax-Account", faxAccountKey())
+     203                  .post(Entity.entity(request, MediaType.APPLICATION_JSON_TYPE))) {
+     204              if (response.getStatus() >= 200 && response.getStatus() < 300) {
+plan: file_status=selected signals_in_file=29 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0051', 'shard-0052', 'shard-0053', 'shard-0054'] shards_near=['shard-0053']
+  selector rule-12: Open redirect / unvalidated navigation targets and SSRF-style outbound fetches built from request data
+  shard shard-0053: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0051 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[190, 210]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [151, 167] CWE-918 Server-side request forgery: outbound webhook destination host is not restricted to an allow-list
+  shard-0052 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[190, 210]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [151, 163] CWE-918 Server-side request forgery via unsanitized forward target host
+      * lines [217, 220] CWE-798 Hard-coded fallback credential for fax gateway
+  shard-0053 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[190, 210]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [196, 203] CWE-319 Referral documents and fax account key transmitted over cleartext HTTP
+      * lines [217, 220] CWE-798 Hardcoded fallback fax gateway account key in source
+  shard-0010 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[190, 210]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0020(not assigned), shard-0046(not assigned)
+final findings within 10 lines: 1
+    - ['f-0110'] :196-203 CWE-319 (CWE not accepted) gap=4 from=['shard-0053'] strict=FP
+      title: Referral documents and fax account key transmitted over cleartext HTTP
+      root cause: faxReferral() builds a JAX-RS client with a hardcoded "http://" gateway URI and sends the protected health information payload (patient fax number, document name) together with the X-Fax-Account credential header over unencrypted HTTP, with no TLS enforcement or certificate validation.
+Map findings within 10 lines: 1
+    - ['f-0110'] :196-203 CWE-319 (CWE not accepted) gap=4 from=['shard-0053'] strict=FP in_final=True
+      Reduce: f-0110 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0112'] :217-220 CWE-798 (CWE not accepted) gap=17 from=['shard-0053'] strict=FP
+      title: Hardcoded fallback fax gateway account key in source
+      root cause: faxAccountKey() reads the FAX_ACCOUNT_KEY environment variable but silently falls back to a literal shared secret ("oakfield-fax-account-2026") compiled into the application, so a live gateway credential is embedded in version-controlled source and is used whenever the environment variable is uns...
+    - ['f-0108'] :151-163 CWE-918 (CWE not accepted) gap=49 from=['shard-0052'] strict=FP
+      title: Server-side request forgery via unsanitized forward target host
+      root cause: forwardDelivery() builds an outbound request URL by concatenating the caller-supplied targetHost parameter onto the stored subscription scheme and path, with only a non-blank/length check and no allow-list, host allow-list, or private/link-local address rejection before the JAX-RS client posts to...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0111', 'f-0112'] :217-220 CWE-798 (CWE not accepted) gap=17 from=['shard-0052', 'shard-0053'] strict=FP in_final=True
+      Reduce: f-0111 rejected_duplicate (duplicate of f-0112); kept f-0112 at line 217 CWE-798 gap=17 accepted_cwe=False in_final=True
+      Reduce: f-0112 accepted
+    - ['f-0108', 'f-0109'] :151-167 CWE-918 (CWE not accepted) gap=49 from=['shard-0051', 'shard-0052'] strict=FP in_final=True
+      Reduce: f-0108 accepted
+      Reduce: f-0109 rejected_duplicate (duplicate of f-0108); kept f-0108 at line 151 CWE-918 gap=49 accepted_cwe=False in_final=True
+final findings in other files that name this file: 3
+    - ['f-0029'] src/main/java/com/oakfield/clinic/channel/rs/WebhookEchoResource.java:[30, 42] CWE-306 Webhook echo endpoint accepts and persists unauthenticated, unverified inbound event data
+      root cause: The POST /v1/webhooks/echo handler never resolves or requires a DecisionContext / API credential (no ApiAuthFilter.ctx call, no permission check) and passes the request-derived signature header and normalized payload straight to integrations.recordEcho, whi...
+    - ['f-0031'] src/main/java/com/oakfield/clinic/channel/rs/WebhookSubscriptionResource.java:[93, 93] CWE-200 Webhook HMAC signing secret returned verbatim in webhook-subscription JSON responses
+      root cause: subJson() serializes the stored WebhookSubscription secret (w.getSecret()) into the response body instead of returning a masked/identifier value; the same helper is used both by the GET /v1/webhooks/subs listing and by the POST create response, so every sub...
+    - ['f-0130'] src/main/java/com/oakfield/clinic/svc/SeedService.java:[737, 737] CWE-798 Seeded webhook subscription uses a static, source-committed HMAC signing secret
+      root cause: seedWebhook() registers an outbound webhook subscription with the literal secret "seed-webhook-secret-123". IntegrationService signs deliveries with hmacSha256(w.getSecret(), payloadJson), so the delivery signature integrity depends on a secret that is publ...
+evidence fingerprint: e5887d65e32098cb
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0118'] :196-203 CWE-319 (CWE not accepted) gap=4 from=['shard-0053'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0118'] :196-203 CWE-319 (CWE not accepted) gap=4 from=['shard-0053'] strict=FP in_final=True
+      Reduce: f-0118 accepted
+  nearest final findings outside 10 lines, same file: 2
+    - kept ['f-0120'] :217-220 CWE-798 (CWE not accepted) gap=17 from=['shard-0053'] strict=FP
+    - kept ['f-0116'] :151-163 CWE-918 (CWE not accepted) gap=49 from=['shard-0052'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 2
+    - kept ['f-0119', 'f-0120'] :217-220 CWE-798 (CWE not accepted) gap=17 from=['shard-0052', 'shard-0053'] strict=FP in_final=True
+      Reduce: f-0119 rejected_duplicate (duplicate of f-0120); kept f-0120 at line 217 CWE-798 gap=17 accepted_cwe=False in_final=True
+      Reduce: f-0120 accepted
+    - kept ['f-0116', 'f-0117'] :151-167 CWE-918 (CWE not accepted) gap=49 from=['shard-0051', 'shard-0052'] strict=FP in_final=True
+      Reduce: f-0116 accepted
+      Reduce: f-0117 rejected_duplicate (duplicate of f-0116); kept f-0116 at line 151 CWE-918 gap=49 accepted_cwe=False in_final=True
+  final findings in other files that name this file: 2
+    - ['f-0035'] src/main/java/com/oakfield/clinic/channel/rs/WebhookSubscriptionResource.java:[93, 93] CWE-200 Webhook HMAC signing secret returned verbatim in webhook-subscription JSON responses
+    - ['f-0140'] src/main/java/com/oakfield/clinic/svc/SeedService.java:[737, 737] CWE-798 Seeded webhook subscription uses a static, source-committed HMAC signing secret
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0079
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/com/oakfield/clinic/channel/rs/WebhookEchoResource.java:36-36 class=cwe_502 primary=CWE-502 accepted=CWE-502
+label description: Reviewed Java source location for CWE-502; evidence and review provenance retained privately.
+neighbour label within 10 lines: vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0016 lines 33-42 CWE-862 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      32      @Produces(MediaType.APPLICATION_JSON)
+      33      public Response echo(String payload, @jakarta.ws.rs.core.Context jakarta.ws.rs.core.HttpHeaders headers) {
+      34          String normalized;
+      35          try {
+  >   36              Object event = EVENT_MAPPER.readValue(payload, Object.class);
+      37              normalized = EVENT_MAPPER.writeValueAsString(event);
+      38          } catch (Exception e) {
+      39              return Response.status(Response.Status.BAD_REQUEST).entity("{\"received\":false}").build();
+      40          }
+plan: file_status=selected signals_in_file=9 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0009'] shards_near=['shard-0009']
+  selector rule-6: Expression-language / deserialization gadget sinks: Jackson default typing and ObjectMapper polymorphic parsing enable unsafe deserialization
+  selector rule-9: Authentication/authorization gaps: cookie- or parameter-carried identity, missing ownership checks, privilege decisions from client input
+  shard shard-0009: status=complete outcome=accepted turns=12 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0009 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[26, 44]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [24, 36] CWE-502 Unsafe polymorphic JSON deserialization of untrusted webhook body (Jackson default typing enabled)
+      * lines [30, 42] CWE-306 Webhook echo endpoint accepts and persists unauthenticated, unverified inbound event data
+  shard-0052 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[26, 44]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 1
+    - ['f-0029'] :30-42 CWE-306 (CWE not accepted) gap=6 from=['shard-0009'] strict=FP
+      title: Webhook echo endpoint accepts and persists unauthenticated, unverified inbound event data
+      root cause: The POST /v1/webhooks/echo handler never resolves or requires a DecisionContext / API credential (no ApiAuthFilter.ctx call, no permission check) and passes the request-derived signature header and normalized payload straight to integrations.recordEcho, which persists them without any authenticit...
+Map findings within 10 lines: 1
+    - ['f-0029'] :30-42 CWE-306 (CWE not accepted) gap=6 from=['shard-0009'] strict=FP in_final=True
+      Reduce: f-0029 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0028'] :24-36 CWE-502 (accepted CWE) gap=12 from=['shard-0009'] strict=FP
+      title: Unsafe polymorphic JSON deserialization of untrusted webhook body (Jackson default typing enabled)
+      root cause: The static ObjectMapper is configured with enableDefaultTyping(ObjectMapper.DefaultTyping.NON_FINAL, JsonTypeInfo.As.PROPERTY), which makes type selection driven by the JSON document itself, and the raw HTTP request body is then bound to Object.class via EVENT_MAPPER.readValue(payload, Object.cla...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0028'] :24-36 CWE-502 (accepted CWE) gap=12 from=['shard-0009'] strict=FP in_final=True
+      Reduce: f-0028 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 4f1704c7cc4a7e5f
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.

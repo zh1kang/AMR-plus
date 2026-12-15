@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-502: Deserialization of Untrusted Data \u2014 The product deserializes untrusted data without sufficiently ensuring that the resulting data will be valid.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "7bcc3fa4e9b577b77f6c863b392eaabfd0d6e23460308de23be64fadd8960cf4",
+  "snapshot_sha256": "1db317c4bc292b235ad10e60a6389accc9ef99ee139c804caf7f96884891122b",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate pickle parsing and opcode inspection, where untrusted serialized content is interpreted or validated.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src/picklescan",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "pickletools|genops|Unpickler|pickle\\.(loads|load)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Locate deserialization-related format and archive handling that may extract or process serialized model data.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src/picklescan",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "torch\\.load|numpy\\.load|read_pickle|RelaxedZipFile|ZipFile|tarfile|extract"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Locate public scan entry points and routes from input files, bytes, or remote sources into pickle inspection.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src/picklescan",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "def (scan|scan_file|scan_bytes|scan_huggingface_model)|pickle|\\.pkl|\\.pickle|\\.pt|\\.pth"
+        }
+      }
+    ],
+    "limitations": "Selectors prioritize Python source and known pickle/model/archive terminology. They may miss indirect deserialization APIs, dynamically constructed calls, or validation behavior expressed without these terms; data-flow and safety assessment remain for downstream analysis."
+  }
+}

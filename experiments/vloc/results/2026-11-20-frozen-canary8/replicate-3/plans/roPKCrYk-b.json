@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-400: Uncontrolled Resource Consumption — The product does not properly control the allocation and maintenance of a limited resource.\n\nCWE-835: Loop with Unreachable Exit Condition ('Infinite Loop') — The product contains an iteration or loop with an exit condition that cannot be reached, i.e., an infinite loop.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b3724dcc3f0f8007aec96d3b93f44a909dc1cce81d9d5f218edc6c22213db730",
+  "snapshot_sha256": "b189ec2618780fe4dd3e8b99cf0feb0422cb11b5cc478531ae18ed76fd764676",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Layer/payload implementations that slurp an entire registry-provided blob into memory with io.ReadAll and no size cap — the primary CWE-400 allocation point for signature, attestation, SBOM and file layers (pkg/oci/signature/layer.go, pkg/oci/internal/signature/layer.go, pkg/oci/static/file.go).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/oci",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "io\\.ReadAll\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Remote artifact/attachment reads into a single []byte where total size is attacker/registry controlled and unbounded: sigs.Get() materialises one oci.Signature per layer with no count or byte bound, and remote.go reads the fetched layer stream to completion.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/oci/remote",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Compressed\\(\\)|io\\.ReadAll\\(rc\\)|LayerByDigest"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Blob loading from http(s) URLs into memory; resp.Body is read to completion with no Content-Length or size bound (resource exhaustion on untrusted URL input in pkg/blob/load.go).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/blob",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "http\\.Get\\(|io\\.ReadAll\\(resp\\.Body\\)|resp\\.Body"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "CLI paths that read an entire stdin stream or blob file into memory for sign/attach/verify/attest (sign_blob, attach sig/sbom, verify_blob, attest_blob, policy_init, import_key_pair, generate_key_pair) with no size limit.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cmd/cosign/cli",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "io\\.ReadAll\\(os\\.Stdin\\)|io\\.ReadAll\\(result\\)|ioutil\\.ReadFile|os\\.ReadFile"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Loop whose only exit is decoding io.EOF plus unbounded document accumulation; a manifest/attach stream that never returns EOF (or yields empty documents forever) grows the images slice without bound — CWE-835/CWE-400 candidate in the Dockerfile/manifest image extractors (cmd/cosign/cli/manifest/verify.go getImagesFromYamlManifest, cmd/cosign/cli/attach/attach.go).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cmd/cosign/cli",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "for \\{|dec\\.Decode\\(&|decoder\\.More\\(\\)|NewYAMLOrJSONDecoder|io\\.EOF"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Progress-dependent loops that spin while a slice/reader is non-empty; if asn1.Unmarshal or FindObjects makes no progress (e.g. returns zero bytes consumed) the loop never terminates — cert-extension SAN / SCT parsing of attacker-supplied data in pkg/cosign/certextensions.go.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/cosign",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "for len\\([a-z]+\\) > 0"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Recursive traversal of image indexes (mutate.Map / walk.SignedEntity / SignedImageIndex(SignedImage) by digest) with no depth, node-count or cycle guard — recursive index graphs can exhaust stack/memory (pkg/oci/mutate/map.go, pkg/oci/walk/walk.go).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/oci",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func Map\\(|func SignedEntity\\(|SignedImageIndex\\(desc\\.Digest\\)|SignedImage\\(desc\\.Digest\\)|Manifests"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Signature/attestation enumeration and verification loops over registry-supplied layers; each iteration materialises payload, cert, chain and bundle, so the presence/absence of the count bound (maxAllowedSigsOrAtts, SetLimit) determines resource consumption (pkg/cosign/fetch.go, pkg/cosign/verify.go).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/cosign",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "verifySignatures|sigs\\.Get\\(\\)|atts\\.Get\\(\\)|maxAllowedSigsOrAtts|g\\.SetLimit|make\\(\\[\\]SignedPayload"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "PKCS#11 / hardware-token object enumeration loop (FindObjects paging) that can loop indefinitely or accumulate unbounded handle slices from a misbehaving module (cmd/cosign/cli/pkcs11cli/commands.go).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cmd/cosign/cli/pkcs11cli",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "FindObjects\\(|newhandles|for len\\("
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Unbounded reads of HTTP response bodies from GitHub/GitLab/rekor/Fulcio/CT/OIDC helpers, plus PIV/PKCS#11 signature buffers and stdin readers, to catch resource-exhaustion sinks outside the OCI packages (pkg/cosign/git/**, pkg/cosign/pivkey, pkg/cosign/pkcs11key, pkg/cosign/common.go).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "io\\.ReadAll\\([A-Za-z_.]+\\.Body\\)|io\\.ReadAll\\(|bufio\\.NewReader|bufio\\.NewScanner"
+        }
+      }
+    ],
+    "limitations": "Textual Go regexes only; they locate candidate sinks (io.ReadAll, non-progressing for-loops, recursive index walks) but cannot prove a missing size/depth/count check — data-flow confirmation is left to MAP. Absence of io.LimitReader guards is inferred from the negative of rule-1/rule-3/rule-10 hits rather than matched directly (no LimitReader/io.LimitReader textual hits exist in the snapshot). rule-6 is now scoped to path_prefix pkg/cosign (the previous empty path_prefix was invalid and rejected); the analogous loop in cmd/cosign/cli/pkcs11cli is covered by rule-9, and any `for len(x) > 0` loop outside pkg/cosign is not matched. Third-party modules (go-containerregistry remote/mutate, sigstore/sigstore TUF, certificate-transparency-go, yaml decoding) live outside the snapshot and their internal buffering/limits are invisible here. Tests (*_test.go) and testdata are intentionally not targeted, so controls exercised only in tests (e.g. maxAllowedSigsOrAtts in fetch_test) may be under-represented; files named *_disabled.go (PIV/PKCS11 build tags) are matched but contain no real implementation. Tokens split across lines (io.ReadAll( on one line with the reader on the next, multi-line for conditions) may be missed, and only the existential `for {` / `for len(...) > 0` loop shapes are covered — other termination-condition shapes (channel selects, ticker loops) are not."
+  }
+}

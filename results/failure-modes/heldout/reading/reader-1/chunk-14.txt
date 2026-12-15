@@ -1,0 +1,399 @@
+=== amr | mapreduce | realvuln-halo-1 | realvuln-halo-java-0010
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_at_turn_limit
+label: application/src/main/java/run/halo/app/security/authentication/LoginSuccessHandler.java:51-86 class=cwe_384 primary=CWE-384 accepted=CWE-384
+label description: Reviewed Java source location for CWE-384; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      47          this.loginHandlerEnhancer = loginHandlerEnhancer;
+      48          this.parameterRequestCache = parameterRequestCache;
+      49      }
+      50  
+  >   51      @Override
+  >   52      public Mono<Void> onAuthenticationSuccess(WebFilterExchange webFilterExchange, Authentication authentication) {
+  >   53          if (authentication instanceof TwoFactorAuthentication) {
+  >   54              var exchange = webFilterExchange.getExchange();
+  >   55              return parameterRequestCache
+  >   56                      .saveParameter(exchange, REMEMBER_ME_PARAMETER_NAME)
+  >   57                      .then(redirectStrategy.sendRedirect(exchange, URI.create("/challenges/two-factor/totp")));
+  >   58          }
+  >   59  
+  >   60          if (authentication instanceof CredentialsContainer container) {
+  >   61              container.eraseCredentials();
+  >   62          }
+  >   63  
+  >   64          ServerWebExchangeMatcher xhrMatcher = exchange -> {
+  >   65              if (exchange.getRequest()
+  >   66                      .getHeaders()
+  >   67                      .getOrEmpty("X-Requested-With")
+  >   68                      .contains("XMLHttpRequest")) {
+  >   69                  return ServerWebExchangeMatcher.MatchResult.match();
+  >   70              }
+  >   71              return ServerWebExchangeMatcher.MatchResult.notMatch();
+  >   72          };
+  >   73  
+  >   74          var exchange = webFilterExchange.getExchange();
+  >   75          return loginHandlerEnhancer
+  >   76                  .onLoginSuccess(exchange, authentication)
+  >   77                  .then(xhrMatcher
+  >   78                          .matches(exchange)
+  >   79                          .filter(ServerWebExchangeMatcher.MatchResult::isMatch)
+  >   80                          .switchIfEmpty(Mono.defer(() -> defaultSuccessHandler
+  >   81                                  .onAuthenticationSuccess(webFilterExchange, authentication)
+  >   82                                  .then(Mono.empty())))
+  >   83                          .flatMap(isXhr -> ServerResponse.ok()
+  >   84                                  .bodyValue(authentication.getPrincipal())
+  >   85                                  .flatMap(response -> response.writeTo(exchange, context))));
+  >   86      }
+      87  }
+plan: file_status=selected signals_in_file=1 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0067'] shards_near=['shard-0067']
+  selector rule-8: Open redirect / unvalidated redirect target from request parameters in authentication success and saved-request handling
+  shard shard-0067: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0067 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[41, 87]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0063 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[41, 80]] covers_label_lines=False
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0064 (map, NOT assigned) status=complete/accepted turns=34 wrap_up=False read [[41, 80]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0065 (map, NOT assigned) status=complete/accepted turns=37 wrap_up=False read [[41, 80]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0066(not assigned), shard-0072(not assigned), shard-0077(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-halo-1 | realvuln-halo-java-0011
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: application/src/main/resources/application.yaml:80-80 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      76  management:
+      77    endpoints:
+      78      web:
+      79        exposure:
+  >   80          include: "*"
+      81    endpoint:
+      82      shutdown:
+      83        access: unrestricted
+      84      heapdump:
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[70, 90]] covers_label_lines=True
+    its answer: 6 finding(s), 0 in the label's file(s)
+  shard-0041 (map, NOT assigned) status=complete/accepted turns=43 wrap_up=False read [[70, 84]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0042 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[70, 80]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0045 (map, NOT assigned) status=complete/accepted turns=30 wrap_up=False read [[70, 90]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0062(not assigned), shard-0063(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 5
+    - ['f-0009'] application/src/main/java/run/halo/app/core/attachment/endpoint/LocalAttachmentUploadHandler.java:[190, 207] CWE-434 Content-based file type / extension validation only runs when an allow-list is configured, so uploads are unvalidated by default
+      root cause: validateFile() only builds the content-based validator inside `if (!CollectionUtils.isEmpty(setting.getAllowedFileTypes()))`. The detected-MIME check (`FileTypeDetectUtils.isValidExtensionForMime`) and the category match are therefore skipped entirely whene...
+    - ['f-0050'] application/src/main/java/run/halo/app/infra/SystemConfigFirstExternalUrlSupplier.java:[94, 107] CWE-20 External site origin derived from unvalidated request URI/Host header
+      root cause: When no external URL is configured, `getURL(HttpRequest)` falls back to the current request URI (`request.getURI().resolve(getBasePath())`) without validating that the authority matches a configured site host. With `server.forward-headers-strategy: native` ...
+    - ['f-0071'] application/src/main/java/run/halo/app/security/HaloRedirectAuthenticationSuccessHandler.java:[35, 43] CWE-601 Unvalidated redirect_uri used as redirect target after authentication (open redirect)
+      root cause: The success handler reads the request parameter "redirect_uri" and passes it through HaloServerRequestCache.uriInApplication(), which only re-parses the value with RequestPath.parse(uri, contextPath) and returns pathWithinApplication() + query + fragment. T...
+evidence fingerprint: 51c821e58e86b22b
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0000 read [[70, 90]] status=complete/accepted turns=49 wrap_up=True; 3 finding(s); question: Does the /actuator/** surface enforce authorization before state-changing management operations run, and is the restart endpoint reachable by unauthenticated or low-privilege callers given the expo...
+  feedback worker refine-0002 read [[70, 90]] status=complete/accepted turns=49 wrap_up=True; 1 finding(s); question: Does the email password-reset flow enforce token expiry, single use, attempt limits and constant-time comparison, and can a reset request for one account be redeemed against another account or afte...
+  final findings within 10 lines: 1
+    - NEW ['f-0110'] :76-91 CWE-200 (CWE not accepted) gap=4 from=['refine-0000'] strict=FP
+      title: All actuator endpoints are exposed and heapdump is unrestricted, and the actuator role template grants GET to the whole /actuator/* tree
+      root cause: management.endpoints.web.exposure.include is "*" and management.endpoint.heapdump.access is "unrestricted" in the shipped base configuration. Authorization for /actuator/** is RBAC on HTTP verb plus non-resource URL, and the bundled role-template-actuator grants verbs ["get"] over nonResourceURLs...
+  Map and feedback findings within 10 lines: 1
+    - NEW ['f-0110'] :76-91 CWE-200 (CWE not accepted) gap=4 from=['refine-0000'] strict=FP in_final=True
+      title: All actuator endpoints are exposed and heapdump is unrestricted, and the actuator role template grants GET to the whole /actuator/* tree
+      root cause: management.endpoints.web.exposure.include is "*" and management.endpoint.heapdump.access is "unrestricted" in the shipped base configuration. Authorization for /actuator/** is RBAC on HTTP verb plus non-resource URL, and the bundled role-template-actuator grants verbs ["get"] over nonResourceURLs...
+      Reduce: f-0110 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 7
+    - ['f-0009'] application/src/main/java/run/halo/app/core/attachment/endpoint/LocalAttachmentUploadHandler.java:[190, 207] CWE-434 Content-based file type / extension validation only runs when an allow-list is configured, so uploads are unvalidated by default
+    - ['f-0050'] application/src/main/java/run/halo/app/infra/SystemConfigFirstExternalUrlSupplier.java:[94, 107] CWE-20 External site origin derived from unvalidated request URI/Host header
+    - ['f-0074'] application/src/main/java/run/halo/app/security/HaloRedirectAuthenticationSuccessHandler.java:[35, 43] CWE-601 Unvalidated redirect_uri used as redirect target after authentication (open redirect)
+
+=== amr | mapreduce | realvuln-halo-1 | realvuln-halo-java-0012
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: application/src/main/resources/application-dev.yaml:49-49 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      45  management:
+      46    endpoints:
+      47      web:
+      48        exposure:
+  >   49          include: "*"
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0042 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[39, 49]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-halo-1 | realvuln-halo-java-0013
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_at_turn_limit
+label: application/src/main/java/run/halo/app/infra/config/WebServerSecurityConfig.java:83-88 class=cwe_1021 primary=CWE-1021 accepted=CWE-1021
+label description: Reviewed Java source location for CWE-1021; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      79                          basic.disable();
+      80                      }
+      81                  })
+      82                  .headers(headerSpec -> headerSpec
+  >   83                          .frameOptions(frameSpec -> {
+  >   84                              var frameOptions = haloProperties.getSecurity().getFrameOptions();
+  >   85                              frameSpec.mode(frameOptions.getMode());
+  >   86                              if (frameOptions.isDisabled()) {
+  >   87                                  frameSpec.disable();
+  >   88                              }
+      89                          })
+      90                          .referrerPolicy(referrerPolicySpec -> referrerPolicySpec.policy(haloProperties
+      91                                  .getSecurity()
+      92                                  .getReferrerOptions()
+plan: file_status=selected signals_in_file=6 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0042', 'shard-0043'] shards_near=['shard-0042']
+  selector rule-10: Missing or selectively disabled CSRF protection and security header/frame options
+  shard shard-0042: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+reads within 10 lines: 19 worker(s); label lines fully returned to one worker: True
+  shard-0042 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[73, 98]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0043 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[73, 98]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[73, 98]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=45 wrap_up=False read [[73, 80]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0019(not assigned), shard-0023(not assigned), shard-0028(not assigned), shard-0038(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 2
+    - ['f-0075'] application/src/main/java/run/halo/app/security/authentication/impl/RsaKeyService.java:[89, 97] CWE-276 RSA private key written to work directory with default file permissions
+      root cause: The CryptoService bean is created with haloProperties.getWorkDir().resolve("keys") (WebServerSecurityConfig.java:136-139), and RsaKeyService generates the 4096-bit PAT/JWT RSA key pair and persists the PKCS#8 private key via Files.createFile/Files.write wit...
+    - ['f-0087'] application/src/main/java/run/halo/app/theme/config/ThemeWebFluxConfigurer.java:[101, 102] CWE-22 Theme asset resolver confines traversal check to the whole themes root instead of the requested theme directory
+      root cause: ThemePathResourceResolver builds the resource path by concatenating the untrusted `{themeName}` and `{*resourcePaths}` URI template variables into `themeRoot.resolve(themeName + "/templates/assets/" + resourcePaths)` (line 101) and then validates containmen...
+evidence fingerprint: b0bc8c75a0e6805b
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_at_turn_limit. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 3
+    - ['f-0073'] application/src/main/java/run/halo/app/security/CsrfConfigurer.java:[24, 31] CWE-352 CSRF protection removed for /actuator/** while a session-authenticated write operation (restart) is exposed there
+    - ['f-0078'] application/src/main/java/run/halo/app/security/authentication/impl/RsaKeyService.java:[89, 97] CWE-276 RSA private key written to work directory with default file permissions
+    - ['f-0094'] application/src/main/java/run/halo/app/theme/config/ThemeWebFluxConfigurer.java:[101, 102] CWE-22 Theme asset resolver confines traversal check to the whole themes root instead of the requested theme directory
+
+=== amr | mapreduce | realvuln-halo-1 | realvuln-halo-java-0015
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: application/src/main/java/run/halo/app/security/authentication/twofactor/totp/TotpAuthenticationManager.java:30-30 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      26          this.totpAuthService = totpAuthService;
+      27      }
+      28  
+      29      @Override
+  >   30      public Mono<Authentication> authenticate(Authentication authentication) {
+      31          // it should be TotpAuthenticationToken
+      32          var code = (Integer) authentication.getCredentials();
+      33          log.debug("Got TOTP code {}", code);
+      34  
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0067 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[20, 40]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0068 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[20, 40]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0070 (map, NOT assigned) status=complete/accepted turns=25 wrap_up=False read [[20, 40]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0071 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[20, 40]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-halo-1 | realvuln-halo-java-0016
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_at_turn_limit
+label: application/src/main/java/run/halo/app/security/preauth/PreAuthSignUpEndpoint.java:106-106 class=cwe_209 primary=CWE-209 accepted=CWE-209
+label description: Reviewed Java source location for CWE-209; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     102                                                      .location(URI.create("/login?signup"))
+     103                                                      .build())
+     104                                              .doOnError(t -> {
+     105                                                  model.put("error", "unknown");
+  >  106                                                  model.put("errorMessage", t.getMessage());
+     107                                              })
+     108                                              .doOnError(EmailVerificationFailed.class, e -> {
+     109                                                  bindingResult.addError(new FieldError(
+     110                                                          "form",
+plan: file_status=selected signals_in_file=2 signals_within_10=1 nearest_signal_gap=4 shards=['shard-0078'] shards_near=['shard-0078']
+  selector rule-8: Open redirect / unvalidated redirect target from request parameters in authentication success and saved-request handling
+  shard shard-0078: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0078 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[96, 116]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0073 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[96, 116]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0076 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[96, 116]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0077 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[96, 116]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=reported_range_covers_label_start_outside. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0003 read [[96, 116]] status=complete/accepted turns=49 wrap_up=True; 3 finding(s); question: Does the sign-up and email-verification flow honor the 'registration enabled' setting, prevent creation of pre-verified or privileged accounts, and limit verification-code guessing?
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 3
+    - NEW ['f-0088'] :87-149 CWE-799 (CWE not accepted) gap=19 from=['refine-0003'] strict=FP
+      title: Self-service sign-up POST has no rate limiting although a dedicated 'signup' limiter is configured
+      root cause: application.yaml defines a `signup` RateLimiter config (limitForPeriod 3, refresh 1h) at lines 112-115, but no code obtains a limiter named 'signup' (only 'send-email-verification-code', 'verify-email', 'authentication', 'comment-creation', etc. are used). The POST /signup handler calls userServi...
+    - NEW ['f-0089'] :150-167 CWE-863 (CWE not accepted) gap=44 from=['refine-0003'] strict=FP
+      title: Unauthenticated registration-email endpoint sends verification codes even when registration is disabled
+      root cause: The registration policy check (`SystemSetting.User.isAllowRegistration`) exists only inside UserServiceImpl.signUp (UserServiceImpl:260-264). The public POST /signup/send-email-code handler forwards any caller-supplied address to EmailVerificationServiceImpl.sendRegisterVerificationCode (EmailVer...
+    - NEW ['f-0090'] :172-177 CWE-348 (CWE not accepted) gap=66 from=['refine-0003'] strict=FP
+      title: Anti-abuse rate limit for signup email codes is keyed on an attacker-controlled header value
+      root cause: rateLimiterForSendingEmailCode builds the limiter key from IpAddressUtils.getClientIp(request), which returns the first value of X-Forwarded-For / X-Real-IP / Proxy-Client-IP etc. taken verbatim from the request headers (application/src/main/java/run/halo/app/infra/utils/IpAddressUtils.java:35-51...
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - NEW ['f-0088'] :87-149 CWE-799 (CWE not accepted) gap=19 from=['refine-0003'] strict=FP in_final=True
+      title: Self-service sign-up POST has no rate limiting although a dedicated 'signup' limiter is configured
+      root cause: application.yaml defines a `signup` RateLimiter config (limitForPeriod 3, refresh 1h) at lines 112-115, but no code obtains a limiter named 'signup' (only 'send-email-verification-code', 'verify-email', 'authentication', 'comment-creation', etc. are used). The POST /signup handler calls userServi...
+      Reduce: f-0088 accepted
+    - NEW ['f-0089'] :150-167 CWE-863 (CWE not accepted) gap=44 from=['refine-0003'] strict=FP in_final=True
+      title: Unauthenticated registration-email endpoint sends verification codes even when registration is disabled
+      root cause: The registration policy check (`SystemSetting.User.isAllowRegistration`) exists only inside UserServiceImpl.signUp (UserServiceImpl:260-264). The public POST /signup/send-email-code handler forwards any caller-supplied address to EmailVerificationServiceImpl.sendRegisterVerificationCode (EmailVer...
+      Reduce: f-0089 accepted
+    - NEW ['f-0090'] :172-177 CWE-348 (CWE not accepted) gap=66 from=['refine-0003'] strict=FP in_final=True
+      title: Anti-abuse rate limit for signup email codes is keyed on an attacker-controlled header value
+      root cause: rateLimiterForSendingEmailCode builds the limiter key from IpAddressUtils.getClientIp(request), which returns the first value of X-Forwarded-For / X-Real-IP / Proxy-Client-IP etc. taken verbatim from the request headers (application/src/main/java/run/halo/app/infra/utils/IpAddressUtils.java:35-51...
+      Reduce: f-0090 accepted
+  final findings in other files that name this file: 0
+
+=== amr | mapreduce | realvuln-halo-1 | realvuln-halo-java-0017
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: application/src/main/java/run/halo/app/core/user/service/impl/EmailVerificationServiceImpl.java:142-142 class=cwe_117 primary=CWE-117 accepted=CWE-117
+label description: Reviewed Java source location for CWE-117; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     138  
+     139      Mono<Void> sendVerificationNotification(String username, String email) {
+     140          var code = emailVerificationManager.generateCode(username, email);
+     141          if (log.isDebugEnabled()) {
+  >  142              log.debug("Generated verification code for user '{}' and email '{}': {}", username, email, code);
+     143          }
+     144          var subscribeNotification = autoSubscribeVerificationEmailNotification(email);
+     145          var interestReasonSubject = createInterestReason(email).getSubject();
+     146          var emitReasonMono = reasonEmitter.emit(
+plan: file_status=selected signals_in_file=3 signals_within_10=0 nearest_signal_gap=26 shards=['shard-0035', 'shard-0036'] shards_near=[]
+  shard shard-0035: status=complete outcome=accepted turns=21 wrap_up=False unresolved=[]
+  shard shard-0036: status=complete outcome=accepted turns=17 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0035 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[132, 152]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [244, 244] CWE-338 Email verification code generated with a non-cryptographic PRNG
+  shard-0036 (map, assigned) status=complete/accepted turns=17 wrap_up=False read [[132, 152]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [244, 244] CWE-338 Email verification codes generated with a non-cryptographic PRNG
+  shard-0021 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[132, 152]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0043 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[132, 152]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0076(not assigned), shard-0078(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0041'] :244-244 CWE-338 (CWE not accepted) gap=102 from=['shard-0036'] strict=FP
+      title: Email verification codes generated with a non-cryptographic PRNG
+      root cause: The email verification code (6 numeric digits) is produced by the legacy, non-cryptographic helper RandomStringUtils.randomNumeric(6), which is backed by java.util.Random. Its output stream is predictable/reconstructible from observed values, so the short numeric secret that gates email verificat...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0040', 'f-0041'] :244-244 CWE-338 (CWE not accepted) gap=102 from=['shard-0035', 'shard-0036'] strict=FP in_final=True
+      Reduce: f-0040 rejected_duplicate (duplicate of f-0041); kept f-0041 at line 244 CWE-338 gap=102 accepted_cwe=False in_final=True
+      Reduce: f-0041 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 328f5fc78d8d8a3d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0002 read [[132, 152]] status=complete/accepted turns=49 wrap_up=True; 1 finding(s); question: Does the email password-reset flow enforce token expiry, single use, attempt limits and constant-time comparison, and can a reset request for one account be redeemed against another account or afte...
+  feedback worker refine-0003 read [[132, 152]] status=complete/accepted turns=49 wrap_up=True; 3 finding(s); question: Does the sign-up and email-verification flow honor the 'registration enabled' setting, prevent creation of pre-verified or privileged accounts, and limit verification-code guessing?
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 1
+    - kept ['f-0041'] :244-244 CWE-338 (CWE not accepted) gap=102 from=['shard-0036'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 1
+    - kept ['f-0040', 'f-0041'] :244-244 CWE-338 (CWE not accepted) gap=102 from=['shard-0035', 'shard-0036'] strict=FP in_final=True
+      Reduce: f-0040 rejected_duplicate (duplicate of f-0041); kept f-0041 at line 244 CWE-338 gap=102 accepted_cwe=False in_final=True
+      Reduce: f-0041 accepted
+  final findings in other files that name this file: 1
+    - ['f-0089'] application/src/main/java/run/halo/app/security/preauth/PreAuthSignUpEndpoint.java:[150, 167] CWE-863 Unauthenticated registration-email endpoint sends verification codes even when registration is disabled
+
+=== amr | mapreduce | realvuln-halo-1 | realvuln-halo-java-0018
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: application/src/main/java/run/halo/app/core/user/service/impl/EmailVerificationServiceImpl.java:244-244 class=cwe_330 primary=CWE-330 accepted=CWE-330
+label description: Reviewed Java source location for CWE-330; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     240              Assert.state(StringUtils.isNotBlank(username), "Username must not be blank");
+     241              Assert.state(StringUtils.isNotBlank(email), "Email must not be blank");
+     242              var key = new UsernameEmail(username, email);
+     243              var verification = new Verification();
+  >  244              verification.setCode(RandomStringUtils.randomNumeric(6));
+     245              verification.setAttempts(new AtomicInteger(0));
+     246              emailVerificationCodeCache.put(key, verification);
+     247              return verification.getCode();
+     248          }
+plan: file_status=selected signals_in_file=3 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0035', 'shard-0036'] shards_near=['shard-0036']
+  selector rule-12: Token/secret comparison and generation weaknesses in remember-me, PAT and unsubscribe flows (non-constant-time equality, long-lived tokens, predictable values)
+  shard shard-0036: status=complete outcome=accepted turns=17 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0035 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[234, 254]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [244, 244] CWE-338 Email verification code generated with a non-cryptographic PRNG
+  shard-0036 (map, assigned) status=complete/accepted turns=17 wrap_up=False read [[234, 254]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [244, 244] CWE-338 Email verification codes generated with a non-cryptographic PRNG
+  shard-0021 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[234, 254]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0043 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[234, 254]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 1 more reader(s): shard-0076(not assigned)
+final findings within 10 lines: 1
+    - ['f-0041'] :244-244 CWE-338 (CWE not accepted) gap=0 from=['shard-0036'] strict=FP
+      title: Email verification codes generated with a non-cryptographic PRNG
+      root cause: The email verification code (6 numeric digits) is produced by the legacy, non-cryptographic helper RandomStringUtils.randomNumeric(6), which is backed by java.util.Random. Its output stream is predictable/reconstructible from observed values, so the short numeric secret that gates email verificat...
+Map findings within 10 lines: 1
+    - ['f-0040', 'f-0041'] :244-244 CWE-338 (CWE not accepted) gap=0 from=['shard-0035', 'shard-0036'] strict=FP in_final=True
+      Reduce: f-0040 rejected_duplicate (duplicate of f-0041); kept f-0041 at line 244 CWE-338 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0041 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 328f5fc78d8d8a3d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0002 read [[234, 254]] status=complete/accepted turns=49 wrap_up=True; 1 finding(s); question: Does the email password-reset flow enforce token expiry, single use, attempt limits and constant-time comparison, and can a reset request for one account be redeemed against another account or afte...
+  feedback worker refine-0003 read [[234, 254]] status=complete/accepted turns=49 wrap_up=True; 3 finding(s); question: Does the sign-up and email-verification flow honor the 'registration enabled' setting, prevent creation of pre-verified or privileged accounts, and limit verification-code guessing?
+  final findings within 10 lines: 1
+    - kept ['f-0041'] :244-244 CWE-338 (CWE not accepted) gap=0 from=['shard-0036'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0040', 'f-0041'] :244-244 CWE-338 (CWE not accepted) gap=0 from=['shard-0035', 'shard-0036'] strict=FP in_final=True
+      Reduce: f-0040 rejected_duplicate (duplicate of f-0041); kept f-0041 at line 244 CWE-338 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0041 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 1
+    - ['f-0089'] application/src/main/java/run/halo/app/security/preauth/PreAuthSignUpEndpoint.java:[150, 167] CWE-863 Unauthenticated registration-email endpoint sends verification codes even when registration is disabled

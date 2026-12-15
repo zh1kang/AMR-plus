@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-330: Use of Insufficiently Random Values — The product uses insufficiently random numbers or values in a security context that depends on unpredictable numbers.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "837790e2e13d79406dea790edb11939080651409be9f4e474054a77fe654521f",
+  "snapshot_sha256": "1e95c3473c4c02531853ee4008d62e6445e4b5c8db48d81a4803c4e86b82a76b",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Deterministic seed-expansion helpers: SeedableRng::seed_from_u64, its PCG32-based default, and SplitMix64/PHI constants in xoshiro and block RNG wrappers. This is where a small/low-entropy input (u64, constant) is silently stretched into a full PRNG seed, the core CWE-330 surface for non-crypto seeding.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "seed_from_u64|fn pcg32|const (MUL|INC|PHI|MULTIPLIER)|0x9e3779b97f4a7c15"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Entropy acquisition boundary: getrandom/getrandom::getrandom usage, OsRng fill/next implementations, from_entropy, and /dev/urandom readers. Establishes where true unpredictability must enter before any security-relevant use.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "getrandom|from_entropy|/dev/urandom|impl RngCore for OsRng|OsRng\\b"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Degenerate or constant seed handling: all-zero seed special cases, `[0; N]` seed buffers, `Seed::default()`, `from_seed(Default::default())`. Indicates paths where a fixed/empty value can become the PRNG state.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "all\\(\\|&x\\| x == 0\\)|Self::Seed::default\\(\\)|Seed::default\\(\\)|from_seed\\(Default::default\\(\\)\\)|\\[0u8; *[0-9]+\\]|\\[0; *[0-9]+\\]"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Non-cryptographic RNG implementations and deterministic test/mock generators (SmallRng, Xoshiro*, Lcg/Mcg/Pcg*, StepRng, SmallRng platform type alias). These produce predictable streams and must not be selected where unpredictability is required.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "struct (SmallRng|Xoshiro[0-9]+PlusPlus|Lcg[0-9A-Za-z]*|Mcg[0-9A-Za-z]*|Pcg[0-9A-Za-z]*|StepRng)|type Rng = super::xoshiro|wrapping_mul\\(0x|fn next_u64\\(&mut self\\) -> u64"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "CryptoRng marker implementations define which generators claim cryptographic unpredictability. A non-crypto generator implementing or being wrapped into CryptoRng, or a security-relevant consumer bounded only by this marker, is directly relevant to CWE-330.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "impl.*CryptoRng for|CryptoRng \\+ RngCore|R: .*CryptoRng|dyn CryptoRng|Box<dyn.*Rng"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Reseeding and fork-protection logic (threshold bytes, bytes_until_reseed, fork counter/handler, reseed entry point). Weak or absent reseeding of long-lived thread-local generators is a primary insufficient-randomness risk surface.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "RESEED_THRESHOLD|bytes_until_reseed|fork_counter|register_fork_handler|fn reseed|threshold"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Error-swallowing or fallback behavior around entropy/seed buffers: unwrap_or_else with panic, .ok(), unwrap on from_rng, ignored Results from getrandom/try_fill_bytes. Silent fallback to a default/weak seed instead of a hard failure is a classic insufficient-randomness pattern.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "unwrap_or_else\\(\\|err\\||panic!\\(\"(from_entropy|could not initialize|Error|reading random bytes)|from_rng\\([^)]*\\)\\.(unwrap|ok)\\(\\)|if let Err\\(e\\) = self\\.try_fill_bytes"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Cipher-based generator seeding/keying in rand_chacha and rand_hc (`from_seed`, `set_word_pos`, stream/word setup, core::from_seed wiring). Verifies that the standardized CSPRNG-backed StdRng/Hc128 paths feed entropy-derived seeds rather than fixed counters or stream defaults.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_chacha",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "fn from_seed|set_word_pos|fn get_word_pos|stream|BlockRng::<|\\$ChaChaXCore::from_seed|key"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "StdRng/ThreadRng construction and default entry points in the top-level rngs module: shows what a caller of `rand::random`, `thread_rng()`, and `StdRng::default()` actually receives, and whether any convenience API bypasses OsRng-seeded reseeding.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "THREAD_RNG_KEY|Core::from_rng|ReseedingRng::new|struct StdRng|impl Default for|fn thread_rng|pub fn rng\\(|thread_rng\\(\\)\\.gen"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Rejection/rejection-zone and modulo handling in uniform and weighted sampling, plus string/alphanumeric helpers built on it. Biased reduction of random output (modulo, `% range`, reject counters) is a related but distinct randomness-quality defect worth flagging for MAP triage.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ints_to_reject|unsigned_max|let zone|lo <= zone|% range|rejection|Alphanumeric|StandardUniform|sample_single_inclusive"
+        }
+      }
+    ],
+    "limitations": "Selectors are purely lexical over the snapshot's source text, so they cannot decide whether a given RNG value reaches a security context; that data-flow judgment is left to MAP. Rust has no supported AST node selector here, so only line-oriented regexes are used; multiline bodies (e.g. seed buffer loops, from_rng bodies) must be re-read by MAP. Documentation-only hits are expected: rustdoc doctest examples, README/CHANGELOG/SECURITY markdown and inline rustdoc prose mention OsRng, from_entropy, thread_rng and CryptoRng frequently, and path_prefix cannot be combined with a file-type restriction, so doc noise is filtered only by file naming heuristics downstream. Test and benchmark code (benches/, examples/, rand_distr/tests/, rand_pcg/tests/, #[test] modules inside src) will still match rules 1, 3, 4, 6 and 7 and must be discarded during triage. rand_pcg and rand_hc implementation files are only partially covered (rule 1/2 patterns hit rand_pcg and rand_hc seeds, but rule 8 is scoped to rand_chacha only). Absent from these selectors: entropy quality of the external getrandom crate (out of tree), entropy-source availability on specific targets (wasm, emscripten, no_std), serialization/deserialization of RNG state, and RNG state reuse after fork on non-Unix platforms."
+  }
+}

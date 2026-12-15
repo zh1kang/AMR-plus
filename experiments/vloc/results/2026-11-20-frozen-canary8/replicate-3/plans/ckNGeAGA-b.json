@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-330: Use of Insufficiently Random Values — The product uses insufficiently random numbers or values in a security context that depends on unpredictable numbers.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "837790e2e13d79406dea790edb11939080651409be9f4e474054a77fe654521f",
+  "snapshot_sha256": "16348292b5a979c8444747a443c54d440e9f52e44849ab37b71b04eada5ce2fa",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the crate's authoritative entropy-seeding paths (OsRng/getrandom and SeedableRng::from_entropy) which are the security-critical unpredictable-value sources; deviations or fallbacks here are the primary CWE-330 surface",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_core/src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "getrandom|from_entropy|fn try_fill_bytes|OsRng"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find insecure seeding helpers (seed_from_u64 / user-supplied u64 / default seed) whose 64-bit or all-zero inputs are explicitly not cryptographically suitable but may still be wired into security contexts",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_core/src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "seed_from_u64|fn from_seed|from_rng|Self::Seed::default|wrapping_mul"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Non-cryptographic generators (SmallRng / xoshiro / PCG / LCG) and their seed handling, including the all-zero-seed remap to seed_from_u64(0) that reduces unpredictability",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "xoshiro|SmallRng|seed_from_u64|x\\(\\) == 0|not suitable for crypto|insecure|without consideration for cryptography"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Deterministic/constant RNG used as stand-in randomness (StepRng arithmetic sequence, zero increment) which can propagate into security-relevant code paths",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "StepRng|wrapping_add\\(self\\.a\\)|fn new\\(initial: u64|mock"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "PRNG reseeding and fork-detection logic; reseed failures are swallowed and generation continues from the existing (possibly weak) state, which weakens unpredictability guarantees",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs/adapter",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "reseed|fork_counter|is_forked|pthread_atfork|Reseeding RNG failed|threshold"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Byte/stream adapters used as RNG sources (ReadRng, ThreadRng) that convert arbitrary readers or thread-local state into random bytes without entropy validation",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ReadRng|read_exact|thread_local|THREAD_RNG_KEY|Core::from_rng\\(OsRng\\)"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Sub-crate PRNG seed initialization in rand_pcg / rand_hc / rand_chacha where low-entropy inputs (seed_u64, forced odd increments, zero seeds) are expanded into generator state",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_pcg/src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "from_seed|from_state_incr|seed_u64|\\| 1|MULTIPLIER"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "HC-128 / ChaCha seed and stream-position handling, including zero-seed acceptance and from_rng seeding, relevant where these back StdRng/ThreadRng",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_hc/src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "from_seed|from_rng|seed|BlockRng"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "ChaCha seeding/nonce/counter paths that determine seed expansion for StdRng and ReseedingRng examples",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_chacha/src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "from_seed|from_rng|Default::default\\(\\)|rounds|set_stream|set_word_pos"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Public top-level randomness entry points (thread_rng, rand::random, gen_range, fill) that route callers to StdRng/ThreadRng or allow unspecified generators; misuse here is the typical CWE-330 injection point",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "pub fn random|pub fn thread_rng|fn gen_range|fn fill\\b|fn try_fill\\b|CryptoRng"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "BlockRng seed plumbing that forwards seed_from_u64/from_seed into inner cores, a place where a single 64-bit seed fans out into large generator state",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_core/src/block.rs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "seed_from_u64|from_seed|from_rng|fn new"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Documentation/markers that flag generators or seed APIs as unsuitable for security, useful for triage of where unpredictability claims are made or denied",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "not suitable for cryptograph|is not suitable|insecurely|weak entropy|Security against prediction|unpredictable"
+        }
+      }
+    ],
+    "limitations": "Read-only lexical localization only: it cannot confirm whether a caller actually relies on unpredictability for a security decision, so secure and insecure generator uses appear together. Dependency code (the external `getrandom` crate and libc entropy syscalls) is out of scope, so the OS entropy source itself is not inspected. Doc-comment text and benchmark/example/test files dominate some matches (benches/, examples/, tests/, doc examples) and were not excluded by path since the schema only allows a single path_prefix per selector; MAP should filter non-shipping paths. Distribution/sequence sampling code (src/distributions, src/seq) was intentionally not selected because it is a bias/statistical-quality question rather than an entropy-source question, and reseeding thresholds (64 KiB) are heuristic constants whose adequacy cannot be judged from source text alone. Selectors do not detect seeds supplied via environment, config, or serialized RNG state."
+  }
+}

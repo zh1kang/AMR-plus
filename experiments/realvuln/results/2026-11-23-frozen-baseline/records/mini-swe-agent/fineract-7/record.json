@@ -1,0 +1,103 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-7/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/util/DefaultContentPathSanitizer.java\",\n    \"start_line\": 36,\n    \"end_line\": 46,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path sanitizer only normalizes the path and never verifies it stays inside the tenant content root\",\n    \"evidence\": \"sanitize() returns Path.of(path).normalize() unchanged for values such as '..' or absolute paths; the injected FineractProperties field is never used to compare the result against the configured root folder, and the existing ContentPathSanitizerException is never thrown. FileContentStoreService.getPath() (lines 147-166) then does getRootPath().resolve(path), so a path that escapes the root (e.g. an uploaded file name traversing out, or an absolute path) is used directly for Files.newInputStream/newOutputStream/deleteIfExists.\"\n  },\n  {\n    \"file\": \"fineract-core/src/main/java/org/apache/fineract/util/StreamResponseUtil.java\",\n    \"start_line\": 59,\n    \"end_line\": 61,\n    \"cwe\": \"CWE-113\",\n    \"title\": \"Unsanitized user-controlled file name written into the Content-Disposition response header\",\n    \"evidence\": \"The header value is built with String.format(\\\"%s; filename=\\\\\\\"%s\\\\\\\"\\\", content.getDispositionType(), content.getFileName()) without stripping CR/LF or quotes. content.getFileName() is the value originally supplied in the multipart upload (DocumentApiResource passes fileDetails.getFileName() into DocumentCreateRequest, persisted as document.fileName and returned again on download), so request-controlled characters reach a response header (also done in the async overload at lines 70-71).\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java\",\n    \"start_line\": 83,\n    \"end_line\": 88,\n    \"cwe\": \"CWE-113\",\n    \"title\": \"Report parameter values are embedded unsanitized in the export file name used for Content-Disposition\",\n    \"evidence\": \"generateReportFileName() sanitizes reportName with a regex but appends every user supplied report parameter with entry.getValue() verbatim; CsvDatatableReportExportServiceImpl and PdfDatatableReportExportService put the result into addHeader(\\\"Content-Disposition\\\", \\\"attachment;filename=\\\" + ...), so CRLF/quote characters supplied as report parameters are reflected into an HTTP response header.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 241,\n    \"end_line\": 249,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"Report parameter value concatenated into the SQL text for 'integer' typed parameters\",\n    \"evidence\": \"For a placeholder used in a display-literal position the code only checks that the registered format type is number/integer/date and then does sql = sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\") - the raw request value is placed inside the SQL string, not bound. AbstractReportingProcessService.validateParamByType() validates only 'number' and 'date' profiles, so a parameter registered as 'integer' is never value-checked before being concatenated into the executed statement.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 835
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795415183,
+      "seconds": 835,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 124,
+    "requests_without_usage": 0,
+    "prompt_tokens": 12424409,
+    "completion_tokens": 40486,
+    "cached_tokens": 12225956,
+    "reasoning_tokens": 24812,
+    "cost_usd": 0.083928,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 835,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/util/DefaultContentPathSanitizer.java",
+      "start_line": 36,
+      "end_line": 46,
+      "cwe": "CWE-22",
+      "title": "Path sanitizer only normalizes the path and never verifies it stays inside the tenant content root",
+      "evidence": "sanitize() returns Path.of(path).normalize() unchanged for values such as '..' or absolute paths; the injected FineractProperties field is never used to compare the result against the configured root folder, and the existing ContentPathSanitizerException is never thrown. FileContentStoreService.getPath() (lines 147-166) then does getRootPath().resolve(path), so a path that escapes the root (e.g. an uploaded file name traversing out, or an absolute path) is used directly for Files.newInputStream/newOutputStream/deleteIfExists."
+    },
+    {
+      "file": "fineract-core/src/main/java/org/apache/fineract/util/StreamResponseUtil.java",
+      "start_line": 59,
+      "end_line": 61,
+      "cwe": "CWE-113",
+      "title": "Unsanitized user-controlled file name written into the Content-Disposition response header",
+      "evidence": "The header value is built with String.format(\"%s; filename=\\\"%s\\\"\", content.getDispositionType(), content.getFileName()) without stripping CR/LF or quotes. content.getFileName() is the value originally supplied in the multipart upload (DocumentApiResource passes fileDetails.getFileName() into DocumentCreateRequest, persisted as document.fileName and returned again on download), so request-controlled characters reach a response header (also done in the async overload at lines 70-71)."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java",
+      "start_line": 83,
+      "end_line": 88,
+      "cwe": "CWE-113",
+      "title": "Report parameter values are embedded unsanitized in the export file name used for Content-Disposition",
+      "evidence": "generateReportFileName() sanitizes reportName with a regex but appends every user supplied report parameter with entry.getValue() verbatim; CsvDatatableReportExportServiceImpl and PdfDatatableReportExportService put the result into addHeader(\"Content-Disposition\", \"attachment;filename=\" + ...), so CRLF/quote characters supplied as report parameters are reflected into an HTTP response header."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 241,
+      "end_line": 249,
+      "cwe": "CWE-89",
+      "title": "Report parameter value concatenated into the SQL text for 'integer' typed parameters",
+      "evidence": "For a placeholder used in a display-literal position the code only checks that the registered format type is number/integer/date and then does sql = sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\") - the raw request value is placed inside the SQL string, not bound. AbstractReportingProcessService.validateParamByType() validates only 'number' and 'date' profiles, so a parameter registered as 'integer' is never value-checked before being concatenated into the executed statement."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 7,
+  "started": 1795415182.6134913,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 124,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 4,
+      "location_recall": 0.0,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

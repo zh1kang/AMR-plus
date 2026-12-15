@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-61: UNIX Symbolic Link (Symlink) Following \u2014 The product, when opening a file or directory, does not sufficiently account for when the file is a symbolic link that resolves to a target outside of the intended control sphere. This could allow an attacker to cause the product to operate on unauthorized files.\n\nCWE-363: Race Condition Enabling Link Following \u2014 The product checks the status of a file or directory before accessing it, which produces a race condition in which the file can be replaced with a link before the access is performed, causing the product to access the wrong file.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "602964ef991ed554d9df463202728a8ad831866a0f7ba643e55d6b3ff721f0eb",
+  "snapshot_sha256": "340e1d86723924c5f6d4ab45233b806d3dc75a3402e9b61caea896512d31d5a7",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate filesystem traversal and entry metadata handling, where symlink behavior and check-to-use timing are relevant.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "filepath\\.(Walk|WalkDir)|\\.Type\\(\\)|\\.Info\\(\\)|\\.IsDir\\(\\)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Locate direct path operations and symlink-specific checks or resolution in implementation code.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.(Open|OpenFile|Stat|Lstat|Readlink|Chdir)|filepath\\.(EvalSymlinks|Clean|Join)|os\\.Symlink"
+        }
+      }
+    ],
+    "limitations": "Selectors are intentionally lexical and may miss aliased calls, platform-specific APIs, or indirect filesystem operations; they can also match comments. Tests and non-Go files are not selected."
+  }
+}

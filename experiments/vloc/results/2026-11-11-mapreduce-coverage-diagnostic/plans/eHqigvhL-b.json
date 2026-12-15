@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-362: Concurrent Execution using Shared Resource with Improper Synchronization ('Race Condition') \u2014 The product contains a concurrent code sequence that requires temporary, exclusive access to a shared resource, but a timing window exists in which the shared resource can be modified by another code sequence operating concurrently.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "26159af30b7788a06fb6679a4e31bc61d49b8d9f9ab5e667028deb7033a12a9b",
+  "snapshot_sha256": "dc0f71bf81bb7fad3dbe28094f096d2b8f20d4db1fffbd6d00e6b7961be223de",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Find Go synchronization primitives and lock-protected shared state across the repository\u2019s implementation code.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(sync\\.(Mutex|RWMutex|Once|WaitGroup|Map|Cond)|atomic\\.(Load|Store|Add|Swap|CompareAndSwap)[A-Za-z0-9_]*)\\b"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find concurrent execution points and goroutine coordination that may access shared resources.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(go\\s+func|go\\s+[A-Za-z_][A-Za-z0-9_.]*\\s*\\(|\\b(errgroup|singleflight)\\b|\\b(Wait|Done|Add)\\s*\\()"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Find explicit locking and critical-section operations that can help assess synchronization around shared state.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\.(Lock|Unlock|RLock|RUnlock|TryLock)\\s*\\("
+        }
+      }
+    ],
+    "limitations": "Selectors prioritize Go synchronization, atomic operations, and concurrency constructs because the sampled repository is predominantly Go. Lexical matches do not establish a race; they may miss unsynchronized shared state or synchronization hidden behind abstractions, dependencies, or other languages. Tests and generated files should be excluded during mapping."
+  }
+}

@@ -1,0 +1,530 @@
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0016
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: lamp-oauth/lamp-oauth-controller/src/main/java/top/tangyh/lamp/oauth/controller/DemoSiteController.java:28-32 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      24  @RequiredArgsConstructor
+      25  public class DemoSiteController {
+      26      private final UserInfoService userInfoService;
+      27  
+  >   28      @Operation(summary = "注册临时管理员账号密码", description = "注册临时管理员账号密码")
+  >   29      @PostMapping(value = "/anyTenant/registerTempAdmin")
+  >   30      public R<Map<String, Object>> registerTempAdmin(@RequestParam String type) throws BizException {
+  >   31          return R.success(userInfoService.registerTempAdmin(type));
+  >   32      }
+      33  }
+plan: file_status=selected signals_in_file=3 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0118'] shards_near=['shard-0118']
+  selector rule-19: Mass-assignment / missing authorization on entity save-update controllers receiving raw entity or VO bodies
+  shard shard-0118: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0118 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[18, 33]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [29, 31] CWE-306 Unauthenticated endpoint issues working credentials for a privileged account
+  shard-0112 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[18, 33]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [28, 32] CWE-306 Unauthenticated endpoint mints temporary credentials for the built-in privileged accounts
+  shard-0113 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[18, 33]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0114 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[18, 33]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0121(not assigned), shard-0126(not assigned), shard-0127(not assigned)
+final findings within 10 lines: 1
+    - ['f-0191'] :29-31 CWE-306 (CWE not accepted) gap=0 from=['shard-0118'] strict=FP
+      title: Unauthenticated endpoint issues working credentials for a privileged account
+      root cause: The /anyTenant/registerTempAdmin handler has no authentication or authorization check (the /anyTenant/** prefix is whitelisted as token-free in lamp-support/lamp-boot-server/src/main/resources/application.yml) and returns a generated username/password pair directly in the response body. The backi...
+Map findings within 10 lines: 2
+    - ['f-0190'] :28-32 CWE-306 (CWE not accepted) gap=0 from=['shard-0112'] strict=FP in_final=False
+      title: Unauthenticated endpoint mints temporary credentials for the built-in privileged accounts
+      root cause: A demonstration-only controller exposes POST /anyTenant/registerTempAdmin with no authentication or authorization (the /anyTenant/** prefix is configured in application.yml as requiring neither token nor tenant nor URI permission). It calls UserInfoServiceImpl.registerTempAdmin, which produces sh...
+      Reduce: f-0190 rejected_duplicate (duplicate of f-0191); kept f-0191 at line 29 CWE-306 gap=0 accepted_cwe=False in_final=True
+    - ['f-0191'] :29-31 CWE-306 (CWE not accepted) gap=0 from=['shard-0118'] strict=FP in_final=True
+      Reduce: f-0191 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0188'] lamp-oauth/lamp-oauth-biz/src/main/java/top/tangyh/lamp/oauth/service/impl/UserInfoServiceImpl.java:[104, 119] CWE-287 Unauthenticated temporary-admin credential issuance that logs in as a fixed privileged account
+      root cause: registerTempAdmin() has no authorization check and no demo-mode configuration guard. It mints credentials from very low-entropy values (RandomUtil.randomNumbers(4) for the username and RandomUtil.randomNumbers(2) for the password, i.e. at most 6 numeric dig...
+evidence fingerprint: ca9dfb5e01dff27e
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0018
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: lamp-gateway/lamp-gateway-server/src/main/resources/application.yml:64-69 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-lamp-cloud-java-0045 lines 69-69 CWE-215 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      60    description: '@project.description@'
+      61    version: '@project.version@'
+      62  
+      63  
+  >   64  management:
+  >   65    endpoints:
+  >   66      web:
+  >   67        base-path: /actuator
+  >   68        exposure:
+  >   69          include: '*'
+plan: file_status=selected signals_in_file=12 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0071', 'shard-0072'] shards_near=['shard-0072']
+  selector rule-20: Endpoint exposure and actuator/swagger/management configuration surfaces in gateway and server configs
+  shard shard-0072: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+reads within 10 lines: 17 worker(s); label lines fully returned to one worker: True
+  shard-0034 (map, NOT assigned) status=complete/accepted turns=47 wrap_up=False read [[54, 69]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0045 (map, NOT assigned) status=complete/accepted turns=25 wrap_up=False read [[54, 69]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0057 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[54, 69]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0063 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[54, 69]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [64, 69] CWE-284 Spring Boot Actuator endpoints fully exposed and reachable without authentication at the API gateway
+  and 4 more reader(s): shard-0066(not assigned), shard-0067(not assigned), shard-0069(not assigned), shard-0070(not assigned)
+final findings within 10 lines: 1
+    - ['f-0119'] :64-69 CWE-306 (CWE not accepted) gap=0 from=['shard-0072'] strict=FP
+      title: Spring Boot Actuator endpoints fully exposed on the gateway with no authentication
+      root cause: The gateway declares `management.endpoints.web.exposure.include: '*'` (all endpoints, including env/heapdump/threaddump/loggers/beans/mappings) under `base-path: /actuator`, while the only protection mechanism is removed: `GatewayServerApplication` explicitly excludes `ActuatorSecurityConfig` fro...
+Map findings within 10 lines: 3
+    - ['f-0115'] :64-69 CWE-200 (CWE not accepted) gap=0 from=['shard-0071'] strict=FP in_final=False
+      title: All Actuator endpoints are exposed and are excluded from authentication
+      root cause: The gateway enables every Actuator endpoint (base-path /actuator, exposure.include '*'), while the same '/actuator/**' paths are on the token-ignore list (lamp-public/lamp-common/properties IgnoreProperties baseUri, lines 64 and 82) and the only Actuator security configuration (ActuatorSecurityCo...
+      Reduce: f-0115 rejected_duplicate (duplicate of f-0119); kept f-0119 at line 64 CWE-306 gap=0 accepted_cwe=False in_final=True
+    - ['f-0118'] :64-69 CWE-284 (CWE not accepted) gap=0 from=['shard-0063'] strict=FP in_final=False
+      title: Spring Boot Actuator endpoints fully exposed and reachable without authentication at the API gateway
+      root cause: The gateway activates spring-boot-starter-actuator (lamp-gateway-server/pom.xml line 134) and configures management.endpoints.web.exposure.include to '*' with no security constraint (no SecurityWebFilterChain / endpoint auth is defined for the gateway). The gateway's own authentication filter tre...
+      Reduce: f-0118 rejected_duplicate (duplicate of f-0119); kept f-0119 at line 64 CWE-306 gap=0 accepted_cwe=False in_final=True
+    - ['f-0116', 'f-0117', 'f-0119'] :64-69 CWE-306 (CWE not accepted) gap=0 from=['shard-0066', 'shard-0072', 'shard-0127'] strict=FP in_final=True
+      Reduce: f-0116 rejected_duplicate (duplicate of f-0119); kept f-0119 at line 64 CWE-306 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0117 rejected_duplicate (duplicate of f-0119); kept f-0119 at line 64 CWE-306 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0119 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 46
+    - ['f-0004'] A极其重要/01-docs/dockerfile/nginx/conf/conf.d/cloud.conf:[57, 63] CWE-79 User-uploaded active content served inline from the application origin via the /file location (stored XSS)
+      root cause: The `location ^~ /file` block maps directly onto the upload storage directory (`root /data/projects/uploadfile;`) and serves whatever was uploaded with its client-supplied extension. The only download-forcing control is the conditional `add_header Content-D...
+    - ['f-0046'] lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/file/strategy/impl/qiniu/QiNiuFileStrategyImpl.java:[63, 67] CWE-532 Qiniu upload token written to application logs at INFO level
+      root cause: getUploadToken() logs the generated Qiniu upload credential with log.info("token={}", token). The token is a bearer-style write credential for the bucket; any log reader (log aggregation, support bundles, filesystem access) obtains storage write access.
+    - ['f-0068'] lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/msg/strategy/MsgStrategy.java:[69, 74] CWE-1336 Stored FreeMarker template content rendered with static-model exposure (template injection / RCE)
+      root cause: The template `title`/`content` fields stored on DefMsgTemplate are rendered by FreeMarkerUtil.generateString() with no sandboxing. FreeMarkerUtil's shared configuration registers BeansWrapper static models for application classes (SpringUtils, BeanPlusUtil,...
+evidence fingerprint: 8865d640c9b85b09
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0122'] :64-69 CWE-306 (CWE not accepted) gap=0 from=['shard-0072'] strict=FP
+  Map and feedback findings within 10 lines: 3
+    - kept ['f-0118'] :64-69 CWE-200 (CWE not accepted) gap=0 from=['shard-0071'] strict=FP in_final=False
+      Reduce: f-0118 rejected_duplicate (duplicate of f-0122); kept f-0122 at line 64 CWE-306 gap=0 accepted_cwe=False in_final=True
+    - kept ['f-0121'] :64-69 CWE-284 (CWE not accepted) gap=0 from=['shard-0063'] strict=FP in_final=False
+      Reduce: f-0121 rejected_duplicate (duplicate of f-0122); kept f-0122 at line 64 CWE-306 gap=0 accepted_cwe=False in_final=True
+    - kept ['f-0119', 'f-0120', 'f-0122'] :64-69 CWE-306 (CWE not accepted) gap=0 from=['shard-0066', 'shard-0072', 'shard-0127'] strict=FP in_final=True
+      Reduce: f-0119 rejected_duplicate (duplicate of f-0122); kept f-0122 at line 64 CWE-306 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0120 rejected_duplicate (duplicate of f-0122); kept f-0122 at line 64 CWE-306 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0122 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 50
+    - ['f-0004'] A极其重要/01-docs/dockerfile/nginx/conf/conf.d/cloud.conf:[57, 63] CWE-79 User-uploaded active content served inline from the application origin via the /file location (stored XSS)
+    - ['f-0046'] lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/file/strategy/impl/qiniu/QiNiuFileStrategyImpl.java:[63, 67] CWE-532 Qiniu upload token written to application logs at INFO level
+    - ['f-0068'] lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/msg/strategy/MsgStrategy.java:[69, 74] CWE-1336 Stored FreeMarker template content rendered with static-model exposure (template injection / RCE)
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0019
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: lamp-oauth/lamp-oauth-controller/src/main/java/top/tangyh/lamp/oauth/controller/GeneralController.java:36-41 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-lamp-cloud-java-0025 lines 49-52 CWE-862 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+      32      private final DictService dictService;
+      33      private final ParamService paramService;
+      34  
+      35  
+  >   36      @Operation(summary = "同步枚举到字典", description = "同步枚举到字典")
+  >   37      @PostMapping("/anyTenant/enums/syncEnumToDict")
+  >   38      public R<Boolean> syncEnumToDict() {
+  >   39          dictService.syncEnumToDict();
+  >   40          return R.success();
+  >   41      }
+      42  
+      43      @Operation(summary = "根据字典类型编码批量查询字典项", description = "根据字典类型编码批量查询字典项")
+      44      @PostMapping("/anyUser/dict/findDictItemByType")
+      45      public R<Map<String, List<DefDictItemResultVO>>> findDictItemByType(@RequestBody List<String> query) {
+plan: file_status=selected signals_in_file=8 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0119', 'shard-0120'] shards_near=['shard-0119', 'shard-0120']
+  selector rule-19: Mass-assignment / missing authorization on entity save-update controllers receiving raw entity or VO bodies
+  shard shard-0119: status=complete outcome=accepted turns=37 wrap_up=False unresolved=[]
+  shard shard-0120: status=complete outcome=accepted turns=29 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0119 (map, assigned) status=complete/accepted turns=37 wrap_up=False read [[26, 51]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [36, 41] CWE-306 Unauthenticated state-changing dictionary sync endpoint (/anyTenant/enums/syncEnumToDict)
+      * lines [49, 53] CWE-306 Unauthenticated bulk read of arbitrary system parameter key/values (/anyUser/parameter/findParamMapByKey)
+  shard-0120 (map, assigned) status=complete/accepted turns=29 wrap_up=False read [[26, 51]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [36, 41] CWE-862 Unauthenticated state-changing dictionary synchronization endpoint
+      * lines [49, 53] CWE-862 Unauthenticated bulk read of system parameter values by arbitrary key list
+  shard-0126 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[26, 51]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 2
+    - ['f-0192'] :36-41 CWE-306 (CWE not accepted) gap=0 from=['shard-0119'] strict=FP
+      title: Unauthenticated state-changing dictionary sync endpoint (/anyTenant/enums/syncEnumToDict)
+      root cause: The controller exposes a state-changing operation (defDictManager.syncEnumToDict -> save/updateById/saveBatch on def_dict) under the /anyTenant/ prefix, and the framework ignore configuration whitelists /anyTenant/** for both login and URI-permission checks, so the write path has no authenticatio...
+    - ['f-0194'] :49-53 CWE-306 (CWE not accepted) gap=8 from=['shard-0119'] strict=FP
+      title: Unauthenticated bulk read of arbitrary system parameter key/values (/anyUser/parameter/findParamMapByKey)
+      root cause: An endpoint that returns name/value pairs from def_parameter for any caller-supplied key list is registered under /anyUser/, which the framework whitelist excludes from login and URI-permission checks; no caller-identity or permission filter is applied before the manager query, so all enabled par...
+Map findings within 10 lines: 4
+    - ['f-0193'] :36-41 CWE-862 (accepted CWE) gap=0 from=['shard-0120'] strict=TP of realvuln-lamp-cloud-java-0019 in_final=False
+      title: Unauthenticated state-changing dictionary synchronization endpoint
+      root cause: syncEnumToDict is mapped under /anyTenant/**, which per the ignore configuration needs neither tenant header, token, nor URI permission. The handler triggers a write operation (dictService.syncEnumToDict() mutating dictionary data) with no authentication or authorization of the requester.
+      Reduce: f-0193 rejected_duplicate (duplicate of f-0192); kept f-0192 at line 36 CWE-306 gap=0 accepted_cwe=False in_final=True
+    - ['f-0192'] :36-41 CWE-306 (CWE not accepted) gap=0 from=['shard-0119'] strict=FP in_final=True
+      Reduce: f-0192 accepted
+    - ['f-0195'] :49-53 CWE-862 (accepted CWE) gap=8 from=['shard-0120'] strict=TP of realvuln-lamp-cloud-java-0025 in_final=False
+      title: Unauthenticated bulk read of system parameter values by arbitrary key list
+      root cause: findParams is mapped under the /anyUser/** prefix, which per IgnoreProperties/application.yml requires a tenant header but neither a token nor any URI permission. The request body is an arbitrary list of keys that is passed to paramService.findParamMapByKey -> DefParameterManager.findParamMapByKe...
+      Reduce: f-0195 rejected_duplicate (duplicate of f-0194); kept f-0194 at line 49 CWE-306 gap=8 accepted_cwe=False in_final=True
+    - ['f-0194'] :49-53 CWE-306 (CWE not accepted) gap=8 from=['shard-0119'] strict=FP in_final=True
+      Reduce: f-0194 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: d224bf78675af493
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0020
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: lamp-oauth/lamp-oauth-controller/src/main/java/top/tangyh/lamp/oauth/controller/RootController.java:102-106 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      98  
+      99      /**
+     100       * 验证token
+     101       */
+  >  102      @Operation(summary = "验证token是否正确", description = "验证token")
+  >  103      @GetMapping(value = "/anyTenant/verify")
+  >  104      public R<SaSession> verify(@RequestParam(value = "token") String token) throws BizException {
+  >  105          return R.success(StpUtil.getTokenSessionByToken(token));
+  >  106      }
+     107  
+     108      /**
+     109       * 注册
+     110       */
+plan: file_status=selected signals_in_file=23 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0121', 'shard-0122', 'shard-0123'] shards_near=['shard-0121', 'shard-0122']
+  selector rule-12: Authentication and authorization gateways: token parsing, header trust, ignore-path rules and permission resolution (CWE-287/CWE-863)
+  selector rule-19: Mass-assignment / missing authorization on entity save-update controllers receiving raw entity or VO bodies
+  shard shard-0121: status=complete outcome=accepted turns=21 wrap_up=False unresolved=[]
+  shard shard-0122: status=complete outcome=accepted turns=17 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0121 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[92, 116]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0122 (map, assigned) status=complete/accepted turns=17 wrap_up=False read [[92, 116]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [104, 105] CWE-200 Unauthenticated token-session disclosure via /anyTenant/verify
+  shard-0123 (map, assigned) status=complete/accepted turns=17 wrap_up=False read [[92, 116]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0114 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[92, 116]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0116(not assigned), shard-0159(not assigned), shard-0162(not assigned), shard-0181(not assigned)
+final findings within 10 lines: 1
+    - ['f-0199'] :104-105 CWE-200 (CWE not accepted) gap=0 from=['shard-0122'] strict=FP
+      title: Unauthenticated token-session disclosure via /anyTenant/verify
+      root cause: The verify handler is mapped under /anyTenant (a prefix configured as not requiring a tenant, token or URI permission) and performs no authentication or authorization check of its own; it passes the caller-supplied token string straight to StpUtil.getTokenSessionByToken(token) and returns the who...
+Map findings within 10 lines: 1
+    - ['f-0199'] :104-105 CWE-200 (CWE not accepted) gap=0 from=['shard-0122'] strict=FP in_final=True
+      Reduce: f-0199 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 46f0406aaf445941
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0206'] :104-105 CWE-200 (CWE not accepted) gap=0 from=['shard-0122'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0206'] :104-105 CWE-200 (CWE not accepted) gap=0 from=['shard-0122'] strict=FP in_final=True
+      Reduce: f-0206 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 1
+    - ['f-0291'] lamp-system/lamp-system-biz/src/main/java/top/tangyh/lamp/system/service/tenant/impl/DefUserServiceImpl.java:[347, 359] CWE-307 Unthrottled 4-digit SMS OTP verification on password-reset flow (account takeover via brute force)
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0022
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/base/service/system/impl/BaseRoleServiceImpl.java:81-90 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      77          baseRole.setReadonly(false);
+      78          return baseRole;
+      79      }
+      80  
+  >   81      @Override
+  >   82      protected <UpdateVO> BaseRole updateBefore(UpdateVO updateVO) {
+  >   83          BaseRoleUpdateVO data = (BaseRoleUpdateVO) updateVO;
+  >   84          ArgumentAssert.isFalse(StrUtil.isNotBlank(data.getCode()) &&
+  >   85                                 check(data.getCode(), data.getId()), "角色编码{}已存在", data.getCode());
+  >   86          BaseRole baseRole = super.updateBefore(data);
+  >   87          baseRole.setCode(StrHelper.getOrDef(data.getCode(), RandomUtil.randomString(8)));
+  >   88          baseRole.setReadonly(false);
+  >   89          return baseRole;
+  >   90      }
+      91  
+      92      @Override
+      93      @Transactional(rollbackFor = Exception.class)
+      94      public boolean removeByIds(Collection<Long> idList) {
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0035 (map, NOT assigned) status=complete/accepted turns=39 wrap_up=False read [[71, 100]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0036 (map, NOT assigned) status=complete/accepted turns=45 wrap_up=False read [[71, 100]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0023
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/base/service/user/impl/BaseOrgServiceImpl.java:98-105 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      94          fillOrg(baseOrg);
+      95          return baseOrg;
+      96      }
+      97  
+  >   98      @Override
+  >   99      protected <UpdateVO> BaseOrg updateBefore(UpdateVO updateVO) {
+  >  100          BaseOrgUpdateVO baseOrgUpdateVO = (BaseOrgUpdateVO) updateVO;
+  >  101          ArgumentAssert.isFalse(check(baseOrgUpdateVO.getName(), baseOrgUpdateVO.getParentId(), baseOrgUpdateVO.getId()), StrUtil.format("组织[{}]已经存在", baseOrgUpdateVO.getName()));
+  >  102          BaseOrg baseOrg = super.updateBefore(baseOrgUpdateVO);
+  >  103          fillOrg(baseOrg);
+  >  104          return baseOrg;
+  >  105      }
+     106  
+     107      @Override
+     108      @Transactional(rollbackFor = Exception.class)
+     109      public boolean removeByIds(Collection<Long> idList) {
+plan: file_status=selected signals_in_file=1 signals_within_10=0 nearest_signal_gap=22 shards=['shard-0008'] shards_near=[]
+  shard shard-0008: status=complete outcome=accepted turns=35 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0008 (map, assigned) status=complete/accepted turns=35 wrap_up=False read [[90, 115]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0036 (map, NOT assigned) status=complete/accepted turns=45 wrap_up=False read [[88, 115]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0037 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[88, 115]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0047 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[110, 115]] covers_label_lines=False
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0024
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: lamp-base/lamp-base-controller/src/main/java/top/tangyh/lamp/msg/controller/MsgController.java:41-46 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      37  public class MsgController {
+      38      private final MsgBiz msgBiz;
+      39  
+      40  
+  >   41      @Operation(summary = "根据模板发送消息", description = "根据模板发送消息")
+  >   42      @PostMapping("/extendMsg/sendByTemplate")
+  >   43      @WebLog("发送消息")
+  >   44      public R<Boolean> sendByTemplate(@RequestBody @Validated(SuperEntity.Update.class) ExtendMsgSendVO data, @Parameter(hidden = true) @LoginUser(isEmployee = true) SysUser sysUser) {
+  >   45          return R.success(msgBiz.sendByTemplate(data, sysUser));
+  >   46      }
+      47  
+      48  }
+      49  
+      50  
+plan: file_status=selected signals_in_file=5 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0045'] shards_near=['shard-0045']
+  selector rule-19: Mass-assignment / missing authorization on entity save-update controllers receiving raw entity or VO bodies
+  shard shard-0045: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0045 (map, assigned) status=complete/accepted turns=25 wrap_up=False read [[31, 50]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [42, 45] CWE-306 Message-sending endpoint exposed without authentication under /anyUser
+  shard-0028 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[31, 50]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0031 (map, NOT assigned) status=complete/accepted turns=25 wrap_up=False read [[31, 50]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0043 (map, NOT assigned) status=complete/accepted turns=31 wrap_up=False read [[31, 50]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [41, 46] CWE-306 Unauthenticated message-sending endpoint exposed under /anyUser
+  and 3 more reader(s): shard-0044(not assigned), shard-0057(not assigned), shard-0129(not assigned)
+final findings within 10 lines: 1
+    - ['f-0093'] :42-45 CWE-306 (CWE not accepted) gap=0 from=['shard-0045'] strict=FP
+      title: Message-sending endpoint exposed without authentication under /anyUser
+      root cause: MsgController is mapped at class level to "/anyUser" and exposes POST /anyUser/extendMsg/sendByTemplate, which delegates to MsgBiz.sendByTemplate -> ExtendMsgServiceImpl.send to persist an ExtendMsg plus arbitrary ExtendMsgRecipient rows and dispatch them. Per lamp-support/lamp-boot-server/src/ma...
+Map findings within 10 lines: 2
+    - ['f-0092'] :41-46 CWE-306 (CWE not accepted) gap=0 from=['shard-0043'] strict=FP in_final=False
+      title: Unauthenticated message-sending endpoint exposed under /anyUser
+      root cause: The template message sending operation is mapped under the /anyUser prefix, which the security configuration treats as requiring no token and no login and no URI permission check. The handler passes the (possibly null) login user into MsgBiz.sendByTemplate, which resolves an arbitrary template co...
+      Reduce: f-0092 rejected_duplicate (duplicate of f-0093); kept f-0093 at line 42 CWE-306 gap=0 accepted_cwe=False in_final=True
+    - ['f-0093'] :42-45 CWE-306 (CWE not accepted) gap=0 from=['shard-0045'] strict=FP in_final=True
+      Reduce: f-0093 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0097'] lamp-base/lamp-base-facade/lamp-base-cloud-impl/src/main/java/top/tangyh/lamp/msg/api/MsgApi.java:[28, 29] CWE-306 Message-template send endpoint is exposed on the unauthenticated /anyUser path
+      root cause: The MsgApi client contract declares POST /anyUser/extendMsg/sendByTemplate, and the server-side controller implementing it (lamp-base/lamp-base-controller/.../msg/controller/MsgController.java:35,42-45) places the whole controller under @RequestMapping("/an...
+evidence fingerprint: 8da7c7c8b15bdb46
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0025
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: lamp-oauth/lamp-oauth-controller/src/main/java/top/tangyh/lamp/oauth/controller/GeneralController.java:49-52 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-lamp-cloud-java-0048 lines 59-59 CWE-400 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      45      public R<Map<String, List<DefDictItemResultVO>>> findDictItemByType(@RequestBody List<String> query) {
+      46          return R.success(dictService.findDictItemByType(query));
+      47      }
+      48  
+  >   49      @PostMapping("/anyUser/parameter/findParamMapByKey")
+  >   50      @Operation(summary = "根据key批量获取系统参数", description = "根据key批量获取系统参数")
+  >   51      public R<Map<String, String>> findParams(@RequestBody List<String> keys) {
+  >   52          return R.success(paramService.findParamMapByKey(keys));
+      53      }
+      54  
+      55  
+      56      @Operation(summary = "返回服务中所有枚举类", description = "只能扫描实现了BaseEnum类的枚举")
+plan: file_status=selected signals_in_file=8 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0119', 'shard-0120'] shards_near=['shard-0119', 'shard-0120']
+  selector rule-19: Mass-assignment / missing authorization on entity save-update controllers receiving raw entity or VO bodies
+  shard shard-0119: status=complete outcome=accepted turns=37 wrap_up=False unresolved=[]
+  shard shard-0120: status=complete outcome=accepted turns=29 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0119 (map, assigned) status=complete/accepted turns=37 wrap_up=False read [[39, 62]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [36, 41] CWE-306 Unauthenticated state-changing dictionary sync endpoint (/anyTenant/enums/syncEnumToDict)
+      * lines [49, 53] CWE-306 Unauthenticated bulk read of arbitrary system parameter key/values (/anyUser/parameter/findParamMapByKey)
+  shard-0120 (map, assigned) status=complete/accepted turns=29 wrap_up=False read [[39, 62]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [36, 41] CWE-862 Unauthenticated state-changing dictionary synchronization endpoint
+      * lines [49, 53] CWE-862 Unauthenticated bulk read of system parameter values by arbitrary key list
+  shard-0126 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[39, 62]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 1
+    - ['f-0194'] :49-53 CWE-306 (CWE not accepted) gap=0 from=['shard-0119'] strict=FP
+      title: Unauthenticated bulk read of arbitrary system parameter key/values (/anyUser/parameter/findParamMapByKey)
+      root cause: An endpoint that returns name/value pairs from def_parameter for any caller-supplied key list is registered under /anyUser/, which the framework whitelist excludes from login and URI-permission checks; no caller-identity or permission filter is applied before the manager query, so all enabled par...
+Map findings within 10 lines: 2
+    - ['f-0195'] :49-53 CWE-862 (accepted CWE) gap=0 from=['shard-0120'] strict=TP of realvuln-lamp-cloud-java-0025 in_final=False
+      title: Unauthenticated bulk read of system parameter values by arbitrary key list
+      root cause: findParams is mapped under the /anyUser/** prefix, which per IgnoreProperties/application.yml requires a tenant header but neither a token nor any URI permission. The request body is an arbitrary list of keys that is passed to paramService.findParamMapByKey -> DefParameterManager.findParamMapByKe...
+      Reduce: f-0195 rejected_duplicate (duplicate of f-0194); kept f-0194 at line 49 CWE-306 gap=0 accepted_cwe=False in_final=True
+    - ['f-0194'] :49-53 CWE-306 (CWE not accepted) gap=0 from=['shard-0119'] strict=FP in_final=True
+      Reduce: f-0194 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0192'] :36-41 CWE-306 (CWE not accepted) gap=13 from=['shard-0119'] strict=FP
+      title: Unauthenticated state-changing dictionary sync endpoint (/anyTenant/enums/syncEnumToDict)
+      root cause: The controller exposes a state-changing operation (defDictManager.syncEnumToDict -> save/updateById/saveBatch on def_dict) under the /anyTenant/ prefix, and the framework ignore configuration whitelists /anyTenant/** for both login and URI-permission checks, so the write path has no authenticatio...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0193'] :36-41 CWE-862 (accepted CWE) gap=13 from=['shard-0120'] strict=TP of realvuln-lamp-cloud-java-0019 in_final=False
+      title: Unauthenticated state-changing dictionary synchronization endpoint
+      root cause: syncEnumToDict is mapped under /anyTenant/**, which per the ignore configuration needs neither tenant header, token, nor URI permission. The handler triggers a write operation (dictService.syncEnumToDict() mutating dictionary data) with no authentication or authorization of the requester.
+      Reduce: f-0193 rejected_duplicate (duplicate of f-0192); kept f-0192 at line 36 CWE-306 gap=13 accepted_cwe=False in_final=True
+    - ['f-0192'] :36-41 CWE-306 (CWE not accepted) gap=13 from=['shard-0119'] strict=FP in_final=True
+      Reduce: f-0192 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: d224bf78675af493
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0026
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: lamp-support/lamp-monitor/src/main/java/top/tangyh/lamp/MonitorServerApplication.java:18-20 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      14  /**
+      15   * @author zuihou
+      16   * @date 2018-01-14 11:11
+      17   */
+  >   18  @SpringBootApplication
+  >   19  @EnableDiscoveryClient
+  >   20  @EnableAdminServer
+      21  @Slf4j
+      22  public class MonitorServerApplication {
+      23      public static void main(String[] args) throws UnknownHostException {
+      24          ConfigurableApplicationContext application = SpringApplication.run(MonitorServerApplication.class, args);
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0153 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[8, 30]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0027
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/msg/service/impl/ExtendMsgServiceImpl.java:76-91 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      72      }
+      73  
+      74      @Override
+      75      @Transactional(rollbackFor = Exception.class)
+  >   76      public Boolean publish(ExtendMsgPublishVO data, SysUser sysUser) {
+  >   77          ExtendMsg extendMsg = BeanUtil.toBean(data, ExtendMsg.class);
+  >   78          extendMsg.setType(MsgTemplateTypeEnum.NOTICE.getCode());
+  >   79          extendMsg.setChannel(SourceType.APP);
+  >   80  
+  >   81          extendMsg.setCreatedOrgId(sysUser.getEmployee() != null ? sysUser.getEmployee().getLastDeptId() : null);
+  >   82          if (data != null && data.getDraft() != null && data.getDraft()) {
+  >   83              extendMsg.setStatus(TaskStatus.DRAFT);
+  >   84          } else {
+  >   85              extendMsg.setStatus(TaskStatus.WAITING);
+  >   86          }
+  >   87          if (extendMsg.getId() == null) {
+  >   88              superManager.save(extendMsg);
+  >   89          } else {
+  >   90              superManager.updateById(extendMsg);
+  >   91              extendMsgRecipientManager.remove(Wraps.<ExtendMsgRecipient>lbQ().eq(ExtendMsgRecipient::getMsgId, extendMsg.getId()));
+      92          }
+      93          List<ExtendMsgRecipient> recipientList = data.getRecipientList().stream().map((item) -> {
+      94              ExtendMsgRecipient recipient = new ExtendMsgRecipient();
+      95              recipient.setMsgId(extendMsg.getId());
+plan: file_status=selected signals_in_file=2 signals_within_10=0 nearest_signal_gap=39 shards=['shard-0027'] shards_near=[]
+  shard shard-0027: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0027 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[66, 101]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0028 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[66, 101]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0043 (map, NOT assigned) status=complete/accepted turns=31 wrap_up=False read [[66, 101]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0044 (map, NOT assigned) status=complete/accepted turns=32 wrap_up=False read [[66, 101]] covers_label_lines=True
+    its answer: 4 finding(s), 1 in the label's file(s)
+      * lines [87, 99] CWE-639 Message publish trusts a client-supplied id and overwrites the existing message record
+  and 2 more reader(s): shard-0045(not assigned), shard-0057(not assigned)
+final findings within 10 lines: 1
+    - ['f-0064'] :87-99 CWE-639 (CWE not accepted) gap=0 from=['shard-0044'] strict=FP
+      title: Message publish trusts a client-supplied id and overwrites the existing message record
+      root cause: ExtendMsgController.publish forwards ExtendMsgPublishVO (which exposes an id field) into MsgBiz.publish/ExtendMsgServiceImpl.publish. When id is non-null the code performs superManager.updateById(extendMsg) with values taken from the request body and then deletes and re-creates that message's rec...
+Map findings within 10 lines: 1
+    - ['f-0064'] :87-99 CWE-639 (CWE not accepted) gap=0 from=['shard-0044'] strict=FP in_final=True
+      Reduce: f-0064 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 2
+    - ['f-0093'] lamp-base/lamp-base-controller/src/main/java/top/tangyh/lamp/msg/controller/MsgController.java:[42, 45] CWE-306 Message-sending endpoint exposed without authentication under /anyUser
+      root cause: MsgController is mapped at class level to "/anyUser" and exposes POST /anyUser/extendMsg/sendByTemplate, which delegates to MsgBiz.sendByTemplate -> ExtendMsgServiceImpl.send to persist an ExtendMsg plus arbitrary ExtendMsgRecipient rows and dispatch them. ...
+    - ['f-0097'] lamp-base/lamp-base-facade/lamp-base-cloud-impl/src/main/java/top/tangyh/lamp/msg/api/MsgApi.java:[28, 29] CWE-306 Message-template send endpoint is exposed on the unauthenticated /anyUser path
+      root cause: The MsgApi client contract declares POST /anyUser/extendMsg/sendByTemplate, and the server-side controller implementing it (lamp-base/lamp-base-controller/.../msg/controller/MsgController.java:35,42-45) places the whole controller under @RequestMapping("/an...
+evidence fingerprint: 13df9e30de7c9dd0
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0003 read [[66, 101]] status=complete/accepted turns=49 wrap_up=True; 1 finding(s); question: Do the integration/message-interface and template configuration paths let a non-privileged or unauthenticated caller supply the script or endpoint that the server later compiles or calls? Specifica...
+  feedback worker refine-0005 read [[66, 101]] status=complete/accepted turns=41 wrap_up=False; 1 finding(s); question: Are the message/notice push and WebSocket paths bound to the authenticated user? Beyond the already-reported notice delete IDOR and MsgEndpoint identity trust, do ExtendMsgRecipient/ExtendNotice li...
+  final findings within 10 lines: 1
+    - kept ['f-0064'] :87-99 CWE-639 (CWE not accepted) gap=0 from=['shard-0044'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0064'] :87-99 CWE-639 (CWE not accepted) gap=0 from=['shard-0044'] strict=FP in_final=True
+      Reduce: f-0064 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 3
+    - ['f-0089'] lamp-base/lamp-base-controller/src/main/java/top/tangyh/lamp/msg/controller/ExtendMsgController.java:[90, 96] CWE-639 Message-detail endpoint returns any ExtendMsg and its recipient list without ownership/data-scope check
+    - ['f-0094'] lamp-base/lamp-base-controller/src/main/java/top/tangyh/lamp/msg/controller/MsgController.java:[42, 45] CWE-306 Message-sending endpoint exposed without authentication under /anyUser
+    - ['f-0098'] lamp-base/lamp-base-facade/lamp-base-cloud-impl/src/main/java/top/tangyh/lamp/msg/api/MsgApi.java:[28, 29] CWE-306 Message-template send endpoint is exposed on the unauthenticated /anyUser path

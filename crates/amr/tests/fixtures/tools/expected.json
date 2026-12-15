@@ -1,0 +1,500 @@
+[
+  {
+    "content": "1\tvar express = require('express')\n2\tvar bodyParser = require('body-parser')\n3\tvar passport = require('passport')\n4\tvar session = require('express-session')\n5\tvar ejs = require('ejs')\n6\tvar morgan = require('morgan')\n7\tconst fileUpload = require('express-fileupload');\n8\tvar config = require('./config/server')\n9\t\n10\t//Initialize Express\n11\tvar app = express()\n12\trequire('./core/passport')(passport)\n13\tapp.use(express.static('public'))\n14\tapp.set('view engine','ejs')\n15\tapp.use(morgan('tiny'))\n16\tapp.use(bodyParser.urlencoded({ extended: false }))\n17\tapp.use(fileUpload());\n18\t\n19\t// Enable for Reverse proxy support\n20\t// app.set('trust proxy', 1) \n21\t\n22\t// Intialize Session\n23\tapp.use(session({\n24\t  secret: 'keyboard cat',\n25\t  resave: true,\n26\t  saveUninitialized: true,\n27\t  cookie: { secure: false }\n28\t}))\n29\t\n30\t// Initialize Passport\n31\tapp.use(passport.initialize())\n32\tapp.use(passport.session())\n33\t\n34\t// Initialize express-flash\n35\tapp.use(require('express-flash')());\n36\t\n37\t// Routing\n38\tapp.use('/app',require('./routes/app')())\n39\tapp.use('/',require('./routes/main')(passport))\n40\t\n41\t// Start Server\n42\tapp.listen(config.port, config.listen)",
+    "id": "fr-abs",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "1\tvar express = require('express')\n2\tvar bodyParser = require('body-parser')\n3\tvar passport = require('passport')\n4\tvar session = require('express-session')\n5\tvar ejs = require('ejs')\n6\tvar morgan = require('morgan')\n7\tconst fileUpload = require('express-fileupload');\n8\tvar config = require('./config/server')\n9\t\n10\t//Initialize Express\n11\tvar app = express()\n12\trequire('./core/passport')(passport)\n13\tapp.use(express.static('public'))\n14\tapp.set('view engine','ejs')\n15\tapp.use(morgan('tiny'))\n16\tapp.use(bodyParser.urlencoded({ extended: false }))\n17\tapp.use(fileUpload());\n18\t\n19\t// Enable for Reverse proxy support\n20\t// app.set('trust proxy', 1) \n21\t\n22\t// Intialize Session\n23\tapp.use(session({\n24\t  secret: 'keyboard cat',\n25\t  resave: true,\n26\t  saveUninitialized: true,\n27\t  cookie: { secure: false }\n28\t}))\n29\t\n30\t// Initialize Passport\n31\tapp.use(passport.initialize())\n32\tapp.use(passport.session())\n33\t\n34\t// Initialize express-flash\n35\tapp.use(require('express-flash')());\n36\t\n37\t// Routing\n38\tapp.use('/app',require('./routes/app')())\n39\tapp.use('/',require('./routes/main')(passport))\n40\t\n41\t// Start Server\n42\tapp.listen(config.port, config.listen)",
+    "id": "fr-rel",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "10\t//Initialize Express\n11\tvar app = express()\n12\trequire('./core/passport')(passport)\n13\tapp.use(express.static('public'))\n\nPage ends. Continue at offset 14.",
+    "id": "fr-dot-rel",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "20\t\t\t\t}\n21\t\t\t\tres.render('app/usersearch', {\n22\t\t\t\t\toutput: output\n23\t\t\t\t})\n24\t\t\t} else {\n\nPage ends. Continue at offset 25.",
+    "id": "fr-window",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "1\tvar db = require('../models')\n2\tvar bCrypt = require('bcrypt')\n3\tconst exec = require('child_process').exec;\n4\tvar mathjs = require('mathjs')\n5\tvar libxmljs = require(\"libxmljs\");\n6\tvar serialize = require(\"node-serialize\")\n7\tconst Op = db.Sequelize.Op\n8\t\n9\tmodule.exports.userSearch = function (req, res) {\n10\t\tvar query = \"SELECT name,id FROM Users WHERE login='\" + req.body.login + \"'\";\n11\t\tdb.sequelize.query(query, {\n12\t\t\tmodel: db.User\n13\t\t}).then(user => {\n14\t\t\tif (user.length) {\n15\t\t\t\tvar output = {\n16\t\t\t\t\tuser: {\n17\t\t\t\t\t\tname: user[0].name,\n18\t\t\t\t\t\tid: user[0].id\n19\t\t\t\t\t}\n20\t\t\t\t}\n21\t\t\t\tres.render('app/usersearch', {\n22\t\t\t\t\toutput: output\n23\t\t\t\t})\n24\t\t\t} else {\n25\t\t\t\treq.flash('warning', 'User not found')\n26\t\t\t\tres.render('app/usersearch', {\n27\t\t\t\t\toutput: null\n28\t\t\t\t})\n29\t\t\t}\n30\t\t}).catch(err => {\n31\t\t\treq.flash('danger', 'Internal Error')\n32\t\t\tres.render('app/usersearch', {\n33\t\t\t\toutput: null\n34\t\t\t})\n35\t\t})\n36\t}\n37\t\n38\tmodule.exports.ping = function (req, res) {\n39\t\texec('ping -c 2 ' + req.body.address, function (err, stdout, stderr) {\n40\t\t\toutput = stdout + stderr\n41\t\t\tres.render('app/ping', {\n42\t\t\t\toutput: output\n43\t\t\t})\n44\t\t})\n45\t}\n46\t\n47\tmodule.exports.listProducts = function (req, res) {\n48\t\tdb.Product.findAll().then(products => {\n49\t\t\toutput = {\n50\t\t\t\tproducts: products\n51\t\t\t}\n52\t\t\tres.render('app/products', {\n53\t\t\t\toutput: output\n54\t\t\t})\n55\t\t})\n56\t}\n57\t\n58\tmodule.exports.productSearch = function (req, res) {\n59\t\tdb.Product.findAll({\n60\t\t\twhere: {\n61\t\t\t\tname: {\n62\t\t\t\t\t[Op.like]: '%' + req.body.name + '%'\n63\t\t\t\t}\n64\t\t\t}\n65\t\t}).then(products => {\n66\t\t\toutput = {\n67\t\t\t\tproducts: products,\n68\t\t\t\tsearchTerm: req.body.name\n69\t\t\t}\n70\t\t\tres.render('app/products', {\n71\t\t\t\toutput: output\n72\t\t\t})\n73\t\t})\n74\t}\n75\t\n76\tmodule.exports.modifyProduct = function (req, res) {\n77\t\tif (!req.query.id || req.query.id == '') {\n78\t\t\toutput = {\n79\t\t\t\tproduct: {}\n80\t\t\t}\n\nPage ends. Continue at offset 81.",
+    "id": "fr-default-page",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "100\t\t}\n101\t}\n102\t\n103\tmodule.exports.modifyProductSubmit = function (req, res) {\n104\t\tif (!req.body.id || req.body.id == '') {\n105\t\t\treq.body.id = 0\n106\t\t}\n107\t\tdb.Product.find({\n108\t\t\twhere: {\n109\t\t\t\t'id': req.body.id\n110\t\t\t}\n111\t\t}).then(product => {\n112\t\t\tif (!product) {\n113\t\t\t\tproduct = new db.Product()\n114\t\t\t}\n115\t\t\tproduct.code = req.body.code\n116\t\t\tproduct.name = req.body.name\n117\t\t\tproduct.description = req.body.description\n118\t\t\tproduct.tags = req.body.tags\n119\t\t\tproduct.save().then(p => {\n120\t\t\t\tif (p) {\n121\t\t\t\t\treq.flash('success', 'Product added/modified!')\n122\t\t\t\t\tres.redirect('/app/products')\n123\t\t\t\t}\n124\t\t\t}).catch(err => {\n125\t\t\t\toutput = {\n126\t\t\t\t\tproduct: product\n127\t\t\t\t}\n128\t\t\t\treq.flash('danger',err)\n129\t\t\t\tres.render('app/modifyproduct', {\n130\t\t\t\t\toutput: output\n131\t\t\t\t})\n132\t\t\t})\n133\t\t})\n134\t}\n135\t\n136\tmodule.exports.userEdit = function (req, res) {\n137\t\tres.render('app/useredit', {\n138\t\t\tuserId: req.user.id,\n139\t\t\tuserEmail: req.user.email,\n140\t\t\tuserName: req.user.name\n141\t\t})\n142\t}\n143\t\n144\tmodule.exports.userEditSubmit = function (req, res) {\n145\t\tdb.User.find({\n146\t\t\twhere: {\n147\t\t\t\t'id': req.body.id\n148\t\t\t}\t\t\n149\t\t}).then(user =>{\n150\t\t\tif(req.body.password.length>0){\n151\t\t\t\tif(req.body.password.length>0){\n152\t\t\t\t\tif (req.body.password == req.body.cpassword) {\n153\t\t\t\t\t\tuser.password = bCrypt.hashSync(req.body.password, bCrypt.genSaltSync(10), null)\n154\t\t\t\t\t}else{\n155\t\t\t\t\t\treq.flash('warning', 'Passwords dont match')\n156\t\t\t\t\t\tres.render('app/useredit', {\n157\t\t\t\t\t\t\tuserId: req.user.id,\n158\t\t\t\t\t\t\tuserEmail: req.user.email,\n159\t\t\t\t\t\t\tuserName: req.user.name,\n160\t\t\t\t\t\t})\n161\t\t\t\t\t\treturn\t\t\n162\t\t\t\t\t}\n163\t\t\t\t}else{\n164\t\t\t\t\treq.flash('warning', 'Invalid Password')\n165\t\t\t\t\tres.render('app/useredit', {\n166\t\t\t\t\t\tuserId: req.user.id,\n167\t\t\t\t\t\tuserEmail: req.user.email,\n168\t\t\t\t\t\tuserName: req.user.name,\n169\t\t\t\t\t})\n170\t\t\t\t\treturn\n171\t\t\t\t}\n172\t\t\t}\n173\t\t\tuser.email = req.body.email\n174\t\t\tuser.name = req.body.name\n175\t\t\tuser.save().then(function () {\n176\t\t\t\treq.flash('success',\"Updated successfully\")\n177\t\t\t\tres.render('app/useredit', {\n178\t\t\t\t\tuserId: req.body.id,\n179\t\t\t\t\tuserEmail: req.body.email,\n180\t\t\t\t\tuserName: req.body.name,\n181\t\t\t\t})\n182\t\t\t})\n183\t\t})\n184\t}\n185\t\n186\tmodule.exports.redirect = function (req, res) {\n187\t\tif (req.query.url) {\n188\t\t\tres.redirect(req.query.url)\n189\t\t} else {\n190\t\t\tres.send('invalid redirect url')\n191\t\t}\n192\t}\n193\t\n194\tmodule.exports.calc = function (req, res) {\n195\t\tif (req.body.eqn) {\n196\t\t\tres.render('app/calc', {\n197\t\t\t\toutput: mathjs.eval(req.body.eqn)\n198\t\t\t})\n199\t\t} else {\n200\t\t\tres.render('app/calc', {\n201\t\t\t\toutput: 'Enter a valid math string like (3+3)*2'\n202\t\t\t})\n203\t\t}\n204\t}\n205\t\n206\tmodule.exports.listUsersAPI = function (req, res) {\n207\t\tdb.User.findAll({}).then(users => {\n208\t\t\tres.status(200).json({\n209\t\t\t\tsuccess: true,\n210\t\t\t\tusers: users\n211\t\t\t})\n212\t\t})\n213\t}\n214\t\n215\tmodule.exports.bulkProductsLegacy = function (req,res){\n216\t\t// TODO: Deprecate this soon\n217\t\tif(req.files.products){\n218\t\t\tvar products = serialize.unserialize(req.files.products.data.toString('utf8'))\n219\t\t\tproducts.forEach( function (product) {\n220\t\t\t\tvar newProduct = new db.Product()\n221\t\t\t\tnewProduct.name = product.name\n222\t\t\t\tnewProduct.code = product.code\n223\t\t\t\tnewProduct.tags = product.tags\n224\t\t\t\tnewProduct.description = product.description\n225\t\t\t\tnewProduct.save()\n226\t\t\t})\n227\t\t\tres.redirect('/app/products')\n228\t\t}else{\n229\t\t\tres.render('app/bulkproducts',{messages:{danger:'Invalid file'},legacy:true})\n230\t\t}\n231\t}\n232\t\n233\tmodule.exports.bulkProducts =  function(req, res) {\n234\t\tif (req.files.products && req.files.products.mimetype=='text/xml'){\n235\t\t\tvar products = libxmljs.parseXmlString(req.files.products.data.toString('utf8'), {noent:true,noblanks:true})\n236\t\t\tproducts.root().childNodes().forEach( product => {\n237\t\t\t\tvar newProduct = new db.Product()\n238\t\t\t\tnewProduct.name = product.childNodes()[0].text()\n239\t\t\t\tnewProduct.code = product.childNodes()[1].text()\n240\t\t\t\tnewProduct.tags = product.childNodes()[2].text()\n241\t\t\t\tnewProduct.description = product.childNodes()[3].text()\n242\t\t\t\tnewProduct.save()\n243\t\t\t})\n244\t\t\tres.redirect('/app/products')\n245\t\t}else{\n246\t\t\tres.render('app/bulkproducts',{messages:{danger:'Invalid file'},legacy:false})\n247\t\t}\n248\t}\n",
+    "id": "fr-max-limit",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "1\tvar router = require('express').Router()\n\nPage ends. Continue at offset 2.",
+    "id": "fr-zero",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "",
+    "id": "fr-past-end",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "67\t}\n",
+    "id": "fr-last-line",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "1\t/*! showdown 02-06-2017 */\n2\t\n3\t(function(){function a(a){\"use strict\";var b={omitExtraWLInCodeBlocks:{defaultValue:!1,describe:\"Omit the default extra whiteline added to code blocks\",type:\"boolean\"},noHeaderId:{defaultValue:!1,describe:\"Turn on/off generated header id\",type:\"boolean\"},prefixHeaderId:{defaultValue:!1,describe:\"Specify a prefix to generated header ids\",type:\"string\"},ghCompatibleHeaderId:{defaultValue:!1,describe:\"Generate header ids compatible with github style (spaces are replaced with dashes, a bunch of non alphanumeric chars are removed)\",type:\"boolean\"},headerLevelStart:{defaultValue:!1,describe:\"The header blocks level start\",type:\"integer\"},parseImgDimensions:{defaultValue:!1,describe:\"Turn on/off image dimension parsing\",type:\"boolean\"},simplifiedAutoLink:{defaultValue:!1,describe:\"Turn on/off GFM autolink style\",type:\"boolean\"},excludeTrailingPunctuationFromURLs:{defaultValue:!1,describe:\"Excludes trailing punctuation from links generated with autoLinking\",type:\"boolean\"},literalMidWordUnderscores:{defaultValue:!1,describe:\"Parse midword underscores as literal underscores\",type:\"boolean\"},literalMidWordAsterisks:{defaultValue:!1,describe:\"Parse midword asterisks as literal asterisks\",type:\"boolean\"},strikethrough:{defaultValue:!1,describe:\"Turn on/off strikethrough support\",type:\"boolean\"},tables:{defaultValue:!1,describe:\"Turn on/off tables support\",type:\"boolean\"},tablesHeaderId:{defaultValue:!1,describe:\"Add an id to table headers\",type:\"boolean\"},ghCodeBlocks:{defaultValue:!0,describe:\"Turn on/off GFM fenced code blocks support\",type:\"boolean\"},tasklists:{defaultValue:!1,describe:\"Turn on/off GFM tasklist support\",type:\"boolean\"},smoothLivePreview:{defaultValue:!1,describe:\"Prevents weird effects in live previews due to incomplete input\",type:\"boolean\"},smartIndentationFix:{defaultValue:!1,description:\"Tries to smartly fix indentation in es6 strings\",type:\"boolean\"},disableForced4SpacesIndentedSublists:{defaultValue:!1,description:\"Disables the requirement of indenting nested sublists by 4 spaces\",type:\"boolean\"},simpleLineBreaks:{defaultValue:!1,description:\"Parses simple line breaks as <br> (GFM Style)\",type:\"boolean\"},requireSpaceBeforeHeadingText:{defaultValue:!1,description:\"Makes adding a space between `#` and the header text mandatory (GFM Style)\",type:\"boolean\"},ghMentions:{defaultValue:!1,description:\"Enables github @mentions\",type:\"boolean\"},ghMentionsLink:{defaultValue:\"https://github.com/{u}\",description:\"Changes the link generated by @mentions. Only applies if ghMentions option is enabled.\",type:\"string\"},encodeEmails:{defaultValue:!0,description:\"Encode e-mail addresses through the use of Character Entities, transforming ASCII e-mail addresses into its equivalent decimal entities\",type:\"boolean\"},openLinksInNewWindow:{defaultValue:!1,description:\"Open all links in new windows\",type:\"boolean\"}};if(!1===a)return JSON.parse(JSON.stringify(b));var c={};for(var d in b)b.hasOwnProperty(d)&&(c[d]=b[d].defaultValue);return c}function b(a,b){\"use strict\";var c=b?\"Error in \"+b+\" extension->\":\"Error in unnamed extension\",e={valid:!0,error:\"\"};d.helper.isArray(a)||(a=[a]);for(var f=0;f<a.length;++f){var g=c+\" sub-extension \"+f+\": \",h=a[f];if(\"object\"!=typeof h)return e.valid=!1,e.error=g+\"must be an object, but \"+typeof h+\" given\",e;if(!d.helper.isString(h.type))return e.valid=!1,e.error=g+'property \"type\" must be a string, but '+typeof h.type+\" given\",e;var i=h.type=h.type.toLowerCase();if(\"language\"===i&&(i=h.type=\"lang\"),\"html\"===i&&(i=h.type=\"output\"),\"lang\"!==i&&\"output\"!==i&&\"listener\"!==i)return e.valid=!1,e.error=g+\"type \"+i+' is not recognized. Valid values: \"lang/language\", \"output/html\" or \"listener\"',e;if(\"listener\"===i){if(d.helper.isUndefined(h.listeners))return e.valid=!1,e.error=g+'. Extensions of type \"listener\" must have a property called \"listeners\"',e}else if(d.helper.isUndefined(h.filter)&&d.helper.isUndefined(h.regex))return e.valid=!1,e.error=g+i+' extensions must define either a \"regex\" property or a \"filter\" method',e;if(h.listeners){if(\"object\"!=typeof h.listeners)return e.valid=!1,e.error=g+'\"listeners\" property must be an object but '+typeof h.listeners+\" given\",e;for(var j in h.listeners)if(h.listeners.hasOwnProperty(j)&&\"function\"!=typeof h.listeners[j])return e.valid=!1,e.error=g+'\"listeners\" property must be an hash of [event name]: [callback]. listeners.'+j+\" must be a function but \"+typeof h.listeners[j]+\" given\",e}if(h.filter){if(\"function\"!=typeof h.filter)return e.valid=!1,e.error=g+'\"filter\" must be a function, but '+typeof h.filter+\" given\",e}else if(h.regex){if(d.helper.isString(h.regex)&&(h.regex=new RegExp(h.regex,\"g\")),!(h.regex instanceof RegExp))return e.valid=!1,e.error=g+'\"regex\" property must either be a string or a RegExp object, but '+typeof h.regex+\" given\",e;if(d.helper.isUndefined(h.replace))return e.valid=!1,e.error=g+'\"regex\" extensions must implement a replace string or function',e}}return e}function c(a,b){\"use strict\";return\"¨E\"+b.charCodeAt(0)+\"E\"}var d={},e={},f={},g=a(!0),h=\"vanilla\",i={github:{omitExtraWLInCodeBlocks:!0,simplifiedAutoLink:!0,excludeTrailingPunctuationFromURLs:!0,literalMidWordUnderscores:!0,strikethrough:!0,tables:!0,tablesHeaderId:!0,ghCodeBlocks:!0,tasklists:!0,disableForced4SpacesIndentedSublists:!0,simpleLineBreaks:!0,requireSpaceBeforeHeadingText:!0,ghCompatibleHeaderId:!0,ghMentions:!0},original:{noHeaderId:!0,ghCodeBlocks:!1},ghost:{omitExtraWLInCodeBlocks:!0,parseImgDimensions:!0,simplifiedAutoLink:!0,excludeTrailingPunctuationFromURLs:!0,literalMidWordUnderscores:!0,strikethrough:!0,tables:!0,tablesHeaderId:!0,ghCodeBlocks:!0,tasklists:!0,smoothLivePreview:!0,simpleLineBreaks:!0,requireSpaceBeforeHeadingText:!0,ghMentions:!1,encodeEmails:!0},vanilla:a(!0),allOn:function(){\"use strict\";var b=a(!0),c={};for(var d in b)b.hasOwnProperty(d)&&(c[d]=!0);return c}()};d.helper={},d.extensions={},d.setOption=function(a,b){\"use strict\";return g[a]=b,this},d.getOption=function(a){\"use strict\";return g[a]},d.getOptions=function(){\"use strict\";return g},d.resetOptions=function(){\"use strict\";g=a(!0)},d.setFlavor=function(a){\"use strict\";if(!i.hasOwnProperty(a))throw Error(a+\" flavor was not found\");d.resetOptions();var b=i[a];h=a;for(var c in b)b.hasOwnProperty(c)&&(g[c]=b[c])},d.getFlavor=function(){\"use strict\";return h},d.getFlavorOptions=function(a){\"use strict\";if(i.hasOwnProperty(a))return i[a]},d.getDefaultOptions=function(b){\"use strict\";return a(b)},d.subParser=function(a,b){\"use strict\";if(d.helper.isString(a)){if(void 0===b){if(e.hasOwnProperty(a))return e[a];throw Error(\"SubParser named \"+a+\" not registered!\")}e[a]=b}},d.extension=function(a,c){\"use strict\";if(!d.helper.isString(a))throw Error(\"Extension 'name' must be a string\");if(a=d.helper.stdExtName(a),d.helper.isUndefined(c)){if(!f.hasOwnProperty(a))throw Error(\"Extension named \"+a+\" is not registered!\");return f[a]}\"function\"==typeof c&&(c=c()),d.helper.isArray(c)||(c=[c]);var e=b(c,a);if(!e.valid)throw Error(e.error);f[a]=c},d.getAllExtensions=function(){\"use strict\";return f},d.removeExtension=function(a){\"use strict\";delete f[a]},d.resetExtensions=function(){\"use strict\";f={}},d.validateExtension=function(a){\"use strict\";var c=b(a,null);return!!c.valid||(console.warn(c.error),!1)},d.hasOwnProperty(\"helper\")||(d.helper={}),d.helper.isString=function(a){\"use strict\";return\"string\"==typeof a||a instanceof String},d.helper.isFunction=function(a){\"use strict\";var b={};return a&&\"[object Function]\"===b.toString.call(a)},d.helper.isArray=function(a){\"use strict\";return a.constructor===Array},d.helper.isUndefined=function(a){\"use strict\";return void 0===a},d.helper.forEach=function(a,b){\"use strict\";if(d.helper.isUndefined(a))throw new Error(\"obj param is required\");if(d.helper.isUndefined(b))throw new Error(\"callback param is required\");if(!d.helper.isFunction(b))throw new Error(\"callback param must be a function/closure\");if(\"function\"==typeof a.forEach)a.forEach(b);else if(d.helper.isArray(a))for(var c=0;c<a.length;c++)b(a[c],c,a);else{if(\"object\"!=typeof a)throw new Error(\"obj does not seem to be an array or an iterable object\");for(var e in a)a.hasOwnProperty(e)&&b(a[e],e,a)}},d.helper.stdExtName=function(a){\"use strict\";return a.replace(/[_?*+\\/\\\\.^-]/g,\"\").replace(/\\s/g,\"\").toLowerCase()},d.helper.escapeCharactersCallback=c,d.helper.escapeCharacters=function(a,b,d){\"use strict\";var e=\"([\"+b.replace(/([\\[\\]\\\\])/g,\"\\\\$1\")+\"])\";d&&(e=\"\\\\\\\\\"+e);var f=new RegExp(e,\"g\");return a=a.replace(f,c)};var j=function(a,b,c,d){\"use strict\";var e,f,g,h,i,j=d||\"\",k=j.indexOf(\"g\")>-1,l=new RegExp(b+\"|\"+c,\"g\"+j.replace(/g/g,\"\")),m=new RegExp(b,j.replace(/g/g,\"\")),n=[];do{for(e=0;g=l.exec(a);)if(m.test(g[0]))e++||(f=l.lastIndex,h=f-g[0].length);else if(e&&!--e){i=g.index+g[0].length;var o={left:{start:h,end:f},match:{start:f,end:g.index},right:{start:g.index,end:i},wholeMatch:{start:h,end:i}};if(n.push(o),!k)return n}}while(e&&(l.lastIndex=f));return n};d.helper.matchRecursiveRegExp=function(a,b,c,d){\"use strict\";for(var e=j(a,b,c,d),f=[],g=0;g<e.length;++g)f.push([a.slice(e[g].wholeMatch.start,e[g].wholeMatch.end),a.slice(e[g].match.start,e[g].match.end),a.slice(e[g].left.start,e[g].left.end),a.slice(e[g].right.start,e[g].right.end)]);return f},d.helper.replaceRecursiveRegExp=function(a,b,c,e,f){\"use strict\";if(!d.helper.isFunction(b)){var g=b;b=function(){return g}}var h=j(a,c,e,f),i=a,k=h.length;if(k>0){var l=[];0!==h[0].wholeMatch.start&&l.push(a.slice(0,h[0].wholeMatch.start));for(var m=0;m<k;++m)l.push(b(a.slice(h[m].wholeMatch.start,h[m].wholeMatch.end),a.slice(h[m].match.start,h[m].match.end),a.slice(h[m].left.start,h[m].left.end),a.slice(h[m].right.start,h[m].right.end))),m<k-1&&l.push(a.slice(h[m].wholeMatch.end,h[m+1].wholeMatch.start));h[k-1].wholeMatch.end<a.length&&l.push(a.slice(h[k-1].wholeMatch.end)),i=l.join(\"\")}return i},d.helper.regexIndexOf=function(a,b,c){\"use strict\";if(!d.helper.isString(a))throw\"InvalidArgumentError: first parameter of showdown.helper.regexIndexOf function must be a string\";if(b instanceof RegExp==!1)throw\"InvalidArgumentError: second parameter of showdown.helper.regexIndexOf function must be an instance of RegExp\";var e=a.substring(c||0).search(b);return e>=0?e+(c||0):e},d.helper.splitAtIndex=function(a,b){\"use strict\";if(!d.helper.isString(a))throw\"InvalidArgumentError: first parameter of showdown.helper.regexIndexOf function must be a string\";return[a.substring(0,b),a.substring(b)]},d.helper.encodeEmailAddress=function(a){\"use strict\";var b=[function(a){return\"&#\"+a.charCodeAt(0)+\";\"},function(a){return\"&#x\"+a.charCodeAt(0).toString(16)+\";\"},function(a){return a}];return a=a.replace(/./g,function(a){if(\"@\"===a)a=b[Math.floor(2*Math.random())](a);else{var c=Math.random();a=c>.9?b[2](a):c>.45?b[1](a):b[0](a)}return a})},\"undefined\"==typeof console&&(console={warn:function(a){\"use strict\";alert(a)},log:function(a){\"use strict\";alert(a)},error:function(a){\"use strict\";throw a}}),d.helper.regexes={asteriskAndDash:/([*_])/g},d.Converter=function(a){\"use strict\";function c(a,c){if(c=c||null,d.helper.isString(a)){if(a=d.helper.stdExtName(a),c=a,d.extensions[a])return console.warn(\"DEPRECATION WARNING: \"+a+\" is an old extension that uses a deprecated loading method.Please inform the developer that the extension should be updated!\"),void e(d.extensions[a],a);if(d.helper.isUndefined(f[a]))throw Error('Extension \"'+a+'\" could not be loaded. It was either not found or is not a valid extension.');a=f[a]}\"function\"==typeof a&&(a=a()),d.helper.isArray(a)||(a=[a]);var g=b(a,c);if(!g.valid)throw Error(g.error);for(var h=0;h<a.length;++h){switch(a[h].type){case\"lang\":m.push(a[h]);break;case\"output\":n.push(a[h])}if(a[h].hasOwnProperty(\"listeners\"))for(var i in a[h].listeners)a[h].listeners.hasOwnProperty(i)&&j(i,a[h].listeners[i])}}function e(a,c){\"function\"==typeof a&&(a=a(new d.Converter)),d.helper.isArray(a)||(a=[a]);var e=b(a,c);if(!e.valid)throw Error(e.\n\nPage truncated. Continue at offset 3, column_bytes 11936.",
+    "id": "fr-long-line",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "3\tf)switch(a[f].type){case\"lang\":m.push(a[f]);break;case\"output\":n.push(a[f]);break;default:throw Error(\"Extension loader error: Type unrecognized!!!\")}}function j(a,b){if(!d.helper.isString(a))throw Error(\"Invalid argument in converter.listen() method: name must be a string, but \"+typeof a+\" given\");if(\"function\"!=typeof b)throw Error(\"Invalid argument in converter.listen() method: callback must be a function, but \"+typeof b+\" given\");o.hasOwnProperty(a)||(o[a]=[]),o[a].push(b)}function k(a){var b=a.match(/^\\s*/)[0].length,c=new RegExp(\"^\\\\s{0,\"+b+\"}\",\"gm\");return a.replace(c,\"\")}var l={},m=[],n=[],o={},p=h;!function(){a=a||{};for(var b in g)g.hasOwnProperty(b)&&(l[b]=g[b]);if(\"object\"!=typeof a)throw Error(\"Converter expects the passed parameter to be an object, but \"+typeof a+\" was passed instead.\");for(var e in a)a.hasOwnProperty(e)&&(l[e]=a[e]);l.extensions&&d.helper.forEach(l.extensions,c)}(),this._dispatch=function(a,b,c,d){if(o.hasOwnProperty(a))for(var e=0;e<o[a].length;++e){var f=o[a][e](a,b,this,c,d);f&&void 0!==f&&(b=f)}return b},this.listen=function(a,b){return j(a,b),this},this.makeHtml=function(a){if(!a)return a;var b={gHtmlBlocks:[],gHtmlMdBlocks:[],gHtmlSpans:[],gUrls:{},gTitles:{},gDimensions:{},gListLevel:0,hashLinkCounts:{},langExtensions:m,outputModifiers:n,converter:this,ghCodeBlocks:[]};return a=a.replace(/¨/g,\"¨T\"),a=a.replace(/\\$/g,\"¨D\"),a=a.replace(/\\r\\n/g,\"\\n\"),a=a.replace(/\\r/g,\"\\n\"),a=a.replace(/\\u00A0/g,\" \"),l.smartIndentationFix&&(a=k(a)),a=\"\\n\\n\"+a+\"\\n\\n\",a=d.subParser(\"detab\")(a,l,b),a=a.replace(/^[ \\t]+$/gm,\"\"),d.helper.forEach(m,function(c){a=d.subParser(\"runExtension\")(c,a,l,b)}),a=d.subParser(\"hashPreCodeTags\")(a,l,b),a=d.subParser(\"githubCodeBlocks\")(a,l,b),a=d.subParser(\"hashHTMLBlocks\")(a,l,b),a=d.subParser(\"hashCodeTags\")(a,l,b),a=d.subParser(\"stripLinkDefinitions\")(a,l,b),a=d.subParser(\"blockGamut\")(a,l,b),a=d.subParser(\"unhashHTMLSpans\")(a,l,b),a=d.subParser(\"unescapeSpecialChars\")(a,l,b),a=a.replace(/¨D/g,\"$$\"),a=a.replace(/¨T/g,\"¨\"),d.helper.forEach(n,function(c){a=d.subParser(\"runExtension\")(c,a,l,b)}),a},this.setOption=function(a,b){l[a]=b},this.getOption=function(a){return l[a]},this.getOptions=function(){return l},this.addExtension=function(a,b){b=b||null,c(a,b)},this.useExtension=function(a){c(a)},this.setFlavor=function(a){if(!i.hasOwnProperty(a))throw Error(a+\" flavor was not found\");var b=i[a];p=a;for(var c in b)b.hasOwnProperty(c)&&(l[c]=b[c])},this.getFlavor=function(){return p},this.removeExtension=function(a){d.helper.isArray(a)||(a=[a]);for(var b=0;b<a.length;++b){for(var c=a[b],e=0;e<m.length;++e)m[e]===c&&m[e].splice(e,1);for(;0<n.length;++e)n[0]===c&&n[0].splice(e,1)}},this.getAllExtensions=function(){return{language:m,output:n}}},d.subParser(\"anchors\",function(a,b,c){\"use strict\";a=c.converter._dispatch(\"anchors.before\",a,b,c);var e=function(a,e,f,g,h,i,j){if(d.helper.isUndefined(j)&&(j=\"\"),f=f.toLowerCase(),a.search(/\\(<?\\s*>? ?(['\"].*['\"])?\\)$/m)>-1)g=\"\";else if(!g){if(f||(f=e.toLowerCase().replace(/ ?\\n/g,\" \")),g=\"#\"+f,d.helper.isUndefined(c.gUrls[f]))return a;g=c.gUrls[f],d.helper.isUndefined(c.gTitles[f])||(j=c.gTitles[f])}g=g.replace(d.helper.regexes.asteriskAndDash,d.helper.escapeCharactersCallback);var k='<a href=\"'+g+'\"';return\"\"!==j&&null!==j&&(j=j.replace(/\"/g,\"&quot;\"),j=j.replace(d.helper.regexes.asteriskAndDash,d.helper.escapeCharactersCallback),k+=' title=\"'+j+'\"'),b.openLinksInNewWindow&&(k+=' target=\"¨E95Eblank\"'),k+=\">\"+e+\"</a>\"};return a=a.replace(/\\[((?:\\[[^\\]]*]|[^\\[\\]])*)] ?(?:\\n *)?\\[(.*?)]()()()()/g,e),a=a.replace(/\\[((?:\\[[^\\]]*]|[^\\[\\]])*)]()[ \\t]*\\([ \\t]?<([^>]*)>(?:[ \\t]*(([\"'])([^\"]*?)\\5))?[ \\t]?\\)/g,e),a=a.replace(/\\[((?:\\[[^\\]]*]|[^\\[\\]])*)]()[ \\t]*\\([ \\t]?<?([\\S]+?(?:\\([\\S]*?\\)[\\S]*?)?)>?(?:[ \\t]*(([\"'])([^\"]*?)\\5))?[ \\t]?\\)/g,e),a=a.replace(/\\[([^\\[\\]]+)]()()()()()/g,e),b.ghMentions&&(a=a.replace(/(^|\\s)(\\\\)?(@([a-z\\d\\-]+))(?=[.!?;,[\\]()]|\\s|$)/gim,function(a,c,e,f,g){if(\"\\\\\"===e)return c+f;if(!d.helper.isString(b.ghMentionsLink))throw new Error(\"ghMentionsLink option must be a string\");return c+'<a href=\"'+b.ghMentionsLink.replace(/\\{u}/g,g)+'\">'+f+\"</a>\"})),a=c.converter._dispatch(\"anchors.after\",a,b,c)});var k=/\\b(((https?|ftp|dict):\\/\\/|www\\.)[^'\">\\s]+\\.[^'\">\\s]+)()(?=\\s|$)(?![\"<>])/gi,l=/\\b(((https?|ftp|dict):\\/\\/|www\\.)[^'\">\\s]+\\.[^'\">\\s]+?)([.!?,()\\[\\]]?)(?=\\s|$)(?![\"<>])/gi,m=/<(((https?|ftp|dict):\\/\\/|www\\.)[^'\">\\s]+)()>/gi,n=/(^|\\s)(?:mailto:)?([A-Za-z0-9!#$%&'*+-\\/=?^_`{|}~.]+@[-a-z0-9]+(\\.[-a-z0-9]+)*\\.[a-z]+)(?=$|\\s)/gim,o=/<()(?:mailto:)?([-.\\w]+@[-a-z0-9]+(\\.[-a-z0-9]+)*\\.[a-z]+)>/gi,p=function(a){\"use strict\";return function(b,c,d,e,f){var g=c,h=\"\",i=\"\";return/^www\\./i.test(c)&&(c=c.replace(/^www\\./i,\"http://www.\")),a.excludeTrailingPunctuationFromURLs&&f&&(h=f),a.openLinksInNewWindow&&(i=' target=\"¨E95Eblank\"'),'<a href=\"'+c+'\"'+i+\">\"+g+\"</a>\"+h}},q=function(a,b){\"use strict\";return function(c,e,f){var g=\"mailto:\";return e=e||\"\",f=d.subParser(\"unescapeSpecialChars\")(f,a,b),a.encodeEmails?(g=d.helper.encodeEmailAddress(g+f),f=d.helper.encodeEmailAddress(f)):g+=f,e+'<a href=\"'+g+'\">'+f+\"</a>\"}};d.subParser(\"autoLinks\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"autoLinks.before\",a,b,c),a=a.replace(m,p(b)),a=a.replace(o,q(b,c)),a=c.converter._dispatch(\"autoLinks.after\",a,b,c)}),d.subParser(\"simplifiedAutoLinks\",function(a,b,c){\"use strict\";return b.simplifiedAutoLink?(a=c.converter._dispatch(\"simplifiedAutoLinks.before\",a,b,c),a=b.excludeTrailingPunctuationFromURLs?a.replace(l,p(b)):a.replace(k,p(b)),a=a.replace(n,q(b,c)),a=c.converter._dispatch(\"simplifiedAutoLinks.after\",a,b,c)):a}),d.subParser(\"blockGamut\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"blockGamut.before\",a,b,c),a=d.subParser(\"blockQuotes\")(a,b,c),a=d.subParser(\"headers\")(a,b,c),a=d.subParser(\"horizontalRule\")(a,b,c),a=d.subParser(\"lists\")(a,b,c),a=d.subParser(\"codeBlocks\")(a,b,c),a=d.subParser(\"tables\")(a,b,c),a=d.subParser(\"hashHTMLBlocks\")(a,b,c),a=d.subParser(\"paragraphs\")(a,b,c),a=c.converter._dispatch(\"blockGamut.after\",a,b,c)}),d.subParser(\"blockQuotes\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"blockQuotes.before\",a,b,c),a=a.replace(/((^ {0,3}>[ \\t]?.+\\n(.+\\n)*\\n*)+)/gm,function(a,e){var f=e;return f=f.replace(/^[ \\t]*>[ \\t]?/gm,\"¨0\"),f=f.replace(/¨0/g,\"\"),f=f.replace(/^[ \\t]+$/gm,\"\"),f=d.subParser(\"githubCodeBlocks\")(f,b,c),f=d.subParser(\"blockGamut\")(f,b,c),f=f.replace(/(^|\\n)/g,\"$1  \"),f=f.replace(/(\\s*<pre>[^\\r]+?<\\/pre>)/gm,function(a,b){var c=b;return c=c.replace(/^  /gm,\"¨0\"),c=c.replace(/¨0/g,\"\")}),d.subParser(\"hashBlock\")(\"<blockquote>\\n\"+f+\"\\n</blockquote>\",b,c)}),a=c.converter._dispatch(\"blockQuotes.after\",a,b,c)}),d.subParser(\"codeBlocks\",function(a,b,c){\"use strict\";a=c.converter._dispatch(\"codeBlocks.before\",a,b,c),a+=\"¨0\";var e=/(?:\\n\\n|^)((?:(?:[ ]{4}|\\t).*\\n+)+)(\\n*[ ]{0,3}[^ \\t\\n]|(?=¨0))/g;return a=a.replace(e,function(a,e,f){var g=e,h=f,i=\"\\n\";return g=d.subParser(\"outdent\")(g,b,c),g=d.subParser(\"encodeCode\")(g,b,c),g=d.subParser(\"detab\")(g,b,c),g=g.replace(/^\\n+/g,\"\"),g=g.replace(/\\n+$/g,\"\"),b.omitExtraWLInCodeBlocks&&(i=\"\"),g=\"<pre><code>\"+g+i+\"</code></pre>\",d.subParser(\"hashBlock\")(g,b,c)+h}),a=a.replace(/¨0/,\"\"),a=c.converter._dispatch(\"codeBlocks.after\",a,b,c)}),d.subParser(\"codeSpans\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"codeSpans.before\",a,b,c),void 0===a&&(a=\"\"),a=a.replace(/(^|[^\\\\])(`+)([^\\r]*?[^`])\\2(?!`)/gm,function(a,e,f,g){var h=g;return h=h.replace(/^([ \\t]*)/g,\"\"),h=h.replace(/[ \\t]*$/g,\"\"),h=d.subParser(\"encodeCode\")(h,b,c),e+\"<code>\"+h+\"</code>\"}),a=c.converter._dispatch(\"codeSpans.after\",a,b,c)}),d.subParser(\"detab\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"detab.before\",a,b,c),a=a.replace(/\\t(?=\\t)/g,\"    \"),a=a.replace(/\\t/g,\"¨A¨B\"),a=a.replace(/¨B(.+?)¨A/g,function(a,b){for(var c=b,d=4-c.length%4,e=0;e<d;e++)c+=\" \";return c}),a=a.replace(/¨A/g,\"    \"),a=a.replace(/¨B/g,\"\"),a=c.converter._dispatch(\"detab.after\",a,b,c)}),d.subParser(\"encodeAmpsAndAngles\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"encodeAmpsAndAngles.before\",a,b,c),a=a.replace(/&(?!#?[xX]?(?:[0-9a-fA-F]+|\\w+);)/g,\"&amp;\"),a=a.replace(/<(?![a-z\\/?$!])/gi,\"&lt;\"),a=a.replace(/</g,\"&lt;\"),a=a.replace(/>/g,\"&gt;\"),a=c.converter._dispatch(\"encodeAmpsAndAngles.after\",a,b,c)}),d.subParser(\"encodeBackslashEscapes\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"encodeBackslashEscapes.before\",a,b,c),a=a.replace(/\\\\(\\\\)/g,d.helper.escapeCharactersCallback),a=a.replace(/\\\\([`*_{}\\[\\]()>#+.!~=|-])/g,d.helper.escapeCharactersCallback),a=c.converter._dispatch(\"encodeBackslashEscapes.after\",a,b,c)}),d.subParser(\"encodeCode\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"encodeCode.before\",a,b,c),a=a.replace(/&/g,\"&amp;\").replace(/</g,\"&lt;\").replace(/>/g,\"&gt;\").replace(/([*_{}\\[\\]\\\\=~-])/g,d.helper.escapeCharactersCallback),a=c.converter._dispatch(\"encodeCode.after\",a,b,c)}),d.subParser(\"escapeSpecialCharsWithinTagAttributes\",function(a,b,c){\"use strict\";a=c.converter._dispatch(\"escapeSpecialCharsWithinTagAttributes.before\",a,b,c);var e=/(<[a-z\\/!$](\"[^\"]*\"|'[^']*'|[^'\">])*>|<!(--.*?--\\s*)+>)/gi;return a=a.replace(e,function(a){return a.replace(/(.)<\\/?code>(?=.)/g,\"$1`\").replace(/([\\\\`*_~=|])/g,d.helper.escapeCharactersCallback)}),a=c.converter._dispatch(\"escapeSpecialCharsWithinTagAttributes.after\",a,b,c)}),d.subParser(\"githubCodeBlocks\",function(a,b,c){\"use strict\";return b.ghCodeBlocks?(a=c.converter._dispatch(\"githubCodeBlocks.before\",a,b,c),a+=\"¨0\",a=a.replace(/(?:^|\\n)```(.*)\\n([\\s\\S]*?)\\n```/g,function(a,e,f){var g=b.omitExtraWLInCodeBlocks?\"\":\"\\n\";return f=d.subParser(\"encodeCode\")(f,b,c),f=d.subParser(\"detab\")(f,b,c),f=f.replace(/^\\n+/g,\"\"),f=f.replace(/\\n+$/g,\"\"),f=\"<pre><code\"+(e?' class=\"'+e+\" language-\"+e+'\"':\"\")+\">\"+f+g+\"</code></pre>\",f=d.subParser(\"hashBlock\")(f,b,c),\"\\n\\n¨G\"+(c.ghCodeBlocks.push({text:a,codeblock:f})-1)+\"G\\n\\n\"}),a=a.replace(/¨0/,\"\"),c.converter._dispatch(\"githubCodeBlocks.after\",a,b,c)):a}),d.subParser(\"hashBlock\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"hashBlock.before\",a,b,c),a=a.replace(/(^\\n+|\\n+$)/g,\"\"),a=\"\\n\\n¨K\"+(c.gHtmlBlocks.push(a)-1)+\"K\\n\\n\",a=c.converter._dispatch(\"hashBlock.after\",a,b,c)}),d.subParser(\"hashCodeTags\",function(a,b,c){\"use strict\";a=c.converter._dispatch(\"hashCodeTags.before\",a,b,c);var e=function(a,e,f,g){var h=f+d.subParser(\"encodeCode\")(e,b,c)+g;return\"¨C\"+(c.gHtmlSpans.push(h)-1)+\"C\"};return a=d.helper.replaceRecursiveRegExp(a,e,\"<code\\\\b[^>]*>\",\"</code>\",\"gim\"),a=c.converter._dispatch(\"hashCodeTags.after\",a,b,c)}),d.subParser(\"hashElement\",function(a,b,c){\"use strict\";return function(a,b){var d=b;return d=d.replace(/\\n\\n/g,\"\\n\"),d=d.replace(/^\\n/,\"\"),d=d.replace(/\\n+$/g,\"\"),d=\"\\n\\n¨K\"+(c.gHtmlBlocks.push(d)-1)+\"K\\n\\n\"}}),d.subParser(\"hashHTMLBlocks\",function(a,b,c){\"use strict\";a=c.converter._dispatch(\"hashHTMLBlocks.before\",a,b,c);for(var e=[\"pre\",\"div\",\"h1\",\"h2\",\"h3\",\"h4\",\"h5\",\"h6\",\"blockquote\",\"table\",\"dl\",\"ol\",\"ul\",\"script\",\"noscript\",\"form\",\"fieldset\",\"iframe\",\"math\",\"style\",\"section\",\"header\",\"footer\",\"nav\",\"article\",\"aside\",\"address\",\"audio\",\"canvas\",\"figure\",\"hgroup\",\"output\",\"video\",\"p\"],f=function(a,b,d,e){var f=a;return-1!==d.search(/\\bmarkdown\\b/)&&(f=d+c.converter.makeHtml(b)+e),\"\\n\\n¨K\"+(c.gHtmlBlocks.push(f)-1)+\"K\\n\\n\"},g=0;g<e.length;++g)for(var h,i=new RegExp(\"^ {0,3}<\"+e[g]+\"\\\\b[^>]*>\",\"im\"),j=\"<\"+e[g]+\"\\\\b[^>]*>\",k=\"</\"+e[g]+\">\";-1!==(h=d.helper.regexIndexOf(a,i));){var l=d.helper.splitAtIndex(a,h),m=d.helper.replaceRecursiveRegExp(l[1],f,j,k,\"im\");if(m===l[1])break;a=l[0].concat(m)}return a=a.replace(/(\\n {0,3}(<(hr)\\b([^<>])*?\\/?>)[ \\t]*(?=\\n{2,}))/g,d.subParser(\"hashElement\")(a,b,c)),a=d.helper.replaceRecursiveRegExp(a,function(a){return\"\\n\\n¨K\"+(c.gHtmlBlocks.push(a)-1)+\"K\\n\\n\"},\"^ {0,3}\\x3c!--\",\"--\\x3e\",\"gm\"),a=a.replace(/(?:\\n\\n)( {0,3}(?:<([?%])[^\\r]*?\\2>)[ \\t]*(?=\\n{2,}))/g,d.subParser(\"h\n\nPage truncated. Continue at offset 3, column_bytes 23936.",
+    "id": "fr-long-continue",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "3\t\"';return k&&(a+=\" checked\"),a+=\">\"})),l=l.replace(/^([-*+]|\\d\\.)[ \\t]+[\\S\\n ]*/g,function(a){return\"¨A\"+a}),e||l.search(/\\n{2,}/)>-1?(l=d.subParser(\"githubCodeBlocks\")(l,b,c),l=d.subParser(\"blockGamut\")(l,b,c)):(l=d.subParser(\"lists\")(l,b,c),l=l.replace(/\\n$/,\"\"),l=d.subParser(\"hashHTMLBlocks\")(l,b,c),l=l.replace(/\\n\\n+/g,\"\\n\\n\"),l=l.replace(/\\n\\n/g,\"¨B\"),l=g?d.subParser(\"paragraphs\")(l,b,c):d.subParser(\"spanGamut\")(l,b,c),l=l.replace(/¨B/g,\"\\n\\n\")),l=l.replace(\"¨A\",\"\"),l=\"<li\"+m+\">\"+l+\"</li>\\n\"}),a=a.replace(/¨0/g,\"\"),c.gListLevel--,e&&(a=a.replace(/\\s+$/,\"\")),a}function f(a,c,d){var f=b.disableForced4SpacesIndentedSublists?/^ ?\\d+\\.[ \\t]/gm:/^ {0,3}\\d+\\.[ \\t]/gm,g=b.disableForced4SpacesIndentedSublists?/^ ?[*+-][ \\t]/gm:/^ {0,3}[*+-][ \\t]/gm,h=\"ul\"===c?f:g,i=\"\";return-1!==a.search(h)?function a(b){var j=b.search(h);-1!==j?(i+=\"\\n<\"+c+\">\\n\"+e(b.slice(0,j),!!d)+\"</\"+c+\">\\n\",c=\"ul\"===c?\"ol\":\"ul\",h=\"ul\"===c?f:g,a(b.slice(j))):i+=\"\\n<\"+c+\">\\n\"+e(b,!!d)+\"</\"+c+\">\\n\"}(a):i=\"\\n<\"+c+\">\\n\"+e(a,!!d)+\"</\"+c+\">\\n\",i}\n4\treturn a=c.converter._dispatch(\"lists.before\",a,b,c),a+=\"¨0\",a=c.gListLevel?a.replace(/^(( {0,3}([*+-]|\\d+[.])[ \\t]+)[^\\r]+?(¨0|\\n{2,}(?=\\S)(?![ \\t]*(?:[*+-]|\\d+[.])[ \\t]+)))/gm,function(a,b,c){return f(b,c.search(/[*+-]/g)>-1?\"ul\":\"ol\",!0)}):a.replace(/(\\n\\n|^\\n?)(( {0,3}([*+-]|\\d+[.])[ \\t]+)[^\\r]+?(¨0|\\n{2,}(?=\\S)(?![ \\t]*(?:[*+-]|\\d+[.])[ \\t]+)))/gm,function(a,b,c,d){return f(c,d.search(/[*+-]/g)>-1?\"ul\":\"ol\",!1)}),a=a.replace(/¨0/,\"\"),a=c.converter._dispatch(\"lists.after\",a,b,c)}),d.subParser(\"outdent\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"outdent.before\",a,b,c),a=a.replace(/^(\\t|[ ]{1,4})/gm,\"¨0\"),a=a.replace(/¨0/g,\"\"),a=c.converter._dispatch(\"outdent.after\",a,b,c)}),d.subParser(\"paragraphs\",function(a,b,c){\"use strict\";a=c.converter._dispatch(\"paragraphs.before\",a,b,c),a=a.replace(/^\\n+/g,\"\"),a=a.replace(/\\n+$/g,\"\");for(var e=a.split(/\\n{2,}/g),f=[],g=e.length,h=0;h<g;h++){var i=e[h];i.search(/¨(K|G)(\\d+)\\1/g)>=0?f.push(i):i.search(/\\S/)>=0&&(i=d.subParser(\"spanGamut\")(i,b,c),i=i.replace(/^([ \\t]*)/g,\"<p>\"),i+=\"</p>\",f.push(i))}for(g=f.length,h=0;h<g;h++){for(var j=\"\",k=f[h],l=!1;/¨(K|G)(\\d+)\\1/.test(k);){var m=RegExp.$1,n=RegExp.$2;j=\"K\"===m?c.gHtmlBlocks[n]:l?d.subParser(\"encodeCode\")(c.ghCodeBlocks[n].text,b,c):c.ghCodeBlocks[n].codeblock,j=j.replace(/\\$/g,\"$$$$\"),k=k.replace(/(\\n\\n)?¨(K|G)\\d+\\2(\\n\\n)?/,j),/^<pre\\b[^>]*>\\s*<code\\b[^>]*>/.test(k)&&(l=!0)}f[h]=k}return a=f.join(\"\\n\"),a=a.replace(/^\\n+/g,\"\"),a=a.replace(/\\n+$/g,\"\"),c.converter._dispatch(\"paragraphs.after\",a,b,c)}),d.subParser(\"runExtension\",function(a,b,c,d){\"use strict\";if(a.filter)b=a.filter(b,d.converter,c);else if(a.regex){var e=a.regex;e instanceof RegExp||(e=new RegExp(e,\"g\")),b=b.replace(e,a.replace)}return b}),d.subParser(\"spanGamut\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"spanGamut.before\",a,b,c),a=d.subParser(\"codeSpans\")(a,b,c),a=d.subParser(\"escapeSpecialCharsWithinTagAttributes\")(a,b,c),a=d.subParser(\"encodeBackslashEscapes\")(a,b,c),a=d.subParser(\"images\")(a,b,c),a=d.subParser(\"anchors\")(a,b,c),a=d.subParser(\"autoLinks\")(a,b,c),a=d.subParser(\"italicsAndBold\")(a,b,c),a=d.subParser(\"strikethrough\")(a,b,c),a=d.subParser(\"simplifiedAutoLinks\")(a,b,c),a=d.subParser(\"hashHTMLSpans\")(a,b,c),a=d.subParser(\"encodeAmpsAndAngles\")(a,b,c),a=b.simpleLineBreaks?a.replace(/\\n/g,\"<br />\\n\"):a.replace(/  +\\n/g,\"<br />\\n\"),a=c.converter._dispatch(\"spanGamut.after\",a,b,c)}),d.subParser(\"strikethrough\",function(a,b,c){\"use strict\";function e(a){return b.simplifiedAutoLink&&(a=d.subParser(\"simplifiedAutoLinks\")(a,b,c)),\"<del>\"+a+\"</del>\"}return b.strikethrough&&(a=c.converter._dispatch(\"strikethrough.before\",a,b,c),a=a.replace(/(?:~){2}([\\s\\S]+?)(?:~){2}/g,function(a,b){return e(b)}),a=c.converter._dispatch(\"strikethrough.after\",a,b,c)),a}),d.subParser(\"stripLinkDefinitions\",function(a,b,c){\"use strict\";var e=/^ {0,3}\\[(.+)]:[ \\t]*\\n?[ \\t]*<?([^>\\s]+)>?(?: =([*\\d]+[A-Za-z%]{0,4})x([*\\d]+[A-Za-z%]{0,4}))?[ \\t]*\\n?[ \\t]*(?:(\\n*)[\"|'(](.+?)[\"|')][ \\t]*)?(?:\\n+|(?=¨0))/gm;return a+=\"¨0\",a=a.replace(e,function(a,e,f,g,h,i,j){return e=e.toLowerCase(),c.gUrls[e]=d.subParser(\"encodeAmpsAndAngles\")(f,b,c),i?i+j:(j&&(c.gTitles[e]=j.replace(/\"|'/g,\"&quot;\")),b.parseImgDimensions&&g&&h&&(c.gDimensions[e]={width:g,height:h}),\"\")}),a=a.replace(/¨0/,\"\")}),d.subParser(\"tables\",function(a,b,c){\"use strict\";function e(a){return/^:[ \\t]*--*$/.test(a)?' style=\"text-align:left;\"':/^--*[ \\t]*:[ \\t]*$/.test(a)?' style=\"text-align:right;\"':/^:[ \\t]*--*[ \\t]*:$/.test(a)?' style=\"text-align:center;\"':\"\"}function f(a,e){var f=\"\";return a=a.trim(),b.tableHeaderId&&(f=' id=\"'+a.replace(/ /g,\"_\").toLowerCase()+'\"'),a=d.subParser(\"spanGamut\")(a,b,c),\"<th\"+f+e+\">\"+a+\"</th>\\n\"}function g(a,e){return\"<td\"+e+\">\"+d.subParser(\"spanGamut\")(a,b,c)+\"</td>\\n\"}function h(a,b){for(var c=\"<table>\\n<thead>\\n<tr>\\n\",d=a.length,e=0;e<d;++e)c+=a[e];for(c+=\"</tr>\\n</thead>\\n<tbody>\\n\",e=0;e<b.length;++e){c+=\"<tr>\\n\";for(var f=0;f<d;++f)c+=b[e][f];c+=\"</tr>\\n\"}return c+=\"</tbody>\\n</table>\\n\"}if(!b.tables)return a;var i=/^ {0,3}\\|?.+\\|.+\\n[ \\t]{0,3}\\|?[ \\t]*:?[ \\t]*(?:-|=){2,}[ \\t]*:?[ \\t]*\\|[ \\t]*:?[ \\t]*(?:-|=){2,}[\\s\\S]+?(?:\\n\\n|¨0)/gm;return a=c.converter._dispatch(\"tables.before\",a,b,c),a=a.replace(/\\\\(\\|)/g,d.helper.escapeCharactersCallback),a=a.replace(i,function(a){var b,c=a.split(\"\\n\");for(b=0;b<c.length;++b)/^ {0,3}\\|/.test(c[b])&&(c[b]=c[b].replace(/^ {0,3}\\|/,\"\")),/\\|[ \\t]*$/.test(c[b])&&(c[b]=c[b].replace(/\\|[ \\t]*$/,\"\"));var i=c[0].split(\"|\").map(function(a){return a.trim()}),j=c[1].split(\"|\").map(function(a){return a.trim()}),k=[],l=[],m=[],n=[];for(c.shift(),c.shift(),b=0;b<c.length;++b)\"\"!==c[b].trim()&&k.push(c[b].split(\"|\").map(function(a){return a.trim()}));if(i.length<j.length)return a;for(b=0;b<j.length;++b)m.push(e(j[b]));for(b=0;b<i.length;++b)d.helper.isUndefined(m[b])&&(m[b]=\"\"),l.push(f(i[b],m[b]));for(b=0;b<k.length;++b){for(var o=[],p=0;p<l.length;++p)d.helper.isUndefined(k[b][p]),o.push(g(k[b][p],m[p]));n.push(o)}return h(l,n)}),a=c.converter._dispatch(\"tables.after\",a,b,c)}),d.subParser(\"unescapeSpecialChars\",function(a,b,c){\"use strict\";return a=c.converter._dispatch(\"unescapeSpecialChars.before\",a,b,c),a=a.replace(/¨E(\\d+)E/g,function(a,b){var c=parseInt(b);return String.fromCharCode(c)}),a=c.converter._dispatch(\"unescapeSpecialChars.after\",a,b,c)});var r=this;\"undefined\"!=typeof module&&module.exports?module.exports=d:\"function\"==typeof define&&define.amd?define(function(){\"use strict\";return d}):r.showdown=d}).call(this);\n5\t\n",
+    "id": "fr-big-column",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "Invalid input: invalid byte continuation",
+    "id": "fr-column-past-line",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "Invalid input: invalid byte continuation",
+    "id": "fr-column-mid-char",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "19\t’s largest security conference held annually in the USA.\n20\t\n\nPage ends. Continue at offset 21.",
+    "id": "fr-column-char",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "Tool execution failed: stream did not contain valid UTF-8",
+    "id": "fr-binary",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "Invalid input: FileRead requires a regular source file",
+    "id": "fr-directory",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "Invalid input: FileRead requires a regular source file",
+    "id": "fr-missing",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "Invalid input: FileRead requires a regular source file",
+    "id": "fr-missing-parent",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "Permission denied: read outside the scan scope is not allowed: .gitignore",
+    "id": "fr-hidden",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "Permission denied: read outside the scan scope is not allowed: {ROOT}/.dockerignore",
+    "id": "fr-hidden-abs",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "Permission denied: read outside the scan scope is not allowed: /etc/hosts",
+    "id": "fr-outside",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "1\tvar express = require('express')\n2\tvar bodyParser = require('body-parser')\n3\tvar passport = require('passport')\n4\tvar session = require('express-session')\n5\tvar ejs = require('ejs')\n6\tvar morgan = require('morgan')\n7\tconst fileUpload = require('express-fileupload');\n8\tvar config = require('./config/server')\n9\t\n10\t//Initialize Express\n11\tvar app = express()\n12\trequire('./core/passport')(passport)\n13\tapp.use(express.static('public'))\n14\tapp.set('view engine','ejs')\n15\tapp.use(morgan('tiny'))\n16\tapp.use(bodyParser.urlencoded({ extended: false }))\n17\tapp.use(fileUpload());\n18\t\n19\t// Enable for Reverse proxy support\n20\t// app.set('trust proxy', 1) \n21\t\n22\t// Intialize Session\n23\tapp.use(session({\n24\t  secret: 'keyboard cat',\n25\t  resave: true,\n26\t  saveUninitialized: true,\n27\t  cookie: { secure: false }\n28\t}))\n29\t\n30\t// Initialize Passport\n31\tapp.use(passport.initialize())\n32\tapp.use(passport.session())\n33\t\n34\t// Initialize express-flash\n35\tapp.use(require('express-flash')());\n36\t\n37\t// Routing\n38\tapp.use('/app',require('./routes/app')())\n39\tapp.use('/',require('./routes/main')(passport))\n40\t\n41\t// Start Server\n42\tapp.listen(config.port, config.listen)",
+    "id": "fr-escape",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "Permission denied: read outside the scan scope is not allowed: {ROOT}/../../",
+    "id": "fr-escape-out",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "Permission denied: read outside the scan scope is not allowed: /etc",
+    "id": "fr-two-paths",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "Invalid input: file_path required",
+    "id": "fr-no-path",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "Invalid input: FileRead requires a regular source file",
+    "id": "fr-empty-path",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "Invalid input: file_path required",
+    "id": "fr-number-path",
+    "is_error": true,
+    "name": "FileRead"
+  },
+  {
+    "content": "1\tvar express = require('express')\n2\tvar bodyParser = require('body-parser')\n3\tvar passport = require('passport')\n4\tvar session = require('express-session')\n5\tvar ejs = require('ejs')\n6\tvar morgan = require('morgan')\n7\tconst fileUpload = require('express-fileupload');\n8\tvar config = require('./config/server')\n9\t\n10\t//Initialize Express\n11\tvar app = express()\n12\trequire('./core/passport')(passport)\n13\tapp.use(express.static('public'))\n14\tapp.set('view engine','ejs')\n15\tapp.use(morgan('tiny'))\n16\tapp.use(bodyParser.urlencoded({ extended: false }))\n17\tapp.use(fileUpload());\n18\t\n19\t// Enable for Reverse proxy support\n20\t// app.set('trust proxy', 1) \n21\t\n22\t// Intialize Session\n23\tapp.use(session({\n24\t  secret: 'keyboard cat',\n25\t  resave: true,\n26\t  saveUninitialized: true,\n27\t  cookie: { secure: false }\n28\t}))\n29\t\n30\t// Initialize Passport\n31\tapp.use(passport.initialize())\n32\tapp.use(passport.session())\n33\t\n34\t// Initialize express-flash\n35\tapp.use(require('express-flash')());\n36\t\n37\t// Routing\n38\tapp.use('/app',require('./routes/app')())\n39\tapp.use('/',require('./routes/main')(passport))\n40\t\n41\t// Start Server\n42\tapp.listen(config.port, config.listen)",
+    "id": "fr-string-numbers",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "Found 10 matching files:\n{ROOT}/routes/app.js\n{ROOT}/routes/main.js\n{ROOT}/docs/solution/a1-injection.md\n{ROOT}/docs/solution/a8-insecure-deserialization.md\n{ROOT}/docs/solution/a10-insufficient-logging.md\n{ROOT}/server.js\n{ROOT}/models/index.js\n{ROOT}/core/authHandler.js\n{ROOT}/core/appHandler.js\n{ROOT}/core/passport.js",
+    "id": "gr-files",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 1 matching files:\ncore/appHandler.js",
+    "id": "gr-files-dir",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 1 matching files:\ncore/appHandler.js",
+    "id": "gr-files-file",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 1 matches across 1 files:\n39:\texec('ping -c 2 ' + req.body.address, function (err, stdout, stderr) {",
+    "id": "gr-content",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 8 matches across 8 files:\n5:var Sequelize = require(\"sequelize\");\n10:  var sequelize = new Sequelize(process.env.DATABASE_URL);\n12:  var sequelize = new Sequelize(config.database, config.username, config.password, {\n18:sequelize\n27:sequelize\n43:    var model = sequelize.import(path.join(__dirname, file));\n53:db.sequelize = sequelize;\n54:db.Sequelize = Sequelize;",
+    "id": "gr-content-abs",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 32 matches across 2 files:\nroutes/app.js:6:    router.get('/', authHandler.isAuthenticated, function (req, res) {\nroutes/app.js:10:    router.get('/usersearch', authHandler.isAuthenticated, function (req, res) {\nroutes/app.js:16:    router.get('/ping', authHandler.isAuthenticated, function (req, res) {\nroutes/app.js:22:    router.get('/bulkproducts', authHandler.isAuthenticated, function (req, res) {\nroutes/app.js:26:    router.get('/products', authHandler.isAuthenticated, appHandler.listProducts)\nroutes/app.js:28:    router.get('/modifyproduct', authHandler.isAuthenticated, appHandler.modifyProduct)\nroutes/app.js:30:    router.get('/useredit', authHandler.isAuthenticated, appHandler.userEdit)\nroutes/app.js:32:    router.get('/calc', authHandler.isAuthenticated, function (req, res) {\nroutes/app.js:36:    router.get('/admin', authHandler.isAuthenticated, function (req, res) {\nroutes/app.js:42:    router.get('/admin/usersapi', authHandler.isAuthenticated, appHandler.listUsersAPI)\nroutes/app.js:44:    router.get('/admin/users', authHandler.isAuthenticated, function(req, res){\nroutes/app.js:48:    router.get('/redirect', appHandler.redirect)\nroutes/app.js:50:    router.post('/usersearch', authHandler.isAuthenticated, appHandler.userSearch)\nroutes/app.js:52:    router.post('/ping', authHandler.isAuthenticated, appHandler.ping)\nroutes/app.js:54:    router.post('/products', authHandler.isAuthenticated, appHandler.productSearch)\nroutes/app.js:56:    router.post('/modifyproduct', authHandler.isAuthenticated, appHandler.modifyProductSubmit)\nroutes/app.js:58:    router.post('/useredit', authHandler.isAuthenticated, appHandler.userEditSubmit)\nroutes/app.js:60:    router.post('/calc', authHandler.isAuthenticated, appHandler.calc)\nroutes/app.js:62:    router.post('/bulkproducts',authHandler.isAuthenticated, appHandler.bulkProducts);\nroutes/app.js:64:    router.post('/bulkproductslegacy',authHandler.isAuthenticated, appHandler.bulkProductsLegacy);\nroutes/main.js:6:\trouter.get('/', authHandler.isAuthenticated, function (req, res) {\nroutes/main.js:10:\trouter.get('/login', authHandler.isNotAuthenticated, function (req, res) {\nroutes/main.js:14:\trouter.get('/learn/vulnerability/:vuln', authHandler.isAuthenticated, function (req, res) {\nroutes/main.js:32:\trouter.get('/learn', authHandler.isAuthenticated, function (req, res) {\nroutes/main.js:36:\trouter.get('/register', authHandler.isNotAuthenticated, function (req, res) {\nroutes/main.js:40:\trouter.get('/logout', function (req, res) {\nroutes/main.js:45:\trouter.get('/forgotpw', function (req, res) {\nroutes/main.js:49:\trouter.get('/resetpw', authHandler.resetPw)\nroutes/main.js:51:\trouter.post('/login', passport.authenticate('login', {\nroutes/main.js:57:\trouter.post('/register', passport.authenticate('signup', {\nroutes/main.js:63:\trouter.post('/forgotpw', authHandler.forgotPw)\nroutes/main.js:65:\trouter.post('/resetpw', authHandler.resetPwSubmit)",
+    "id": "gr-content-dir",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 5 matches across 5 files:\n\nmodule.exports.ping = function (req, res) {\n\texec('ping -c 2 ' + req.body.address, function (err, stdout, stderr) {\n\t\toutput = stdout + stderr\n\t\tres.render('app/ping', {",
+    "id": "gr-content-context",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 5 matches across 5 files:\n36-}\n37-\n38-module.exports.ping = function (req, res) {\n39:\texec('ping -c 2 ' + req.body.address, function (err, stdout, stderr) {\n40-\t\toutput = stdout + stderr",
+    "id": "gr-content-ab",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 47 matches across 5 files:\n39:\texec('ping -c 2 ' + req.body.address, function (err, stdout, stderr) {\n62:\t\t\t\t[Op.like]: '%' + req.body.name + '%'\n68:\t\t\tsearchTerm: req.body.name\n77:\tif (!req.query.id || req.query.id == '') {\n87:\t\t\t\t'id': req.query.id\n\n(Showing 5 of 44 results. Use a more specific pattern or increase head_limit.)",
+    "id": "gr-content-limit",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 47 matches across 45 files:\n31:\t\treq.flash('danger', 'Internal Error')\n39:\texec('ping -c 2 ' + req.body.address, function (err, stdout, stderr) {\n62:\t\t\t\t[Op.like]: '%' + req.body.name + '%'\n68:\t\t\tsearchTerm: req.body.name\n77:\tif (!req.query.id || req.query.id == '') {\n87:\t\t\t\t'id': req.query.id\n104:\tif (!req.body.id || req.body.id == '') {\n105:\t\treq.body.id = 0\n109:\t\t\t'id': req.body.id\n115:\t\tproduct.code = req.body.code\n116:\t\tproduct.name = req.body.name\n117:\t\tproduct.description = req.body.description\n118:\t\tproduct.tags = req.body.tags\n121:\t\t\t\treq.flash('success', 'Product added/modified!')\n128:\t\t\treq.flash('danger',err)\n138:\t\tuserId: req.user.id,\n139:\t\tuserEmail: req.user.email,\n140:\t\tuserName: req.user.name\n147:\t\t\t'id': req.body.id\n150:\t\tif(req.body.password.length>0){\n151:\t\t\tif(req.body.password.length>0){\n152:\t\t\t\tif (req.body.password == req.body.cpassword) {\n153:\t\t\t\t\tuser.password = bCrypt.hashSync(req.body.password, bCrypt.genSaltSync(10), null)\n155:\t\t\t\t\treq.flash('warning', 'Passwords dont match')\n157:\t\t\t\t\t\tuserId: req.user.id,\n158:\t\t\t\t\t\tuserEmail: req.user.email,\n159:\t\t\t\t\t\tuserName: req.user.name,\n164:\t\t\t\treq.flash('warning', 'Invalid Password')\n166:\t\t\t\t\tuserId: req.user.id,\n167:\t\t\t\t\tuserEmail: req.user.email,\n168:\t\t\t\t\tuserName: req.user.name,\n173:\t\tuser.email = req.body.email\n174:\t\tuser.name = req.body.name\n176:\t\t\treq.flash('success',\"Updated successfully\")\n178:\t\t\t\tuserId: req.body.id,\n179:\t\t\t\tuserEmail: req.body.email,\n180:\t\t\t\tuserName: req.body.name,\n187:\tif (req.query.url) {\n188:\t\tres.redirect(req.query.url)\n195:\tif (req.body.eqn) {\n197:\t\t\toutput: mathjs.eval(req.body.eqn)\n217:\tif(req.files.products){\n218:\t\tvar products = serialize.unserialize(req.files.products.data.toString('utf8'))\n234:\tif (req.files.products && req.files.products.mimetype=='text/xml'){\n235:\t\tvar products = libxmljs.parseXmlString(req.files.products.data.toString('utf8'), {noent:true,noblanks:true})",
+    "id": "gr-content-unlimited",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 47 matches across 0 files:\nNo matches found.",
+    "id": "gr-content-offset-past",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 116 matches across 4 files:\n9-module.exports.userSearch = function (req, res) {\n10:\tvar query = \"SELECT name,id FROM Users WHERE login='\" + req.body.login + \"'\";\n11-\tdb.sequelize.query(query, {\n--\n\n(Showing 4 of 116 results. Use a more specific pattern or increase head_limit.)",
+    "id": "gr-content-legacy",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "core/authHandler.js:14\ncore/appHandler.js:23",
+    "id": "gr-count",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "23",
+    "id": "gr-count-file",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "core/appHandler.js",
+    "id": "gr-unknown-mode",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 3 matching files:\nmodels/product.js\nmodels/index.js\nmodels/user.js",
+    "id": "gr-glob",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 3 matching files:\nconfig/vulns.js\nconfig/db.js\nconfig/server.js",
+    "id": "gr-type",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 0 matches across 0 files:\nNo matches found.",
+    "id": "gr-hidden-glob",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 196 matches across 196 files:\n39:\texec('ping -c 2 ' + req.body.address, function (err, stdout, stderr) {\n40:\t\toutput = stdout + stderr\n41:\t\tres.render('app/ping', {\n42:\t\t\toutput: output\n43:\t\t})\n44:\t})\n45:}\n46:\n47:module.exports.listProducts = function (req, res) {\n48:\tdb.Product.findAll().then(products => {\n49:\t\toutput = {\n50:\t\t\tproducts: products\n51:\t\t}\n52:\t\tres.render('app/products', {\n53:\t\t\toutput: output\n54:\t\t})\n55:\t})\n56:}\n57:\n58:module.exports.productSearch = function (req, res) {\n59:\tdb.Product.findAll({\n60:\t\twhere: {\n61:\t\t\tname: {\n62:\t\t\t\t[Op.like]: '%' + req.body.name + '%'\n63:\t\t\t}\n64:\t\t}\n65:\t}).then(products => {\n66:\t\toutput = {\n67:\t\t\tproducts: products,\n68:\t\t\tsearchTerm: req.body.name\n69:\t\t}\n70:\t\tres.render('app/products', {\n71:\t\t\toutput: output\n72:\t\t})\n73:\t})\n74:}\n75:\n76:module.exports.modifyProduct = function (req, res) {\n77:\tif (!req.query.id || req.query.id == '') {\n78:\t\toutput = {\n79:\t\t\tproduct: {}\n80:\t\t}\n81:\t\tres.render('app/modifyproduct', {\n82:\t\t\toutput: output\n83:\t\t})\n84:\t} else {\n85:\t\tdb.Product.find({\n86:\t\t\twhere: {\n87:\t\t\t\t'id': req.query.id\n88:\t\t\t}\n89:\t\t}).then(product => {\n90:\t\t\tif (!product) {\n91:\t\t\t\tproduct = {}\n92:\t\t\t}\n93:\t\t\toutput = {\n94:\t\t\t\tproduct: product\n95:\t\t\t}\n96:\t\t\tres.render('app/modifyproduct', {\n97:\t\t\t\toutput: output\n98:\t\t\t})\n99:\t\t})\n100:\t}\n101:}\n102:\n103:module.exports.modifyProductSubmit = function (req, res) {\n104:\tif (!req.body.id || req.body.id == '') {\n105:\t\treq.body.id = 0\n106:\t}\n107:\tdb.Product.find({\n108:\t\twhere: {\n109:\t\t\t'id': req.body.id\n110:\t\t}\n111:\t}).then(product => {\n112:\t\tif (!product) {\n113:\t\t\tproduct = new db.Product()\n114:\t\t}\n115:\t\tproduct.code = req.body.code\n116:\t\tproduct.name = req.body.name\n117:\t\tproduct.description = req.body.description\n118:\t\tproduct.tags = req.body.tags\n119:\t\tproduct.save().then(p => {\n120:\t\t\tif (p) {\n121:\t\t\t\treq.flash('success', 'Product added/modified!')\n122:\t\t\t\tres.redirect('/app/products')\n123:\t\t\t}\n124:\t\t}).catch(err => {\n125:\t\t\toutput = {\n126:\t\t\t\tproduct: product\n127:\t\t\t}\n128:\t\t\treq.flash('danger',err)\n129:\t\t\tres.render('app/modifyproduct', {\n130:\t\t\t\toutput: output\n131:\t\t\t})\n132:\t\t})\n133:\t})\n134:}\n135:\n136:module.exports.userEdit = function (req, res) {\n137:\tres.render('app/useredit', {\n138:\t\tuserId: req.user.id,\n139:\t\tuserEmail: req.user.email,\n140:\t\tuserName: req.user.name\n141:\t})\n142:}\n143:\n144:module.exports.userEditSubmit = function (req, res) {\n145:\tdb.User.find({\n146:\t\twhere: {\n147:\t\t\t'id': req.body.id\n148:\t\t}\t\t\n149:\t}).then(user =>{\n150:\t\tif(req.body.password.length>0){\n151:\t\t\tif(req.body.password.length>0){\n152:\t\t\t\tif (req.body.password == req.body.cpassword) {\n153:\t\t\t\t\tuser.password = bCrypt.hashSync(req.body.password, bCrypt.genSaltSync(10), null)\n154:\t\t\t\t}else{\n155:\t\t\t\t\treq.flash('warning', 'Passwords dont match')\n156:\t\t\t\t\tres.render('app/useredit', {\n157:\t\t\t\t\t\tuserId: req.user.id,\n158:\t\t\t\t\t\tuserEmail: req.user.email,\n159:\t\t\t\t\t\tuserName: req.user.name,\n160:\t\t\t\t\t})\n161:\t\t\t\t\treturn\t\t\n162:\t\t\t\t}\n163:\t\t\t}else{\n164:\t\t\t\treq.flash('warning', 'Invalid Password')\n165:\t\t\t\tres.render('app/useredit', {\n166:\t\t\t\t\tuserId: req.user.id,\n167:\t\t\t\t\tuserEmail: req.user.email,\n168:\t\t\t\t\tuserName: req.user.name,\n169:\t\t\t\t})\n170:\t\t\t\treturn\n171:\t\t\t}\n172:\t\t}\n173:\t\tuser.email = req.body.email\n174:\t\tuser.name = req.body.name\n175:\t\tuser.save().then(function () {\n176:\t\t\treq.flash('success',\"Updated successfully\")\n177:\t\t\tres.render('app/useredit', {\n178:\t\t\t\tuserId: req.body.id,\n179:\t\t\t\tuserEmail: req.body.email,\n180:\t\t\t\tuserName: req.body.name,\n181:\t\t\t})\n182:\t\t})\n183:\t})\n184:}\n185:\n186:module.exports.redirect = function (req, res) {\n187:\tif (req.query.url) {\n188:\t\tres.redirect(req.query.url)\n189:\t} else {\n190:\t\tres.send('invalid redirect url')\n191:\t}\n192:}\n193:\n194:module.exports.calc = function (req, res) {\n195:\tif (req.body.eqn) {\n196:\t\tres.render('app/calc', {\n197:\t\t\toutput: mathjs.eval(req.body.eqn)\n198:\t\t})\n199:\t} else {\n200:\t\tres.render('app/calc', {\n201:\t\t\toutput: 'Enter a valid math string like (3+3)*2'\n202:\t\t})\n203:\t}\n204:}\n205:\n206:module.exports.listUsersAPI = function (req, res) {\n207:\tdb.User.findAll({}).then(users => {\n208:\t\tres.status(200).json({\n209:\t\t\tsuccess: true,\n210:\t\t\tusers: users\n211:\t\t})\n212:\t})\n213:}\n214:\n215:module.exports.bulkProductsLegacy = function (req,res){\n216:\t// TODO: Deprecate this soon\n217:\tif(req.files.products){\n218:\t\tvar products = serialize.unserialize(req.files.products.data.toString('utf8'))\n219:\t\tproducts.forEach( function (product) {\n220:\t\t\tvar newProduct = new db.Product()\n221:\t\t\tnewProduct.name = product.name\n222:\t\t\tnewProduct.code = product.code\n223:\t\t\tnewProduct.tags = product.tags\n224:\t\t\tnewProduct.description = product.description\n225:\t\t\tnewProduct.save()\n226:\t\t})\n227:\t\tres.redirect('/app/products')\n228:\t}else{\n229:\t\tres.render('app/bulkproducts',{messages:{danger:'Invalid file'},legacy:true})\n230:\t}\n231:}\n232:\n233:module.exports.bulkProducts =  function(req, res) {\n234:\tif (req.files.products && req.files.products.mimetype=='text/xml'){",
+    "id": "gr-multiline",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 0 matches across 0 files:\nNo matches found.",
+    "id": "gr-flag-pattern",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 0 matching files:\nNo matches found.",
+    "id": "gr-no-match",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 0 matches across 0 files:\nNo matches found.",
+    "id": "gr-no-match-content",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "No matches found.",
+    "id": "gr-no-match-count",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 0 matching files:\nNo matches found.",
+    "id": "gr-bad-regex",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 0 matching files:\nNo matches found.",
+    "id": "gr-missing-path",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Permission denied: read outside the scan scope is not allowed: .gitignore",
+    "id": "gr-hidden-path",
+    "is_error": true,
+    "name": "Grep"
+  },
+  {
+    "content": "Permission denied: read outside the scan scope is not allowed: /etc",
+    "id": "gr-outside",
+    "is_error": true,
+    "name": "Grep"
+  },
+  {
+    "content": "Invalid input: 'pattern' is required",
+    "id": "gr-no-pattern",
+    "is_error": true,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 14 files:\n{ROOT}/models/index.js\n{ROOT}/core/passport.js\n{ROOT}/models/product.js\n{ROOT}/config/vulns.js\n{ROOT}/config/server.js\n{ROOT}/server.js\n{ROOT}/models/user.js\n{ROOT}/core/appHandler.js\n{ROOT}/core/authHandler.js\n{ROOT}/routes/app.js\n{ROOT}/public/assets/showdown.min.js\n{ROOT}/public/assets/jquery-3.2.1.min.js\n{ROOT}/routes/main.js\n{ROOT}/config/db.js",
+    "id": "gl-js",
+    "is_error": false,
+    "name": "Glob"
+  },
+  {
+    "content": "Found 2 files:\nroutes/app.js\nroutes/main.js",
+    "id": "gl-routes",
+    "is_error": false,
+    "name": "Glob"
+  },
+  {
+    "content": "Found 2 files:\n{ROOT}/routes/app.js\n{ROOT}/routes/main.js",
+    "id": "gl-rel-pattern",
+    "is_error": false,
+    "name": "Glob"
+  },
+  {
+    "content": "Found 3 files:\nconfig/vulns.js\nconfig/server.js\nconfig/db.js",
+    "id": "gl-dot-path",
+    "is_error": false,
+    "name": "Glob"
+  },
+  {
+    "content": "Found 9 files:\n{ROOT}/views/app/useredit.ejs\n{ROOT}/views/app/modifyproduct.ejs\n{ROOT}/views/app/bulkproducts.ejs\n{ROOT}/views/app/products.ejs\n{ROOT}/views/app/adminusers.ejs\n{ROOT}/views/app/admin.ejs\n{ROOT}/views/app/usersearch.ejs\n{ROOT}/views/app/ping.ejs\n{ROOT}/views/app/calc.ejs",
+    "id": "gl-abs-base",
+    "is_error": false,
+    "name": "Glob"
+  },
+  {
+    "content": "Found 149 files:\n{ROOT}/Dockerfile-dev\n{ROOT}/public/assets/fa/fonts/fontawesome-webfont.eot\n{ROOT}/public/assets/fa/less/list.less\n{ROOT}/public/assets/fa/less/icons.less\n{ROOT}/public/assets/fa/less/mixins.less\n{ROOT}/public/assets/fa/less/variables.less\n{ROOT}/public/assets/fa/less/larger.less\n{ROOT}/public/assets/fa/less/screen-reader.less\n{ROOT}/public/assets/fa/less/fixed-width.less\n{ROOT}/public/assets/fa/less/path.less\n{ROOT}/public/assets/fa/less/core.less\n{ROOT}/public/assets/fa/less/font-awesome.less\n{ROOT}/public/assets/fa/less/animated.less\n{ROOT}/public/assets/fa/less/rotated-flipped.less\n{ROOT}/public/assets/fa/less/bordered-pulled.less\n{ROOT}/public/assets/fa/less/stacked.less\n{ROOT}/public/assets/fa/scss/_list.scss\n{ROOT}/public/assets/fa/scss/_icons.scss\n{ROOT}/public/assets/fa/scss/_mixins.scss\n{ROOT}/public/assets/fa/scss/_variables.scss\n{ROOT}/public/assets/fa/scss/_larger.scss\n{ROOT}/public/assets/fa/scss/_screen-reader.scss\n{ROOT}/public/assets/fa/scss/_fixed-width.scss\n{ROOT}/public/assets/fa/scss/_path.scss\n{ROOT}/public/assets/fa/scss/_core.scss\n{ROOT}/public/assets/fa/scss/font-awesome.scss\n{ROOT}/public/assets/fa/scss/_animated.scss\n{ROOT}/public/assets/fa/scss/_rotated-flipped.scss\n{ROOT}/public/assets/fa/scss/_bordered-pulled.scss\n{ROOT}/public/assets/fa/scss/_stacked.scss\n{ROOT}/public/assets/fa/css/font-awesome.min.css\n{ROOT}/public/assets/fa/css/font-awesome.css\n{ROOT}/views/forgotpw.ejs\n{ROOT}/views/resetpw.ejs\n{ROOT}/views/vulnerabilities/layout.ejs\n{ROOT}/views/app/useredit.ejs\n{ROOT}/views/app/modifyproduct.ejs\n{ROOT}/views/app/bulkproducts.ejs\n{ROOT}/views/app/products.ejs\n{ROOT}/views/app/adminusers.ejs\n{ROOT}/views/register.ejs\n{ROOT}/views/common/footer.ejs\n{ROOT}/views/vulnerabilities/a9_vuln_component/scenario.ejs\n{ROOT}/views/vulnerabilities/ax_redirect/scenario.ejs\n{ROOT}/views/vulnerabilities/a7_xss/scenario.ejs\n{ROOT}/views/vulnerabilities/a8_ides/scenario.ejs\n{ROOT}/views/vulnerabilities/a1_injection/scenario.ejs\n{ROOT}/views/vulnerabilities/a5_broken_access_control/scenario.ejs\n{ROOT}/views/vulnerabilities/a2_broken_auth/scenario.ejs\n{ROOT}/views/vulnerabilities/a10_logging/scenario.ejs\n{ROOT}/views/vulnerabilities/ax_csrf/scenario.ejs\n{ROOT}/views/vulnerabilities/a6_sec_misconf/scenario.ejs\n{ROOT}/views/vulnerabilities/a4_xxe/scenario.ejs\n{ROOT}/views/vulnerabilities/a3_sensitive_data/scenario.ejs\n{ROOT}/views/learn.ejs\n{ROOT}/views/vulnerabilities/a9_vuln_component/description.ejs\n{ROOT}/views/vulnerabilities/ax_redirect/description.ejs\n{ROOT}/views/vulnerabilities/a7_xss/description.ejs\n{ROOT}/views/vulnerabilities/a8_ides/description.ejs\n{ROOT}/views/vulnerabilities/a1_injection/description.ejs\n{ROOT}/views/vulnerabilities/a5_broken_access_control/description.ejs\n{ROOT}/views/vulnerabilities/a2_broken_auth/description.ejs\n{ROOT}/views/vulnerabilities/a10_logging/description.ejs\n{ROOT}/views/vulnerabilities/ax_csrf/description.ejs\n{ROOT}/views/vulnerabilities/a6_sec_misconf/description.ejs\n{ROOT}/views/vulnerabilities/a4_xxe/description.ejs\n{ROOT}/views/vulnerabilities/a3_sensitive_data/description.ejs\n{ROOT}/views/common/navigation.ejs\n{ROOT}/views/app/admin.ejs\n{ROOT}/views/login.ejs\n{ROOT}/views/app/usersearch.ejs\n{ROOT}/views/app/ping.ejs\n{ROOT}/views/vulnerabilities/a9_vuln_component/reference.ejs\n{ROOT}/views/vulnerabilities/ax_redirect/reference.ejs\n{ROOT}/views/vulnerabilities/a7_xss/reference.ejs\n{ROOT}/views/vulnerabilities/a8_ides/reference.ejs\n{ROOT}/views/vulnerabilities/a1_injection/reference.ejs\n{ROOT}/views/vulnerabilities/a5_broken_access_control/reference.ejs\n{ROOT}/views/vulnerabilities/a2_broken_auth/reference.ejs\n{ROOT}/views/vulnerabilities/a10_logging/reference.ejs\n{ROOT}/views/vulnerabilities/ax_csrf/reference.ejs\n{ROOT}/views/vulnerabilities/a6_sec_misconf/reference.ejs\n{ROOT}/views/vulnerabilities/a4_xxe/reference.ejs\n{ROOT}/views/vulnerabilities/a3_sensitive_data/reference.ejs\n{ROOT}/views/common/head.ejs\n{ROOT}/views/app/calc.ejs\n{ROOT}/models/index.js\n{ROOT}/core/passport.js\n{ROOT}/models/product.js\n{ROOT}/config/vulns.js\n{ROOT}/config/server.js\n{ROOT}/server.js\n{ROOT}/models/user.js\n{ROOT}/core/appHandler.js\n{ROOT}/core/authHandler.js\n{ROOT}/routes/app.js\n{ROOT}/public/assets/showdown.min.js\n{ROOT}/public/assets/jquery-3.2.1.min.js\n{ROOT}/routes/main.js\n{ROOT}/config/db.js\n{ROOT}/package.json\n{ROOT}/docker-compose.yml\n{ROOT}/entrypoint-dev.sh\n{ROOT}/entrypoint.sh\n{ROOT}/wait-for-it.sh\n{ROOT}/startup.sh\n{ROOT}/public/assets/fa/fonts/fontawesome-webfont.svg\n{ROOT}/docs/resources/powered-by.png\n{ROOT}/docs/resources/missing-fn-access.png\n{ROOT}/docs/resources/info-dis.png\n{ROOT}/docs/resources/cover.png\n{ROOT}/docs/resources/appsecco.png\n{ROOT}/docs/resources/rce.png\n{ROOT}/docs/resources/dvna.png\n{ROOT}/docs/resources/info-dis2.png\n{ROOT}/docs/resources/sqli2.png\n{ROOT}/docs/resources/xxe2.png\n{ROOT}/docs/resources/jse2.png\n{ROOT}/docs/resources/xss1.png\n{ROOT}/docs/resources/secmis1.png\n{ROOT}/docs/resources/idor1.png\n{ROOT}/docs/resources/sqli1.png\n{ROOT}/docs/resources/ci1.png\n{ROOT}/docs/resources/xxe1.png\n{ROOT}/docs/resources/jse1.png\n{ROOT}/public/assets/fa/fonts/fontawesome-webfont.ttf\n{ROOT}/public/assets/fa/fonts/FontAwesome.otf\n{ROOT}/public/assets/fa/fonts/fontawesome-webfont.woff\n{ROOT}/Dockerfile\n{ROOT}/docs/solution/a9-using-components-with-known-vulnerability.md\n{ROOT}/docs/solution/a7-xss.md\n{ROOT}/docs/solution/ax-unvalidated-redirects-and-forwards.md\n{ROOT}/docs/setup.md\n{ROOT}/docs/intro.md\n{ROOT}/docs/appsecco.md\n{ROOT}/docs/solution/a1-injection.md\n{ROOT}/docs/solution/a8-insecure-deserialization.md\n{ROOT}/docs/solution/a5-broken-access-control.md\n{ROOT}/docs/solution/a2-broken-auth.md\n{ROOT}/docs/solution/a10-insufficient-logging.md\n{ROOT}/docs/solution/a6-securty-misconfig.md\n{ROOT}/docs/solution/ax-csrf.md\n{ROOT}/docs/solution/a4-xxe.md\n{ROOT}/docs/solution/a3-sensitive-data-exposure.md\n{ROOT}/docs/SUMMARY.md\n{ROOT}/docs/README.md\n{ROOT}/README.md\n{ROOT}/LICENSE\n{ROOT}/public/assets/fa/fonts/fontawesome-webfont.woff2",
+    "id": "gl-all",
+    "is_error": false,
+    "name": "Glob"
+  },
+  {
+    "content": "Found 0 files:\n",
+    "id": "gl-hidden",
+    "is_error": false,
+    "name": "Glob"
+  },
+  {
+    "content": "Found 0 files:\n",
+    "id": "gl-dirs-only",
+    "is_error": false,
+    "name": "Glob"
+  },
+  {
+    "content": "Found 0 files:\n",
+    "id": "gl-none",
+    "is_error": false,
+    "name": "Glob"
+  },
+  {
+    "content": "Invalid input: Invalid glob pattern: Pattern syntax error near position {ROOT_LEN+5}: wildcards are either regular `*` or recursive `**`",
+    "id": "gl-bad",
+    "is_error": true,
+    "name": "Glob"
+  },
+  {
+    "content": "Permission denied: glob pattern may not escape the scan scope: /etc/*",
+    "id": "gl-abs-pattern",
+    "is_error": true,
+    "name": "Glob"
+  },
+  {
+    "content": "Permission denied: glob pattern may not escape the scan scope: ../*",
+    "id": "gl-parent-pattern",
+    "is_error": true,
+    "name": "Glob"
+  },
+  {
+    "content": "Permission denied: glob pattern may not escape the scan scope: views\\..\\..\\*",
+    "id": "gl-backslash-parent",
+    "is_error": true,
+    "name": "Glob"
+  },
+  {
+    "content": "Permission denied: read outside the scan scope is not allowed: /etc",
+    "id": "gl-outside-path",
+    "is_error": true,
+    "name": "Glob"
+  },
+  {
+    "content": "Found 0 files:\n",
+    "id": "gl-missing-path",
+    "is_error": false,
+    "name": "Glob"
+  },
+  {
+    "content": "Invalid input: 'pattern' is required",
+    "id": "gl-no-pattern",
+    "is_error": true,
+    "name": "Glob"
+  },
+  {
+    "content": "{\"next_offset\":64,\"paths\":[\"Dockerfile\",\"Dockerfile-dev\",\"LICENSE\",\"README.md\",\"config/db.js\",\"config/server.js\",\"config/vulns.js\",\"core/appHandler.js\",\"core/authHandler.js\",\"core/passport.js\",\"docker-compose.yml\",\"docs/README.md\",\"docs/SUMMARY.md\",\"docs/appsecco.md\",\"docs/intro.md\",\"docs/setup.md\",\"docs/solution/a1-injection.md\",\"docs/solution/a10-insufficient-logging.md\",\"docs/solution/a2-broken-auth.md\",\"docs/solution/a3-sensitive-data-exposure.md\",\"docs/solution/a4-xxe.md\",\"docs/solution/a5-broken-access-control.md\",\"docs/solution/a6-securty-misconfig.md\",\"docs/solution/a7-xss.md\",\"docs/solution/a8-insecure-deserialization.md\",\"docs/solution/a9-using-components-with-known-vulnerability.md\",\"docs/solution/ax-csrf.md\",\"docs/solution/ax-unvalidated-redirects-and-forwards.md\",\"entrypoint-dev.sh\",\"entrypoint.sh\",\"models/index.js\",\"models/product.js\",\"models/user.js\",\"package.json\",\"public/assets/fa/css/font-awesome.css\",\"public/assets/fa/css/font-awesome.min.css\",\"public/assets/fa/fonts/fontawesome-webfont.svg\",\"public/assets/fa/less/animated.less\",\"public/assets/fa/less/bordered-pulled.less\",\"public/assets/fa/less/core.less\",\"public/assets/fa/less/fixed-width.less\",\"public/assets/fa/less/font-awesome.less\",\"public/assets/fa/less/icons.less\",\"public/assets/fa/less/larger.less\",\"public/assets/fa/less/list.less\",\"public/assets/fa/less/mixins.less\",\"public/assets/fa/less/path.less\",\"public/assets/fa/less/rotated-flipped.less\",\"public/assets/fa/less/screen-reader.less\",\"public/assets/fa/less/stacked.less\",\"public/assets/fa/less/variables.less\",\"public/assets/fa/scss/_animated.scss\",\"public/assets/fa/scss/_bordered-pulled.scss\",\"public/assets/fa/scss/_core.scss\",\"public/assets/fa/scss/_fixed-width.scss\",\"public/assets/fa/scss/_icons.scss\",\"public/assets/fa/scss/_larger.scss\",\"public/assets/fa/scss/_list.scss\",\"public/assets/fa/scss/_mixins.scss\",\"public/assets/fa/scss/_path.scss\",\"public/assets/fa/scss/_rotated-flipped.scss\",\"public/assets/fa/scss/_screen-reader.scss\",\"public/assets/fa/scss/_stacked.scss\",\"public/assets/fa/scss/_variables.scss\"],\"total\":126}",
+    "id": "si-first",
+    "is_error": false,
+    "name": "SourceInventory"
+  },
+  {
+    "content": "{\"next_offset\":null,\"paths\":[\"public/assets/fa/scss/font-awesome.scss\",\"public/assets/jquery-3.2.1.min.js\",\"public/assets/showdown.min.js\",\"routes/app.js\",\"routes/main.js\",\"server.js\",\"startup.sh\",\"views/app/admin.ejs\",\"views/app/adminusers.ejs\",\"views/app/bulkproducts.ejs\",\"views/app/calc.ejs\",\"views/app/modifyproduct.ejs\",\"views/app/ping.ejs\",\"views/app/products.ejs\",\"views/app/useredit.ejs\",\"views/app/usersearch.ejs\",\"views/common/footer.ejs\",\"views/common/head.ejs\",\"views/common/navigation.ejs\",\"views/forgotpw.ejs\",\"views/learn.ejs\",\"views/login.ejs\",\"views/register.ejs\",\"views/resetpw.ejs\",\"views/vulnerabilities/a10_logging/description.ejs\",\"views/vulnerabilities/a10_logging/reference.ejs\",\"views/vulnerabilities/a10_logging/scenario.ejs\",\"views/vulnerabilities/a1_injection/description.ejs\",\"views/vulnerabilities/a1_injection/reference.ejs\",\"views/vulnerabilities/a1_injection/scenario.ejs\",\"views/vulnerabilities/a2_broken_auth/description.ejs\",\"views/vulnerabilities/a2_broken_auth/reference.ejs\",\"views/vulnerabilities/a2_broken_auth/scenario.ejs\",\"views/vulnerabilities/a3_sensitive_data/description.ejs\",\"views/vulnerabilities/a3_sensitive_data/reference.ejs\",\"views/vulnerabilities/a3_sensitive_data/scenario.ejs\",\"views/vulnerabilities/a4_xxe/description.ejs\",\"views/vulnerabilities/a4_xxe/reference.ejs\",\"views/vulnerabilities/a4_xxe/scenario.ejs\",\"views/vulnerabilities/a5_broken_access_control/description.ejs\",\"views/vulnerabilities/a5_broken_access_control/reference.ejs\",\"views/vulnerabilities/a5_broken_access_control/scenario.ejs\",\"views/vulnerabilities/a6_sec_misconf/description.ejs\",\"views/vulnerabilities/a6_sec_misconf/reference.ejs\",\"views/vulnerabilities/a6_sec_misconf/scenario.ejs\",\"views/vulnerabilities/a7_xss/description.ejs\",\"views/vulnerabilities/a7_xss/reference.ejs\",\"views/vulnerabilities/a7_xss/scenario.ejs\",\"views/vulnerabilities/a8_ides/description.ejs\",\"views/vulnerabilities/a8_ides/reference.ejs\",\"views/vulnerabilities/a8_ides/scenario.ejs\",\"views/vulnerabilities/a9_vuln_component/description.ejs\",\"views/vulnerabilities/a9_vuln_component/reference.ejs\",\"views/vulnerabilities/a9_vuln_component/scenario.ejs\",\"views/vulnerabilities/ax_csrf/description.ejs\",\"views/vulnerabilities/ax_csrf/reference.ejs\",\"views/vulnerabilities/ax_csrf/scenario.ejs\",\"views/vulnerabilities/ax_redirect/description.ejs\",\"views/vulnerabilities/ax_redirect/reference.ejs\",\"views/vulnerabilities/ax_redirect/scenario.ejs\",\"views/vulnerabilities/layout.ejs\",\"wait-for-it.sh\"],\"total\":126}",
+    "id": "si-second",
+    "is_error": false,
+    "name": "SourceInventory"
+  },
+  {
+    "content": "{\"next_offset\":null,\"paths\":[],\"total\":126}",
+    "id": "si-last",
+    "is_error": false,
+    "name": "SourceInventory"
+  },
+  {
+    "content": "{\"next_offset\":null,\"paths\":[],\"total\":126}",
+    "id": "si-past",
+    "is_error": false,
+    "name": "SourceInventory"
+  },
+  {
+    "content": "{\"next_offset\":64,\"paths\":[\"Dockerfile\",\"Dockerfile-dev\",\"LICENSE\",\"README.md\",\"config/db.js\",\"config/server.js\",\"config/vulns.js\",\"core/appHandler.js\",\"core/authHandler.js\",\"core/passport.js\",\"docker-compose.yml\",\"docs/README.md\",\"docs/SUMMARY.md\",\"docs/appsecco.md\",\"docs/intro.md\",\"docs/setup.md\",\"docs/solution/a1-injection.md\",\"docs/solution/a10-insufficient-logging.md\",\"docs/solution/a2-broken-auth.md\",\"docs/solution/a3-sensitive-data-exposure.md\",\"docs/solution/a4-xxe.md\",\"docs/solution/a5-broken-access-control.md\",\"docs/solution/a6-securty-misconfig.md\",\"docs/solution/a7-xss.md\",\"docs/solution/a8-insecure-deserialization.md\",\"docs/solution/a9-using-components-with-known-vulnerability.md\",\"docs/solution/ax-csrf.md\",\"docs/solution/ax-unvalidated-redirects-and-forwards.md\",\"entrypoint-dev.sh\",\"entrypoint.sh\",\"models/index.js\",\"models/product.js\",\"models/user.js\",\"package.json\",\"public/assets/fa/css/font-awesome.css\",\"public/assets/fa/css/font-awesome.min.css\",\"public/assets/fa/fonts/fontawesome-webfont.svg\",\"public/assets/fa/less/animated.less\",\"public/assets/fa/less/bordered-pulled.less\",\"public/assets/fa/less/core.less\",\"public/assets/fa/less/fixed-width.less\",\"public/assets/fa/less/font-awesome.less\",\"public/assets/fa/less/icons.less\",\"public/assets/fa/less/larger.less\",\"public/assets/fa/less/list.less\",\"public/assets/fa/less/mixins.less\",\"public/assets/fa/less/path.less\",\"public/assets/fa/less/rotated-flipped.less\",\"public/assets/fa/less/screen-reader.less\",\"public/assets/fa/less/stacked.less\",\"public/assets/fa/less/variables.less\",\"public/assets/fa/scss/_animated.scss\",\"public/assets/fa/scss/_bordered-pulled.scss\",\"public/assets/fa/scss/_core.scss\",\"public/assets/fa/scss/_fixed-width.scss\",\"public/assets/fa/scss/_icons.scss\",\"public/assets/fa/scss/_larger.scss\",\"public/assets/fa/scss/_list.scss\",\"public/assets/fa/scss/_mixins.scss\",\"public/assets/fa/scss/_path.scss\",\"public/assets/fa/scss/_rotated-flipped.scss\",\"public/assets/fa/scss/_screen-reader.scss\",\"public/assets/fa/scss/_stacked.scss\",\"public/assets/fa/scss/_variables.scss\"],\"total\":126}",
+    "id": "si-bad-offset",
+    "is_error": false,
+    "name": "SourceInventory"
+  },
+  {
+    "content": "Found 0 matching files:\nNo matches found.",
+    "id": "gr-empty-path",
+    "is_error": false,
+    "name": "Grep"
+  },
+  {
+    "content": "Found 0 files:\n",
+    "id": "gl-empty-path",
+    "is_error": false,
+    "name": "Glob"
+  },
+  {
+    "content": "Permission denied: read outside the scan scope is not allowed: /etc",
+    "id": "si-path-arg",
+    "is_error": true,
+    "name": "SourceInventory"
+  },
+  {
+    "content": "1\t{\n2\t  \"name\": \"dvna\",\n3\t  \"version\": \"0.0.1\",\n\nPage ends. Continue at offset 4.",
+    "id": "fr-after-unknown",
+    "is_error": false,
+    "name": "FileRead"
+  },
+  {
+    "content": "Tool 'Bash' not found",
+    "id": "unknown-first",
+    "is_error": true,
+    "name": "Bash"
+  }
+]

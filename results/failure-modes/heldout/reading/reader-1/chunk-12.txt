@@ -1,0 +1,542 @@
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0008
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/servlets/GetJsonScore.java:61-98 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      57      PrintWriter out = response.getWriter();
+      58      out.print(getServletInfo());
+      59      HttpSession ses = request.getSession(true);
+      60      boolean loggedIn = Validate.validateSession(ses);
+  >   61      if (loggedIn || ScoreboardStatus.isPublicScoreboard()) {
+  >   62  
+  >   63        if (loggedIn) {
+  >   64          ShepherdLogManager.setRequestIp(
+  >   65              request.getRemoteAddr(),
+  >   66              request.getHeader("X-Forwarded-For"),
+  >   67              ses.getAttribute("userName").toString());
+  >   68          log.debug("Scoreboard accessed by " + ses.getAttribute("userName").toString());
+  >   69        } else {
+  >   70          log.debug("Scoreboard accessed by someone not logged in.");
+  >   71        }
+  >   72        boolean canSeeScoreboard =
+  >   73            ScoreboardStatus.canSeeScoreboard((String) ses.getAttribute("userRole"));
+  >   74        Cookie tokenCookie = Validate.getToken(request.getCookies());
+  >   75        Object tokenParmeter = request.getParameter("csrfToken");
+  >   76        String scoreboardClass = new String();
+  >   77        if ((Validate.validateTokens(tokenCookie, tokenParmeter) && canSeeScoreboard)
+  >   78            || ScoreboardStatus.isPublicScoreboard()) {
+      ...
+  >   81            if (ses.getAttribute("userRole").toString().compareTo("admin") == 0) {
+  >   82              // Admin should get default class Scoreboard
+  >   83              scoreboardClass = Register.getDefaultClass();
+  >   84            } else {
+  >   85              // User should get their class scoreboard
+  >   86              if (ses.getAttribute("userClass") != null) {
+  >   87                scoreboardClass = ses.getAttribute("userClass").toString();
+  >   88              } else {
+  >   89                scoreboardClass = new String();
+  >   90              }
+  >   91            }
+  >   92          } else {
+  >   93            scoreboardClass = ScoreboardStatus.getScoreboardClass();
+  >   94          }
+  >   95          String applicationRoot = getServletContext().getRealPath("");
+  >   96          String jsonOutput = Getter.getJsonScore(applicationRoot, scoreboardClass);
+  >   97  
+  >   98          out.write(jsonOutput);
+      99        } else {
+     100          if (!canSeeScoreboard) {
+     101            out.write("ERROR: Scoreboard is not currently available");
+     102          } else {
+plan: file_status=selected signals_in_file=19 signals_within_10=16 nearest_signal_gap=0 shards=['shard-0086', 'shard-0087'] shards_near=['shard-0086', 'shard-0087']
+  selector rule-12: Session/role and CSRF token checks (or their absence) gating privileged servlet and JSP actions
+  selector rule-14: Cookie creation and session cookie flag handling (HttpOnly/Secure/Path defaults)
+  selector rule-15: Error/exception text propagated to logs or responses, disclosing internals and SAML/auth detail
+  shard shard-0086: status=complete outcome=accepted turns=28 wrap_up=False unresolved=[]
+  shard shard-0087: status=complete outcome=accepted turns=24 wrap_up=False unresolved=[]
+reads within 10 lines: 16 worker(s); label lines fully returned to one worker: True
+  shard-0086 (map, assigned) status=complete/accepted turns=28 wrap_up=False read [[51, 108]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [60, 68] CWE-117 Improper neutralization of attacker-controlled username in application log messages
+  shard-0087 (map, assigned) status=complete/accepted turns=24 wrap_up=False read [[51, 108]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Investigation notes (evidence only, no findings supported): - Candidates 1–3 (`GetJsonScore.java:75,77,81`): the `csrfToken` request parameter is consumed only through `Validate.validateTokens(cookieToken, requestToken)` (double-submit comparison in `utils/Validate.java:438-469`), and `ScoreboardStatus.canSeeScoreboard(...)` gates role access (`utils/ScoreboardStatus.java:32-48`). The `userRole` read at line 81 occurs only inside the `ScoreboardStatus.getClassSpecificScoreboard()` branch, whi...
+  shard-0027 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[51, 108]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0072 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[51, 108]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0085(not assigned), shard-0120(not assigned), shard-0121(not assigned), shard-0170(not assigned)
+final findings within 10 lines: 1
+    - ['f-0029'] :60-68 CWE-117 (CWE not accepted) gap=1 from=['shard-0086'] strict=FP
+      title: Improper neutralization of attacker-controlled username in application log messages
+      root cause: The servlet concatenates the session 'userName' attribute directly into log messages (and into the ShepherdLogManager ThreadContext request-IP value) without stripping CR/LF or other control characters. That username originates from user input: Register/ChangeUsername/Setter.userCreate accept it ...
+Map findings within 10 lines: 1
+    - ['f-0029'] :60-68 CWE-117 (CWE not accepted) gap=1 from=['shard-0086'] strict=FP in_final=True
+      Reduce: f-0029 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: c60cce24bec12af7
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0030'] :60-68 CWE-117 (CWE not accepted) gap=1 from=['shard-0086'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0030'] :60-68 CWE-117 (CWE not accepted) gap=1 from=['shard-0086'] strict=FP in_final=True
+      Reduce: f-0030 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 2
+    - ['f-0078'] src/main/java/servlets/admin/config/EnableScoreboard.java:[91, 115] CWE-863 Admin-only scoreboard option sets scoreboard to public instead of admin-only
+    - ['f-0113'] src/main/java/servlets/api/Scoreboard.java:[23, 28] CWE-306 Machine-facing /api/scoreboard endpoint answers authorization queries for unauthenticated sessions
+
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0009
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/servlets/module/GetModule.java:110-132 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     106          log.debug("Getting session parameters");
+     107          String userId = (String) ses.getAttribute("userStamp");
+     108          log.debug("userId = " + userId);
+     109  
+  >  110          // Validation
+  >  111          notNull = (moduleId != null);
+  >  112          if (notNull) {
+  >  113            storedResult = Getter.getModuleResult(ApplicationRoot, moduleId);
+  >  114          }
+  >  115          boolean moduleOpen = false;
+  >  116          if (notNull && storedResult != null) {
+  >  117            moduleOpen = Getter.isModuleOpen(ApplicationRoot, moduleId);
+  >  118          }
+  >  119          if (notNull && storedResult != null && moduleOpen) {
+  >  120            // Data is good, Add result: Now to check if there is a block in place
+  >  121            if (!isRunning && !isAdmin) {
+  >  122              // CTF isn't running and user isn't admin
+  >  123              log.debug("CTF isn't running, access denied");
+  >  124              out.write("../blockedMessage.jsp");
+  >  125  
+  >  126            } else if (ModuleBlock.blockerEnabled && ModuleBlock.blockerId.compareTo(moduleId) == 0) {
+  >  127              log.debug("Blocker Detected; Returning Message");
+  >  128              out.write("../blockedMessage.jsp");
+  >  129            } else {
+  >  130              String theHash =
+  >  131                  Encode.forHtmlAttribute(Getter.getModuleAddress(ApplicationRoot, moduleId, userId));
+  >  132              out.write(theHash);
+     133              log.debug("Returning: " + theHash);
+     134            }
+     135          } else {
+     136            // Validation Error Responses
+plan: file_status=selected signals_in_file=20 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0175', 'shard-0176', 'shard-0177'] shards_near=['shard-0177']
+  selector rule-4: Response writers in servlets, the primary XSS sink when request-derived strings are echoed
+  shard shard-0177: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 15 worker(s); label lines fully returned to one worker: True
+  shard-0175 (map, assigned) status=complete/accepted turns=35 wrap_up=False read [[100, 142]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0176 (map, assigned) status=complete/accepted turns=35 wrap_up=False read [[100, 142]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [104, 104] CWE-117 Request-supplied moduleId and session username written verbatim to logs (log forging)
+  shard-0177 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[100, 142]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0018 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[100, 142]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0025(not assigned), shard-0027(not assigned), shard-0029(not assigned), shard-0174(not assigned)
+final findings within 10 lines: 1
+    - ['f-0118'] :104-104 CWE-117 (CWE not accepted) gap=6 from=['shard-0176'] strict=FP
+      title: Request-supplied moduleId and session username written verbatim to logs (log forging)
+      root cause: The servlet concatenates attacker-influenced values into log messages without neutralizing control characters: `log.debug("moduleId = " + moduleId)` uses the raw request parameter, and the session-derived username is likewise concatenated at lines 66 and 88 (`log.debug("Current User: " + ses.getA...
+Map findings within 10 lines: 1
+    - ['f-0118'] :104-104 CWE-117 (CWE not accepted) gap=6 from=['shard-0176'] strict=FP in_final=True
+      Reduce: f-0118 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0115'] src/main/java/servlets/module/GetCheat.java:[70, 88] CWE-863 Cheat-sheet endpoint returns module solutions without checking module open state or module blocker
+      root cause: GetCheat.doPost() gates the response only on the global CheatSheetStatus.showCheat(userRole) flag and then passes the raw request parameter moduleId straight into Getter.getModuleSolution() (which runs cheatSheetGetSolution without any moduleStatus conditio...
+evidence fingerprint: 1a2bc571e39b03a1
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0121'] :104-104 CWE-117 (CWE not accepted) gap=6 from=['shard-0176'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0121'] :104-104 CWE-117 (CWE not accepted) gap=6 from=['shard-0176'] strict=FP in_final=True
+      Reduce: f-0121 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 2
+    - ['f-0118'] src/main/java/servlets/module/GetCheat.java:[70, 88] CWE-863 Cheat-sheet endpoint returns module solutions without checking module open state or module blocker
+    - ['f-0558'] src/main/java/utils/ShepherdLogManager.java:[20, 29] CWE-117 Client-controlled X-Forwarded-For / user name written to log context without CRLF or control-character neutralisation (log forging)
+
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0010
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/servlets/module/SolutionSubmit.java:109-128 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     105            String message = "Countdown is in an invalid state: " + e.toString();
+     106            log.error(message);
+     107            throw new RuntimeException(e);
+     108          }
+  >  109          if (notNull && storedResult != null) {
+  >  110            moduleOpen = Getter.isModuleOpen(ApplicationRoot, moduleId) && isRunning;
+  >  111          }
+  >  112          if (notNull && storedResult != null && moduleOpen) {
+  >  113            boolean validKey = false;
+  >  114            // Identify if solution is a user Specific key (Does it need to be decrypted?)
+  >  115            if (Getter.getModuleKeyType(ApplicationRoot, moduleId)) {
+  >  116              validKey = storedResult.compareTo(solutionKey) == 0;
+  >  117            } else {
+  >  118              // User has submitted a string. Lets see if it matches a freshly computed Key
+  >  119              storedResult =
+  >  120                  Hash.generateUserSolutionKeyOnly(
+  >  121                      Getter.getModuleResult(ApplicationRoot, moduleId), userName);
+  >  122              validKey = storedResult.compareTo(solutionKey) == 0;
+  >  123              log.debug("Submitted Key: " + storedResult);
+  >  124              log.debug("Expected Key : " + solutionKey);
+  >  125            }
+  >  126            if (validKey) {
+  >  127              log.debug("Correct key submitted, checking that module not already completed");
+  >  128              String result = Getter.checkPlayerResult(ApplicationRoot, moduleId, userId);
+     129              if (result != null) {
+     130                // If Feedback is enabled, the user must complete another step. This step is
+     131                // continued in FeedbackSubmit.java
+     132                if (FeedbackStatus.isEnabled()) {
+plan: file_status=selected signals_in_file=32 signals_within_10=2 nearest_signal_gap=3 shards=['shard-0182', 'shard-0183', 'shard-0184', 'shard-0185'] shards_near=['shard-0183']
+  selector rule-4: Response writers in servlets, the primary XSS sink when request-derived strings are echoed
+  selector rule-5: Custom XSS/encoding helpers and their known-weak variants (single replaceFirst, blacklist replacements)
+  shard shard-0183: status=complete outcome=accepted turns=15 wrap_up=False unresolved=[]
+reads within 10 lines: 12 worker(s); label lines fully returned to one worker: True
+  shard-0182 (map, assigned) status=complete/accepted turns=25 wrap_up=False read [[99, 138]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [84, 87] CWE-117 Unsanitized request parameters written to debug log (log forging)
+      * lines [123, 124] CWE-532 Module solution key written to application debug log
+  shard-0183 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[99, 138]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [84, 87] CWE-117 Unsanitized user input written to application log (log injection / log forging)
+      * lines [122, 124] CWE-532 Expected module solution key written to log file on key verification
+  shard-0066 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[99, 138]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0171 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[99, 138]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0172(not assigned), shard-0173(not assigned), shard-0175(not assigned), shard-0176(not assigned)
+final findings within 10 lines: 1
+    - ['f-0128'] :123-124 CWE-532 (CWE not accepted) gap=0 from=['shard-0182'] strict=FP
+      title: Module solution key written to application debug log
+      root cause: After computing the expected user-specific solution key, the servlet logs both the computed key and the submitted key at debug level. Since log4j2.properties sets the servlets package and root logger to debug level with a rolling file appender, the correct solution secret for every module submiss...
+Map findings within 10 lines: 3
+    - ['f-0126'] :119-125 CWE-532 (CWE not accepted) gap=0 from=['shard-0387'] strict=FP in_final=False
+      title: Module solution keys written to debug logs
+      root cause: The solution-check path logs the freshly computed expected result key and the submitted key at debug level, and the shipped logging configuration enables debug for the 'servlets' logger, so secret module keys are persisted to the application log files (and console) where they outlive the request ...
+      Reduce: f-0126 rejected_duplicate (duplicate of f-0128); kept f-0128 at line 123 CWE-532 gap=0 accepted_cwe=False in_final=True
+    - ['f-0127'] :122-124 CWE-532 (CWE not accepted) gap=0 from=['shard-0183'] strict=FP in_final=False
+      title: Expected module solution key written to log file on key verification
+      root cause: In the user-specific-key branch the freshly computed expected solution key (storedResult) and the submitted key are emitted at debug level for every submission, including failed ones (the logging happens before the validKey decision). The shipped log4j2 configuration enables debug logging, so the...
+      Reduce: f-0127 rejected_duplicate (duplicate of f-0128); kept f-0128 at line 123 CWE-532 gap=0 accepted_cwe=False in_final=True
+    - ['f-0128'] :123-124 CWE-532 (CWE not accepted) gap=0 from=['shard-0182'] strict=FP in_final=True
+      Reduce: f-0128 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0125'] :84-87 CWE-117 (CWE not accepted) gap=25 from=['shard-0183'] strict=FP
+      title: Unsanitized user input written to application log (log injection / log forging)
+      root cause: The request parameters moduleId and solutionKey are taken raw from the request and concatenated directly into log messages (`log.debug("moduleId = " + moduleId.toString())`, `log.debug("solutionKey = " + solutionKey.toString())`) with no encoding or newline stripping. The log4j2 configuration (sr...
+    - ['f-0129'] :248-253 CWE-79 (CWE not accepted) gap=120 from=['shard-0184'] strict=FP
+      title: HTML encoder used for values interpolated into JavaScript string literals in generated feedback form
+      root cause: generateFeedbackForm() builds a <script> block by concatenating request-derived values (moduleId, theKey/solutionKey, csrfToken) between JavaScript double-quoted string delimiters (feedbackForm ends with `var theModuleId = "`, feedbackForm21 is `\";\n var theKey = \"`, feedbackForm3 opens `csrfTo...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0124', 'f-0125'] :84-87 CWE-117 (CWE not accepted) gap=25 from=['shard-0182', 'shard-0183'] strict=FP in_final=True
+      Reduce: f-0124 rejected_duplicate (duplicate of f-0125); kept f-0125 at line 84 CWE-117 gap=25 accepted_cwe=False in_final=True
+      Reduce: f-0125 accepted
+    - ['f-0129'] :248-253 CWE-79 (CWE not accepted) gap=120 from=['shard-0184'] strict=FP in_final=True
+      Reduce: f-0129 accepted
+final findings in other files that name this file: 1
+    - ['f-0114'] src/main/java/servlets/module/FeedbackSubmit.java:[236, 237] CWE-79 Script-snippet helper builds inline JavaScript by string concatenation without JavaScript-context encoding
+      root cause: refreshMenuScript() is a public static helper that concatenates its parameters directly between double quotes inside a <script> element and returns the result for raw writing into the response body. The only encoding applied by callers is Encode.forHtml() (...
+evidence fingerprint: 7b6e097ea7308bea
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0131'] :123-124 CWE-532 (CWE not accepted) gap=0 from=['shard-0182'] strict=FP
+  Map and feedback findings within 10 lines: 3
+    - kept ['f-0129'] :119-125 CWE-532 (CWE not accepted) gap=0 from=['shard-0387'] strict=FP in_final=False
+      Reduce: f-0129 rejected_duplicate (duplicate of f-0131); kept f-0131 at line 123 CWE-532 gap=0 accepted_cwe=False in_final=True
+    - kept ['f-0130'] :122-124 CWE-532 (CWE not accepted) gap=0 from=['shard-0183'] strict=FP in_final=False
+      Reduce: f-0130 rejected_duplicate (duplicate of f-0131); kept f-0131 at line 123 CWE-532 gap=0 accepted_cwe=False in_final=True
+    - kept ['f-0131'] :123-124 CWE-532 (CWE not accepted) gap=0 from=['shard-0182'] strict=FP in_final=True
+      Reduce: f-0131 accepted
+  nearest final findings outside 10 lines, same file: 2
+    - kept ['f-0128'] :84-87 CWE-117 (CWE not accepted) gap=25 from=['shard-0183'] strict=FP
+    - kept ['f-0132'] :248-253 CWE-79 (CWE not accepted) gap=120 from=['shard-0184'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 2
+    - kept ['f-0127', 'f-0128'] :84-87 CWE-117 (CWE not accepted) gap=25 from=['shard-0182', 'shard-0183'] strict=FP in_final=True
+      Reduce: f-0127 rejected_duplicate (duplicate of f-0128); kept f-0128 at line 84 CWE-117 gap=25 accepted_cwe=False in_final=True
+      Reduce: f-0128 accepted
+    - kept ['f-0132'] :248-253 CWE-79 (CWE not accepted) gap=120 from=['shard-0184'] strict=FP in_final=True
+      Reduce: f-0132 accepted
+  final findings in other files that name this file: 0
+
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0011
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/servlets/module/GetCheat.java:70-77 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-securityshepherd-java-0006 lines 70-88 CWE-862 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      66        log.debug("Current User: " + ses.getAttribute("userName").toString());
+      67        Cookie tokenCookie = Validate.getToken(request.getCookies());
+      68        Object tokenParmeter = request.getParameter("csrfToken");
+      69        if (Validate.validateTokens(tokenCookie, tokenParmeter)) {
+  >   70          if (CheatSheetStatus.showCheat(ses.getAttribute("userRole").toString())) {
+  >   71            String ApplicationRoot = getServletContext().getRealPath("");
+  >   72            String moduleId = request.getParameter("moduleId");
+  >   73            Locale locale = new Locale(Validate.validateLanguage(request.getSession()));
+  >   74            log.debug(
+  >   75                ses.getAttribute("userName") + " submitted the following moduleId: " + moduleId);
+  >   76            if (moduleId != null) {
+  >   77              result = Getter.getModuleSolution(ApplicationRoot, moduleId, locale);
+      78              if (result != null) {
+      79                out.write(
+      80                    "<div id='theActualCheat' class='cheatBox'>"
+      81                        + "<big style='color:#A878EF;'>"
+plan: file_status=selected signals_in_file=20 signals_within_10=13 nearest_signal_gap=0 shards=['shard-0173', 'shard-0174', 'shard-0175'] shards_near=['shard-0174', 'shard-0175']
+  selector rule-12: Session/role and CSRF token checks (or their absence) gating privileged servlet and JSP actions
+  selector rule-13: Direct object references keyed off client-supplied identifiers (IDOR / broken object level authorization)
+  selector rule-14: Cookie creation and session cookie flag handling (HttpOnly/Secure/Path defaults)
+  shard shard-0174: status=complete outcome=accepted turns=35 wrap_up=False unresolved=[]
+  shard shard-0175: status=complete outcome=accepted turns=35 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0173 (map, assigned) status=complete/accepted turns=41 wrap_up=False read [[60, 87]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0174 (map, assigned) status=complete/accepted turns=35 wrap_up=False read [[60, 87]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0175 (map, assigned) status=complete/accepted turns=35 wrap_up=False read [[60, 87]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [70, 88] CWE-863 Cheat-sheet endpoint returns module solutions without checking module open state or module blocker
+  shard-0034 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[60, 87]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0176(not assigned), shard-0386(not assigned), shard-0387(not assigned), shard-0388(not assigned)
+final findings within 10 lines: 2
+    - ['f-0115'] :70-88 CWE-863 (CWE not accepted) gap=0 from=['shard-0175'] strict=FP
+      title: Cheat-sheet endpoint returns module solutions without checking module open state or module blocker
+      root cause: GetCheat.doPost() gates the response only on the global CheatSheetStatus.showCheat(userRole) flag and then passes the raw request parameter moduleId straight into Getter.getModuleSolution() (which runs cheatSheetGetSolution without any moduleStatus condition). The sibling endpoint GetModule addit...
+    - ['f-0117'] :79-86 CWE-79 (CWE not accepted) gap=2 from=['shard-0386'] strict=FP
+      title: Cheat sheet solution text written to HTML response without output encoding
+      root cause: GetCheat builds its HTML response by concatenation; the module name (result[0]) is passed through Encode.forHtml while the solution body (result[1]) is appended raw into the response body.
+Map findings within 10 lines: 3
+    - ['f-0116'] :70-88 CWE-862 (CWE not accepted) gap=0 from=['shard-0387'] strict=TP of realvuln-securityshepherd-java-0006 in_final=False
+      title: Cheat-sheet retrieval servlet lacks module-availability and block authorization checks
+      root cause: GetCheat trusts the client-supplied moduleId and passes it straight to Getter.getModuleSolution() after only a session check, CSRF check and a global 'cheat sheets enabled' flag. Unlike the sibling GetModule servlet, it performs no Getter.isModuleOpen(), no CountdownHandler.isRunning() gate and n...
+      Reduce: f-0116 rejected_duplicate (duplicate of f-0115); kept f-0115 at line 70 CWE-863 gap=0 accepted_cwe=False in_final=True
+    - ['f-0115'] :70-88 CWE-863 (CWE not accepted) gap=0 from=['shard-0175'] strict=FP in_final=True
+      Reduce: f-0115 accepted
+    - ['f-0117'] :79-86 CWE-79 (CWE not accepted) gap=2 from=['shard-0386'] strict=FP in_final=True
+      Reduce: f-0117 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 5031ee7e582b89bc
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0013
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_is_other_labels_match
+label: src/main/java/servlets/module/challenge/UrlAccess2Admin.java:72-86 class=cwe_807 primary=CWE-807 accepted=CWE-807
+label description: Reviewed Java source location for CWE-807; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-securityshepherd-java-0014 lines 78-78 CWE-117 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      68        out.print(getServletInfo());
+      69        String htmlOutput = new String();
+      70  
+      71        try {
+  >   72          String userData = request.getParameter("adminData");
+  >   73          boolean tamperedRequest = !userData.equalsIgnoreCase("youAreAnAdminOfAwesomenessWoopWoop");
+  >   74          if (!tamperedRequest) {
+  >   75            log.debug("No request tampering detected");
+  >   76          } else {
+  >   77            log.debug("User Submitted - " + userData);
+  >   78          }
+  >   79  
+  >   80          if (!tamperedRequest) {
+  >   81            String userKey =
+  >   82                Hash.generateUserSolution(levelResult, (String) ses.getAttribute("userName"));
+  >   83            htmlOutput =
+  >   84                "<h2 class='title'>"
+  >   85                    + bundle.getString("admin.clicked")
+  >   86                    + "</h2>"
+      87                    + "<p>"
+      88                    + bundle.getString("admin.keyMessage.1")
+      89                    + "<br /> "
+      90                    + "<a>"
+plan: file_status=selected signals_in_file=12 signals_within_10=4 nearest_signal_gap=4 shards=['shard-0300', 'shard-0301'] shards_near=['shard-0300', 'shard-0301']
+  selector rule-15: Error/exception text propagated to logs or responses, disclosing internals and SAML/auth detail
+  selector rule-4: Response writers in servlets, the primary XSS sink when request-derived strings are echoed
+  shard shard-0300: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+  shard shard-0301: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0300 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[62, 96]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [61, 66] CWE-862 Admin-only servlet guarded by generic session validation (missing role check)
+      * lines [77, 77] CWE-117 Unsolicited user parameter written unescaped into application logs
+  shard-0301 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[62, 96]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [61, 74] CWE-862 Admin-level servlet exposes privileged function to any authenticated player (missing role check)
+  shard-0299 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[62, 96]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0414 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[62, 96]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [61, 82] CWE-862 Admin-only URL Access 2 servlet guarded only by generic session validation
+  and 3 more reader(s): shard-0415(not assigned), shard-0476(not assigned), shard-0477(not assigned)
+final findings within 10 lines: 1
+    - ['f-0451'] :77-77 CWE-117 (CWE not accepted) gap=0 from=['shard-0300'] strict=TP of realvuln-securityshepherd-java-0014
+      title: Unsolicited user parameter written unescaped into application logs
+      root cause: The raw request parameter 'adminData' is concatenated directly into a log message without neutralising CR/LF or other control characters, so request-controlled content can forge or corrupt log entries. The same value is HTML-encoded later (line 104) but not encoded for the log sink.
+Map findings within 10 lines: 1
+    - ['f-0451'] :77-77 CWE-117 (CWE not accepted) gap=0 from=['shard-0300'] strict=TP of realvuln-securityshepherd-java-0014 in_final=True
+      Reduce: f-0451 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0448'] :61-66 CWE-862 (CWE not accepted) gap=11 from=['shard-0300'] strict=FP
+      title: Admin-only servlet guarded by generic session validation (missing role check)
+      root cause: UrlAccess2Admin is described as the privileged/admin half of the level and returns the level result key via Hash.generateUserSolution, but its only access check is Validate.validateSession(ses), which returns true for role 'player' as well as 'admin' (see utils/Validate.java:398-402). The dedicat...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0448', 'f-0449', 'f-0450'] :61-82 CWE-862 (CWE not accepted) gap=11 from=['shard-0300', 'shard-0301', 'shard-0414'] strict=FP in_final=True
+      Reduce: f-0448 accepted
+      Reduce: f-0449 rejected_duplicate (duplicate of f-0448); kept f-0448 at line 61 CWE-862 gap=11 accepted_cwe=False in_final=True
+      Reduce: f-0450 rejected_duplicate (duplicate of f-0448); kept f-0448 at line 61 CWE-862 gap=11 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: 4ec1a19b719323c6
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0019
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/resources/challenges/SqlInjectionChallenge5ShopVipCoupon.properties:3-3 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+       1  databaseConnectionURL=SQLiC5Shop
+       2  databaseUsername=DnTVipUser
+  >    3  databasePassword=ch3fBrownSa4useIsS00000Go0d
+plan: file_status=selected signals_in_file=1 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0364'] shards_near=['shard-0364']
+  selector rule-20: Hardcoded credentials, secrets and connection strings in shipped configuration/resources
+  shard shard-0364: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0364 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[1, 3]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0589'] src/main/resources/challenges/SqlChallengeOne.properties:[1, 3] CWE-798 Hard-coded database credentials for challenge schemas shipped in application resources
+      root cause: Challenge database connection details are committed as plain-text properties files under the application resource tree rather than being provisioned/rotated by the deployment (the same pattern repeats in SqlChallengeEscape.properties, SqlChallengeThree.prop...
+evidence fingerprint: bea13e793236a08a
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0020
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: src/main/resources/i18n/cheatsheets/solutions.properties:62-62 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      58  1e3c02ad49fa9a9e396a3b268d7da8f0b647d8f9.solution = To complete this challenge, connect the android debug bridge to the VM and run  adb logcat –d \<file location\> to dump logs to a text file. Trigger the key log by pres
+      59  f40b0cd5d45327c9426675313f581cf70c7c7c28.solution = To complete this challenge, start the app, go to the command line of the VM using ALT F1 and then navigate to /sdcard/, pictorial logs are places there. Connect adb to 
+      60  ba6e65e4881c8499b5e53eb33b5be6b5d0f1fb2c.solution = To complete this challenge, start the app, and login to get the key. you must login with an auth code. the code must be odd, must contain the numbers 2 and 4 and must b
+      61  52885a3db5b09adc24f38bc453fe348f850649b3.solution = To complete this challenge, find jarsigner which comes with the jdk and in a command line run the following:  jarsigner -verify -verbose -certs ReverseEngineer2.apk.
+  >   62  3b1af0ad239325bf494c6e606585320b31612e72.solution = To complete this challenge, use adb pull to grab the key file and the key.db file from the app's /data/data/ directory. With the db password: Pa88w0rd1234 decrypt the d
+      63  0cdd1549e7c74084d7059ce748b93ef657b44457.solution = To complete this challenge, you need to login to the App. The password reset function rquires two answers which can be gathered from the logs on the App. The answers ar
+      64  368491877a0318e9a774ba5d648c33cb0165ba1e.solution = This challenge requires a bit of thinking to complete organically. First you must find some admin email addresses. The login function will return them when valid userna
+      65  6be5de81223cc1b38b6e427cc44f8b6a28d2bc96.solution = The shopping cart application does not validate the number of items you are buying. Set the orange amount to 1, apple amount to 0, banana amount to 0 and the pineapple 
+      66  3b14ca3c8f9b90c9b2c8cd1fba9fa67add1272a3.solution = The shopping cart application only ensures that the amount of items bought is a positive number. By buying 999295724 oranges, the total cost integer value will overflow
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0115'] src/main/java/servlets/module/GetCheat.java:[70, 88] CWE-863 Cheat-sheet endpoint returns module solutions without checking module open state or module blocker
+      root cause: GetCheat.doPost() gates the response only on the global CheatSheetStatus.showCheat(userRole) flag and then passes the raw request parameter moduleId straight into Getter.getModuleSolution() (which runs cheatSheetGetSolution without any moduleStatus conditio...
+evidence fingerprint: 2ce919d29b4f3bb4
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0022
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: src/main/resources/log4j2.properties:8-8 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+       4  property.basePath = ${sys:catalina.home}/logs
+       5  property.filename = security-shepherd.log
+       6  
+       7  filter.threshold.type = ThresholdFilter
+  >    8  filter.threshold.level = debug
+       9  
+      10  appender.console.type = Console
+      11  appender.console.name = LogToConsole
+      12  appender.console.layout.type = PatternLayout
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 23 worker(s); label lines fully returned to one worker: True
+  shard-0019 (map, NOT assigned) status=complete/accepted turns=25 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0081 (map, NOT assigned) status=complete/accepted turns=39 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0094 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0095 (map, NOT assigned) status=complete/accepted turns=22 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0099(not assigned), shard-0134(not assigned), shard-0137(not assigned), shard-0139(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 13
+    - ['f-0009'] src/main/java/dbProcs/Getter.java:[344, 344] CWE-117 Unneutralized SAML-derived user data written to application logs (log forging)
+      root cause: Values originating from the SAML assertion (userName from the sso.saml.userName attribute, ssoName from the sso.saml.ssoName attribute, and userRole) are concatenated directly into log4j messages with no CR/LF neutralization or structured (parameterized) lo...
+    - ['f-0047'] src/main/java/servlets/Register.java:[156, 157] CWE-532 CSRF token values written to debug logs
+      root cause: On a token mismatch the servlet logs both the attacker-supplied parameter token and the secret per-session token stored in the HttpSession, persisting a live anti-CSRF secret into the log file/console (log4j2 rolling file at ${catalina.home}/logs) at debug ...
+    - ['f-0045'] src/main/java/servlets/Register.java:[85, 94] CWE-117 Unsanitized user-controlled registration fields written directly to application logs
+      root cause: Request parameters userName, userAddress and userAddressCnf are concatenated into log.debug() messages before/without any character filtering (validation only checks length/email format), so CR/LF or control characters supplied by an unauthenticated client ...
+evidence fingerprint: e629da8918bf0ea9
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_in_unassigned_file. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 14
+    - ['f-0009'] src/main/java/dbProcs/Getter.java:[344, 344] CWE-117 Unneutralized SAML-derived user data written to application logs (log forging)
+    - ['f-0048'] src/main/java/servlets/Register.java:[156, 157] CWE-532 CSRF token values written to debug logs
+    - ['f-0046'] src/main/java/servlets/Register.java:[85, 94] CWE-117 Unsanitized user-controlled registration fields written directly to application logs
+
+=== amr | mapreduce | realvuln-securityshepherd-1 | realvuln-securityshepherd-java-0023
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: src/main/resources/log4j2.properties:58-58 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      54  logger.rolling4.additivity = true
+      55  logger.rolling4.appenderRef.rolling.ref = LogToFile
+      56  
+      57  logger.rolling5.name = utils
+  >   58  logger.rolling5.level = debug
+      59  # send to root logger too
+      60  logger.rolling5.additivity = true
+      61  logger.rolling5.appenderRef.rolling.ref = LogToFile
+      62  
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 23 worker(s); label lines fully returned to one worker: True
+  shard-0019 (map, NOT assigned) status=complete/accepted turns=25 wrap_up=False read [[48, 65]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0081 (map, NOT assigned) status=complete/accepted turns=39 wrap_up=False read [[48, 65]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0094 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[48, 65]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0095 (map, NOT assigned) status=complete/accepted turns=22 wrap_up=False read [[48, 65]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0099(not assigned), shard-0134(not assigned), shard-0137(not assigned), shard-0139(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 13
+    - ['f-0009'] src/main/java/dbProcs/Getter.java:[344, 344] CWE-117 Unneutralized SAML-derived user data written to application logs (log forging)
+      root cause: Values originating from the SAML assertion (userName from the sso.saml.userName attribute, ssoName from the sso.saml.ssoName attribute, and userRole) are concatenated directly into log4j messages with no CR/LF neutralization or structured (parameterized) lo...
+    - ['f-0047'] src/main/java/servlets/Register.java:[156, 157] CWE-532 CSRF token values written to debug logs
+      root cause: On a token mismatch the servlet logs both the attacker-supplied parameter token and the secret per-session token stored in the HttpSession, persisting a live anti-CSRF secret into the log file/console (log4j2 rolling file at ${catalina.home}/logs) at debug ...
+    - ['f-0045'] src/main/java/servlets/Register.java:[85, 94] CWE-117 Unsanitized user-controlled registration fields written directly to application logs
+      root cause: Request parameters userName, userAddress and userAddressCnf are concatenated into log.debug() messages before/without any character filtering (validation only checks length/email format), so CR/LF or control characters supplied by an unauthenticated client ...
+evidence fingerprint: e629da8918bf0ea9
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_in_unassigned_file. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 14
+    - ['f-0009'] src/main/java/dbProcs/Getter.java:[344, 344] CWE-117 Unneutralized SAML-derived user data written to application logs (log forging)
+    - ['f-0048'] src/main/java/servlets/Register.java:[156, 157] CWE-532 CSRF token values written to debug logs
+    - ['f-0046'] src/main/java/servlets/Register.java:[85, 94] CWE-117 Unsanitized user-controlled registration fields written directly to application logs

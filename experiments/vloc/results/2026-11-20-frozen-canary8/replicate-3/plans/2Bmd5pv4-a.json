@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-61: UNIX Symbolic Link (Symlink) Following — The product, when opening a file or directory, does not sufficiently account for when the file is a symbolic link that resolves to a target outside of the intended control sphere. This could allow an attacker to cause the product to operate on unauthorized files.\n\nCWE-363: Race Condition Enabling Link Following — The product checks the status of a file or directory before accessing it, which produces a race condition in which the file can be replaced with a link before the access is performed, causing the product to access the wrong file.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "602964ef991ed554d9df463202728a8ad831866a0f7ba643e55d6b3ff721f0eb",
+  "snapshot_sha256": "096619f0f4de993ea809b857e6a36d1423720d4fa1ffc3c212455fdfcac78845",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Relabel entry point and its hard-coded protection list: chcon compares the caller-supplied path string against excludePaths before any symlink resolution, so a link path that does not literally match a protected path reaches the labeling code.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func chcon|excludePaths|SELinux relabeling of|TrimSuffix\\(fpath"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Recursive relabel driver: rchcon decides fastMode from lFileLabel and then delegates the tree walk, which is where followed links / path re-resolution decide which objects actually get labeled.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "rchcon|fastMode|cLabel"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Label read/write primitives that differ only by follow/no-follow semantics (Setxattr vs Lsetxattr, Getxattr vs Lgetxattr); these are the sinks where a path resolving through a link labels an unintended target, and where a get-then-set pair forms the race window.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "unix\\.(L?[Ss]etxattr|L?[Gg]etxattr)|func (lSetFileLabel|setFileLabel|lFileLabel|fileLabel|lgetxattr|getxattr)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Path inspection and resolution call sites: absence of EvalSymlinks/Lstat before label operations, or Stat/open calls performed on an attacker-influenced path, is the core evidence for insufficient symlink accounting.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "EvalSymlinks|Lstat|os\\.Stat|ModeSymlink|os\\.Open(File)?\\(|unix\\.(Stat|Lstat|Open)"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Public label API surface that documents or performs symlink-following behavior (SetFileLabel, LsetFileLabel, Chcon, label.Relabel), i.e. the externally reachable entry points for the weakness.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func (SetFileLabel|LsetFileLabel|Chcon|Relabel)\\b|following symlinks|not following symlinks"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Concurrent tree walkers in pkg/pwalk and pkg/pwalkdir: callbacks receive a path string plus metadata gathered earlier and may re-open or re-label that path after the tree changes, which is the race window exploited by link substitution.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/pwalk",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "filepath\\.Walk(Dir)?\\(|pwalk(dir)?\\.Walk|fs\\.DirEntry|os\\.FileInfo|walkFn\\(|walkArgs"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Configuration/policy files opened purely by path (mounted config, contexts, policy root) that influence labels; if the open follows a link, the label source can come from outside the intended control sphere.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Open\\((selinuxConfig|contextFile|fpath|userPath|defaultPath)|openContextFile|readConfig|policyRoot\\(|filepath\\.Join\\(policyRoot"
+        }
+      }
+    ],
+    "limitations": "Lexical selectors only locate candidate text; they do not resolve aliases, interface dispatch (selinux_linux.go vs selinux_stub.go build-tag variants), or dataflow from caller-supplied paths into lSetFileLabel/setFileLabel, so an actual symlink-following or TOCTOU finding must be confirmed in MAP. No selector can express file exclusion, so *_test.go hits (which construct symlinks on purpose) must be filtered by the consumer. Selectors target the current snapshot: if the fix (path canonicalization via filepath.EvalSymlinks plus parent/ancestor exclusion checks) already exists in some branch, rule-4 will match the mitigation rather than the flaw. Indirect races introduced by callers that re-open paths after pwalkdir.Walk callbacks (e.g. external container runtimes) are out of repository scope and not covered."
+  }
+}

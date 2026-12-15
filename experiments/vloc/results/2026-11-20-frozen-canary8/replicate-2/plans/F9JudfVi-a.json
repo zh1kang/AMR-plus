@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "8df50fc821f6d27572a9d19e74dde572b995ca60a1040f76ed7eaeffb4944abb",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "CNI installer explicitly hands elevated privilege to plugin binaries by OR-ing in the set-user-ID bit (file mode 8388608) plus a world-writable/0777 directory and mode-preserving chmod on install targets; core privilege-assignment surface in this repo.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cni-plugin",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "setSuidBit|8388608|SUID|os\\.Chmod\\(|MkdirAll\\([^)]*0777"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Root/identity gate used before privileged node operations; enforceRoot uses os.Getuid() rather than os.Geteuid(), i.e. the privilege check consults the real UID and can pass for a process running with elevated effective privileges (wrong identity source for an authorization check).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "calicoctl",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "enforceRoot|os\\.Getuid|os\\.Geteuid|Need super user privileges"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Aggregated API server authentication/authorization wiring: a DisableAuth switch skips delegated authn/authz entirely, and AlwaysAllowPaths is rewritten before Authorization.ApplyTo, changing which requests bypass authorization (privilege check bypass path).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "DisableAuth|AlwaysAllowPaths|Authorization\\.ApplyTo|Authentication\\.ApplyTo|Authorizer|SystemPrivilegedGroup|system:masters"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Local service sockets made world-accessible (chmod 0777 on a UNIX socket / world-writable runtime dirs), turning a privileged local enforcement service into an unintended sphere of control for any local user or process.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Chmod\\([^)]*0777|Anyone on system can connect|MkdirAll\\([^)]*0777|Listen\\(\"unix\""
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "binder/policysync identity model: caller identity is derived by matching the accepted connection's local address against a credential file keyed by UID via a custom ServerHandshake, rather than SO_PEERCRED peer verification — privilege attribution of remote actors.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pod2daemon",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "CallerFromContext|CallerFromAuthInfo|ServerHandshake|addrEqual|readCredentials|CredentialsSubdir|type Credentials struct"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Policy-sync gRPC server trusts the binder-supplied workload identity to decide which policies a workload receives; the authenticate hook only checks presence of caller creds, so an incorrect attribution widens that actor's control.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "felix/policysync",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "unable to authenticate client|CallerFromContext|RegisterPolicySyncServer|WorkloadEndpointID|Authenticate|grpc\\.NewServer"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Ownership/permission reassignment applied to host and container filesystem paths: chown to a caller/config-supplied UID/GID and chmod to a template-supplied FileMode, also the default UID/GID fallback to the current euid — privilege modification affecting files consumed by privileged daemons.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Chown\\(|os\\.Geteuid\\(|os\\.Getegid\\(|t\\.FileMode|setFileMode|RunAsUser|NODE_USER_ID"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Programmatic creation/modification of workloads with privileged=true, hostNetwork/hostPath mounts, and service-account token minting for CNI — code that grants cluster- or host-level privilege to other actors at runtime.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Privileged:\\s*(true|&)|AllowPrivilegeEscalation|hostNetwork|HostPathDirectory|TokenRequestSpec|CNIServiceAccountName|RunPodOnNode"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Authorization decision server and enforcement hooks (Check/CheckResponse allow-deny computation, cluster/namespace scoping of policies, profile resolution) — the enforcement point where an incorrectly computed or scoped decision widens an actor's privileges.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "app-policy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "RegisterAuthorizationServer|CheckResponse|CheckRequest|DeniedResponse|AllowAll|RPCPolicy|NamespacedPolicies"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "RBAC objects and cluster-wide verb grants shipped in Kubernetes manifests; overly broad verbs/subjects, wildcard apiGroups/resources, or bindings to cluster-admin/auth-delegator define unintended privilege scopes for deployed components. Manifests are YAML, for which no dedicated language tag exists here, so this selector is language-agnostic and scoped by path.",
+        "languages": [],
+        "path_prefix": "manifests",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "kind: (ClusterRole|ClusterRoleBinding|RoleBinding)|cluster-admin|system:auth-delegator|nonResourceURLs|verbs:|\\*$"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Same RBAC/privilege-grant surface in the shipped Helm charts (templated RBAC, wildcard verbs, auth-delegator bindings) that define the deployed components' effective privilege scope; matches chart templates by path since YAML has no dedicated language tag.",
+        "languages": [],
+        "path_prefix": "charts",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "kind: (ClusterRole|ClusterRoleBinding|RoleBinding)|cluster-admin|system:auth-delegator|nonResourceURLs|verbs:|apiGroups:.*\"\\*\""
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Container security-context knobs in shipped manifests/charts/installer config that decide whether a process may escalate or run as root (allowPrivilegeEscalation, privileged, runAsUser/capabilities). Matched language-agnostically with path restriction because these descriptors are YAML/embedded JSON.",
+        "languages": [],
+        "path_prefix": "manifests",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "allowPrivilegeEscalation|privileged: true|CAP_SYS_ADMIN|runAsUser|runAsNonRoot|com\\.tigera\\.operator\\.unsupported"
+        }
+      },
+      {
+        "id": "rule-13",
+        "purpose": "Felix/node configuration switches that move the kernel privilege boundary (unprivileged BPF syscall access, feature-detect overrides, netlink/eBPF disable flags) — a lowered bar lets unprivileged local actors use datapath features.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "BPFDisableUnprivileged|unprivileged_bpf_disabled|FeatureDetectOverride|BPFExternalServiceMode|BPFEnabled"
+        }
+      },
+      {
+        "id": "rule-14",
+        "purpose": "Kubernetes API server/authorization client construction in node and kube-controllers entrypoints (impersonation, cluster-admin/config-driven RBAC grant code, service-account and token review usage) — where the daemon's own privileges are requested or delegated.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Impersonate|SubjectAccessReview|TokenReview|NewForConfig|authz\\.New|ClusterRoleBinding\\{|RunAsUser"
+        }
+      }
+    ],
+    "limitations": "Read-only lexical/name-level localization only; no data-flow, call-graph, or config-rendering confirmation, so many matches are ordinary plumbing rather than proven weaknesses. The schema accepts only fixed lowercase language tags, and YAML/JSON deployment descriptors have no tag, so manifest and chart selectors are declared language-agnostic and constrained by path_prefix instead; multi-document YAML is matched line-wise with no structural awareness, so RBAC verdicts need manual inspection. There are many near-duplicate manifest copies (manifests/calico*.yaml, canal*.yaml, manifests/ocp/*, libcalico-go/config/crd/*) that will duplicate hits. Generated code (api/pkg/openapi/openapi_generated.go, zz_generated.deepcopy.go, api/pkg/client/*_generated, *.pb.go) and *_test.go / fv fixtures produce large volumes of irrelevant matches (e.g. 0777 in install_test.go, allowPrivilegeEscalation inside manifests/alp/istio-inject-configmap-*.yaml, policysync_test.go) and are intentionally not excluded by the patterns themselves — MAP must filter them. Non-Go privilege surfaces (Dockerfiles, dind/privileged helper scripts under process/, node/windows-packaging, systemd units, *.sh installers, felix/bpf-gpl build machinery) are only partially covered. Patterns target ASCII identifiers and simple literals, so obfuscated or dynamically constructed privilege operations (env-var driven modes, reflection, generated argv, chmod of computed paths) may not match. Nothing here asserts that a weakness is present."
+  }
+}

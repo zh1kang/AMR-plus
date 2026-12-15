@@ -1,0 +1,111 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-openmrs-core-25/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/WebConfig.java\",\n    \"start_line\": 186,\n    \"end_line\": 195,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Unrestricted XStream unmarshaller registered for HTTP XML message bodies\",\n    \"evidence\": \"xStreamMarshaller() returns a bare `new XStreamMarshaller()` with no allowed-types/type-permission configuration, and that same instance is set as the unmarshaller of the MarshallingHttpMessageConverter, so attacker-supplied XML request bodies are deserialized with a fully permissive object mapper. Every other XStream use in the codebase (SimpleXStreamSerializer.setupXStreamSecurity) applies an explicit whitelist, which this path omits.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/module/ModuleUtil.java\",\n    \"start_line\": 180,\n    \"end_line\": 190,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in module file installation (filename not contained in module repository)\",\n    \"evidence\": \"insertModuleFile() builds the output path as `new File(folder.getAbsolutePath(), filename)` and writes to it without normalizing the path or verifying it stays under the module repository, so a caller/upload-supplied filename containing `../` escapes the repository (the callers include ModuleFactory.updateModule, which derives the name from the module download URL). The sibling write helpers expand()/expandJar() in the same class do perform normalize()/startsWith() containment checks.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/storage/BaseStorageService.java\",\n    \"start_line\": 49,\n    \"end_line\": 56,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Arbitrary file read via unvalidated temp storage key\",\n    \"evidence\": \"getTempData(String key) resolves the caller-supplied key directly against the system temp directory (`tempDir.resolve(key)`) and opens it, with only an existence check and no containment validation, so a key containing traversal sequences or an absolute path reads any file the JVM can access. The concrete storage implementation (LocalStorageService.getPath/assertKeyInStorageDir) enforces such a check for getData(), which this method bypasses.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 818,\n    \"end_line\": 836,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery via the setup wizard's remote server URL\",\n    \"evidence\": \"The request parameter `remoteUrl` is stored in the wizard model without any scheme/host allowlist and is then passed to TestInstallUtil.testConnection()/getResourceInputStream(), which do `new URL(urlString).openConnection()` and read the response server-side. The same value is later used to fetch and unzip modules (line 1667), so a caller controls which host the application connects to.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/hl7/impl/HL7ServiceImpl.java\",\n    \"start_line\": 1127,\n    \"end_line\": 1132,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal when writing an HL7 archive file (unsanitized source key in filename)\",\n    \"evidence\": \"The archive file name is built as `new File(dayDir, hl7InArchive.getUuid() + \\\"_\\\" + hl7InArchive.getHL7SourceKey() + \\\".txt\\\")` and immediately opened for writing, without sanitizing the caller-supplied HL7 source key, so a key containing `../` writes outside the configured HL7 archive directory.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1309
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795428864,
+      "seconds": 1309,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 190,
+    "requests_without_usage": 0,
+    "prompt_tokens": 25696781,
+    "completion_tokens": 56698,
+    "cached_tokens": 25425060,
+    "reasoning_tokens": 35052,
+    "cost_usd": 0.158619,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1309,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "web/src/main/java/org/openmrs/web/WebConfig.java",
+      "start_line": 186,
+      "end_line": 195,
+      "cwe": "CWE-502",
+      "title": "Unrestricted XStream unmarshaller registered for HTTP XML message bodies",
+      "evidence": "xStreamMarshaller() returns a bare `new XStreamMarshaller()` with no allowed-types/type-permission configuration, and that same instance is set as the unmarshaller of the MarshallingHttpMessageConverter, so attacker-supplied XML request bodies are deserialized with a fully permissive object mapper. Every other XStream use in the codebase (SimpleXStreamSerializer.setupXStreamSecurity) applies an explicit whitelist, which this path omits."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/module/ModuleUtil.java",
+      "start_line": 180,
+      "end_line": 190,
+      "cwe": "CWE-22",
+      "title": "Path traversal in module file installation (filename not contained in module repository)",
+      "evidence": "insertModuleFile() builds the output path as `new File(folder.getAbsolutePath(), filename)` and writes to it without normalizing the path or verifying it stays under the module repository, so a caller/upload-supplied filename containing `../` escapes the repository (the callers include ModuleFactory.updateModule, which derives the name from the module download URL). The sibling write helpers expand()/expandJar() in the same class do perform normalize()/startsWith() containment checks."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/storage/BaseStorageService.java",
+      "start_line": 49,
+      "end_line": 56,
+      "cwe": "CWE-22",
+      "title": "Arbitrary file read via unvalidated temp storage key",
+      "evidence": "getTempData(String key) resolves the caller-supplied key directly against the system temp directory (`tempDir.resolve(key)`) and opens it, with only an existence check and no containment validation, so a key containing traversal sequences or an absolute path reads any file the JVM can access. The concrete storage implementation (LocalStorageService.getPath/assertKeyInStorageDir) enforces such a check for getData(), which this method bypasses."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 818,
+      "end_line": 836,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery via the setup wizard's remote server URL",
+      "evidence": "The request parameter `remoteUrl` is stored in the wizard model without any scheme/host allowlist and is then passed to TestInstallUtil.testConnection()/getResourceInputStream(), which do `new URL(urlString).openConnection()` and read the response server-side. The same value is later used to fetch and unzip modules (line 1667), so a caller controls which host the application connects to."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/hl7/impl/HL7ServiceImpl.java",
+      "start_line": 1127,
+      "end_line": 1132,
+      "cwe": "CWE-22",
+      "title": "Path traversal when writing an HL7 archive file (unsanitized source key in filename)",
+      "evidence": "The archive file name is built as `new File(dayDir, hl7InArchive.getUuid() + \"_\" + hl7InArchive.getHL7SourceKey() + \".txt\")` and immediately opened for writing, without sanitizing the caller-supplied HL7 source key, so a key containing `../` writes outside the configured HL7 archive directory."
+    }
+  ],
+  "repo": "realvuln-openmrs-core",
+  "arm": "mini-swe-agent",
+  "repetition": 25,
+  "started": 1795428863.9732382,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "28e3bab9e206170df7fd43cf709495b6d45fe16a",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 50,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 5,
+      "location_recall": 0.0,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

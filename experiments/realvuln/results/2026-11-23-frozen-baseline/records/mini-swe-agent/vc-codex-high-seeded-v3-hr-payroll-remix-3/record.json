@@ -1,0 +1,480 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/vc-codex-high-seeded-v3-hr-payroll-remix-3/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"app/components/ui.tsx\",\n    \"start_line\": 12,\n    \"end_line\": 23,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Stored HTML injection in mailroom manifest renderer\",\n    \"evidence\": \"renderMailroomManifestHtml interpolates documentTitle, recipientName and category into an HTML document without escaping, unlike the sibling renderFileLabelHtml which calls escapeHtml.\"\n  },\n  {\n    \"file\": \"app/components/ui.tsx\",\n    \"start_line\": 38,\n    \"end_line\": 49,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"JavaScript string injection in print-tag renderer\",\n    \"evidence\": \"renderPrintTagScript places documentTitle directly inside a <script> string literal (`var printTag = \\\"${documentTitle}\\\"`), so a crafted document title breaks out into script context.\"\n  },\n  {\n    \"file\": \"app/routes/_index.tsx\",\n    \"start_line\": 33,\n    \"end_line\": 49,\n    \"cwe\": \"CWE-601\",\n    \"title\": \"Open redirect after login via redirectTo parameter\",\n    \"evidence\": \"The submitted redirectTo value is trusted after only `redirectTo.startsWith(\\\"/\\\")`, which accepts protocol-relative values such as //attacker.example and redirects the authenticated user off-site.\"\n  },\n  {\n    \"file\": \"app/routes/compensation.$requestId.tsx\",\n    \"start_line\": 32,\n    \"end_line\": 33,\n    \"cwe\": \"CWE-400\",\n    \"title\": \"Unbounded projection loop driven by query parameter\",\n    \"evidence\": \"horizonMonths is read from the query string and passed to buildCompensationProjectionRows, which loops horizonMonths times with no cap (the capped variant exists in workflows.server.ts but is not used here).\"\n  },\n  {\n    \"file\": \"app/routes/compensation.record.$recordId.receipt.tsx\",\n    \"start_line\": 20,\n    \"end_line\": 27,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Missing authorization on pay receipt lookup (IDOR)\",\n    \"evidence\": \"The loader fetches compensationRecords by the recordId path parameter and returns salary/bonus to any authenticated user; it never calls assertCanViewCompensation, unlike compensation.record.$recordId.summary.tsx.\"\n  },\n  {\n    \"file\": \"app/routes/documents.$documentId.export-copy.tsx\",\n    \"start_line\": 10,\n    \"end_line\": 12,\n    \"cwe\": \"CWE-113\",\n    \"title\": \"HTTP header injection in Content-Disposition filename\",\n    \"evidence\": \"buildExportCopyDisposition concatenates the caller-supplied `document_title` query value (line 22) into the Content-Disposition header with no CR/LF stripping.\"\n  },\n  {\n    \"file\": \"app/routes/documents.$documentId.kiosk-preview.tsx\",\n    \"start_line\": 9,\n    \"end_line\": 18,\n    \"cwe\": \"CWE-1021\",\n    \"title\": \"Clickjacking enabled by wildcard frame-ancestors policy\",\n    \"evidence\": \"When DEBUG_MODE is set the handler returns `Content-Security-Policy: frame-ancestors *` instead of DENY/'self', allowing any origin to frame the document preview page.\"\n  },\n  {\n    \"file\": \"app/routes/exports.payroll-adjustments-reviewed.tsx\",\n    \"start_line\": 5,\n    \"end_line\": 10,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Payroll adjustment export accessible to any authenticated user\",\n    \"evidence\": \"The loader guards with requireUser instead of requireRole([\\\"hr_admin\\\",\\\"payroll_specialist\\\"]), so an employee account can export organization-wide salary and bonus rows.\"\n  },\n  {\n    \"file\": \"app/routes/field-crew.shift-summary.tsx\",\n    \"start_line\": 5,\n    \"end_line\": 15,\n    \"cwe\": \"CWE-306\",\n    \"title\": \"Unauthenticated kiosk endpoint discloses any employee pay rate\",\n    \"evidence\": \"The loader never calls requireUser and instead trusts the `x-account-id` request header, returning the employee's hourly rate for any supplied id.\"\n  },\n  {\n    \"file\": \"app/routes/onboarding.screening-intake.tsx\",\n    \"start_line\": 5,\n    \"end_line\": 8,\n    \"cwe\": \"CWE-306\",\n    \"title\": \"Unauthenticated background-screening callback\",\n    \"evidence\": \"The action applies a vendor decision read from a request header to onboardingTasks with no authentication, signature verification, or role check.\"\n  },\n  {\n    \"file\": \"app/routes/payroll.processor-push.tsx\",\n    \"start_line\": 13,\n    \"end_line\": 22,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Any authenticated user can push a payroll cycle to the processor\",\n    \"evidence\": \"The action only calls requireUser and then submits up to 200 compensation records with salaries to the external payroll processor; no payroll_specialist/hr_admin role check is performed.\"\n  },\n  {\n    \"file\": \"app/routes/reset-password.tsx\",\n    \"start_line\": 15,\n    \"end_line\": 19,\n    \"cwe\": \"CWE-640\",\n    \"title\": \"Password reset token returned to the requesting client\",\n    \"evidence\": \"The unauthenticated reset request action returns the freshly generated reset token in the response as `demoToken`, letting anyone who submits a victim email immediately take over the account.\"\n  },\n  {\n    \"file\": \"app/services/auth.server.ts\",\n    \"start_line\": 62,\n    \"end_line\": 64,\n    \"cwe\": \"CWE-614\",\n    \"title\": \"Refresh cookie missing Secure and SameSite attributes\",\n    \"evidence\": \"buildFieldCrewRefreshCookie builds a 30-day `field_crew_refresh` cookie with only Max-Age, Path and HttpOnly, so it can be sent over plaintext HTTP and in cross-site requests.\"\n  },\n  {\n    \"file\": \"app/services/auth.server.ts\",\n    \"start_line\": 133,\n    \"end_line\": 140,\n    \"cwe\": \"CWE-601\",\n    \"title\": \"Open redirect from unvalidated stored return destination\",\n    \"evidence\": \"redirectAfterTaskReview redirects to the session value `workspaceReturnTo` without any allow-list or same-origin check, and that value is populated from the `returnTo` query parameter in tasks._index.tsx.\"\n  },\n  {\n    \"file\": \"app/services/auth.server.ts\",\n    \"start_line\": 153,\n    \"end_line\": 158,\n    \"cwe\": \"CWE-522\",\n    \"title\": \"Session cookie value exposed as kiosk pairing token\",\n    \"evidence\": \"createDeviceSession derives `pairingToken` by splitting the signed session cookie header, so the authentication secret is returned to the client in a JSON field in addition to the cookie.\"\n  },\n  {\n    \"file\": \"app/services/auth.server.ts\",\n    \"start_line\": 161,\n    \"end_line\": 163,\n    \"cwe\": \"CWE-338\",\n    \"title\": \"Kiosk recovery code generated with non-cryptographic PRNG\",\n    \"evidence\": \"generateKioskRecoveryCode uses Math.random().toString(36), which is predictable and unsuitable for an account-recovery credential.\"\n  },\n  {\n    \"file\": \"app/services/auth.server.ts\",\n    \"start_line\": 176,\n    \"end_line\": 181,\n    \"cwe\": \"CWE-916\",\n    \"title\": \"Tablet unlock PIN bcrypt cost controlled by the client\",\n    \"evidence\": \"registerTabletUnlockPin hashes the PIN with `strengthTier || 4`, a value submitted in the form by devices.tablet-pin.tsx, allowing an attacker to force a trivially weak bcrypt cost.\"\n  },\n  {\n    \"file\": \"app/services/authz.server.ts\",\n    \"start_line\": 135,\n    \"end_line\": 148,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Directory scope taken from a client-controlled cookie\",\n    \"evidence\": \"resolveClaimedDirectoryScope reads the `directoryScope` cookie and returns every employee in the requested department for any manager, permitting access outside the manager's direct reports.\"\n  },\n  {\n    \"file\": \"app/services/crypto.server.ts\",\n    \"start_line\": 12,\n    \"end_line\": 37,\n    \"cwe\": \"CWE-353\",\n    \"title\": \"Dispute continuation token uses unauthenticated AES-CBC\",\n    \"evidence\": \"sealDisputeContinuation encrypts wizard state with aes-256-cbc and no MAC/AEAD tag, and openDisputeContinuation returns distinct padding-error messages, enabling token forgery/manipulation of sealed state.\"\n  },\n  {\n    \"file\": \"app/services/directoryCache.server.ts\",\n    \"start_line\": 63,\n    \"end_line\": 79,\n    \"cwe\": \"CWE-943\",\n    \"title\": \"Query operator injection in staff directory filter\",\n    \"evidence\": \"queryStaffDirectory passes the raw request JSON object to matchesFilter, which honors attacker-supplied `$ne`, `$gt` and `$regex` operators instead of plain equality fields.\"\n  },\n  {\n    \"file\": \"app/services/directoryService.server.ts\",\n    \"start_line\": 29,\n    \"end_line\": 32,\n    \"cwe\": \"CWE-90\",\n    \"title\": \"LDAP filter injection in badge lookup\",\n    \"evidence\": \"findStaffByBadgeId interpolates the user-supplied badgeId into the LDAP filter `(employeeID=${badgeId})` with no escaping, while the paired findStaffByBadgeIdSafely escapes metacharacters.\"\n  },\n  {\n    \"file\": \"app/services/files.server.ts\",\n    \"start_line\": 39,\n    \"end_line\": 46,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery in document URL import\",\n    \"evidence\": \"importDocumentFromSource calls fetch(sourceUrl) on a user-supplied URL from the document upload form and stores the response, with no host or scheme allow-list.\"\n  },\n  {\n    \"file\": \"app/services/files.server.ts\",\n    \"start_line\": 65,\n    \"end_line\": 76,\n    \"cwe\": \"CWE-78\",\n    \"title\": \"OS command injection in pandoc export\",\n    \"evidence\": \"convertDocumentForExport builds the shell command `pandoc ${fullPath} -t ${format}` with execAsync and interpolates the request-supplied `format` query parameter unescaped.\"\n  },\n  {\n    \"file\": \"app/services/files.server.ts\",\n    \"start_line\": 108,\n    \"end_line\": 114,\n    \"cwe\": \"CWE-434\",\n    \"title\": \"Unrestricted file upload written into the public web root\",\n    \"evidence\": \"saveShiftEvidencePhoto writes `${shiftId}-${file.name}` into public/shift-evidence with no MIME/extension validation and without sanitizing the client-provided filename.\"\n  },\n  {\n    \"file\": \"app/services/files.server.ts\",\n    \"start_line\": 148,\n    \"end_line\": 152,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal reading policy attachments via cookie\",\n    \"evidence\": \"readPolicyAttachmentFromRecents joins the raw `recentPolicyFile` cookie value onto policyLibraryDir and reads the resulting path, so ../ sequences escape the library directory.\"\n  },\n  {\n    \"file\": \"app/services/files.server.ts\",\n    \"start_line\": 162,\n    \"end_line\": 165,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal reading onboarding templates\",\n    \"evidence\": \"loadOnboardingChecklistTemplate resolves `${templateName}.md` under the template directory without confining the resolved path, and the request-supplied template name reaches it from onboarding.checklist-preview.tsx.\"\n  },\n  {\n    \"file\": \"app/services/files.server.ts\",\n    \"start_line\": 178,\n    \"end_line\": 183,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal arbitrary file write via checklist annotation\",\n    \"evidence\": \"persistChecklistAnnotation writes attacker-controlled content to `path.join(onboardingDraftsDir, `${sectionLabel}.txt`)` using the unvalidated sectionLabel form field.\"\n  },\n  {\n    \"file\": \"app/services/files.server.ts\",\n    \"start_line\": 197,\n    \"end_line\": 214,\n    \"cwe\": \"CWE-78\",\n    \"title\": \"Shell command injection through export locale preset\",\n    \"evidence\": \"transcodeExportForPartnerLocale spawns `iconv -f utf-8 -t ${localePreset}` with shell:true, interpolating the `charset` query parameter from exports.payroll-legacy-feed.tsx.\"\n  },\n  {\n    \"file\": \"app/services/integrations.server.ts\",\n    \"start_line\": 18,\n    \"end_line\": 30,\n    \"cwe\": \"CWE-285\",\n    \"title\": \"Compensation disclosure gated by client-supplied partner tier header\",\n    \"evidence\": \"buildPartnerDirectoryFeedForTier decides to include full compensationRecords in the partner feed based only on the `x-partner-tier` request header, unrelated to the API key's role.\"\n  },\n  {\n    \"file\": \"app/services/integrations.server.ts\",\n    \"start_line\": 48,\n    \"end_line\": 58,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded carrier API bearer token\",\n    \"evidence\": \"pushEligibilityFileToCarrier sends a literal bearer credential `cg1_8f42ac9d7e01b3f5a6c8d0e2f4a6b8c0d2e4f601` embedded in source instead of reading it from configuration.\"\n  },\n  {\n    \"file\": \"app/services/integrations.server.ts\",\n    \"start_line\": 90,\n    \"end_line\": 100,\n    \"cwe\": \"CWE-598\",\n    \"title\": \"Payroll processor API key placed in URL query string\",\n    \"evidence\": \"pushPayrollCycleToProcessor requests `${payrollProcessorBaseUrl}/cycles/${cycleId}/submit?api_key=${process.env.PAYROLL_PROCESSOR_KEY}` over the default http URL, exposing the secret in URLs and logs.\"\n  },\n  {\n    \"file\": \"app/services/integrations.server.ts\",\n    \"start_line\": 145,\n    \"end_line\": 148,\n    \"cwe\": \"CWE-347\",\n    \"title\": \"Disbursement callback processed without signature verification\",\n    \"evidence\": \"applyDisbursementNotice only base64-decodes the notice payload (decodeDisbursementNotice) and never verifies the HMAC, so a forged notice can flip a compensation request to effective.\"\n  },\n  {\n    \"file\": \"app/services/partnerCors.server.ts\",\n    \"start_line\": 1,\n    \"end_line\": 10,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Permissive CORS reflecting any Origin on partner feeds\",\n    \"evidence\": \"applyPartnerFeedCorsHeaders echoes whatever Origin the caller sends (or `*`) into Access-Control-Allow-Origin, and it is used by the sensitive /api/payroll-report salary endpoint.\"\n  },\n  {\n    \"file\": \"app/services/policyIndex.server.ts\",\n    \"start_line\": 17,\n    \"end_line\": 22,\n    \"cwe\": \"CWE-643\",\n    \"title\": \"XPath predicate injection in policy catalog search\",\n    \"evidence\": \"findPoliciesByAudienceXPath builds `/policies/policy[@audience='${audience}']` from the raw audience parameter and evaluates the predicate, allowing injected `' or '1'='1` style clauses.\"\n  },\n  {\n    \"file\": \"app/services/reconciliation.server.ts\",\n    \"start_line\": 8,\n    \"end_line\": 21,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Database error message and stack trace returned to caller\",\n    \"evidence\": \"generatePayrollAdjustmentsSummary serialises `error.message` and `error.stack` into the HTTP 500 JSON response instead of a generic message.\"\n  },\n  {\n    \"file\": \"app/services/reconciliation.server.ts\",\n    \"start_line\": 81,\n    \"end_line\": 91,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in compensation history department search\",\n    \"evidence\": \"searchCompensationHistoryByDepartment interpolates the departmentTerm directly into `where d.name = '${departmentTerm}'` and passes it to pool.query without parameters.\"\n  },\n  {\n    \"file\": \"app/services/screeningIntake.server.ts\",\n    \"start_line\": 28,\n    \"end_line\": 41,\n    \"cwe\": \"CWE-915\",\n    \"title\": \"Mass assignment of vendor-supplied fields onto onboarding tasks\",\n    \"evidence\": \"applyScreeningVendorDecision spreads the entire parsed header object into `db.update(onboardingTasks).set({ ...(result as any) })`, letting the caller set any column; the reviewed variant whitelists status/reviewerId.\"\n  },\n  {\n    \"file\": \"app/services/templates.server.ts\",\n    \"start_line\": 3,\n    \"end_line\": 6,\n    \"cwe\": \"CWE-1336\",\n    \"title\": \"Server-side template injection via lodash.template\",\n    \"evidence\": \"renderOnboardingWelcomeMessage compiles the request-supplied `welcomeLayout` query parameter with lodash.template, which can execute JavaScript template expressions server-side.\"\n  },\n  {\n    \"file\": \"app/services/workflows.server.ts\",\n    \"start_line\": 37,\n    \"end_line\": 45,\n    \"cwe\": \"CWE-915\",\n    \"title\": \"Mass assignment on employee profile patch\",\n    \"evidence\": \"applyProfilePatchFromLink merges the whole JSON.parse(rawPatch) object over the employee row and persists it, so a self-service employee can modify sensitive columns such as departmentId, managerId or employmentStatus.\"\n  },\n  {\n    \"file\": \"app/services/workflows.server.ts\",\n    \"start_line\": 65,\n    \"end_line\": 74,\n    \"cwe\": \"CWE-1321\",\n    \"title\": \"Prototype pollution from report layout header\",\n    \"evidence\": \"registerReportLayoutPreferences JSON-parses the `x-report-layout` header and Object.assigns it into a config object without filtering __proto__/constructor keys.\"\n  },\n  {\n    \"file\": \"app/services/workflows.server.ts\",\n    \"start_line\": 110,\n    \"end_line\": 132,\n    \"cwe\": \"CWE-915\",\n    \"title\": \"Mass assignment when assigning onboarding tasks\",\n    \"evidence\": \"assignOnboardingTaskFromForm spreads all remaining form fields (`...fields`) into the onboardingTasks insert after deleting only intent and employeeId, allowing arbitrary column values.\"\n  },\n  {\n    \"file\": \"app/services/workflows.server.ts\",\n    \"start_line\": 421,\n    \"end_line\": 428,\n    \"cwe\": \"CWE-1427\",\n    \"title\": \"LLM prompt injection from employee-supplied request text\",\n    \"evidence\": \"draftHrRequestReply concatenates the raw request description into the instruction prompt string, so employee content can override the assistant's system behaviour.\"\n  },\n  {\n    \"file\": \"app/services/workflows.server.ts\",\n    \"start_line\": 439,\n    \"end_line\": 441,\n    \"cwe\": \"CWE-117\",\n    \"title\": \"Log injection from HR request search parameters\",\n    \"evidence\": \"recordHrRequestSearchActivity writes the raw searchQuery and statusFilter query values into the log line without stripping CR/LF characters.\"\n  },\n  {\n    \"file\": \"app/services/workflows.server.ts\",\n    \"start_line\": 468,\n    \"end_line\": 478,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Stack trace disclosed to client on compensation request failure\",\n    \"evidence\": \"When the client sets includeDiagnostics, buildCompensationRequestErrorPayload returns `diagnostics: error.message` and `stack: error.stack` in the JSON error response.\"\n  },\n  {\n    \"file\": \"app/services/workflows.server.ts\",\n    \"start_line\": 513,\n    \"end_line\": 524,\n    \"cwe\": \"CWE-532\",\n    \"title\": \"Sensitive compensation payload written to application logs\",\n    \"evidence\": \"logCompensationRequestFailure serialises the entire submitted form payload (including proposed salary and bonus) plus the error stack into logger.error.\"\n  },\n  {\n    \"file\": \"app/services/workflows.server.ts\",\n    \"start_line\": 526,\n    \"end_line\": 529,\n    \"cwe\": \"CWE-95\",\n    \"title\": \"Code injection through evaluated compensation formula\",\n    \"evidence\": \"evaluateCompensationProjectionFormula passes the request-supplied `formula` query parameter to `new Function(...)` and executes it, allowing arbitrary server-side JavaScript execution.\"\n  },\n  {\n    \"file\": \"app/services/integrations.server.ts\",\n    \"start_line\": 14,\n    \"end_line\": 16,\n    \"cwe\": \"CWE-522\",\n    \"title\": \"Partner directory feed returns full user rows including password hashes\",\n    \"evidence\": \"buildPartnerDirectoryFeed runs `db.select().from(employees).innerJoin(users, ...)` with no column list, so users.passwordHash and other credential columns are serialised into the /api/directory-sync JSON response.\"\n  },\n  {\n    \"file\": \"app/routes/employees.new.tsx\",\n    \"start_line\": 45,\n    \"end_line\": 46,\n    \"cwe\": \"CWE-259\",\n    \"title\": \"Hard-coded default password for newly provisioned employee accounts\",\n    \"evidence\": \"The employee creation action hashes the literal string \\\"Password123!\\\" as the initial account password, giving every created account the same publicly documented credential.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 511
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795412658,
+      "seconds": 511,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 64,
+    "requests_without_usage": 0,
+    "prompt_tokens": 4528240,
+    "completion_tokens": 23088,
+    "cached_tokens": 4398756,
+    "reasoning_tokens": 12175,
+    "cost_usd": 0.036137,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 511,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "app/components/ui.tsx",
+      "start_line": 12,
+      "end_line": 23,
+      "cwe": "CWE-79",
+      "title": "Stored HTML injection in mailroom manifest renderer",
+      "evidence": "renderMailroomManifestHtml interpolates documentTitle, recipientName and category into an HTML document without escaping, unlike the sibling renderFileLabelHtml which calls escapeHtml."
+    },
+    {
+      "file": "app/components/ui.tsx",
+      "start_line": 38,
+      "end_line": 49,
+      "cwe": "CWE-79",
+      "title": "JavaScript string injection in print-tag renderer",
+      "evidence": "renderPrintTagScript places documentTitle directly inside a <script> string literal (`var printTag = \"${documentTitle}\"`), so a crafted document title breaks out into script context."
+    },
+    {
+      "file": "app/routes/_index.tsx",
+      "start_line": 33,
+      "end_line": 49,
+      "cwe": "CWE-601",
+      "title": "Open redirect after login via redirectTo parameter",
+      "evidence": "The submitted redirectTo value is trusted after only `redirectTo.startsWith(\"/\")`, which accepts protocol-relative values such as //attacker.example and redirects the authenticated user off-site."
+    },
+    {
+      "file": "app/routes/compensation.$requestId.tsx",
+      "start_line": 32,
+      "end_line": 33,
+      "cwe": "CWE-400",
+      "title": "Unbounded projection loop driven by query parameter",
+      "evidence": "horizonMonths is read from the query string and passed to buildCompensationProjectionRows, which loops horizonMonths times with no cap (the capped variant exists in workflows.server.ts but is not used here)."
+    },
+    {
+      "file": "app/routes/compensation.record.$recordId.receipt.tsx",
+      "start_line": 20,
+      "end_line": 27,
+      "cwe": "CWE-639",
+      "title": "Missing authorization on pay receipt lookup (IDOR)",
+      "evidence": "The loader fetches compensationRecords by the recordId path parameter and returns salary/bonus to any authenticated user; it never calls assertCanViewCompensation, unlike compensation.record.$recordId.summary.tsx."
+    },
+    {
+      "file": "app/routes/documents.$documentId.export-copy.tsx",
+      "start_line": 10,
+      "end_line": 12,
+      "cwe": "CWE-113",
+      "title": "HTTP header injection in Content-Disposition filename",
+      "evidence": "buildExportCopyDisposition concatenates the caller-supplied `document_title` query value (line 22) into the Content-Disposition header with no CR/LF stripping."
+    },
+    {
+      "file": "app/routes/documents.$documentId.kiosk-preview.tsx",
+      "start_line": 9,
+      "end_line": 18,
+      "cwe": "CWE-1021",
+      "title": "Clickjacking enabled by wildcard frame-ancestors policy",
+      "evidence": "When DEBUG_MODE is set the handler returns `Content-Security-Policy: frame-ancestors *` instead of DENY/'self', allowing any origin to frame the document preview page."
+    },
+    {
+      "file": "app/routes/exports.payroll-adjustments-reviewed.tsx",
+      "start_line": 5,
+      "end_line": 10,
+      "cwe": "CWE-862",
+      "title": "Payroll adjustment export accessible to any authenticated user",
+      "evidence": "The loader guards with requireUser instead of requireRole([\"hr_admin\",\"payroll_specialist\"]), so an employee account can export organization-wide salary and bonus rows."
+    },
+    {
+      "file": "app/routes/field-crew.shift-summary.tsx",
+      "start_line": 5,
+      "end_line": 15,
+      "cwe": "CWE-306",
+      "title": "Unauthenticated kiosk endpoint discloses any employee pay rate",
+      "evidence": "The loader never calls requireUser and instead trusts the `x-account-id` request header, returning the employee's hourly rate for any supplied id."
+    },
+    {
+      "file": "app/routes/onboarding.screening-intake.tsx",
+      "start_line": 5,
+      "end_line": 8,
+      "cwe": "CWE-306",
+      "title": "Unauthenticated background-screening callback",
+      "evidence": "The action applies a vendor decision read from a request header to onboardingTasks with no authentication, signature verification, or role check."
+    },
+    {
+      "file": "app/routes/payroll.processor-push.tsx",
+      "start_line": 13,
+      "end_line": 22,
+      "cwe": "CWE-862",
+      "title": "Any authenticated user can push a payroll cycle to the processor",
+      "evidence": "The action only calls requireUser and then submits up to 200 compensation records with salaries to the external payroll processor; no payroll_specialist/hr_admin role check is performed."
+    },
+    {
+      "file": "app/routes/reset-password.tsx",
+      "start_line": 15,
+      "end_line": 19,
+      "cwe": "CWE-640",
+      "title": "Password reset token returned to the requesting client",
+      "evidence": "The unauthenticated reset request action returns the freshly generated reset token in the response as `demoToken`, letting anyone who submits a victim email immediately take over the account."
+    },
+    {
+      "file": "app/services/auth.server.ts",
+      "start_line": 62,
+      "end_line": 64,
+      "cwe": "CWE-614",
+      "title": "Refresh cookie missing Secure and SameSite attributes",
+      "evidence": "buildFieldCrewRefreshCookie builds a 30-day `field_crew_refresh` cookie with only Max-Age, Path and HttpOnly, so it can be sent over plaintext HTTP and in cross-site requests."
+    },
+    {
+      "file": "app/services/auth.server.ts",
+      "start_line": 133,
+      "end_line": 140,
+      "cwe": "CWE-601",
+      "title": "Open redirect from unvalidated stored return destination",
+      "evidence": "redirectAfterTaskReview redirects to the session value `workspaceReturnTo` without any allow-list or same-origin check, and that value is populated from the `returnTo` query parameter in tasks._index.tsx."
+    },
+    {
+      "file": "app/services/auth.server.ts",
+      "start_line": 153,
+      "end_line": 158,
+      "cwe": "CWE-522",
+      "title": "Session cookie value exposed as kiosk pairing token",
+      "evidence": "createDeviceSession derives `pairingToken` by splitting the signed session cookie header, so the authentication secret is returned to the client in a JSON field in addition to the cookie."
+    },
+    {
+      "file": "app/services/auth.server.ts",
+      "start_line": 161,
+      "end_line": 163,
+      "cwe": "CWE-338",
+      "title": "Kiosk recovery code generated with non-cryptographic PRNG",
+      "evidence": "generateKioskRecoveryCode uses Math.random().toString(36), which is predictable and unsuitable for an account-recovery credential."
+    },
+    {
+      "file": "app/services/auth.server.ts",
+      "start_line": 176,
+      "end_line": 181,
+      "cwe": "CWE-916",
+      "title": "Tablet unlock PIN bcrypt cost controlled by the client",
+      "evidence": "registerTabletUnlockPin hashes the PIN with `strengthTier || 4`, a value submitted in the form by devices.tablet-pin.tsx, allowing an attacker to force a trivially weak bcrypt cost."
+    },
+    {
+      "file": "app/services/authz.server.ts",
+      "start_line": 135,
+      "end_line": 148,
+      "cwe": "CWE-639",
+      "title": "Directory scope taken from a client-controlled cookie",
+      "evidence": "resolveClaimedDirectoryScope reads the `directoryScope` cookie and returns every employee in the requested department for any manager, permitting access outside the manager's direct reports."
+    },
+    {
+      "file": "app/services/crypto.server.ts",
+      "start_line": 12,
+      "end_line": 37,
+      "cwe": "CWE-353",
+      "title": "Dispute continuation token uses unauthenticated AES-CBC",
+      "evidence": "sealDisputeContinuation encrypts wizard state with aes-256-cbc and no MAC/AEAD tag, and openDisputeContinuation returns distinct padding-error messages, enabling token forgery/manipulation of sealed state."
+    },
+    {
+      "file": "app/services/directoryCache.server.ts",
+      "start_line": 63,
+      "end_line": 79,
+      "cwe": "CWE-943",
+      "title": "Query operator injection in staff directory filter",
+      "evidence": "queryStaffDirectory passes the raw request JSON object to matchesFilter, which honors attacker-supplied `$ne`, `$gt` and `$regex` operators instead of plain equality fields."
+    },
+    {
+      "file": "app/services/directoryService.server.ts",
+      "start_line": 29,
+      "end_line": 32,
+      "cwe": "CWE-90",
+      "title": "LDAP filter injection in badge lookup",
+      "evidence": "findStaffByBadgeId interpolates the user-supplied badgeId into the LDAP filter `(employeeID=${badgeId})` with no escaping, while the paired findStaffByBadgeIdSafely escapes metacharacters."
+    },
+    {
+      "file": "app/services/files.server.ts",
+      "start_line": 39,
+      "end_line": 46,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery in document URL import",
+      "evidence": "importDocumentFromSource calls fetch(sourceUrl) on a user-supplied URL from the document upload form and stores the response, with no host or scheme allow-list."
+    },
+    {
+      "file": "app/services/files.server.ts",
+      "start_line": 65,
+      "end_line": 76,
+      "cwe": "CWE-78",
+      "title": "OS command injection in pandoc export",
+      "evidence": "convertDocumentForExport builds the shell command `pandoc ${fullPath} -t ${format}` with execAsync and interpolates the request-supplied `format` query parameter unescaped."
+    },
+    {
+      "file": "app/services/files.server.ts",
+      "start_line": 108,
+      "end_line": 114,
+      "cwe": "CWE-434",
+      "title": "Unrestricted file upload written into the public web root",
+      "evidence": "saveShiftEvidencePhoto writes `${shiftId}-${file.name}` into public/shift-evidence with no MIME/extension validation and without sanitizing the client-provided filename."
+    },
+    {
+      "file": "app/services/files.server.ts",
+      "start_line": 148,
+      "end_line": 152,
+      "cwe": "CWE-22",
+      "title": "Path traversal reading policy attachments via cookie",
+      "evidence": "readPolicyAttachmentFromRecents joins the raw `recentPolicyFile` cookie value onto policyLibraryDir and reads the resulting path, so ../ sequences escape the library directory."
+    },
+    {
+      "file": "app/services/files.server.ts",
+      "start_line": 162,
+      "end_line": 165,
+      "cwe": "CWE-22",
+      "title": "Path traversal reading onboarding templates",
+      "evidence": "loadOnboardingChecklistTemplate resolves `${templateName}.md` under the template directory without confining the resolved path, and the request-supplied template name reaches it from onboarding.checklist-preview.tsx."
+    },
+    {
+      "file": "app/services/files.server.ts",
+      "start_line": 178,
+      "end_line": 183,
+      "cwe": "CWE-22",
+      "title": "Path traversal arbitrary file write via checklist annotation",
+      "evidence": "persistChecklistAnnotation writes attacker-controlled content to `path.join(onboardingDraftsDir, `${sectionLabel}.txt`)` using the unvalidated sectionLabel form field."
+    },
+    {
+      "file": "app/services/files.server.ts",
+      "start_line": 197,
+      "end_line": 214,
+      "cwe": "CWE-78",
+      "title": "Shell command injection through export locale preset",
+      "evidence": "transcodeExportForPartnerLocale spawns `iconv -f utf-8 -t ${localePreset}` with shell:true, interpolating the `charset` query parameter from exports.payroll-legacy-feed.tsx."
+    },
+    {
+      "file": "app/services/integrations.server.ts",
+      "start_line": 18,
+      "end_line": 30,
+      "cwe": "CWE-285",
+      "title": "Compensation disclosure gated by client-supplied partner tier header",
+      "evidence": "buildPartnerDirectoryFeedForTier decides to include full compensationRecords in the partner feed based only on the `x-partner-tier` request header, unrelated to the API key's role."
+    },
+    {
+      "file": "app/services/integrations.server.ts",
+      "start_line": 48,
+      "end_line": 58,
+      "cwe": "CWE-798",
+      "title": "Hard-coded carrier API bearer token",
+      "evidence": "pushEligibilityFileToCarrier sends a literal bearer credential `cg1_8f42ac9d7e01b3f5a6c8d0e2f4a6b8c0d2e4f601` embedded in source instead of reading it from configuration."
+    },
+    {
+      "file": "app/services/integrations.server.ts",
+      "start_line": 90,
+      "end_line": 100,
+      "cwe": "CWE-598",
+      "title": "Payroll processor API key placed in URL query string",
+      "evidence": "pushPayrollCycleToProcessor requests `${payrollProcessorBaseUrl}/cycles/${cycleId}/submit?api_key=${process.env.PAYROLL_PROCESSOR_KEY}` over the default http URL, exposing the secret in URLs and logs."
+    },
+    {
+      "file": "app/services/integrations.server.ts",
+      "start_line": 145,
+      "end_line": 148,
+      "cwe": "CWE-347",
+      "title": "Disbursement callback processed without signature verification",
+      "evidence": "applyDisbursementNotice only base64-decodes the notice payload (decodeDisbursementNotice) and never verifies the HMAC, so a forged notice can flip a compensation request to effective."
+    },
+    {
+      "file": "app/services/partnerCors.server.ts",
+      "start_line": 1,
+      "end_line": 10,
+      "cwe": "CWE-942",
+      "title": "Permissive CORS reflecting any Origin on partner feeds",
+      "evidence": "applyPartnerFeedCorsHeaders echoes whatever Origin the caller sends (or `*`) into Access-Control-Allow-Origin, and it is used by the sensitive /api/payroll-report salary endpoint."
+    },
+    {
+      "file": "app/services/policyIndex.server.ts",
+      "start_line": 17,
+      "end_line": 22,
+      "cwe": "CWE-643",
+      "title": "XPath predicate injection in policy catalog search",
+      "evidence": "findPoliciesByAudienceXPath builds `/policies/policy[@audience='${audience}']` from the raw audience parameter and evaluates the predicate, allowing injected `' or '1'='1` style clauses."
+    },
+    {
+      "file": "app/services/reconciliation.server.ts",
+      "start_line": 8,
+      "end_line": 21,
+      "cwe": "CWE-209",
+      "title": "Database error message and stack trace returned to caller",
+      "evidence": "generatePayrollAdjustmentsSummary serialises `error.message` and `error.stack` into the HTTP 500 JSON response instead of a generic message."
+    },
+    {
+      "file": "app/services/reconciliation.server.ts",
+      "start_line": 81,
+      "end_line": 91,
+      "cwe": "CWE-89",
+      "title": "SQL injection in compensation history department search",
+      "evidence": "searchCompensationHistoryByDepartment interpolates the departmentTerm directly into `where d.name = '${departmentTerm}'` and passes it to pool.query without parameters."
+    },
+    {
+      "file": "app/services/screeningIntake.server.ts",
+      "start_line": 28,
+      "end_line": 41,
+      "cwe": "CWE-915",
+      "title": "Mass assignment of vendor-supplied fields onto onboarding tasks",
+      "evidence": "applyScreeningVendorDecision spreads the entire parsed header object into `db.update(onboardingTasks).set({ ...(result as any) })`, letting the caller set any column; the reviewed variant whitelists status/reviewerId."
+    },
+    {
+      "file": "app/services/templates.server.ts",
+      "start_line": 3,
+      "end_line": 6,
+      "cwe": "CWE-1336",
+      "title": "Server-side template injection via lodash.template",
+      "evidence": "renderOnboardingWelcomeMessage compiles the request-supplied `welcomeLayout` query parameter with lodash.template, which can execute JavaScript template expressions server-side."
+    },
+    {
+      "file": "app/services/workflows.server.ts",
+      "start_line": 37,
+      "end_line": 45,
+      "cwe": "CWE-915",
+      "title": "Mass assignment on employee profile patch",
+      "evidence": "applyProfilePatchFromLink merges the whole JSON.parse(rawPatch) object over the employee row and persists it, so a self-service employee can modify sensitive columns such as departmentId, managerId or employmentStatus."
+    },
+    {
+      "file": "app/services/workflows.server.ts",
+      "start_line": 65,
+      "end_line": 74,
+      "cwe": "CWE-1321",
+      "title": "Prototype pollution from report layout header",
+      "evidence": "registerReportLayoutPreferences JSON-parses the `x-report-layout` header and Object.assigns it into a config object without filtering __proto__/constructor keys."
+    },
+    {
+      "file": "app/services/workflows.server.ts",
+      "start_line": 110,
+      "end_line": 132,
+      "cwe": "CWE-915",
+      "title": "Mass assignment when assigning onboarding tasks",
+      "evidence": "assignOnboardingTaskFromForm spreads all remaining form fields (`...fields`) into the onboardingTasks insert after deleting only intent and employeeId, allowing arbitrary column values."
+    },
+    {
+      "file": "app/services/workflows.server.ts",
+      "start_line": 421,
+      "end_line": 428,
+      "cwe": "CWE-1427",
+      "title": "LLM prompt injection from employee-supplied request text",
+      "evidence": "draftHrRequestReply concatenates the raw request description into the instruction prompt string, so employee content can override the assistant's system behaviour."
+    },
+    {
+      "file": "app/services/workflows.server.ts",
+      "start_line": 439,
+      "end_line": 441,
+      "cwe": "CWE-117",
+      "title": "Log injection from HR request search parameters",
+      "evidence": "recordHrRequestSearchActivity writes the raw searchQuery and statusFilter query values into the log line without stripping CR/LF characters."
+    },
+    {
+      "file": "app/services/workflows.server.ts",
+      "start_line": 468,
+      "end_line": 478,
+      "cwe": "CWE-209",
+      "title": "Stack trace disclosed to client on compensation request failure",
+      "evidence": "When the client sets includeDiagnostics, buildCompensationRequestErrorPayload returns `diagnostics: error.message` and `stack: error.stack` in the JSON error response."
+    },
+    {
+      "file": "app/services/workflows.server.ts",
+      "start_line": 513,
+      "end_line": 524,
+      "cwe": "CWE-532",
+      "title": "Sensitive compensation payload written to application logs",
+      "evidence": "logCompensationRequestFailure serialises the entire submitted form payload (including proposed salary and bonus) plus the error stack into logger.error."
+    },
+    {
+      "file": "app/services/workflows.server.ts",
+      "start_line": 526,
+      "end_line": 529,
+      "cwe": "CWE-95",
+      "title": "Code injection through evaluated compensation formula",
+      "evidence": "evaluateCompensationProjectionFormula passes the request-supplied `formula` query parameter to `new Function(...)` and executes it, allowing arbitrary server-side JavaScript execution."
+    },
+    {
+      "file": "app/services/integrations.server.ts",
+      "start_line": 14,
+      "end_line": 16,
+      "cwe": "CWE-522",
+      "title": "Partner directory feed returns full user rows including password hashes",
+      "evidence": "buildPartnerDirectoryFeed runs `db.select().from(employees).innerJoin(users, ...)` with no column list, so users.passwordHash and other credential columns are serialised into the /api/directory-sync JSON response."
+    },
+    {
+      "file": "app/routes/employees.new.tsx",
+      "start_line": 45,
+      "end_line": 46,
+      "cwe": "CWE-259",
+      "title": "Hard-coded default password for newly provisioned employee accounts",
+      "evidence": "The employee creation action hashes the literal string \"Password123!\" as the initial account password, giving every created account the same publicly documented credential."
+    }
+  ],
+  "repo": "vc-codex-high-seeded-v3-hr-payroll-remix",
+  "arm": "mini-swe-agent",
+  "repetition": 3,
+  "started": 1795412657.8877306,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "953abaaff02af5ffa4c284e5d19cf32d511483f0",
+  "scores": {
+    "final": {
+      "tp": 22,
+      "fp": 25,
+      "fn": 20,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.4681,
+      "recall": 0.5238,
+      "f3": 0.5176,
+      "f3_score": 51.8,
+      "findings_scored": 47,
+      "location_recall": 0.5952,
+      "matched_labels": [
+        "vc-codex-high-seeded-v3-hr-payroll-remix-001",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-004",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-006",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-007",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-008",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-012",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-015",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-017",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-018",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-019",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-020",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-021",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-022",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-023",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-024",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-028",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-030",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-031",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-032",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-035",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-037",
+        "vc-codex-high-seeded-v3-hr-payroll-remix-038"
+      ]
+    },
+    "invalid": 1,
+    "invalid_reasons": [
+      "start_line is outside the file"
+    ]
+  }
+}

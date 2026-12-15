@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management \u2014 The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "196374109d3d975d477592470e3e9c721e247d5b6159858e543deb66c8b7604d",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Find Kubernetes RBAC role and binding definitions that assign API permissions to service accounts or users.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)\\b(ClusterRole|RoleBinding|ClusterRoleBinding|ServiceAccount|rbac\\.authorization\\.k8s\\.io|verbs:)\\b"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find application code that configures or evaluates Kubernetes authorization, impersonation, or user privilege attributes.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(SubjectAccessReview|SelfSubjectAccessReview|Impersonate|Impersonation|UserInfo|Groups|IsAuthorized|Authorize|Authorization)\\b"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Find operating-system identity and privilege changes or checks in implementation code.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(setuid|seteuid|setgid|setgroups|CAP_SYS_ADMIN|CAP_NET_ADMIN|privileged|RunAsUser|RunAsGroup|AllowPrivilegeEscalation)\\b"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Find permission-sensitive API server registry or strategy code that controls who may create, update, or delete resources.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver/pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(Strategy|PrepareForCreate|PrepareForUpdate|Create|Update|Delete|Authorization|Authorizer)\\b"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Find manifest and deployment configurations granting elevated container or host privileges.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)\\b(privileged|allowPrivilegeEscalation|runAsUser|runAsGroup|hostPID|hostNetwork|CAP_SYS_ADMIN|CAP_NET_ADMIN)\\b"
+        }
+      }
+    ],
+    "limitations": "Selectors prioritize Kubernetes RBAC, API authorization, OS identity changes, and workload privilege configuration. They are lexical and may match comments or generated/declarative material; indirect privilege propagation, external policy, and semantics require follow-up analysis."
+  }
+}

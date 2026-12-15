@@ -1,0 +1,281 @@
+=== amr2-fb | mapreduce-fb | realvuln-dvna-1 | dvna-008
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: core/authHandler.js:78-78 class=predictable_security_token primary=CWE-330 accepted=CWE-330
+label description: Predictable security token (CWE-330) at core/authHandler.js:78. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+      74  					'login': req.body.login
+      75  				}
+      76  			}).then(user => {
+      77  				if (user) {
+  >   78  					if (req.body.token == md5(req.body.login)) {
+      79  						user.password = bCrypt.hashSync(req.body.password, bCrypt.genSaltSync(10), null)
+      80  						user.save().then(function () {
+      81  							req.flash('success', "Passowrd successfully reset")
+      82  							res.redirect('/login')
+plan: file_status=selected signals_in_file=101 signals_within_10=25 nearest_signal_gap=0 shards=['shard-0015', 'shard-0016', 'shard-0017', 'shard-0018', 'shard-0019', 'shard-0020'] shards_near=['shard-0021', 'shard-0022', 'shard-0023']
+  selector rule-auth-endpoints: Review login/registration/password-reset flows for missing rate limiting, account enumeration, weak strategy configuration, and custom credential logic.
+  selector rule-idor-ownership: Find handlers that trust client-supplied record identifiers (req.body.id / req.query.id) to select or update rows, indicating IDOR/broken access control.
+  selector rule-open-redirect: Detect redirects whose target comes from request parameters without allow-listing (unvalidated redirect / forward).
+  shard shard-0021: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0022: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0023: status=complete outcome=accepted turns=2 wrap_up=False unresolved=[]
+reads within 10 lines: 39 worker(s); label lines fully returned to one worker: True
+  shard-0015 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[68, 88]] covers_label_lines=True
+    its answer: 10 finding(s), 1 in the label's file(s)
+      * lines [49, 49] CWE-330 Password reset token derived predictably from username
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[68, 88]] covers_label_lines=True
+    its answer: 7 finding(s), 0 in the label's file(s)
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[68, 88]] covers_label_lines=True
+    its answer: 9 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[68, 80]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0005(not assigned), shard-0006(not assigned), shard-0010(not assigned), shard-0012(not assigned)
+final findings within 10 lines: 1
+    - ['f-0070'] :70-71 CWE-521 (CWE not accepted) gap=8 from=['shard-0023'] strict=FP
+      title: No password strength or policy validation before accepting a new password
+      root cause: resetPwSubmit accepts any non-empty password value and only checks that password and cpassword match; no length, complexity, or reuse policy is enforced before bCrypt.hashSync stores it.
+Map findings within 10 lines: 3
+    - ['f-0072', 'f-0073', 'f-0074', 'f-0075', 'f-0076'] :78-80 CWE-640 (CWE not accepted) gap=0 from=['shard-0016', 'shard-0021', 'shard-0023', 'shard-0025', 'shard-0041'] strict=FP in_final=False
+      title: Password reset submission validates a predictable md5(username) token and then overwrites the password
+      root cause: resetPwSubmit authorizes the password change by comparing `req.body.token` against `md5(req.body.login)`; because the token is deterministic and derived only from a public-value login, the check does not prove the requester received a reset email. On success the handler writes a new bcrypt hash t...
+      Reduce: f-0072 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+      Reduce: f-0073 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+      Reduce: f-0074 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+      Reduce: f-0075 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+      Reduce: f-0076 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+    - ['f-0070'] :70-71 CWE-521 (CWE not accepted) gap=8 from=['shard-0023'] strict=FP in_final=True
+      Reduce: f-0070 accepted
+    - ['f-0071'] :70-79 CWE-640 (CWE not accepted) gap=8 from=['shard-0022'] strict=FP in_final=False
+      title: Password reset authorizes solely on a token derived from the public username (no ownership/possession proof)
+      root cause: resetPwSubmit trusts a client-supplied (login, token) pair and authorizes the credential change when token equals md5(req.body.login) (line 78), then writes a new bcrypt hash for whatever account the supplied login resolves to (lines 72-79). The token is not a server-generated, random, single-use...
+      Reduce: f-0071 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0065'] :49-49 CWE-640 (CWE not accepted) gap=29 from=['shard-0024'] strict=FP
+      title: Password reset token is a deterministic MD5 of the login name
+      root cause: The password-reset flow never generates a random, server-side, expiring token. resetPw authorizes the reset only by checking `req.query.token == md5(req.query.login)` (line 49), and resetPwSubmit accepts the new password with the same check `req.body.token == md5(req.body.login)` (line 78). Becau...
+    - ['f-0062'] :42-53 CWE-598 (CWE not accepted) gap=36 from=['refine-0003'] strict=FP
+      title: Password-reset token and login are accepted from the URL query string and re-emitted into page markup
+      root cause: The reset-password flow carries the login name and reset token as GET query parameters (`GET /resetpw` is routed to authHandler.resetPw, which reads `req.query.login` and `req.query.token` and passes both straight into `res.render('resetpw', {...})`). The token is therefore placed in a URL rather...
+    - ['f-0059'] :26-32 CWE-204 (CWE not accepted) gap=52 from=['shard-0016'] strict=TP of dvna-007
+      title: Account-existence disclosure through differing forgot-password responses
+      root cause: forgotPw branches on whether the lookup returned a user and returns a distinct flash message plus redirect for the 'exists' case ('Check email for reset link' -> /login) versus the 'does not exist' case ('Invalid login username' -> /forgotpw). The same discrepancy pattern is repeated in resetPw (...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0063', 'f-0064'] :49-49 CWE-330 (accepted CWE) gap=29 from=['shard-0015', 'shard-0033'] strict=FP in_final=False
+      title: Password reset token derived deterministically from the username via unsalted md5
+      root cause: Password reset authorization uses md5(login) as the token, a value fully predictable from public input rather than a random, expiring, server-side secret; the identical check is repeated at line 78 in resetPwSubmit.
+      Reduce: f-0063 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+      Reduce: f-0064 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+    - ['f-0065', 'f-0066', 'f-0067', 'f-0068', 'f-0069'] :49-78 CWE-640 (CWE not accepted) gap=29 from=['shard-0019', 'shard-0020', 'shard-0021', 'shard-0024', 'shard-0035'] strict=FP in_final=True
+      Reduce: f-0065 accepted
+      Reduce: f-0066 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+      Reduce: f-0067 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+      Reduce: f-0068 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+      Reduce: f-0069 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 49 CWE-640 gap=29 accepted_cwe=False in_final=True
+final findings in other files that name this file: 5
+    - ['f-0012'] core/appHandler.js:[103, 119] CWE-862 Product create/modify action lacks role or ownership authorization
+      root cause: modifyProductSubmit loads a product by the caller-supplied `req.body.id` and overwrites code/name/description/tags and persists it, while the route only applies the `isAuthenticated` guard. No administrative role or ownership check gates privileged catalog ...
+    - ['f-0077'] core/passport.js:[36, 42] CWE-778 Authentication failures and security-relevant account events are never written to a server-side audit trail
+      root cause: The login strategy resolves both failure branches (unknown login and bad password) with only an in-memory, per-session flash message: `return done(null, false, req.flash('danger', 'Invalid Credentials'))`. No logger, audit record, or persistent store is inv...
+    - ['f-0080'] routes/app.js:[36, 46] CWE-862 Admin routes protected only by authentication, not by role
+      root cause: The /app/admin, /app/admin/users and /app/admin/usersapi routes only apply authHandler.isAuthenticated; the role check is evaluated but only used to hide DOM elements in views/app/admin.ejs (client-side), so any logged-in non-admin user can reach the admin ...
+evidence fingerprint: ee41c5ed8e69d676
+
+=== amr2-fb | mapreduce-fb | realvuln-dvna-1 | dvna-011
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: routes/main.js:40-43 class=csrf primary=CWE-352 accepted=CWE-352
+label description: Cross-site request forgery (CWE-352) at routes/main.js:40-43. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: dvna-012 lines 51-55 CWE-307 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      36  	router.get('/register', authHandler.isNotAuthenticated, function (req, res) {
+      37  		res.render('register')
+      38  	})
+      39  
+  >   40  	router.get('/logout', function (req, res) {
+  >   41  		req.logout();
+  >   42  		res.redirect('/');
+  >   43  	})
+      44  
+      45  	router.get('/forgotpw', function (req, res) {
+      46  		res.render('forgotpw')
+      47  	})
+plan: file_status=selected signals_in_file=17 signals_within_10=8 nearest_signal_gap=0 shards=['shard-0040', 'shard-0041'] shards_near=['shard-0040', 'shard-0041']
+  selector rule-authz-role-checks: Compare route guard middleware (isAuthenticated / isNotAuthenticated) against server-side role/admin authorization to expose missing access-control checks on...
+  shard shard-0040: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0041: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 28 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[30, 53]] covers_label_lines=True
+    its answer: 7 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[30, 53]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[30, 53]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0015 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[30, 53]] covers_label_lines=True
+    its answer: 10 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0016(not assigned), shard-0017(not assigned), shard-0018(not assigned), shard-0019(not assigned)
+final findings within 10 lines: 2
+    - ['f-0087'] :40-43 CWE-613 (CWE not accepted) gap=0 from=['refine-0001'] strict=FP
+      title: Logout removes the user from the session but never invalidates or rotates the server-side session
+      root cause: The logout handler only calls req.logout(), which unsets the user reference on the current session; the session record and its identifier remain alive in the session store and the browser keeps the same cookie. There is no req.session.destroy()/regenerate(), so the identifier stays valid and reus...
+    - ['f-0088'] :51-55 CWE-384 (CWE not accepted) gap=8 from=['refine-0001'] strict=FP
+      title: Session identifier is not regenerated when a user authenticates (session fixation)
+      root cause: The login route calls passport.authenticate('login') directly and passport's login handling binds the authenticated user onto whatever session already exists. No req.session.regenerate()/session-ID rotation occurs anywhere in the application (no regenerate/destroy call exists in routes/ or core/)...
+Map findings within 10 lines: 2
+    - ['f-0087'] :40-43 CWE-613 (CWE not accepted) gap=0 from=['refine-0001'] strict=FP in_final=True
+      Reduce: f-0087 accepted
+    - ['f-0088'] :51-55 CWE-384 (CWE not accepted) gap=8 from=['refine-0001'] strict=FP in_final=True
+      Reduce: f-0088 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0086'] :14-21 CWE-98 (CWE not accepted) gap=26 from=['shard-0035'] strict=FP
+      title: User-controlled path used in dynamic EJS include
+      root cause: req.params.vuln is concatenated into the template path values (vuln_scenario/description/reference) that views/vulnerabilities/layout.ejs passes to `<%- include(...) %>`, so the include target is derived from request input without allowlisting against vulnDict keys.
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0086'] :14-21 CWE-98 (CWE not accepted) gap=26 from=['shard-0035'] strict=FP in_final=True
+      Reduce: f-0086 accepted
+final findings in other files that name this file: 2
+    - ['f-0062'] core/authHandler.js:[42, 53] CWE-598 Password-reset token and login are accepted from the URL query string and re-emitted into page markup
+      root cause: The reset-password flow carries the login name and reset token as GET query parameters (`GET /resetpw` is routed to authHandler.resetPw, which reads `req.query.login` and `req.query.token` and passes both straight into `res.render('resetpw', {...})`). The t...
+    - ['f-0114'] views/vulnerabilities/layout.ejs:[35, 41] CWE-22 User-controlled EJS include path enables local file inclusion / path traversal
+      root cause: The layout template passes three request-derived strings directly to EJS's raw include directive (`include(vuln_scenario)`, `include(vuln_description)`, `include(vuln_reference)`), and those strings are built in routes/main.js (lines 18-20) as `req.params.v...
+evidence fingerprint: ca9ec316d4fff3fe
+
+=== amr2-fb | mapreduce-fb | realvuln-dvna-1 | dvna-012
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: routes/main.js:51-55 class=auth_endpoint_brute_force_exposure primary=CWE-307 accepted=CWE-307
+label description: Authentication endpoint without brute-force protection (CWE-307) at routes/main.js:51-55. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+      47  	})
+      48  
+      49  	router.get('/resetpw', authHandler.resetPw)
+      50  
+  >   51  	router.post('/login', passport.authenticate('login', {
+  >   52  		successRedirect: '/learn',
+  >   53  		failureRedirect: '/login',
+  >   54  		failureFlash: true
+  >   55  	}))
+      56  
+      57  	router.post('/register', passport.authenticate('signup', {
+      58  		successRedirect: '/learn',
+      59  		failureRedirect: '/register',
+plan: file_status=selected signals_in_file=17 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0040', 'shard-0041'] shards_near=['shard-0041']
+  selector rule-authz-role-checks: Compare route guard middleware (isAuthenticated / isNotAuthenticated) against server-side role/admin authorization to expose missing access-control checks on...
+  shard shard-0041: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 28 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[41, 65]] covers_label_lines=True
+    its answer: 7 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[41, 65]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[41, 65]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0015 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[41, 65]] covers_label_lines=True
+    its answer: 10 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0016(not assigned), shard-0017(not assigned), shard-0018(not assigned), shard-0019(not assigned)
+final findings within 10 lines: 1
+    - ['f-0088'] :51-55 CWE-384 (CWE not accepted) gap=0 from=['refine-0001'] strict=FP
+      title: Session identifier is not regenerated when a user authenticates (session fixation)
+      root cause: The login route calls passport.authenticate('login') directly and passport's login handling binds the authenticated user onto whatever session already exists. No req.session.regenerate()/session-ID rotation occurs anywhere in the application (no regenerate/destroy call exists in routes/ or core/)...
+Map findings within 10 lines: 1
+    - ['f-0088'] :51-55 CWE-384 (CWE not accepted) gap=0 from=['refine-0001'] strict=FP in_final=True
+      Reduce: f-0088 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0087'] :40-43 CWE-613 (CWE not accepted) gap=11 from=['refine-0001'] strict=FP
+      title: Logout removes the user from the session but never invalidates or rotates the server-side session
+      root cause: The logout handler only calls req.logout(), which unsets the user reference on the current session; the session record and its identifier remain alive in the session store and the browser keeps the same cookie. There is no req.session.destroy()/regenerate(), so the identifier stays valid and reus...
+    - ['f-0086'] :14-21 CWE-98 (CWE not accepted) gap=37 from=['shard-0035'] strict=FP
+      title: User-controlled path used in dynamic EJS include
+      root cause: req.params.vuln is concatenated into the template path values (vuln_scenario/description/reference) that views/vulnerabilities/layout.ejs passes to `<%- include(...) %>`, so the include target is derived from request input without allowlisting against vulnDict keys.
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0087'] :40-43 CWE-613 (CWE not accepted) gap=11 from=['refine-0001'] strict=FP in_final=True
+      Reduce: f-0087 accepted
+    - ['f-0086'] :14-21 CWE-98 (CWE not accepted) gap=37 from=['shard-0035'] strict=FP in_final=True
+      Reduce: f-0086 accepted
+final findings in other files that name this file: 2
+    - ['f-0062'] core/authHandler.js:[42, 53] CWE-598 Password-reset token and login are accepted from the URL query string and re-emitted into page markup
+      root cause: The reset-password flow carries the login name and reset token as GET query parameters (`GET /resetpw` is routed to authHandler.resetPw, which reads `req.query.login` and `req.query.token` and passes both straight into `res.render('resetpw', {...})`). The t...
+    - ['f-0114'] views/vulnerabilities/layout.ejs:[35, 41] CWE-22 User-controlled EJS include path enables local file inclusion / path traversal
+      root cause: The layout template passes three request-derived strings directly to EJS's raw include directive (`include(vuln_scenario)`, `include(vuln_description)`, `include(vuln_reference)`), and those strings are built in routes/main.js (lines 18-20) as `req.params.v...
+evidence fingerprint: ca9ec316d4fff3fe
+
+=== amr2-fb | mapreduce-fb | realvuln-dvna-1 | dvna-013
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: server.js:24-24 class=hardcoded_cryptographic_key primary=CWE-321 accepted=CWE-321
+label description: Hardcoded cryptographic key (CWE-321) at server.js:24. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: dvna-014 lines 27-27 CWE-614 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      20  // app.set('trust proxy', 1) 
+      21  
+      22  // Intialize Session
+      23  app.use(session({
+  >   24    secret: 'keyboard cat',
+      25    resave: true,
+      26    saveUninitialized: true,
+      27    cookie: { secure: false }
+      28  }))
+plan: file_status=selected signals_in_file=22 signals_within_10=17 nearest_signal_gap=0 shards=['shard-0041', 'shard-0042', 'shard-0043', 'shard-0044'] shards_near=['shard-0042', 'shard-0043']
+  selector rule-csrf-protection: Determine whether CSRF middleware (csurf) is actually wired into the app and whether state-changing forms carry tokens.
+  selector rule-file-upload: Identify file upload handling entry points and the code paths that consume uploaded file buffers/mimetypes.
+  selector rule-misconfig-headers: Check for missing security headers / protections and risky framework defaults (helmet, x-xss-protection, x-powered-by, trust proxy, morgan logging of secrets).
+  shard shard-0042: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0043: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 19 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 7 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0026 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Notes on candidate triage (evidence only, no findings supported): - Candidates 1, 2 (`core/passport.js:3` `var bCrypt = require('bcrypt')`): a module import of a password-hashing library; no query construction or string interpolation occurs here, so the `sql-string-query` rule match is not supported by the source. - Candidate 3 (`core/passport.js:12` `passport.deserializeUser(function (uid, done)`): this is the standard Passport session re-hydration hook; the value restored is a signed/sessio...
+  shard-0029 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0030(not assigned), shard-0032(not assigned), shard-0033(not assigned), shard-0035(not assigned)
+final findings within 10 lines: 3
+    - ['f-0101'] :24-24 CWE-798 (CWE not accepted) gap=0 from=['shard-0043'] strict=FP
+      title: Hardcoded session signing secret
+      root cause: The express-session secret is a literal constant committed to source instead of being read from configuration/environment, so anyone with repository access knows the key used to sign the session identifier cookie.
+    - ['f-0102'] :25-27 CWE-614 (CWE not accepted) gap=1 from=['shard-0043'] strict=TP of dvna-014
+      title: Insecure session cookie configuration (no Secure flag, unconditional session creation)
+      root cause: The session cookie is created with secure: false while resave and saveUninitialized are both enabled, so the session cookie is transmitted over plaintext HTTP and a session record is created/stored for every unauthenticated visitor.
+    - ['f-0095'] :17-17 CWE-400 (CWE not accepted) gap=7 from=['shard-0041'] strict=FP
+      title: Global multipart/file-upload middleware registered without size or count limits
+      root cause: express-fileupload (0.4.0) is enabled application-wide with default options, so uploaded files are buffered in process memory with no `limits.fileSize`/`limits.files` or abort handling configured. Every uploaded body, including on unauthenticated routes, is fully parsed before any handler-side va...
+Map findings within 10 lines: 7
+    - ['f-0101'] :24-24 CWE-798 (CWE not accepted) gap=0 from=['shard-0043'] strict=FP in_final=True
+      Reduce: f-0101 accepted
+    - ['f-0097', 'f-0098', 'f-0099', 'f-0100'] :23-28 CWE-798 (CWE not accepted) gap=1 from=['refine-0002', 'shard-0030', 'shard-0033', 'shard-0035'] strict=FP in_final=False
+      title: Express session signing secret hardcoded in application source instead of supplied via environment
+      root cause: The session middleware is initialized with a literal, repository-committed secret value (`secret: 'keyboard cat'`) rather than a value read from `process.env`, unlike the database credentials in config/db.js which are correctly sourced from MYSQL_USER / MYSQL_PASSWORD / MYSQL_DATABASE. Because th...
+      Reduce: f-0097 rejected_duplicate (duplicate of f-0101); kept f-0101 at line 24 CWE-798 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0098 rejected_duplicate (duplicate of f-0101); kept f-0101 at line 24 CWE-798 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0099 rejected_duplicate (duplicate of f-0101); kept f-0101 at line 24 CWE-798 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0100 rejected_duplicate (duplicate of f-0101); kept f-0101 at line 24 CWE-798 gap=0 accepted_cwe=False in_final=True
+    - ['f-0102', 'f-0103'] :25-27 CWE-614 (CWE not accepted) gap=1 from=['shard-0042', 'shard-0043'] strict=TP of dvna-014 in_final=True
+      Reduce: f-0102 accepted
+      Reduce: f-0103 rejected_duplicate (duplicate of f-0102); kept f-0102 at line 25 CWE-614 gap=1 accepted_cwe=False in_final=True
+    - ['f-0096'] :22-39 CWE-352 (CWE not accepted) gap=2 from=['shard-0043'] strict=FP in_final=False
+      title: No CSRF protection on state-changing POST routes
+      root cause: The middleware stack registers the session handler, Passport, express-flash and the routers without ever installing a CSRF defense (the declared 'csurf' dependency is unused), and the rendered forms (login, register, modifyproduct, useredit, usersearch, ping, calc, bulkproducts, resetpw) contain ...
+      Reduce: f-0096 rejected_duplicate (duplicate of f-0104); kept f-0104 at line 37 CWE-352 gap=13 accepted_cwe=False in_final=True
+    - ['f-0095'] :17-17 CWE-400 (CWE not accepted) gap=7 from=['shard-0041'] strict=FP in_final=True
+      Reduce: f-0095 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0089'] :11-17 CWE-693 (CWE not accepted) gap=13 from=['shard-0042'] strict=FP
+      title: Application serves responses without baseline security headers
+      root cause: Express is configured with static file serving, view engine, logging and body parsing only; no hardening middleware (helmet or equivalent) sets headers such as Content-Security-Policy, X-Content-Type-Options, X-Frame-Options or HSTS.
+    - ['f-0104'] :37-39 CWE-352 (CWE not accepted) gap=13 from=['shard-0044'] strict=FP
+      title: No CSRF protection middleware applied to state-changing routes
+      root cause: The csurf dependency is declared in package.json but the Express application never installs CSRF middleware; routers for /app and / are mounted with only body-parser, fileUpload, session and passport. Every POST view form (bulkproducts.ejs:26, calc.ejs:17, modifyproduct.ejs:28, ping.ejs:17, users...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0090', 'f-0091'] :13-39 CWE-352 (CWE not accepted) gap=11 from=['shard-0030', 'shard-0042'] strict=FP in_final=False
+      title: No anti-CSRF protection on state-changing routes
+      root cause: The middleware stack registers body parsing, sessions and passport but never installs a CSRF token middleware (the csurf dependency declared in package.json is never used), and routes such as /app/modifyproduct and /app/useredit accept cookie-authenticated POST requests without any token or origi...
+      Reduce: f-0090 rejected_duplicate (duplicate of f-0104); kept f-0104 at line 37 CWE-352 gap=13 accepted_cwe=False in_final=True
+      Reduce: f-0091 rejected_duplicate (duplicate of f-0104); kept f-0104 at line 37 CWE-352 gap=13 accepted_cwe=False in_final=True
+    - ['f-0089'] :11-17 CWE-693 (CWE not accepted) gap=13 from=['shard-0042'] strict=FP in_final=True
+      Reduce: f-0089 accepted
+final findings in other files that name this file: 10
+    - ['f-0013'] core/appHandler.js:[124, 131] CWE-209 Raw database error object flashed back to the end user on product save failure
+      root cause: In modifyProductSubmit the persistence rejection handler passes the Sequelize/ORM error object itself into the flash message (`req.flash('danger', err)`) instead of logging it server-side and flashing a generic message. The modifyproduct view then renders t...
+    - ['f-0036'] core/appHandler.js:[197, 197] CWE-95 Server-side code injection through mathjs.eval on user input
+      root cause: The calculator handler evaluates an untrusted request body expression with mathjs.eval instead of restricting to a sandboxed/limited expression parser, allowing arbitrary expression code to be evaluated server-side.
+    - ['f-0062'] core/authHandler.js:[42, 53] CWE-598 Password-reset token and login are accepted from the URL query string and re-emitted into page markup
+      root cause: The reset-password flow carries the login name and reset token as GET query parameters (`GET /resetpw` is routed to authHandler.resetPw, which reads `req.query.login` and `req.query.token` and passes both straight into `res.render('resetpw', {...})`). The t...
+evidence fingerprint: 1710488b9bfbff84

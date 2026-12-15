@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-940: Improper Verification of Source of a Communication Channel \u2014 The product establishes a communication channel to handle an incoming request that has been initiated by an actor, but it does not properly verify that the request is coming from the expected origin.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b82fa5dfe7fa9bdfb47bf5d5cb39371aac2621167e5a086faeef9d57e774864b",
+  "snapshot_sha256": "c636f31dd8affcbb88d77ad3a433a699b792b1c0e95ec1bb16809b853b9fe5da",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate Go server and listener implementations that establish channels for incoming requests.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(net\\.Listen|http\\.ListenAndServe|ListenAndServeTLS|grpc\\.NewServer|Serve\\(|ServeTLS\\(|websocket\\.Upgrader)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find request-origin and peer-identity checks in HTTP and RPC handlers.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(Origin|Referer|Host|RemoteAddr|peer\\.FromContext|AuthInfo|ClientAuth|PeerCert)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Find channel security configuration that may verify the connecting party, including TLS and authentication middleware.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(tls\\.Config|VerifyPeerCertificate|VerifyConnection|RequireAndVerifyClientCert|UnaryInterceptor|StreamInterceptor|credentials\\.NewTLS|Authenticate)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Locate Cilium-specific proxy and API server request handling where source identity may be checked.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(proxy\\.Register|Register.*Handler|ServeHTTP|HandleFunc|Authorization|Authenticate|source.?identity)"
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical and intentionally broad: they may match configuration, generated or vendored code, and non-incoming communication paths. They can miss indirect listener setup, wrapper abstractions, and origin verification expressed without these terms. Source-level data-flow and expected-origin semantics require follow-up analysis."
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-29/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/DatatableWriteServiceImpl.java\",\n    \"start_line\": 769,\n    \"end_line\": 771,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL/DDL injection via unvalidated 'after' column attribute in datatable ALTER/CREATE statement\",\n    \"evidence\": \"The client-supplied JSON attribute `after` (`column.get(API_FIELD_AFTER).getAsString()`) is concatenated into the generated DDL as \\\", ADD ... AFTER \\\" + sqlGenerator.escape(after) (same at line 858), and DatabaseSpecificSQLGenerator.escape() only wraps the value in backticks without escaping an embedded backtick. The dedicated validator for this attribute treats it as a Boolean (DatatableCommandFromApiJsonDeserializer extractBooleanNamed/isOneOfTheseValues(true,false)), so arbitrary text passes validation into the statement.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java\",\n    \"start_line\": 176,\n    \"end_line\": 176,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS certificate and hostname verification disabled unconditionally for template mapper URL fetches\",\n    \"evidence\": \"Every template mapper HTTP(S) fetch calls `TrustModifier.relaxHostChecking(connection);` which installs an AlwaysTrustManager (empty checkServerTrusted) and a HostnameVerifier that returns true, so any certificate/host is accepted regardless of configuration.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/resources/application.properties\",\n    \"start_line\": 31,\n    \"end_line\": 35,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Permissive CORS default: wildcard allowed origins combined with credentials allowed\",\n    \"evidence\": \"Defaults are `fineract.security.cors.allowed-origin-patterns=*`, `allowed-methods=*`, `allowed-headers=*` together with `fineract.security.cors.allow-credentials=true`, which permits any web origin to issue credentialed cross-origin requests to the API.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/OidcFederationSecurityConfig.java\",\n    \"start_line\": 128,\n    \"end_line\": 130,\n    \"cwe\": \"CWE-863\",\n    \"title\": \"OIDC federation security chain enforces authentication only, without per-endpoint permission authorities\",\n    \"evidence\": \"The OIDC `/api/**` chain ends with `.anyRequest().authenticated()` and has no `hasAnyAuthority(...)` matchers (unlike SecurityConfig, where endpoint permissions are enforced at the HTTP layer), so with OIDC federation enabled any token accepted by the IdP can reach every endpoint.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/DynamicJwtIssuerAuthenticationManagerResolver.java\",\n    \"start_line\": 102,\n    \"end_line\": 110,\n    \"cwe\": \"CWE-347\",\n    \"title\": \"JWT decoder built from JWKS URI without validating issuer (and audience) claims\",\n    \"evidence\": \"`NimbusJwtDecoder.withJwkSetUri(...).build()` is used whenever a jwksUri is configured, and the resulting JwtAuthenticationProvider performs only signature/expiry validation, so tokens signed by that key set for another application/audience are accepted (no `JwtValidators.createDefaultWithIssuer`/audience validator is applied); the same pattern is repeated in buildFromYamlIssuer (lines 112-120).\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java\",\n    \"start_line\": 67,\n    \"end_line\": 73,\n    \"cwe\": \"CWE-287\",\n    \"title\": \"Fineract account bound to external identity purely by e-mail claim, without e-mail verification check\",\n    \"evidence\": \"When no user matches the token's username, `appUserRepository.findActiveUserByEmail(email)` is used as a fallback and the existing Fineract user is returned directly; the `email`/`email_verified` claims are taken from the JWT without requiring the IdP to assert a verified address, allowing identity/account crossover from an unverified claim.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java\",\n    \"start_line\": 83,\n    \"end_line\": 88,\n    \"cwe\": \"CWE-113\",\n    \"title\": \"Unsanitized report-parameter values embedded in export file name used in Content-Disposition header\",\n    \"evidence\": \"While the report name is filtered with `reportName.trim().replaceAll(\\\"[^a-zA-Z0-9!\\\\\\\\-_.'()$]\\\", \\\"_\\\")`, each request-supplied parameter value is appended raw (`entry.getValue()`) into the returned file name, which is then written to the `Content-Disposition` response header (CsvDatatableReportExportServiceImpl line 42-43) and to the S3 object key.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1443
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795422254,
+      "seconds": 1443,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 223,
+    "requests_without_usage": 0,
+    "prompt_tokens": 31873518,
+    "completion_tokens": 59871,
+    "cached_tokens": 31561380,
+    "reasoning_tokens": 36650,
+    "cost_usd": 0.192828,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1443,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/DatatableWriteServiceImpl.java",
+      "start_line": 769,
+      "end_line": 771,
+      "cwe": "CWE-89",
+      "title": "SQL/DDL injection via unvalidated 'after' column attribute in datatable ALTER/CREATE statement",
+      "evidence": "The client-supplied JSON attribute `after` (`column.get(API_FIELD_AFTER).getAsString()`) is concatenated into the generated DDL as \", ADD ... AFTER \" + sqlGenerator.escape(after) (same at line 858), and DatabaseSpecificSQLGenerator.escape() only wraps the value in backticks without escaping an embedded backtick. The dedicated validator for this attribute treats it as a Boolean (DatatableCommandFromApiJsonDeserializer extractBooleanNamed/isOneOfTheseValues(true,false)), so arbitrary text passes validation into the statement."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java",
+      "start_line": 176,
+      "end_line": 176,
+      "cwe": "CWE-295",
+      "title": "TLS certificate and hostname verification disabled unconditionally for template mapper URL fetches",
+      "evidence": "Every template mapper HTTP(S) fetch calls `TrustModifier.relaxHostChecking(connection);` which installs an AlwaysTrustManager (empty checkServerTrusted) and a HostnameVerifier that returns true, so any certificate/host is accepted regardless of configuration."
+    },
+    {
+      "file": "fineract-provider/src/main/resources/application.properties",
+      "start_line": 31,
+      "end_line": 35,
+      "cwe": "CWE-942",
+      "title": "Permissive CORS default: wildcard allowed origins combined with credentials allowed",
+      "evidence": "Defaults are `fineract.security.cors.allowed-origin-patterns=*`, `allowed-methods=*`, `allowed-headers=*` together with `fineract.security.cors.allow-credentials=true`, which permits any web origin to issue credentialed cross-origin requests to the API."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/OidcFederationSecurityConfig.java",
+      "start_line": 128,
+      "end_line": 130,
+      "cwe": "CWE-863",
+      "title": "OIDC federation security chain enforces authentication only, without per-endpoint permission authorities",
+      "evidence": "The OIDC `/api/**` chain ends with `.anyRequest().authenticated()` and has no `hasAnyAuthority(...)` matchers (unlike SecurityConfig, where endpoint permissions are enforced at the HTTP layer), so with OIDC federation enabled any token accepted by the IdP can reach every endpoint."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/DynamicJwtIssuerAuthenticationManagerResolver.java",
+      "start_line": 102,
+      "end_line": 110,
+      "cwe": "CWE-347",
+      "title": "JWT decoder built from JWKS URI without validating issuer (and audience) claims",
+      "evidence": "`NimbusJwtDecoder.withJwkSetUri(...).build()` is used whenever a jwksUri is configured, and the resulting JwtAuthenticationProvider performs only signature/expiry validation, so tokens signed by that key set for another application/audience are accepted (no `JwtValidators.createDefaultWithIssuer`/audience validator is applied); the same pattern is repeated in buildFromYamlIssuer (lines 112-120)."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java",
+      "start_line": 67,
+      "end_line": 73,
+      "cwe": "CWE-287",
+      "title": "Fineract account bound to external identity purely by e-mail claim, without e-mail verification check",
+      "evidence": "When no user matches the token's username, `appUserRepository.findActiveUserByEmail(email)` is used as a fallback and the existing Fineract user is returned directly; the `email`/`email_verified` claims are taken from the JWT without requiring the IdP to assert a verified address, allowing identity/account crossover from an unverified claim."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java",
+      "start_line": 83,
+      "end_line": 88,
+      "cwe": "CWE-113",
+      "title": "Unsanitized report-parameter values embedded in export file name used in Content-Disposition header",
+      "evidence": "While the report name is filtered with `reportName.trim().replaceAll(\"[^a-zA-Z0-9!\\\\-_.'()$]\", \"_\")`, each request-supplied parameter value is appended raw (`entry.getValue()`) into the returned file name, which is then written to the `Content-Disposition` response header (CsvDatatableReportExportServiceImpl line 42-43) and to the S3 object key."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 29,
+  "started": 1795422254.230471,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 1,
+      "fp": 6,
+      "fn": 123,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.1429,
+      "recall": 0.0081,
+      "f3": 0.0089,
+      "f3_score": 0.9,
+      "findings_scored": 7,
+      "location_recall": 0.0161,
+      "matched_labels": [
+        "fineract-java-0107"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

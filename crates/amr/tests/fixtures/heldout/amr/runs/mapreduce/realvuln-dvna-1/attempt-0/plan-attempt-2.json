@@ -1,0 +1,102 @@
+{
+  "checkpoint": null,
+  "continuations": [],
+  "elapsed_ms": 42447,
+  "error": null,
+  "execution_id": "50b0fc9d-32b2-41bf-8bca-37d2baca94c4",
+  "invalid_findings": 0,
+  "outcome": "invalid_plan",
+  "reads": [
+    {
+      "error": false,
+      "exact": true,
+      "first_line": 1,
+      "last_line": 80,
+      "path": "/Users/caleb/amrpp-runs/heldout/amr/snapshots/realvuln-dvna/core/appHandler.js",
+      "returned_bytes": 1923,
+      "truncated": false
+    },
+    {
+      "error": false,
+      "exact": true,
+      "first_line": 81,
+      "last_line": 248,
+      "path": "/Users/caleb/amrpp-runs/heldout/amr/snapshots/realvuln-dvna/core/appHandler.js",
+      "returned_bytes": 4632,
+      "truncated": false
+    },
+    {
+      "error": false,
+      "exact": true,
+      "first_line": 1,
+      "last_line": 105,
+      "path": "/Users/caleb/amrpp-runs/heldout/amr/snapshots/realvuln-dvna/core/authHandler.js",
+      "returned_bytes": 2818,
+      "truncated": false
+    },
+    {
+      "error": false,
+      "exact": true,
+      "first_line": 1,
+      "last_line": 67,
+      "path": "/Users/caleb/amrpp-runs/heldout/amr/snapshots/realvuln-dvna/routes/app.js",
+      "returned_bytes": 2464,
+      "truncated": false
+    },
+    {
+      "error": false,
+      "exact": true,
+      "first_line": 1,
+      "last_line": 4,
+      "path": "/Users/caleb/amrpp-runs/heldout/amr/snapshots/realvuln-dvna/config/server.js",
+      "returned_bytes": 136,
+      "truncated": false
+    },
+    {
+      "error": false,
+      "exact": true,
+      "first_line": 1,
+      "last_line": 42,
+      "path": "/Users/caleb/amrpp-runs/heldout/amr/snapshots/realvuln-dvna/server.js",
+      "returned_bytes": 1167,
+      "truncated": false
+    },
+    {
+      "error": false,
+      "exact": true,
+      "first_line": 1,
+      "last_line": 68,
+      "path": "/Users/caleb/amrpp-runs/heldout/amr/snapshots/realvuln-dvna/routes/main.js",
+      "returned_bytes": 1947,
+      "truncated": false
+    }
+  ],
+  "response": "{\n  \"selectors\": [\n    {\n      \"id\": \"rule-1\",\n      \"purpose\": \"Find string-concatenated SQL built from request values and the raw query execution entry point (SQL injection sink in core handlers).\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"core\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"sequelize\\\\.query\\\\(|SELECT |\\\"\\\\s*\\\\+\\\\s*req\\\\.(body|query|params)|'\\\\s*\\\\+\\\\s*req\\\\.(body|query|params)\"}\n    },\n    {\n      \"id\": \"rule-2\",\n      \"purpose\": \"Locate OS command execution helpers and their invocation so request-derived arguments passed to a shell can be traced (command injection).\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"core\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"child_process|\\\\bexec(Sync)?\\\\(|\\\\bspawn(Sync)?\\\\(|execFile\"}\n    },\n    {\n      \"id\": \"rule-3\",\n      \"purpose\": \"Detect dynamic expression evaluation of user-supplied input (mathjs.eval, eval, Function, vm) in calculation features.\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"core\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"mathjs|\\\\beval\\\\(|new Function\\\\(|require\\\\(['\\\"]vm['\\\"]\\\\)\"}\n    },\n    {\n      \"id\": \"rule-4\",\n      \"purpose\": \"Find insecure deserialization of uploaded/untrusted blobs via node-serialize or similar revivers.\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"core\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"node-serialize|unserialize\\\\(|deserialize\\\\(\"}\n    },\n    {\n      \"id\": \"rule-5\",\n      \"purpose\": \"Identify XML parser usage and DTD/entity expansion options enabling external entity resolution (XXE).\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"core\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"libxmljs|parseXml(String)?\\\\(|noent|noblanks|doctype|resolveEntit\"}\n    },\n    {\n      \"id\": \"rule-6\",\n      \"purpose\": \"Find response redirect/forward sinks where the destination is taken directly from request data (open redirect).\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"core\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"res\\\\.redirect\\\\(|res\\\\.location\\\\(|req\\\\.query\\\\.url|req\\\\.body\\\\.(url|returnUrl|next|redirect)\"}\n    },\n    {\n      \"id\": \"rule-7\",\n      \"purpose\": \"Expose hardcoded session secrets and permissive cookie/session flags (weak session management, missing httpOnly/secure).\",\n      \"languages\": [],\n      \"path_prefix\": \"server.js\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"secret\\\\s*:|secure\\\\s*:|httpOnly|resave|saveUninitialized|session\\\\(\\\\{\"}\n    },\n    {\n      \"id\": \"rule-8\",\n      \"purpose\": \"Locate password-reset token generation and verification logic to assess predictability and weak hashing (MD5 of user-controlled values).\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"core/authHandler.js\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"md5\\\\(|createHash\\\\(|randomBytes|token|resetPw|forgotPw\"}\n    },\n    {\n      \"id\": \"rule-9\",\n      \"purpose\": \"Map authentication strategy and credential verification code (hashing, comparison, user lookup) for weak-auth and enumeration issues.\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"core/passport.js\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"LocalStrategy|passport\\\\.use|bCrypt|compareSync|hashSync|findOne|\\\\.find\\\\(|done\\\\(\"}\n    },\n    {\n      \"id\": \"rule-10\",\n      \"purpose\": \"Find unescaped EJS output tags that render request or stored data, indicating XSS sinks in templates.\",\n      \"languages\": [],\n      \"path_prefix\": \"views\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"<%-|output\\\\.|eqn|searchTerm\"}\n    },\n    {\n      \"id\": \"rule-11\",\n      \"purpose\": \"Find dynamic template include/render paths derived from request parameters (path traversal / template injection surface).\",\n      \"languages\": [\"javascript\"],\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"include\\\\(\\\\s*[A-Za-z_]|res\\\\.render\\\\(\\\\s*[A-Za-z_.]*(req\\\\.params|req\\\\.query)|req\\\\.params\\\\.vuln\"}\n    },\n    {\n      \"id\": \"rule-12\",\n      \"purpose\": \"Find bulk listing endpoints and JSON serialization of full model instances (excessive data exposure such as password hashes).\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"core\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"findAll\\\\(|res\\\\.(status\\\\([^)]*\\\\)\\\\s*\\\\.)?json\\\\(|attributes\\\\s*:|exclude\\\\s*:\"}\n    },\n    {\n      \"id\": \"rule-13\",\n      \"purpose\": \"Inspect record lookups and writes keyed by client-supplied identifiers (IDOR / privilege escalation / mass assignment on users and products).\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"core\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"'id'\\\\s*:\\\\s*req\\\\.|id\\\\s*:\\\\s*req\\\\.(body|query)|\\\\.save\\\\(|user\\\\.(role|email|password)\\\\s*=\"}\n    },\n    {\n      \"id\": \"rule-14\",\n      \"purpose\": \"Map route registrations against authorization middleware so privileged endpoints can be compared with required role checks (broken access control).\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"routes\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"router\\\\.(get|post|put|delete|use)\\\\(|isAuthenticated|isNotAuthenticated|role|admin\"}\n    },\n    {\n      \"id\": \"rule-15\",\n      \"purpose\": \"Inspect file-upload handling, content-type trust, and parsing of uploaded bytes (untrusted file parsing feeding the sinks above).\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"core\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"req\\\\.files|fileUpload|mimetype|data\\\\.toString\\\\(|multipart\"}\n    },\n    {\n      \"id\": \"rule-16\",\n      \"purpose\": \"Check CSRF protection wiring versus absence in middleware bootstrap and form templates (state-changing routes without tokens).\",\n      \"languages\": [],\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"csurf|csrf|csrfToken|_csrf|bodyParser\\\\.urlencoded|express\\\\.json\"}\n    },\n    {\n      \"id\": \"rule-17\",\n      \"purpose\": \"Review data model definitions for sensitive fields (password, role), schema constraints, and storage backend configuration including credentials.\",\n      \"languages\": [\"javascript\"],\n      \"path_prefix\": \"models\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"password|role|sequelize\\\\.define|DataTypes|defaultValue|allowNull\"}\n    },\n    {\n      \"id\": \"rule-18\",\n      \"purpose\": \"Detect hardcoded database credentials and insecure connection settings in configuration modules.\",\n      \"languages\": [],\n      \"path_prefix\": \"config\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"password|username|host|dialect|process\\\\.env|new Sequelize\"}\n    },\n    {\n      \"id\": \"rule-19\",\n      \"purpose\": \"Check request logging and error handling that may leak stack traces/secrets or omit security-relevant events (insufficient logging and verbose errors).\",\n      \"languages\": [\"javascript\"],\n      \"purpose_note\": \"\",\n      \"matcher\": {\"kind\": \"lexical\", \"pattern\": \"morgan|console\\\\.(log|error)|req\\\\.flash\\\\('danger',\\\\s*err\\\\)|\\\\.catch\\\\(err\"}\n    }\n  ],\n  \"limitations\": \"Lexical selectors surface candidate sink lines only; they cannot prove request-to-sink data flow, so interprocedural propagation (e.g. helper-built strings, aliased requires, destructured or renamed imports) may be missed. Template matches cover EJS under views/ but not string-built HTML produced in handlers. Vendored minified assets (public/assets/jquery-3.2.1.min.js, showdown.min.js, font-awesome) and docs are excluded per scope; dependency-version vulnerabilities are therefore out of scope for these selectors. AST matchers were intentionally avoided to prevent unsupported node-kind errors. The single-file path prefixes (server.js, core/authHandler.js, core/passport.js) mean configuration or auth logic placed elsewhere would need a separate broader pass.\"\n}",
+  "reused_from": null,
+  "status": "invalid_plan",
+  "tool_call_count": 13,
+  "tool_calls": [
+    "SourceInventory",
+    "SourceInventory",
+    "Grep",
+    "Grep",
+    "FileRead",
+    "Grep",
+    "FileRead",
+    "FileRead",
+    "FileRead",
+    "FileRead",
+    "FileRead",
+    "FileRead",
+    "Grep"
+  ],
+  "turns_used": 9,
+  "unresolved_candidates": [],
+  "usage": {
+    "cache_creation": 0,
+    "cached_input": 51712,
+    "input": 9791,
+    "output": 4453
+  },
+  "wrap_up_ran": false
+}

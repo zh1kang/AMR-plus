@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "006a1f51b23c3f30f7fa93b63892b86251b68458899d6194e74c45c0bdda5959",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Core authorization primitives that decide whether an authenticated caller is a global admin or holds a named permission on a project; the whole privilege model funnels through these two functions, so any incorrect default or bypass originates here.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/rbac",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func User(IsAdmin|HasPermission)\\b"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Request-scoped access data (admin flag and per-project permission lists) is attached to the context by the authentication middleware; look for places where the admin flag is defaulted to true or where access context is derived from protocol rather than policy.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(ua\\.Admin|CtxAccess|UserAccess\\{|CtxForwardedProtocol)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Endpoint registration sites: each API route declares its access policy via AccessHandler or AllowUntrusted; privileged handlers registered without an AccessHandler fall back to a bare admin check, and handlers marked AllowUntrusted bypass identity entirely — both are prime privilege-management surfaces.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(AccessHandler|AllowUntrusted)\\s*[:=]"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "The generic access-handler wrappers in the daemon middleware implement the real permission decision (admin shortcut, project feature/restriction checks, RBAC permission lookup) and the fall-through admin gate for unannotated routes.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func (allowAuthenticated|allowProjectPermission|allowUntrusted)\\b|rbac\\.UserIsAdmin\\(r\\)|rbac\\.UserHasPermission\\("
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Trust-store mutation handlers create/update/delete certificates that confer server privileges; check whether self-enrollment, type changes, and delete/update paths are gated on admin or restricted-certificate ownership rather than only on a trust password.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func (certificate|doCertificate|updateCertificateCache|authenticate)\\w*\\(d \\*Daemon"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Per-certificate restriction fields (Restricted flag and allowed Projects list) define the intended sphere of control for a limited client; any code path that stores, converts, or evaluates certificates without consulting these fields widens that actor's privileges.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(Restricted|Projects)\\s+(bool|\\[\\]string)|RestrictedCertificates|CertificateTypeClient"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Project-level limits/restrictions enforcement (instance creation, volume creation, profile and project updates, low-level config keys) is the mechanism that constrains non-admin project users; gaps here let a restricted project actor escalate beyond assigned quotas or forbidden low-level options.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/project",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func (Allow|check)\\w+|restricted\\.|isContainerLowLevelOptionForbidden|isVMLowLevelOptionForbidden"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Cluster-internal and forwarded-request handling decides when trust is inherited from a peer node or forwarded username headers; these shortcuts can grant the original actor a broader privilege scope than their own credentials warrant.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(isClusterNotification|CtxForwardedUsername|HeaderForwardedUsername|protocol == \\\"cluster\\\")"
+        }
+      }
+    ],
+    "limitations": "Lexical Go selectors cannot resolve aliases, interfaces, or dynamic dispatch, and they will also match _test.go files and doc/comment text, which must be discarded downstream. The schema offers no Go AST selector, so identifier-renamed or wrapper-mediated permission checks (e.g. a new access-handler helper) may be missed unless they use the literal names above. Authorization logic expressed in SQL/generated mapper code, in the lxd-agent, or in non-Go front-ends is only partially covered; privilege effects driven purely by data flow (e.g. a config value widening a certificate's project list) require MAP-stage reasoning and are not localized here."
+  }
+}

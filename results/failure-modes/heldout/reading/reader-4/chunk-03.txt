@@ -1,0 +1,559 @@
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0035
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: applications/accounting/src/main/groovy/org/apache/ofbiz/accounting/invoice/InvoiceServicesScript.groovy:439-452 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     435  /**
+     436   * Calculate running total for Invoices
+     437   * @return Success response containing the invoiceRunningTotal, error response otherwise.
+     438   */
+  >  439  Map getInvoiceRunningTotal() {
+  >  440      BigDecimal runningTotal = 0
+  >  441      parameters.invoiceIds.each {
+  >  442          Map serviceResult = run service: 'getInvoicePaymentInfoList', with: [invoiceId: it]
+  >  443          if (serviceResult.invoicePaymentInfoList) {
+  >  444              runningTotal += serviceResult.invoicePaymentInfoList[0].outstandingAmount
+  >  445          }
+  >  446      }
+  >  447      Map serviceResult = run service: 'getPartyAccountingPreferences', with: parameters
+  >  448      Map partyAccountingPreference = serviceResult.partyAccountingPreference
+  >  449      String currencyUomId = partyAccountingPreference.baseCurrencyUomId ?:
+  >  450              EntityUtilProperties.getPropertyValue('general', 'currency.uom.id.default', 'USD', delegator)
+  >  451      return success([invoiceRunningTotal: UtilFormatOut.formatCurrency(runningTotal, currencyUomId, parameters.locale)])
+  >  452  }
+     453  
+     454  /**
+     455   * Filter invoices by invoiceItemAssocTypeId
+     456   * @return Success response containing filteredInvoiceList, error response otherwise.
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0010 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[429, 462]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0036
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: applications/accounting/src/main/groovy/org/apache/ofbiz/accounting/payment/PaymentServices.groovy:260-279 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     256      Map result = run service: 'createPaymentGroupAndMember', with: parameters
+     257      return result
+     258  }
+     259  
+  >  260  Map getPaymentRunningTotal() {
+  >  261      String currencyUomId
+  >  262      List paymentIds = parameters.paymentIds
+  >  263      BigDecimal runningTotal = 0
+  >  264      from('Payment')
+  >  265              .where(EntityCondition.makeCondition('paymentId', EntityOperator.IN, paymentIds))
+  >  266              .queryList()
+  >  267              .each {
+  >  268                  runningTotal += it.amount
+  >  269              }
+  >  270  
+  >  271      if (parameters.organizationPartyId) {
+  >  272          Map serviceResult = run service: 'getPartyAccountingPreferences', with: [organizationPartyId: parameters.organizationPartyId]
+  >  273          GenericValue partyAcctgPreference = serviceResult.partyAccountingPreference
+  >  274          currencyUomId = partyAcctgPreference.baseCurrencyUomId ?: UtilProperties.getPropertyValue('general.properties', 'currency.uom.id.default')
+  >  275      } else  {
+  >  276          currencyUomId = UtilProperties.getPropertyValue('general.properties', 'currency.uom.id.default')
+  >  277      }
+  >  278      return success(paymentRunningTotal: UtilFormatOut.formatCurrency(runningTotal, currencyUomId, locale))
+  >  279  }
+     280  
+     281  Map createPaymentContent() {
+     282      GenericValue newEntity = makeValue('PaymentContent', parameters)
+     283      newEntity.fromDate = newEntity.fromDate ?: UtilDateTime.nowTimestamp()
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0037
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/party/servicedef/services.xml:955-960 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     951              </type-validate>
+     952          </override>
+     953      </service>
+     954  
+  >  955      <service name="setCommEventRoleToRead" engine="groovy" default-entity-name="CommunicationEventRole"
+  >  956               location="component://party/src/main/groovy/org/apache/ofbiz/party/communication/CommunicationEventServicesScript.groovy" invoke="setCommEventRoleToRead" auth="false">
+  >  957          <description>Marks a communication event as read</description>
+  >  958          <auto-attributes include="pk" mode="IN" optional="true"/>
+  >  959          <override name="communicationEventId" optional="false"/>
+  >  960      </service>
+     961      <service name="sendCommEventAsEmail" engine="java"
+     962              location="org.apache.ofbiz.party.communication.CommunicationEventServices" invoke="sendCommEventAsEmail" auth="true"
+     963              transaction-timeout="7200">  <!-- set transaction time out for 2 hours, since this sometimes may run as an async service to send emails to lots of people -->
+     964          <description>Sends a communication event as a single-part email using sendMail.  All parameters come from CommunicationEvent, which must
+plan: file_status=selected signals_in_file=74 signals_within_10=0 nearest_signal_gap=29 shards=['shard-0353', 'shard-0354', 'shard-0355', 'shard-0356', 'shard-0357', 'shard-0358'] shards_near=[]
+  shard shard-0353: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+  shard shard-0354: status=complete outcome=accepted turns=30 wrap_up=False unresolved=[]
+  shard shard-0355: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+  shard shard-0356: status=complete outcome=accepted turns=36 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0354 (map, assigned) status=complete/accepted turns=30 wrap_up=False read [[945, 965]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0356 (map, assigned) status=complete/accepted turns=36 wrap_up=False read [[945, 969]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0358 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[945, 970]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [877, 881] CWE-862 CommunicationEventPurpose update service lacks a permission-service check
+  shard-0359 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[945, 970]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0237'] :877-881 CWE-862 (accepted CWE) gap=78 from=['shard-0358'] strict=FP
+      title: CommunicationEventPurpose update service lacks a permission-service check
+      root cause: The entity-auto update service for CommunicationEventPurpose is declared with only auth="true" and no <permission-service> entry, while its sibling operations createCommunicationEventPurpose (create, line 871-876) and removeCommunicationEventPurpose (delete, line 882-886) both enforce partyCommun...
+    - ['f-0236'] :282-287 CWE-862 (accepted CWE) gap=673 from=['shard-0382'] strict=FP
+      title: Party merge/disable service exposed with authentication only, no permission-service check
+      root cause: The linkPartyRecord service (invoking PartyServices.linkParty, which moves UserLogin, PartyContactMech, PartyRole, Order/Invoice roles and PartyAttributes between parties and then disables the source party) declares auth="true" but, unlike the other mutating party services in the same file (e.g. ...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0237'] :877-881 CWE-862 (accepted CWE) gap=78 from=['shard-0358'] strict=FP in_final=True
+      Reduce: f-0237 accepted
+    - ['f-0236'] :282-287 CWE-862 (accepted CWE) gap=673 from=['shard-0382'] strict=FP in_final=True
+      Reduce: f-0236 accepted
+final findings in other files that name this file: 68
+    - ['f-0000'] applications/accounting/servicedef/services_agreement.xml:[220, 267] CWE-862 Agreement role/type/content CRUD services lack a permission-service check
+      root cause: The entity-auto services createAgreementRole/updateAgreementRole/deleteAgreementRole (221-234), createAgreementType/updateAgreementType/removeAgreementType (237-250) and createAgreementContent/updateAgreementContent/removeAgreementContent (253-267) are decl...
+    - ['f-0002'] applications/accounting/servicedef/services_agreement.xml:[300, 326] CWE-862 AgreementWorkEffortApplic and AgreementTypeAttr services lack permission checks
+      root cause: createAgreementWorkEffortApplic/deleteAgreementWorkEffortApplic (301-309) and createAgreementTypeAttr/updateAgreementTypeAttr/removeAgreementTypeAttr (313-326) are auth="true" entity-auto writers that omit <permission-service>, so accounting agreement permi...
+    - ['f-0005'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/finaccount/FinAccountPaymentServices.java:[938, 940] CWE-209 Raw persistence/dispatch exception text returned to payment-service caller
+      root cause: Multiple financial-account payment paths catch persistence or service-dispatch exceptions, log them, and return the unwrapped exception message through ServiceUtil.returnError(e.getMessage()). This pattern occurs at lines 112-114, 362-364, 372-375, 422-424,...
+evidence fingerprint: bca1d10eb62161a9
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 2
+    - kept ['f-0238'] :877-881 CWE-862 (accepted CWE) gap=78 from=['shard-0358'] strict=FP
+    - kept ['f-0237'] :282-287 CWE-862 (accepted CWE) gap=673 from=['shard-0382'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 2
+    - kept ['f-0238'] :877-881 CWE-862 (accepted CWE) gap=78 from=['shard-0358'] strict=FP in_final=True
+      Reduce: f-0238 accepted
+    - kept ['f-0237'] :282-287 CWE-862 (accepted CWE) gap=673 from=['shard-0382'] strict=FP in_final=True
+      Reduce: f-0237 accepted
+  final findings in other files that name this file: 67
+    - ['f-0000'] applications/accounting/servicedef/services_agreement.xml:[220, 267] CWE-862 Agreement role/type/content CRUD services lack a permission-service check
+    - ['f-0002'] applications/accounting/servicedef/services_agreement.xml:[300, 326] CWE-862 AgreementWorkEffortApplic and AgreementTypeAttr services lack permission checks
+    - ['f-0005'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/finaccount/FinAccountPaymentServices.java:[938, 940] CWE-209 Raw persistence/dispatch exception text returned to payment-service caller
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0038
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: applications/marketing/servicedef/services_opportunity.xml:79-88 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      75          <override name="opportunityName" allow-html="safe"/>
+      76          <override name="description" allow-html="safe"/>
+      77          <override name="nextStep" allow-html="safe"/>
+      78      </service>
+  >   79      <service name="updateSalesOpportunity" default-entity-name="SalesOpportunity" engine="entity-auto" invoke="update">
+  >   80          <description>Update an sales opportunity</description>
+  >   81          <auto-attributes mode="IN" include="pk" optional="false"/>
+  >   82          <auto-attributes mode="IN" include="nonpk" optional="true"/>
+  >   83          <attribute name="accountPartyId" mode="IN" type="String" optional="true"/>
+  >   84          <attribute name="leadPartyId" mode="IN" type="String" optional="true"/>
+  >   85          <override name="opportunityName" allow-html="safe"/>
+  >   86          <override name="description" allow-html="safe"/>
+  >   87          <override name="nextStep" allow-html="safe"/>
+  >   88      </service>
+      89      <service name="createSalesOpportunityRole" default-entity-name="SalesOpportunityRole" engine="entity-auto" invoke="create">
+      90          <description>Create sales opportunity role</description>
+      91          <auto-attributes mode="IN" include="pk" optional="false"/>
+      92      </service>
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0040
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: applications/accounting/src/main/groovy/org/apache/ofbiz/accounting/payment/PaymentServices.groovy:68-70 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      64      if (!parameters.paymentMethodTypeId) {
+      65          return error(label('AccountingUiLabels', 'AccountingPaymentMethodIdPaymentMethodTypeIdNullError'))
+      66      }
+      67  
+  >   68      payment.setNonPKFields(parameters)
+  >   69      payment.effectiveDate = payment.effectiveDate ?: UtilDateTime.nowTimestamp()
+  >   70      payment.create()
+      71      return success(paymentId: payment.paymentId)
+      72  }
+      73  
+      74  Map getInvoicePaymentInfoList() {
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0014 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[58, 80]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0042
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/order/src/main/java/org/apache/ofbiz/order/order/OrderServices.java:3800-3818 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+    3796                      throw new CartItemModifyException("No supplier information found for product [" + productId + "] and quantity quantity ["
+    3797                              + quantity + "], cannot add to cart.");
+    3798                  }
+    3799  
+  > 3800                  if (basePrice != null) {
+  > 3801                      item.setBasePrice(basePrice);
+  > 3802                      item.setIsModifiedPrice(true);
+  > 3803                  }
+  > 3804  
+  > 3805                  item.setItemComment(changeComments);
+  > 3806                  item.setDesiredDeliveryDate(itemDesiredDeliveryDate);
+  > 3807                  cart.clearItemShipInfo(item);
+  > 3808                  cart.setItemShipGroupQty(item, item.getQuantity(), shipGroupIdx);
+  > 3809              } else {
+  > 3810                  item = ShoppingCartItem.makeItem(null, productId, null, quantity, null, null, null, null, null, null, null, null, prodCatalogId,
+  > 3811                          null, null, null, dispatcher, cart, null, null, null, Boolean.FALSE, Boolean.FALSE);
+  > 3812                  if (basePrice != null && overridePrice != null) {
+  > 3813                      item.setBasePrice(basePrice);
+  > 3814                      // special hack to make sure we re-calc the promos after a price change
+  > 3815                      item.setQuantity(quantity.add(BigDecimal.ONE), dispatcher, cart, false);
+  > 3816                      item.setQuantity(quantity, dispatcher, cart, false);
+  > 3817                      item.setBasePrice(basePrice);
+  > 3818                      item.setIsModifiedPrice(true);
+    3819                  }
+    3820  
+    3821                  // set the item in the selected ship group
+    3822                  item.setDesiredDeliveryDate(itemDesiredDeliveryDate);
+plan: file_status=selected signals_in_file=278 signals_within_10=0 nearest_signal_gap=20 shards=['shard-0261', 'shard-0262', 'shard-0263', 'shard-0264', 'shard-0265', 'shard-0266'] shards_near=[]
+  shard shard-0261: status=complete outcome=accepted turns=31 wrap_up=False unresolved=[]
+  shard shard-0262: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+  shard shard-0263: status=complete outcome=accepted turns=33 wrap_up=False unresolved=[]
+  shard shard-0264: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 12 worker(s); label lines fully returned to one worker: True
+  shard-0262 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[3790, 3828]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0263 (map, assigned) status=complete/accepted turns=33 wrap_up=False read [[3790, 3828]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Notes on the shard (defensive, no findings supported): - Candidates 1–9 are all `Debug.logError`/`Debug.logWarning` calls inside `createOrder` (OrderServices.java, ~lines 291–421). Each logs a localized/exception-derived diagnostic string (`e1`/`e`/`excMsg`/`invErrMsg`) to the application debug log. The logged values derive from server-side entity lookups (product id, product name, stock/capacity state) and are written to the server log, not to an HTTP response body or to an untrusted interpr...
+  shard-0271 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[3790, 3828]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [2617, 2642] CWE-862 updateTrackingNumber service updates shipment tracking data without any authorization check
+      * lines [2647, 2722] CWE-862 Order role add/remove services perform order-partner mutations without permission checks
+      * lines [6458, 6489] CWE-862 setShippingInstructions/setGiftMessage modify order ship-group data with only generic authentication
+  shard-0276 (map, assigned) status=complete/accepted turns=23 wrap_up=False read [[3790, 3828]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [3687, 3692] CWE-269 invoiceServiceItems elevates to the "system" user to invoice/complete items of an arbitrary orderId
+      * lines [3719, 3745] CWE-862 appendOrderItem / addItemToApprovedOrder modifies any order without an order-level authorization check
+      * lines [3878, 3905] CWE-862 updateOrderItems / updateApprovedOrderItems rewrites quantities, prices and attributes of any order without authorization
+  and 4 more reader(s): shard-0277(assigned), shard-0278(assigned), shard-0280(assigned), shard-0281(assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0183'] :3878-3905 CWE-862 (CWE not accepted) gap=60 from=['shard-0278'] strict=FP
+      title: updateOrderItems (updateApprovedOrderItems) mutates order quantities/prices without order-level authorization check
+      root cause: updateApprovedOrderItems reads orderId, itemQtyMap, itemPriceMap and overridePriceMap from the service context and immediately loads the order into an editable cart, then rewrites item quantities, base prices and item overrides and persists them via saveUpdatedCartToOrder. Unlike sibling order-mu...
+    - ['f-0182'] :3719-3765 CWE-862 (CWE not accepted) gap=81 from=['shard-0278'] strict=FP
+      title: appendOrderItem (addItemToApprovedOrder) adds items to an arbitrary order without authorization check
+      root cause: addItemToApprovedOrder takes orderId, productId, quantity and basePrice from the service context, loads the order for update and inserts a new order line (including a caller-supplied base price when overridePrice is present, 3800-3819) with no call to Security.hasEntityPermission/hasPermission fo...
+    - ['f-0180'] :3687-3692 CWE-269 (CWE not accepted) gap=113 from=['shard-0276'] strict=FP
+      title: invoiceServiceItems elevates to the "system" user to invoice/complete items of an arbitrary orderId
+      root cause: The service performs no order-level permission check on the supplied orderId, then deliberately switches to a privileged account via ServiceUtil.getUserLogin(dctx, context, "system") and calls createInvoiceForOrder with that identity, and afterwards sets the matching order items to ITEM_COMPLETED...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0183', 'f-0184'] :3878-3905 CWE-862 (CWE not accepted) gap=60 from=['shard-0276', 'shard-0278'] strict=FP in_final=True
+      Reduce: f-0183 accepted
+      Reduce: f-0184 rejected_duplicate (duplicate of f-0183); kept f-0183 at line 3878 CWE-862 gap=60 accepted_cwe=False in_final=True
+    - ['f-0181', 'f-0182'] :3719-3765 CWE-862 (CWE not accepted) gap=81 from=['shard-0276', 'shard-0278'] strict=FP in_final=True
+      Reduce: f-0181 rejected_duplicate (duplicate of f-0182); kept f-0182 at line 3719 CWE-862 gap=81 accepted_cwe=False in_final=True
+      Reduce: f-0182 accepted
+final findings in other files that name this file: 2
+    - ['f-0163'] applications/order/src/main/java/org/apache/ofbiz/order/OrderManagerEvents.java:[124, 137] CWE-862 Missing authorization check in receiveOfflinePayment order-approval/payment event
+      root cause: receiveOfflinePayment (mapped to the 'receiveOfflinePayments' request-map, which declares only <security auth="true"/> with no permission requirement) performs privileged state changes - it creates Payment and OrderPaymentPreference records and calls OrderC...
+    - ['f-0221'] applications/order/src/main/java/org/apache/ofbiz/order/shoppingcart/ShoppingCartEvents.java:[2124, 2144] CWE-862 bulkAddProductsInApprovedOrder trusts client-supplied orderId and mutates any order without an order-level authorization check
+      root cause: The event reads `orderId` (and `shipGroupSeqId`) straight out of the multi-row request parameters (lines 2124-2128) and forwards them to the `appendOrderItem` service (line 2144) without ever checking that the logged-in user owns or may update that order. T...
+evidence fingerprint: 6a15ed2dadeb767e
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0043
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: applications/order/src/main/groovy/org/apache/ofbiz/order/quote/QuoteServicesScript.groovy:332-356 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     328      }
+     329      if (!security.hasEntityPermission('ORDERMGR', '_CREATE', userLogin)) {
+     330          return error(UtilProperties.getMessage('OrderErrorUiLabels', 'OrderSecurityErrorToRunCreateQuoteItem', locale))
+     331      }
+  >  332      GenericValue quoteItem = delegator.makeValidValue('QuoteItem', parameters)
+  >  333      if (!quoteItem.quoteItemSeqId) {
+  >  334          delegator.setNextSubSeqId(quoteItem, 'quoteItemSeqId', 5, 1)
+  >  335      }
+  >  336  
+  >  337      if (!parameters.quoteUnitPrice && parameters.productId) {
+  >  338          GenericValue product = from('Product').where(parameters).cache().queryOne()
+  >  339          if (product?.isVirtual == 'Y') {
+  >  340              return error(UtilProperties.getMessage('OrderErrorUiLabels', 'OrderCannotAddVirtualProductToQuote', locale))
+  >  341          }
+  >  342          if (product?.productTypeId?.startsWith('AGGREGATED')
+  >  343                  && parameters.configId) {
+  >  344              ProductConfigWrapper configWrapper = ProductConfigWorker.loadProductConfigWrapper(delegator, dispatcher, parameters.configId,
+  >  345                      product.productId, null, null, null, null, locale, userLogin)
+  >  346              quoteItem.quoteUnitPrice = configWrapper.getTotalPrice()
+  >  347          } else {
+  >  348              Map serviceResult = run service: 'calculateProductPrice', with: [
+  >  349                  product: product,
+  >  350                  quantity: quoteItem.quantity,
+  >  351                  amount: parameters.selectedAmount
+  >  352              ]
+  >  353              quoteItem.quoteUnitPrice = serviceResult.price
+  >  354          }
+  >  355      }
+  >  356      quoteItem.create()
+     357      return [successMessage: null, quoteId: quoteItem.quoteId, quoteItemSeqId: quoteItem.quoteItemSeqId]
+     358  }
+     359  
+     360  /**
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0044
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/jobshopmgt/ProductionRunServices.java:553-579 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     549                          && !"PRUN_SCHEDULED".equals(productionRun.getGenericValue().getString("currentStatusId"))) {
+     550                      return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE, "ManufacturingProductionRunPrinted", locale));
+     551                  }
+     552  
+  >  553                  BigDecimal quantity = (BigDecimal) context.get("quantity");
+  >  554                  if (quantity != null && quantity.compareTo(productionRun.getQuantity()) != 0) {
+  >  555                      productionRun.setQuantity(quantity);
+  >  556                  }
+  >  557  
+  >  558                  Timestamp estimatedStartDate = (Timestamp) context.get("estimatedStartDate");
+  >  559                  if (estimatedStartDate != null && !estimatedStartDate.equals(productionRun.getEstimatedStartDate())) {
+  >  560                      productionRun.setEstimatedStartDate(estimatedStartDate);
+  >  561                  }
+  >  562  
+  >  563                  String workEffortName = (String) context.get("workEffortName");
+  >  564                  if (workEffortName != null) {
+  >  565                      productionRun.setProductionRunName(workEffortName);
+  >  566                  }
+  >  567  
+  >  568                  String description = (String) context.get("description");
+  >  569                  if (description != null) {
+  >  570                      productionRun.setDescription(description);
+  >  571                  }
+  >  572  
+  >  573                  String facilityId = (String) context.get("facilityId");
+  >  574                  if (facilityId != null) {
+  >  575                      productionRun.getGenericValue().set("facilityId", facilityId);
+  >  576                  }
+  >  577  
+  >  578                  boolean updateEstimatedOrderDates = productionRun.isUpdateCompletionDate();
+  >  579                  if (productionRun.store()) {
+     580                      if (updateEstimatedOrderDates && "PRUN_SCHEDULED".equals(productionRun.getGenericValue().getString("currentStatusId"))) {
+     581                          try {
+     582                              Map<String, Object> result = dispatcher.runSync("setEstimatedDeliveryDates",
+     583                                      UtilMisc.toMap("userLogin", userLogin));
+plan: file_status=selected signals_in_file=85 signals_within_10=1 nearest_signal_gap=9 shards=['shard-0205', 'shard-0206', 'shard-0207', 'shard-0208', 'shard-0209', 'shard-0210'] shards_near=['shard-0207']
+  selector rule-23: Locate logging call sites that may emit sensitive values (credentials, tokens, full request parameters) (CWE-532)
+  shard shard-0207: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0205 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[543, 589]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [211, 213] CWE-209 Raw persistence/service exception text returned to callers in service error results
+  shard-0207 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[543, 589]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0212 (map, assigned) status=complete/accepted turns=32 wrap_up=False read [[543, 589]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [2877, 2878] CWE-117 Unneutralized entity data written to debug log (log forging / improper output neutralization for logs)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0143'] :1541-1543 CWE-209 (CWE not accepted) gap=962 from=['shard-0209'] strict=FP
+      title: Persistence exception message returned verbatim to service caller in addProductionRunComponent
+      root cause: The catch block around the Product lookup logs the exception and then hands the raw exception text back to the caller via ServiceUtil.returnError(e.getMessage()) instead of a generic localized message, so internal entity/SQL error detail propagates out of the service boundary and into UI response...
+    - ['f-0146'] :2800-2802 CWE-209 (CWE not accepted) gap=2221 from=['shard-0211'] strict=FP
+      title: Raw internal exception message returned to caller when creating production run note
+      root cause: In createProductionRunFromConfiguration, a failed createWorkEffortNote call is handled by returning e.getMessage() directly in the service error map, leaking internal service/entity exception details to the requesting client rather than emitting a generic localized error.
+    - ['f-0147'] :2877-2878 CWE-117 (CWE not accepted) gap=2298 from=['shard-0212'] strict=FP
+      title: Unneutralized entity data written to debug log (log forging / improper output neutralization for logs)
+      root cause: The MarketingPackage production-run service builds a log message by concatenating a full GenericValue (orderItem, loaded from the OrderItem entity) directly into the message string. GenericValue.toString() (framework/entity/src/main/java/org/apache/ofbiz/entity/GenericEntity.java:1511-1538) dumps...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0142'] :211-213 CWE-209 (CWE not accepted) gap=342 from=['shard-0205'] strict=FP in_final=False
+      title: Raw persistence/service exception text returned to callers in service error results
+      root cause: Catch blocks log the exception and then return the raw exception message via ServiceUtil.returnError(e.getMessage()) instead of a generic localized message, so internal entity/SQL error details are propagated into user-visible service error output.
+      Reduce: f-0142 rejected_duplicate (duplicate of f-0143); kept f-0143 at line 1541 CWE-209 gap=962 accepted_cwe=False in_final=True
+    - ['f-0143'] :1541-1543 CWE-209 (CWE not accepted) gap=962 from=['shard-0209'] strict=FP in_final=True
+      Reduce: f-0143 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 3f57015374caa4d4
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0045
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/content/servicedef/services_content.xml:560-570 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     556          <auto-attributes include="pk" mode="IN" optional="false"/>
+     557      </service>
+     558  
+     559      <!-- Content Approval services -->
+  >  560      <service name="createContentApproval" engine="entity-auto" default-entity-name="ContentApproval" auth="true" invoke="create">
+  >  561          <description>Create a ContentApproval</description>
+  >  562          <permission-service service-name="genericContentPermission" main-action="CREATE"/>
+  >  563          <auto-attributes include="pk" mode="INOUT" optional="true"/>
+  >  564          <auto-attributes include="nonpk" mode="IN" optional="true"/>
+  >  565      </service>
+  >  566      <service name="updateContentApproval" engine="entity-auto" default-entity-name="ContentApproval" auth="true" invoke="update">
+  >  567          <description>Update a ContentApproval</description>
+  >  568          <permission-service service-name="genericContentPermission" main-action="UPDATE"/>
+  >  569          <auto-attributes include="pk" mode="IN" optional="false"/>
+  >  570          <auto-attributes include="nonpk" mode="IN" optional="true"/>
+     571      </service>
+     572      <service name="removeContentApproval" engine="entity-auto" default-entity-name="ContentApproval" auth="true" invoke="delete">
+     573          <description>Remove ContentApproval</description>
+     574          <permission-service service-name="genericContentPermission" main-action="DELETE"/>
+plan: file_status=selected signals_in_file=43 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0066', 'shard-0067', 'shard-0068', 'shard-0069', 'shard-0070'] shards_near=['shard-0070']
+  selector rule-21: Find widget/screen definition files that declare permissions so unguarded screens/requests can be compared against guarded ones (CWE-862)
+  shard shard-0070: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0068 (map, assigned) status=complete/accepted turns=45 wrap_up=False read [[550, 578]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [426, 429] CWE-863 Destructive ContentPurpose replacement service is authorized only by the coarse, content-agnostic contentManagerPermission UPDA...
+  shard-0069 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[550, 578]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0070 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[550, 578]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Notes on the investigated candidates (evidence only, no findings raised): all ten signals are `<permission-service>` declarations placed inside `auth="true"` service definitions (`createContentRevision`/`updateContentRevision`/`removeContentRevision` at services_content.xml:522-538, ContentRevisionItem at :541-557, ContentApproval at :560-576, and `createContentType` at services_contenttypes.xml:27-32). They invoke two permission services that exist and are implemented: `genericContentPermiss...
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0042'] :426-429 CWE-863 (CWE not accepted) gap=134 from=['shard-0068'] strict=FP
+      title: Destructive ContentPurpose replacement service is authorized only by the coarse, content-agnostic contentManagerPermission UPDATE check
+      root cause: updateSingleContentPurpose is declared with <permission-service service-name="contentManagerPermission" main-action="UPDATE"/> (services_content.xml:429), and contentManagerPermission only runs genericBasePermissionCheck for the global CONTENTMGR_<action> entity permission (ContentPermissionServi...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0042'] :426-429 CWE-863 (CWE not accepted) gap=134 from=['shard-0068'] strict=FP in_final=True
+      Reduce: f-0042 accepted
+final findings in other files that name this file: 1
+    - ['f-0063'] applications/content/src/main/java/org/apache/ofbiz/content/content/ContentPermissionServices.java:[112, 128] CWE-639 Content permission decision can be based on caller-supplied partyId / userLoginId instead of the authenticated user
+      root cause: checkContentPermission takes the identity used for the authorization decision (partyId, or a userLogin loaded from a caller-supplied userLoginId) directly out of the service context. The service is declared auth="false" in services_content.xml (line 185), s...
+evidence fingerprint: 89fae1956157ad1a
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0046
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: applications/securityext/src/main/java/org/apache/ofbiz/securityext/login/LoginEvents.java:128-166 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-ofbiz-framework-java-0047 lines 175-232 CWE-307 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+     124       *@param request The HTTPRequest object for the current request
+     125       *@param response The HTTPResponse object for the current request
+     126       *@return String specifying the exit status of this event
+     127       */
+  >  128      public static String showPasswordHint(HttpServletRequest request, HttpServletResponse response) {
+  >  129          Delegator delegator = (Delegator) request.getAttribute("delegator");
+  >  130  
+  >  131          String userLoginId = request.getParameter("USERNAME");
+  >  132          String errMsg = null;
+  >  133  
+  >  134          if ((userLoginId != null) && ("true".equals(EntityUtilProperties.getPropertyValue("security", "username.lowercase", delegator)))) {
+  >  135              userLoginId = userLoginId.toLowerCase(Locale.getDefault());
+  >  136          }
+  >  137  
+  >  138          if (UtilValidate.isEmpty(userLoginId)) {
+  >  139              // the password was incomplete
+  >  140              errMsg = UtilProperties.getMessage(RESOURCE, "loginevents.username_was_empty_reenter", UtilHttp.getLocale(request));
+  >  141              request.setAttribute("_ERROR_MESSAGE_", errMsg);
+  >  142              return "error";
+  >  143          }
+  >  144  
+  >  145          GenericValue supposedUserLogin = null;
+      ...
+  >  149          } catch (GenericEntityException gee) {
+  >  150              Debug.logWarning(gee, "", MODULE);
+  >  151          }
+  >  152          if (supposedUserLogin != null) {
+  >  153              passwordHint = supposedUserLogin.getString("passwordHint");
+  >  154          }
+  >  155  
+  >  156          if (supposedUserLogin == null || UtilValidate.isEmpty(passwordHint)) {
+  >  157              // the Username was not found or there was no hint for the Username
+  >  158              errMsg = UtilProperties.getMessage(RESOURCE, "loginevents.no_password_hint_specified_try_password_emailed", UtilHttp.getLocale(request));
+  >  159              request.setAttribute("_ERROR_MESSAGE_", errMsg);
+  >  160              return "error";
+  >  161          }
+  >  162  
+  >  163          Map<String, String> messageMap = UtilMisc.toMap("passwordHint", passwordHint);
+  >  164          errMsg = UtilProperties.getMessage(RESOURCE, "loginevents.password_hint_is", messageMap, UtilHttp.getLocale(request));
+  >  165          request.setAttribute("_EVENT_MESSAGE_", errMsg);
+  >  166          return "auth";
+     167      }
+     168  
+     169      /**
+     170       * event to send an email with a link to change password
+plan: file_status=selected signals_in_file=21 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0517', 'shard-0518', 'shard-0519'] shards_near=['shard-0517']
+  selector rule-20: Identify CSRF token handling and session-cookie/attribute manipulation points for missing-protection and session-fixation review (CWE-352, CWE-384)
+  selector rule-23: Locate logging call sites that may emit sensitive values (credentials, tokens, full request parameters) (CWE-532)
+  shard shard-0517: status=complete outcome=accepted turns=32 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0517 (map, assigned) status=complete/accepted turns=32 wrap_up=False read [[118, 176]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [87, 93] CWE-522 Cleartext user password persisted in the HTTP session
+  shard-0518 (map, assigned) status=complete/accepted turns=2 wrap_up=False read [[118, 176]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [88, 93] CWE-312 Cleartext user password persisted in the HTTP session
+      * lines [145, 166] CWE-640 Unauthenticated password-hint disclosure for any known user login id
+  shard-0519 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[118, 176]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0663 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[150, 176]] covers_label_lines=False
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0785(not assigned), shard-0821(not assigned), shard-0959(not assigned), shard-0965(not assigned)
+final findings within 10 lines: 1
+    - ['f-0338'] :145-166 CWE-640 (CWE not accepted) gap=0 from=['shard-0518'] strict=FP
+      title: Unauthenticated password-hint disclosure for any known user login id
+      root cause: showPasswordHint() looks up a UserLogin solely from the caller-supplied USERNAME parameter and, with no authentication, no ownership check and no secondary verification, returns the stored passwordHint value to the requester. The differing response for an unknown user versus a user with no hint a...
+Map findings within 10 lines: 1
+    - ['f-0338'] :145-166 CWE-640 (CWE not accepted) gap=0 from=['shard-0518'] strict=FP in_final=True
+      Reduce: f-0338 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0337'] :88-93 CWE-312 (CWE not accepted) gap=40 from=['shard-0518'] strict=FP
+      title: Cleartext user password persisted in the HTTP session
+      root cause: saveEntryParams() writes the raw USERNAME and PASSWORD request parameters into the HttpSession as session attributes for later reuse during auth-page navigation, so the plaintext credential is retained server-side for the life of the session instead of being kept only for the duration of the logi...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0337'] :88-93 CWE-312 (CWE not accepted) gap=40 from=['shard-0518'] strict=FP in_final=True
+      Reduce: f-0337 accepted
+    - ['f-0336'] :87-93 CWE-522 (CWE not accepted) gap=41 from=['shard-0517'] strict=FP in_final=False
+      title: Cleartext user password persisted in the HTTP session
+      root cause: saveEntryParams() copies the raw request parameter PASSWORD straight into the HttpSession (session.setAttribute("PASSWORD", password)) when the caller is not yet authenticated. The plaintext credential is only removed later, and only if a valid userLogin object is present in the session (lines 95...
+      Reduce: f-0336 rejected_duplicate (duplicate of f-0337); kept f-0337 at line 88 CWE-312 gap=40 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: 0352f42063115879
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.

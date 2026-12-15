@@ -1,0 +1,121 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-openmrs-core-12/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1225,\n    \"end_line\": 1231,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in installer statement builder (hand-rolled '?' substitution with only ';' stripped)\",\n    \"evidence\": \"executeStatement() substitutes request-derived arguments into raw SQL text with 'arg.replace(\\\";\\\", \\\"&#094\\\") // to prevent any sql injection' followed by 'replacedSql.replaceFirst(\\\"\\\\\\\\?\\\", arg)' and executes it via createStatement(); values such as wizardModel.databaseName / createDatabaseUsername (from HTTP parameters) reach 'create database `?`' / 'create user ... identified by ...' unescaped, so quote characters, backticks, comments or '$' regex-replacement escapes pass straight into the executed statement.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/update/UpdateFilter.java\",\n    \"start_line\": 241,\n    \"end_line\": 245,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Database-update progress endpoint is served without the super-user session check applied to the other wizard steps\",\n    \"evidence\": \"doPost() guards the REVIEW_CHANGES step with 'if (!Boolean.TRUE.equals(httpRequest.getSession().getAttribute(AUTHENTICATED_SUCCESSFULLY)))' (the AUTHENTICATED_SUCCESSFULLY field is documented as checked 'on every later step'), but the PROGRESS_VM_AJAXREQUEST branch at line 241 goes straight to building the JSON result, calls addLogLinesToResponse() and writes it to the client; skipFilter() also lets that page through when updates are not required, so unauthenticated callers receive update state, changeset ids and recent server log lines.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/storage/BaseStorageService.java\",\n    \"start_line\": 50,\n    \"end_line\": 55,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in StorageService.getTempData() (caller-supplied key resolved without containment check)\",\n    \"evidence\": \"getTempData(final String key) does 'Path tempFile = tempDir.resolve(key);' and immediately opens it with Files.newInputStream(tempFile) with no normalize()/startsWith(tempDir) validation, unlike the sibling storage code (LocalStorageService.getPath/assertKeyInStorageDir) which enforces containment; a key containing '../' or an absolute path therefore reads files outside the temp directory.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/UuidUtil.java\",\n    \"start_line\": 30,\n    \"end_line\": 30,\n    \"cwe\": \"CWE-338\",\n    \"title\": \"Object UUIDs generated with a non-cryptographic PRNG (ThreadLocalRandom), making external identifiers predictable\",\n    \"evidence\": \"'private static final NoArgGenerator UUID_GENERATOR = Generators.randomBasedGenerator(new ThreadLocalRandomSource())' feeds java.util.concurrent.ThreadLocalRandom (via the ThreadLocalRandomSource subclass) into the generator used by BaseOpenmrsObject/OpenmrsObjectSaveHandler for every entity uuid, and the SpotBugs PREDICTABLE_RANDOM warning for this class is explicitly suppressed in spotbugs-exclude.xml; these uuids are the identifiers exposed in service/module URLs, so they can be predicted and enumerated instead of requiring a CSPRNG (SecureRandom).\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/OpenmrsConstants.java\",\n    \"start_line\": 557,\n    \"end_line\": 561,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hard-coded default AES secret key and initialization vector\",\n    \"evidence\": \"ENCRYPTION_VECTOR_DEFAULT = \\\"9wyBUNglFCRVSUhMfsTa3Q==\\\" and ENCRYPTION_KEY_DEFAULT = \\\"dTfyELRrAICGDwzjHDjuhw==\\\" are compiled-in fallbacks that Security.getSavedInitVector()/getSavedSecretKey() return whenever the runtime properties are missing, so data 'encrypted' with AES/CBC in that state is readable by anyone with the source (and the fixed IV additionally defeats semantic security).\"\n  },\n  {\n    \"file\": \"web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm\",\n    \"start_line\": 18,\n    \"end_line\": 99,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS: wizard-model values echoed into HTML attributes without escaping\",\n    \"evidence\": \"The template writes request-derived values such as 'value=\\\"${databaseConnection}\\\"' (line 18), 'value=\\\"${databaseName}\\\"' (lines 54/78), 'value=\\\"${createDatabaseUsername}\\\"' (line 89) and 'value=\\\"${createDatabasePassword}\\\"' (line 99); Velocity's default reference rendering performs no HTML/attribute escaping and these fields are populated from HTTP parameters in InitializationFilter.doPost (database_connection, openmrs_new_database_name, create_database_username, ...), so a quote character breaks out of the attribute.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1045
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795419598,
+      "seconds": 1045,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 184,
+    "requests_without_usage": 0,
+    "prompt_tokens": 20062634,
+    "completion_tokens": 40413,
+    "cached_tokens": 19830436,
+    "reasoning_tokens": 24050,
+    "cost_usd": 0.124297,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1045,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1225,
+      "end_line": 1231,
+      "cwe": "CWE-89",
+      "title": "SQL injection in installer statement builder (hand-rolled '?' substitution with only ';' stripped)",
+      "evidence": "executeStatement() substitutes request-derived arguments into raw SQL text with 'arg.replace(\";\", \"&#094\") // to prevent any sql injection' followed by 'replacedSql.replaceFirst(\"\\\\?\", arg)' and executes it via createStatement(); values such as wizardModel.databaseName / createDatabaseUsername (from HTTP parameters) reach 'create database `?`' / 'create user ... identified by ...' unescaped, so quote characters, backticks, comments or '$' regex-replacement escapes pass straight into the executed statement."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/update/UpdateFilter.java",
+      "start_line": 241,
+      "end_line": 245,
+      "cwe": "CWE-862",
+      "title": "Database-update progress endpoint is served without the super-user session check applied to the other wizard steps",
+      "evidence": "doPost() guards the REVIEW_CHANGES step with 'if (!Boolean.TRUE.equals(httpRequest.getSession().getAttribute(AUTHENTICATED_SUCCESSFULLY)))' (the AUTHENTICATED_SUCCESSFULLY field is documented as checked 'on every later step'), but the PROGRESS_VM_AJAXREQUEST branch at line 241 goes straight to building the JSON result, calls addLogLinesToResponse() and writes it to the client; skipFilter() also lets that page through when updates are not required, so unauthenticated callers receive update state, changeset ids and recent server log lines."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/storage/BaseStorageService.java",
+      "start_line": 50,
+      "end_line": 55,
+      "cwe": "CWE-22",
+      "title": "Path traversal in StorageService.getTempData() (caller-supplied key resolved without containment check)",
+      "evidence": "getTempData(final String key) does 'Path tempFile = tempDir.resolve(key);' and immediately opens it with Files.newInputStream(tempFile) with no normalize()/startsWith(tempDir) validation, unlike the sibling storage code (LocalStorageService.getPath/assertKeyInStorageDir) which enforces containment; a key containing '../' or an absolute path therefore reads files outside the temp directory."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/UuidUtil.java",
+      "start_line": 30,
+      "end_line": 30,
+      "cwe": "CWE-338",
+      "title": "Object UUIDs generated with a non-cryptographic PRNG (ThreadLocalRandom), making external identifiers predictable",
+      "evidence": "'private static final NoArgGenerator UUID_GENERATOR = Generators.randomBasedGenerator(new ThreadLocalRandomSource())' feeds java.util.concurrent.ThreadLocalRandom (via the ThreadLocalRandomSource subclass) into the generator used by BaseOpenmrsObject/OpenmrsObjectSaveHandler for every entity uuid, and the SpotBugs PREDICTABLE_RANDOM warning for this class is explicitly suppressed in spotbugs-exclude.xml; these uuids are the identifiers exposed in service/module URLs, so they can be predicted and enumerated instead of requiring a CSPRNG (SecureRandom)."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/OpenmrsConstants.java",
+      "start_line": 557,
+      "end_line": 561,
+      "cwe": "CWE-321",
+      "title": "Hard-coded default AES secret key and initialization vector",
+      "evidence": "ENCRYPTION_VECTOR_DEFAULT = \"9wyBUNglFCRVSUhMfsTa3Q==\" and ENCRYPTION_KEY_DEFAULT = \"dTfyELRrAICGDwzjHDjuhw==\" are compiled-in fallbacks that Security.getSavedInitVector()/getSavedSecretKey() return whenever the runtime properties are missing, so data 'encrypted' with AES/CBC in that state is readable by anyone with the source (and the fixed IV additionally defeats semantic security)."
+    },
+    {
+      "file": "web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm",
+      "start_line": 18,
+      "end_line": 99,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS: wizard-model values echoed into HTML attributes without escaping",
+      "evidence": "The template writes request-derived values such as 'value=\"${databaseConnection}\"' (line 18), 'value=\"${databaseName}\"' (lines 54/78), 'value=\"${createDatabaseUsername}\"' (line 89) and 'value=\"${createDatabasePassword}\"' (line 99); Velocity's default reference rendering performs no HTML/attribute escaping and these fields are populated from HTTP parameters in InitializationFilter.doPost (database_connection, openmrs_new_database_name, create_database_username, ...), so a quote character breaks out of the attribute."
+    }
+  ],
+  "repo": "realvuln-openmrs-core",
+  "arm": "mini-swe-agent",
+  "repetition": 12,
+  "started": 1795419598.2937875,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "28e3bab9e206170df7fd43cf709495b6d45fe16a",
+  "scores": {
+    "final": {
+      "tp": 1,
+      "fp": 5,
+      "fn": 49,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.1667,
+      "recall": 0.02,
+      "f3": 0.0219,
+      "f3_score": 2.2,
+      "findings_scored": 6,
+      "location_recall": 0.02,
+      "matched_labels": [
+        "realvuln-openmrs-core-java-0017"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

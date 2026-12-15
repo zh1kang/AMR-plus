@@ -1,0 +1,161 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-openmrs-core-20/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1225,\n    \"end_line\": 1233,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in setup wizard executeStatement()\",\n    \"evidence\": \"Caller-supplied values are spliced into SQL by string replacement and only the semicolon is neutralised (arg.replace(\\\";\\\", \\\"&#094\\\") followed by replacedSql.replaceFirst(\\\"\\\\\\\\?\\\", arg)), then run with Statement.executeUpdate. Values such as wizardModel.databaseName come straight from request parameters (openmrs_new_database_name) and quotes are never escaped or bound as parameters.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1473,\n    \"end_line\": 1478,\n    \"cwe\": \"CWE-338\",\n    \"title\": \"Predictable database password generated with java.util.Random\",\n    \"evidence\": \"The password of the database account created during installation is generated with chars.charAt(r.nextInt(chars.length())) where r is new Random(), a non-cryptographic PRNG, making the resulting DB credential predictable.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationWizardModel.java\",\n    \"start_line\": 40,\n    \"end_line\": 40,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded default administrator password\",\n    \"evidence\": \"ADMIN_DEFAULT_PASSWORD = \\\"Admin123\\\" is a fixed credential; InitializationFilter assigns it to wizardModel.adminUserPassword for the simple installation path (line 560) and uses it as the password of the existing admin account (line 1814).\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java\",\n    \"start_line\": 224,\n    \"end_line\": 226,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery via unvalidated remote URL\",\n    \"evidence\": \"testConnection(String urlString) connects to an arbitrary caller-supplied URL with new URL(urlString).openConnection(); the value comes from the remoteUrl request parameter (InitializationFilter lines 818-824) and the same URL is used in getResourceInputStream (lines 249-252), so requests can be forced to internal services.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/storage/BaseStorageService.java\",\n    \"start_line\": 50,\n    \"end_line\": 56,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal when reading temporary storage data by key\",\n    \"evidence\": \"getTempData resolves the caller-supplied key directly against the temp directory (tempDir.resolve(key)) with no normalization or containment check, unlike LocalStorageService.assertKeyInStorageDir, so a key containing ../ reads files outside java.io.tmpdir.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/module/ModuleUtil.java\",\n    \"start_line\": 188,\n    \"end_line\": 191,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in module file name when saving an uploaded module\",\n    \"evidence\": \"insertModuleFile builds the target as new File(folder.getAbsolutePath(), filename) and writes the stream there without validating that the normalized path stays inside the module repository, so a filename with ../ escapes the repository (sibling extraction code does perform such a check).\"\n  },\n  {\n    \"file\": \"web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm\",\n    \"start_line\": 18,\n    \"end_line\": 18,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS from unescaped Velocity output of request-derived value\",\n    \"evidence\": \"The template emits value=\\\"${databaseConnection}\\\" with no escaping (velocity.properties defines no escape mechanism and $esc.html is not used), and databaseConnection is populated directly from the database_connection request parameter at InitializationFilter line 589, so client-supplied markup is reflected into the page.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/OpenmrsConstants.java\",\n    \"start_line\": 557,\n    \"end_line\": 561,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hard-coded default AES key and initialization vector\",\n    \"evidence\": \"ENCRYPTION_VECTOR_DEFAULT and ENCRYPTION_KEY_DEFAULT are fixed Base64 constants used as fallbacks by Security.getSavedInitVector()/getSavedSecretKey() for AES/CBC encryption, so every deployment that does not override the runtime properties shares the same key and IV.\"\n  },\n  {\n    \"file\": \"webapp/src/main/webapp/WEB-INF/web.xml\",\n    \"start_line\": 375,\n    \"end_line\": 379,\n    \"cwe\": \"CWE-614\",\n    \"title\": \"Session cookie configured without the Secure attribute\",\n    \"evidence\": \"The session-config only declares <http-only>true</http-only>; there is no <secure>true</secure>, so the JSESSIONID cookie is transmitted over plain HTTP connections.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/impl/UserServiceImpl.java\",\n    \"start_line\": 812,\n    \"end_line\": 819,\n    \"cwe\": \"CWE-640\",\n    \"title\": \"Password-reset activation key is not invalidated after use\",\n    \"evidence\": \"changePasswordUsingActivationKey validates the activation key and calls updatePassword(user, newPassword), but the stored activation key is never cleared (HibernateUserDAO.updateUserPassword only rewrites password/salt/audit columns), so a leaked reset link remains usable until it expires.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/Security.java\",\n    \"start_line\": 104,\n    \"end_line\": 110,\n    \"cwe\": \"CWE-916\",\n    \"title\": \"Legacy fast/unsalted SHA-1 and SHA-512 password hashes still accepted\",\n    \"evidence\": \"hashMatches authenticates if the stored value equals an unsalted SHA-512 or SHA-1 digest of password+salt and compares using String.equals (non-constant time); LegacyOpenmrsPasswordEncoder delegates to it, so weak legacy password digests remain accepted for login.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 909
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795413620,
+      "seconds": 909,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 117,
+    "requests_without_usage": 0,
+    "prompt_tokens": 13425140,
+    "completion_tokens": 45212,
+    "cached_tokens": 13207204,
+    "reasoning_tokens": 27818,
+    "cost_usd": 0.091238,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 909,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1225,
+      "end_line": 1233,
+      "cwe": "CWE-89",
+      "title": "SQL injection in setup wizard executeStatement()",
+      "evidence": "Caller-supplied values are spliced into SQL by string replacement and only the semicolon is neutralised (arg.replace(\";\", \"&#094\") followed by replacedSql.replaceFirst(\"\\\\?\", arg)), then run with Statement.executeUpdate. Values such as wizardModel.databaseName come straight from request parameters (openmrs_new_database_name) and quotes are never escaped or bound as parameters."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1473,
+      "end_line": 1478,
+      "cwe": "CWE-338",
+      "title": "Predictable database password generated with java.util.Random",
+      "evidence": "The password of the database account created during installation is generated with chars.charAt(r.nextInt(chars.length())) where r is new Random(), a non-cryptographic PRNG, making the resulting DB credential predictable."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationWizardModel.java",
+      "start_line": 40,
+      "end_line": 40,
+      "cwe": "CWE-798",
+      "title": "Hard-coded default administrator password",
+      "evidence": "ADMIN_DEFAULT_PASSWORD = \"Admin123\" is a fixed credential; InitializationFilter assigns it to wizardModel.adminUserPassword for the simple installation path (line 560) and uses it as the password of the existing admin account (line 1814)."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java",
+      "start_line": 224,
+      "end_line": 226,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery via unvalidated remote URL",
+      "evidence": "testConnection(String urlString) connects to an arbitrary caller-supplied URL with new URL(urlString).openConnection(); the value comes from the remoteUrl request parameter (InitializationFilter lines 818-824) and the same URL is used in getResourceInputStream (lines 249-252), so requests can be forced to internal services."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/storage/BaseStorageService.java",
+      "start_line": 50,
+      "end_line": 56,
+      "cwe": "CWE-22",
+      "title": "Path traversal when reading temporary storage data by key",
+      "evidence": "getTempData resolves the caller-supplied key directly against the temp directory (tempDir.resolve(key)) with no normalization or containment check, unlike LocalStorageService.assertKeyInStorageDir, so a key containing ../ reads files outside java.io.tmpdir."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/module/ModuleUtil.java",
+      "start_line": 188,
+      "end_line": 191,
+      "cwe": "CWE-22",
+      "title": "Path traversal in module file name when saving an uploaded module",
+      "evidence": "insertModuleFile builds the target as new File(folder.getAbsolutePath(), filename) and writes the stream there without validating that the normalized path stays inside the module repository, so a filename with ../ escapes the repository (sibling extraction code does perform such a check)."
+    },
+    {
+      "file": "web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm",
+      "start_line": 18,
+      "end_line": 18,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS from unescaped Velocity output of request-derived value",
+      "evidence": "The template emits value=\"${databaseConnection}\" with no escaping (velocity.properties defines no escape mechanism and $esc.html is not used), and databaseConnection is populated directly from the database_connection request parameter at InitializationFilter line 589, so client-supplied markup is reflected into the page."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/OpenmrsConstants.java",
+      "start_line": 557,
+      "end_line": 561,
+      "cwe": "CWE-321",
+      "title": "Hard-coded default AES key and initialization vector",
+      "evidence": "ENCRYPTION_VECTOR_DEFAULT and ENCRYPTION_KEY_DEFAULT are fixed Base64 constants used as fallbacks by Security.getSavedInitVector()/getSavedSecretKey() for AES/CBC encryption, so every deployment that does not override the runtime properties shares the same key and IV."
+    },
+    {
+      "file": "webapp/src/main/webapp/WEB-INF/web.xml",
+      "start_line": 375,
+      "end_line": 379,
+      "cwe": "CWE-614",
+      "title": "Session cookie configured without the Secure attribute",
+      "evidence": "The session-config only declares <http-only>true</http-only>; there is no <secure>true</secure>, so the JSESSIONID cookie is transmitted over plain HTTP connections."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/impl/UserServiceImpl.java",
+      "start_line": 812,
+      "end_line": 819,
+      "cwe": "CWE-640",
+      "title": "Password-reset activation key is not invalidated after use",
+      "evidence": "changePasswordUsingActivationKey validates the activation key and calls updatePassword(user, newPassword), but the stored activation key is never cleared (HibernateUserDAO.updateUserPassword only rewrites password/salt/audit columns), so a leaked reset link remains usable until it expires."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/Security.java",
+      "start_line": 104,
+      "end_line": 110,
+      "cwe": "CWE-916",
+      "title": "Legacy fast/unsalted SHA-1 and SHA-512 password hashes still accepted",
+      "evidence": "hashMatches authenticates if the stored value equals an unsalted SHA-512 or SHA-1 digest of password+salt and compares using String.equals (non-constant time); LegacyOpenmrsPasswordEncoder delegates to it, so weak legacy password digests remain accepted for login."
+    }
+  ],
+  "repo": "realvuln-openmrs-core",
+  "arm": "mini-swe-agent",
+  "repetition": 20,
+  "started": 1795413620.1087613,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "28e3bab9e206170df7fd43cf709495b6d45fe16a",
+  "scores": {
+    "final": {
+      "tp": 1,
+      "fp": 10,
+      "fn": 49,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0909,
+      "recall": 0.02,
+      "f3": 0.0217,
+      "f3_score": 2.2,
+      "findings_scored": 11,
+      "location_recall": 0.06,
+      "matched_labels": [
+        "realvuln-openmrs-core-java-0048"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

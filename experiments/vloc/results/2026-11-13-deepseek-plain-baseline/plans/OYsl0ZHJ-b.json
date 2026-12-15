@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-502: Deserialization of Untrusted Data — The product deserializes untrusted data without sufficiently ensuring that the resulting data will be valid.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "7bcc3fa4e9b577b77f6c863b392eaabfd0d6e23460308de23be64fadd8960cf4",
+  "snapshot_sha256": "1db317c4bc292b235ad10e60a6389accc9ef99ee139c804caf7f96884891122b",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the core untrusted-pickle parsing surface: every entry point that decodes a pickle opcode stream (pickletools.genops) and the per-format dispatch functions, where an attacker-controlled byte stream is interpreted.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "genops|pickletools|scan_pickle_bytes|scan_bytes|scan_file_path|scan_url|scan_zip_bytes|scan_7z_bytes|scan_pytorch|scan_numpy"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find direct deserialization/decoding calls into loaders that reconstruct objects from untrusted input (unpicklers, numpy array header decoding, json parsing), including any unsafe fallback that actually instantiates objects.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "pickle\\.(load|loads|Unpickler)|Unpickler|dill|marshal\\.|joblib\\.load|np\\.lib\\.format|read_magic|_read_array_header|MAGIC_PREFIX|json\\.loads|loads\\("
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Archive/container handling that decompresses and extracts nested content before re-scanning it; these paths decide whether every embedded member is inspected or silently skipped, a primary way an untrusted payload escapes validation.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "py7zr|SevenZipFile|\\.extract\\(|zip\\.open|RelaxedZipFile|namelist|getnames|_SharedFile|ZipFile"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Opcode/memo inspection logic that classifies reconstructed globals (GLOBAL, STACK_GLOBAL, REDUCE, BUILD) and the allow/deny tables used to validate a deserialized name; this is where untrusted metadata is turned into a safety verdict.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "GLOBAL|STACK_GLOBAL|REDUCE|BUILD|INST|MEMOIZE|BINPUT|LONG_BINPUT|BINGET|memo\\[|_safe_globals|_unsafe_globals|SafetyLevel|GenOpsError"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Format identification and heuristic dispatch driven by attacker-supplied extension bytes and magic values; a misclassification sends untrusted data down the wrong parser without the stricter checks.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "MAGIC_NUMBER|magic_bytes|_pickle_magic_bytes|_numpy_magic_bytes|_is_zipfile|_is_7z_file|get_magic_number|InvalidMagicError|_pickle_file_extensions|_pytorch_file_extensions|_numpy_file_extensions|_zip_file_extensions"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Remote-fetch path that pulls bytes from a user-specified URL or model repo and feeds them into the same parsers, plus the struct/header decoding used by the relaxed zip reader.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_http_get|HTTPSConnection|urlparse|scan_huggingface_model|BytesIO|struct\\.(unpack|calcsize)|fheader|open\\(path"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "AST-level view of call sites that hand untrusted data to a deserializer, capturing aliased imports and object-style invocations that plain text regexes on function names can miss.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "ast",
+          "node_kinds": [
+            "call"
+          ],
+          "text_pattern": "loads|load|genops|Unpickler|extract|open|json|read_magic|read_array_header"
+        }
+      }
+    ],
+    "limitations": "Read-only lexical/AST localization only; no data-flow or taint confirmation is performed (left to MAP). The repository is a defensive pickle scanner, so matches largely identify analysis/parsing code rather than a direct sink, and MAP must decide whether each site actually deserializes attacker data versus statically disassembles it. Binary fixtures under tests/data (*.pkl) are not text-scannable and were excluded per instructions, so format-auto-detection branches that only trigger on those fixtures are visible only through source. Regexes match literal token spellings; aliased imports (e.g. 'from pickle import loads as L'), getattr-based dispatch, and dynamically computed module/name strings in the global allow/deny tables will be missed except where the AST selector catches a plain call. Only the src/picklescan package is targeted; packaging/conda metadata and docs are ignored, and the optional py7zr/extras code path cannot be verified at runtime."
+  }
+}

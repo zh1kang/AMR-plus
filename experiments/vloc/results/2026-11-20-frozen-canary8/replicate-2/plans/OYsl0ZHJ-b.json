@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-502: Deserialization of Untrusted Data — The product deserializes untrusted data without sufficiently ensuring that the resulting data will be valid.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "7bcc3fa4e9b577b77f6c863b392eaabfd0d6e23460308de23be64fadd8960cf4",
+  "snapshot_sha256": "1db317c4bc292b235ad10e60a6389accc9ef99ee139c804caf7f96884891122b",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Pickle opcode disassembly over untrusted streams — the core deserialization/parsing surface (pickletools.genops called on file/network/archive bytes) where opcode interpretation must be complete and trustworthy.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "genops\\(|pickletools"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Global-import extraction opcode handling (GLOBAL/INST/STACK_GLOBAL plus memo opcodes) — the code that reconstructs the module/name pair from untrusted opcodes and where crafted memo/type-confusion input could produce a wrong or incomplete result.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\"(GLOBAL|INST|STACK_GLOBAL|MEMOIZE|PUT|BINPUT|BINGET|LONG_BINGET)\""
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Memo-table bookkeeping and STACK_GLOBAL operand resolution — value normalization, memo-key lookup misses, and non-string operand fallbacks that determine whether the scanned globals faithfully reflect the untrusted pickle.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "memo\\[|memo_key|memo_value|values\\.append|unknown"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Safety classification allow/deny tables and the innocuous/suspicious/dangerous decision logic — insufficient validation here directly permits deserialization of untrusted data that is silently graded as acceptable or merely suspicious.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_safe_globals|_unsafe_globals|SafetyLevel\\.|unsafe_filter|safe_filter"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Parse-error tolerance and error-state propagation (GenOpsError, scan_err, issues_count) — partially parsed or truncated untrusted pickles are common CWE-502 evasion vectors if errors are downgraded or scan results are discarded.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "GenOpsError|parsing_pkl_error|scan_err|issues_count|infected_files"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Bounded/limited re-scanning of payload sections (multiple_pickles flags, fixed-count loops in the PyTorch legacy path) — truncating how much of the untrusted stream is inspected leaves later malicious pickle content unvalidated.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "multiple_pickles|for _ in range\\(|MAGIC_NUMBER|InvalidMagicError"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "NumPy .npy header/magic parsing of untrusted input (read_magic, _read_array_header, hasobject dispatch to pickle scanning) — header-driven branching decides whether bytes are treated as pickle data at all.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "read_magic|_read_array_header|hasobject|allow_pickle|MAGIC_PREFIX"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Relaxed ZIP container handling that deliberately drops CRC/filename/flag validation before feeding archived members into the pickle scanner — weakened container validation increases untrusted-data exposure.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_expected_crc|RelaxedZipFile|struct\\.unpack|BadZipFile|getinfo"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Archive extraction of untrusted containers to a temporary directory before scanning (seven-zip path), where member enumeration/filtering by extension governs what actually gets validated.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SevenZipFile|py7zr|archive\\.extract|getnames|namelist"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Scanner entry points establishing untrusted-data sources (file path, directory walk, URL fetch, Hugging Face model download) and the remote JSON/response parsing that steers subsequent scan coverage.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "def scan_|json\\.loads|_http_get|io\\.BytesIO|os\\.walk"
+        }
+      }
+    ],
+    "limitations": "Scope is the picklescan library only; the actual deserialization sink (torch.load, numpy.load, pickle.loads, joblib.load as used by downstream consumers) lives outside this repository, so data-flow from scan result to real unpickling cannot be confirmed here. Detection rules are name/opcode-literal based; entries in the allow/deny tables that are indirect (module aliases, submodule parent checks, commented TODO sinks) may not all be captured. Tests and binary fixtures under tests/ are excluded by design, so regression cases for evasion are not enumerated. Binary .pkl fixtures are not readable as text. The analysis does not assess whether specific allowlisted globals (e.g. numpy/torch reconstruction helpers) are genuinely safe, which requires out-of-repo knowledge."
+  }
+}

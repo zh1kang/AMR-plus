@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-400: Uncontrolled Resource Consumption \u2014 The product does not properly control the allocation and maintenance of a limited resource.\n\nCWE-835: Loop with Unreachable Exit Condition ('Infinite Loop') \u2014 The product contains an iteration or loop with an exit condition that cannot be reached, i.e., an infinite loop.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b3724dcc3f0f8007aec96d3b93f44a909dc1cce81d9d5f218edc6c22213db730",
+  "snapshot_sha256": "b189ec2618780fe4dd3e8b99cf0feb0422cb11b5cc478531ae18ed76fd764676",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate iteration constructs that may have nonterminating or unbounded exit conditions.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\bfor\\b"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Locate potentially unbounded reads and response-body handling in Go code, where input size may drive resource use.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(io\\.ReadAll|ioutil\\.ReadAll|ReadAll|http\\.Get|http\\.Client|Body\\.Close)\\b"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Locate allocation and accumulation sites that may grow with input or iteration count.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(make|append)\\s*\\("
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Locate code that traverses OCI layers, indexes, signatures, or other collections and may consume resources as collection size grows.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(range|Walk|Layers|Manifests|Signatures)\\b"
+        }
+      }
+    ],
+    "limitations": "Broad lexical selectors may match comments, documentation, or benign code and do not establish reachability, boundedness, or an unreachable loop exit. They may miss indirect allocation, library-internal loops, and resource limits expressed through other APIs; tests and non-source files are included in the eligible inventory."
+  }
+}

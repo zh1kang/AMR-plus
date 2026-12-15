@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-502: Deserialization of Untrusted Data — The product deserializes untrusted data without sufficiently ensuring that the resulting data will be valid.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "7bcc3fa4e9b577b77f6c863b392eaabfd0d6e23460308de23be64fadd8960cf4",
+  "snapshot_sha256": "1db317c4bc292b235ad10e60a6389accc9ef99ee139c804caf7f96884891122b",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the read-only pickle opcode disassembly path that walks untrusted pickle bytes without building objects (pickletools.genops) — the central deserialization-parsing surface whose opcode handling determines whether dangerous globals/unknown memo values are surfaced.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "pickletools|genops\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Locate the pickle-scan entrypoints and the global/memo extraction routine (_list_globals, scan_pickle_bytes) where untrusted opcode streams, GLOBAL/INST/STACK_GLOBAL references and memo lookups are interpreted; any gap here means unsafe references may pass as valid.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_list_globals|scan_pickle_bytes|STACK_GLOBAL|\"GLOBAL\"|BINPUT|LONG_BINPUT|MEMOIZE"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Locate where the scanner decides an input is a pickle/checkpoint and dispatches on magic bytes and file extensions, so untrusted content reaching the pickle parser can be traced (scan_bytes, scan_pickle_bytes dispatch, _pickle_magic_bytes).",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_pickle_magic_bytes|_pickle_file_extensions|_pytorch_file_extensions|def scan_bytes|def scan_pytorch"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Locate .npy/.npz handling that reads NumPy format magic/version/array headers from untrusted bytes and may delegate object-dtype payloads back into the pickle scanner.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "np\\.lib\\.format|_read_array_header|read_magic|hasobject|_numpy_magic_bytes|def scan_numpy"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Locate the relaxed zip container reader that disables CRC validation and header checks, since weakened container validation lets malformed untrusted archives be deserialized into the pickle scanner.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "RelaxedZipFile|_expected_crc|BadZipFile|structFileHeader|zipfile\\.ZipExtFile"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Locate archive enumeration/extraction of untrusted archives (zip, 7z) whose member names/streams are then parsed as pickles or written to disk with only extension-based filtering.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SevenZipFile|\\.extract\\(|namelist\\(|getnames\\(|zip\\.open\\("
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Locate remote-input acquisition and the JSON parse of an HTTP response body (Hugging Face model metadata) — untrusted remote data decoded without schema validation before driving which files are fetched and scanned.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "json\\.loads|_http_get|HTTPSConnection|io\\.BytesIO\\(_http_get|def scan_url|def scan_huggingface_model"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Locate the safety-classification logic (_safe_globals/_unsafe_globals lookups, parent-module wildcard handling, 'unknown' downgrades) that decides whether a deserialized global is innocuous, suspicious or dangerous; misclassification is where untrusted references get accepted.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_safe_globals|_unsafe_globals|SafetyLevel|_build_scan_result_from_raw_globals|\"unknown\""
+        }
+      }
+    ],
+    "limitations": "Only Python sources under src/picklescan were inspected; AGENTS.md/SECURITY.md, packaging configs, and tests (tests/test_scanner.py, tests/init_data_files.py) were intentionally excluded, and tests/data/*.pkl binaries are non-source evidence. Lexical selectors cannot confirm taint flow from CLI/URL/HF inputs to the pickle, NumPy, zip, or 7z parsing sinks, nor whether untrusted content is ever executed — that data-flow reasoning is left to MAP. Dynamic behavior in third-party libraries (pickletools, zipfile, py7zr, numpy) is out of scope, so weaknesses inside those dependencies are not visible. Selectors do not cover C-extension or generated code, and patterns are line-oriented, so deeply split expressions or dynamically constructed attribute names (e.g. getattr-based sink lookup) may be missed."
+  }
+}

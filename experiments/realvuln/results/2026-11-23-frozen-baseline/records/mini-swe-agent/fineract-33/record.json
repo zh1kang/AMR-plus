@@ -1,0 +1,111 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-33/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 235,\n    \"end_line\": 250,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection: report parameter value concatenated into SQL in display-literal position\",\n    \"evidence\": \"The request-supplied report parameter value is written straight into the SQL text via string concatenation: `sql = sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\");` (line 248) instead of being bound as a `?` parameter. The value is only checked against the parameter's declared format type, and the project's own escaping helper `SqlInjectionPreventerService.encodeSql()` is never called anywhere in the class.\"\n  },\n  {\n    \"file\": \"fineract-core/src/main/java/org/apache/fineract/infrastructure/security/utils/ColumnValidator.java\",\n    \"start_line\": 97,\n    \"end_line\": 113,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"ORDER BY SQL injection: column validation only inspects operands around comparison operators\",\n    \"evidence\": \"`validateSqlInjection()` collects table/column names only from operands it finds around comparison operators (line 103-108); an ORDER BY value that is a bare subquery such as `(SELECT SLEEP(3))` produces an empty operand/table map, and `validateColumn()` then passes because it only errors when `!columns.isEmpty() && tableColumns.isEmpty()` (line 64). The raw value is meanwhile appended to SQL by callers such as LoanReadPlatformServiceImpl (`sqlBuilder.append(\\\" order by \\\").append(searchParameters.getOrderBy())`).\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java\",\n    \"start_line\": 59,\n    \"end_line\": 90,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS certificate and hostname verification disabled for outbound template HTTP requests\",\n    \"evidence\": \"`prepFactory()` installs an SSLContext backed by `AlwaysTrustManager`, whose `checkServerTrusted`/`checkClientTrusted` are empty, and `TrustingHostnameVerifier.verify()` always returns true. `TemplateMergeServiceImpl.getConnection()` calls `TrustModifier.relaxHostChecking(connection)` on every outbound mapper request, so any certificate/hostname is accepted (MITM).\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/TenantAwareAuthenticationFilter.java\",\n    \"start_line\": 44,\n    \"end_line\": 53,\n    \"cwe\": \"CWE-347\",\n    \"title\": \"Tenant (database schema) selected from unverified JWT claims / client-supplied parameter\",\n    \"evidence\": \"The bearer token is parsed with `JWTParser.parse(token)` and the `tenant` claim is used to select the tenant datasource *without any signature/issuer verification* (`var jwt = JWTParser.parse(token); // not validated here!` ... `tenantId = (String) claims.getClaim(\\\"tenant\\\")`), falling back to the `tenantId` request parameter, so caller-controlled data determines which tenant schema the request is executed against before authentication.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/resources/application.properties\",\n    \"start_line\": 30,\n    \"end_line\": 35,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Permissive CORS: wildcard origin patterns combined with allow-credentials=true\",\n    \"evidence\": \"Shipped defaults enable CORS with `fineract.security.cors.allowed-origin-patterns=*` (line 31), wildcard methods/headers/exposed-headers and `fineract.security.cors.allow-credentials=true` (line 35); FineractCorsConfiguration feeds these directly into `CorsConfiguration.setAllowedOriginPatterns()/setAllowCredentials()`, so any web origin is reflected and may send credentialed cross-origin requests to the API.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1003
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795412298,
+      "seconds": 1003,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 126,
+    "requests_without_usage": 0,
+    "prompt_tokens": 14313289,
+    "completion_tokens": 40344,
+    "cached_tokens": 14093220,
+    "reasoning_tokens": 24341,
+    "cost_usd": 0.094747,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1003,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 235,
+      "end_line": 250,
+      "cwe": "CWE-89",
+      "title": "SQL injection: report parameter value concatenated into SQL in display-literal position",
+      "evidence": "The request-supplied report parameter value is written straight into the SQL text via string concatenation: `sql = sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\");` (line 248) instead of being bound as a `?` parameter. The value is only checked against the parameter's declared format type, and the project's own escaping helper `SqlInjectionPreventerService.encodeSql()` is never called anywhere in the class."
+    },
+    {
+      "file": "fineract-core/src/main/java/org/apache/fineract/infrastructure/security/utils/ColumnValidator.java",
+      "start_line": 97,
+      "end_line": 113,
+      "cwe": "CWE-89",
+      "title": "ORDER BY SQL injection: column validation only inspects operands around comparison operators",
+      "evidence": "`validateSqlInjection()` collects table/column names only from operands it finds around comparison operators (line 103-108); an ORDER BY value that is a bare subquery such as `(SELECT SLEEP(3))` produces an empty operand/table map, and `validateColumn()` then passes because it only errors when `!columns.isEmpty() && tableColumns.isEmpty()` (line 64). The raw value is meanwhile appended to SQL by callers such as LoanReadPlatformServiceImpl (`sqlBuilder.append(\" order by \").append(searchParameters.getOrderBy())`)."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java",
+      "start_line": 59,
+      "end_line": 90,
+      "cwe": "CWE-295",
+      "title": "TLS certificate and hostname verification disabled for outbound template HTTP requests",
+      "evidence": "`prepFactory()` installs an SSLContext backed by `AlwaysTrustManager`, whose `checkServerTrusted`/`checkClientTrusted` are empty, and `TrustingHostnameVerifier.verify()` always returns true. `TemplateMergeServiceImpl.getConnection()` calls `TrustModifier.relaxHostChecking(connection)` on every outbound mapper request, so any certificate/hostname is accepted (MITM)."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/TenantAwareAuthenticationFilter.java",
+      "start_line": 44,
+      "end_line": 53,
+      "cwe": "CWE-347",
+      "title": "Tenant (database schema) selected from unverified JWT claims / client-supplied parameter",
+      "evidence": "The bearer token is parsed with `JWTParser.parse(token)` and the `tenant` claim is used to select the tenant datasource *without any signature/issuer verification* (`var jwt = JWTParser.parse(token); // not validated here!` ... `tenantId = (String) claims.getClaim(\"tenant\")`), falling back to the `tenantId` request parameter, so caller-controlled data determines which tenant schema the request is executed against before authentication."
+    },
+    {
+      "file": "fineract-provider/src/main/resources/application.properties",
+      "start_line": 30,
+      "end_line": 35,
+      "cwe": "CWE-942",
+      "title": "Permissive CORS: wildcard origin patterns combined with allow-credentials=true",
+      "evidence": "Shipped defaults enable CORS with `fineract.security.cors.allowed-origin-patterns=*` (line 31), wildcard methods/headers/exposed-headers and `fineract.security.cors.allow-credentials=true` (line 35); FineractCorsConfiguration feeds these directly into `CorsConfiguration.setAllowedOriginPatterns()/setAllowCredentials()`, so any web origin is reflected and may send credentialed cross-origin requests to the API."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 33,
+  "started": 1795412298.068347,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 124,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 5,
+      "location_recall": 0.0,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

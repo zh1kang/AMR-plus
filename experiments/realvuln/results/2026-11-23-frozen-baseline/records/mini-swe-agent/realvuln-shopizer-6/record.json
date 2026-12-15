@@ -1,0 +1,179 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-shopizer-6/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/content/ContentApi.java\",\n    \"start_line\": 419,\n    \"end_line\": 428,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal: uploaded file name used unsanitized as storage path\",\n    \"evidence\": \"upload() builds a ContentFile whose name is the raw MultipartFile name (f.setName(file.getOriginalFilename())) and passes it to contentFacade.addContentFile; the CMS layer later does Files.copy(input, Paths.get(root + type + \\\"/\\\" + fileName)) in CmsStaticContentFileManagerImpl.addFile, so a name containing ../ escapes the store directory (arbitrary file write).\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/content/ContentAdministrationApi.java\",\n    \"start_line\": 190,\n    \"end_line\": 200,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in content image rename (attacker-controlled newName)\",\n    \"evidence\": \"rename() takes the request parameter newName and passes it unchanged to contentFacade.renameFile, which re-creates the file with InputContentFile.setFileName(newName) and Files.copy to Paths.get(... + newName); no sanitization of path separators or ../ is performed. The sibling upload() only checks FileNameUtils.validFileName (extension and base name present), which also accepts ../ segments.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java\",\n    \"start_line\": 121,\n    \"end_line\": 126,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal via product image original filename\",\n    \"evidence\": \"uploadImage() sets productImage.setProductImage(multipartFile.getOriginalFilename()) and stores it through productImageService.addProductImages; CmsImageFileManagerImpl.addProductImage appends that value to the product directory and writes it with Files.copy, allowing ../ directory escape.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/store/MerchantStoreApi.java\",\n    \"start_line\": 312,\n    \"end_line\": 321,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal via store logo original filename\",\n    \"evidence\": \"createInputContentFile() sets cmsContentImage.setFileName(image.getOriginalFilename()) from the uploaded multipart file; the name is written by CmsStaticContentFileManagerImpl.addFile via Paths.get(rootPath + merchantStoreCode + \\\"/\\\" + fileContentType + \\\"/\\\" + fileName) without validation, so traversal sequences escape the intended directory.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java\",\n    \"start_line\": 140,\n    \"end_line\": 150,\n    \"cwe\": \"CWE-613\",\n    \"title\": \"JWT refresh accepts expired tokens (refresh validation always true)\",\n    \"evidence\": \"canTokenBeRefreshedWithGrace() computes the expiry and password-reset checks but ignores them and unconditionally returns true; it is used by AuthenticateUserApi /auth/refresh, so an expired (but signature-valid) admin token can be refreshed indefinitely instead of requiring re-authentication.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java\",\n    \"start_line\": 54,\n    \"end_line\": 61,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Permissive CORS: arbitrary Origin reflected while credentials are allowed\",\n    \"evidence\": \"The filter copies the client-supplied Origin header straight into Access-Control-Allow-Origin and also sets Access-Control-Allow-Credentials to true, so any third-party site is granted credentialed cross-origin access to API responses.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/application/config/MultipleEntryPointsSecurityConfig.java\",\n    \"start_line\": 121,\n    \"end_line\": 128,\n    \"cwe\": \"CWE-863\",\n    \"title\": \"Broken authorization: /shop/** permitAll shadows the customer auth rule\",\n    \"evidence\": \"In the customer filter chain .antMatchers(\\\"/shop/**\\\").permitAll() is declared before .antMatchers(\\\"/shop/customer/**\\\").hasRole(\\\"AUTH_CUSTOMER\\\"), so the role restriction is unreachable and every /shop/customer/** resource is served anonymously.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductApi.java\",\n    \"start_line\": 97,\n    \"end_line\": 110,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Missing authorization: product CRUD exposed under /auth/** which only requires the customer role\",\n    \"evidence\": \"create() is mapped to both \\\"/private/product\\\" and \\\"/auth/products\\\" (update/delete likewise use \\\"/auth/product/{id}\\\"); the security chain for \\\"/api/v*/auth/**\\\" only requires hasRole(\\\"AUTH_CUSTOMER\\\"), so any registered shopper can invoke catalog administration operations meant to be admin-only.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/resources/application.properties\",\n    \"start_line\": 48,\n    \"end_line\": 51,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"All actuator endpoints exposed with health details and no security chain covers /actuator/**\",\n    \"evidence\": \"management.endpoints.web.exposure.include=* with management.endpoint.health.show-details=always publishes every actuator endpoint (env, configprops, beans, heapdump, ...); the WebSecurityConfigurerAdapter chains only match /shop/**, /services/**, /api/v*/private/** and /api/v*/auth/**, so /actuator/** is reachable unauthenticated.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/resources/vault.properties\",\n    \"start_line\": 2,\n    \"end_line\": 2,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded Vault token committed in configuration\",\n    \"evidence\": \"vault.token=5d482864-92ee-f4a6-82d4-58240453cb80 stores a static credential in the packaged application resources instead of an external secret source.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/repositories/catalog/product/ProductRepositoryImpl.java\",\n    \"start_line\": 650,\n    \"end_line\": 654,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"JPQL injection: attribute criteria concatenated into the query string\",\n    \"evidence\": \"listByStore() appends attributeCriteria.getAttributeCode() directly into the HQL text (countBuilderWhere.append(\\\" and po.code =:\\\").append(attributeCriteria.getAttributeCode())) before em.createQuery(...), so a crafted attribute code alters query structure instead of being bound as a parameter (same pattern at line 874).\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/utils/EncryptionImpl.java\",\n    \"start_line\": 30,\n    \"end_line\": 35,\n    \"cwe\": \"CWE-329\",\n    \"title\": \"Static, hard-coded AES-CBC IV reused for all encryptions\",\n    \"evidence\": \"Both encrypt() and decrypt() build the IvParameterSpec from the constant IV_P (\\\"fedcba9876543210\\\"), so every ciphertext is produced with the same predictable IV, defeating semantic security of the CBC encryption.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/exception/RestErrorHandler.java\",\n    \"start_line\": 27,\n    \"end_line\": 37,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Internal exception and root-cause messages returned to API clients\",\n    \"evidence\": \"handleServiceException(Exception) walks to the root cause and puts exception.getMessage() plus rootCause.getMessage() into the ErrorEntity returned to the caller, exposing internal implementation details and database/stack information in HTTP responses.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 819
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795419297,
+      "seconds": 819,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 119,
+    "requests_without_usage": 0,
+    "prompt_tokens": 12879279,
+    "completion_tokens": 40070,
+    "cached_tokens": 12678820,
+    "reasoning_tokens": 20368,
+    "cost_usd": 0.086242,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 819,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/content/ContentApi.java",
+      "start_line": 419,
+      "end_line": 428,
+      "cwe": "CWE-22",
+      "title": "Path traversal: uploaded file name used unsanitized as storage path",
+      "evidence": "upload() builds a ContentFile whose name is the raw MultipartFile name (f.setName(file.getOriginalFilename())) and passes it to contentFacade.addContentFile; the CMS layer later does Files.copy(input, Paths.get(root + type + \"/\" + fileName)) in CmsStaticContentFileManagerImpl.addFile, so a name containing ../ escapes the store directory (arbitrary file write)."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/content/ContentAdministrationApi.java",
+      "start_line": 190,
+      "end_line": 200,
+      "cwe": "CWE-22",
+      "title": "Path traversal in content image rename (attacker-controlled newName)",
+      "evidence": "rename() takes the request parameter newName and passes it unchanged to contentFacade.renameFile, which re-creates the file with InputContentFile.setFileName(newName) and Files.copy to Paths.get(... + newName); no sanitization of path separators or ../ is performed. The sibling upload() only checks FileNameUtils.validFileName (extension and base name present), which also accepts ../ segments."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java",
+      "start_line": 121,
+      "end_line": 126,
+      "cwe": "CWE-22",
+      "title": "Path traversal via product image original filename",
+      "evidence": "uploadImage() sets productImage.setProductImage(multipartFile.getOriginalFilename()) and stores it through productImageService.addProductImages; CmsImageFileManagerImpl.addProductImage appends that value to the product directory and writes it with Files.copy, allowing ../ directory escape."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/store/MerchantStoreApi.java",
+      "start_line": 312,
+      "end_line": 321,
+      "cwe": "CWE-22",
+      "title": "Path traversal via store logo original filename",
+      "evidence": "createInputContentFile() sets cmsContentImage.setFileName(image.getOriginalFilename()) from the uploaded multipart file; the name is written by CmsStaticContentFileManagerImpl.addFile via Paths.get(rootPath + merchantStoreCode + \"/\" + fileContentType + \"/\" + fileName) without validation, so traversal sequences escape the intended directory."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java",
+      "start_line": 140,
+      "end_line": 150,
+      "cwe": "CWE-613",
+      "title": "JWT refresh accepts expired tokens (refresh validation always true)",
+      "evidence": "canTokenBeRefreshedWithGrace() computes the expiry and password-reset checks but ignores them and unconditionally returns true; it is used by AuthenticateUserApi /auth/refresh, so an expired (but signature-valid) admin token can be refreshed indefinitely instead of requiring re-authentication."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java",
+      "start_line": 54,
+      "end_line": 61,
+      "cwe": "CWE-942",
+      "title": "Permissive CORS: arbitrary Origin reflected while credentials are allowed",
+      "evidence": "The filter copies the client-supplied Origin header straight into Access-Control-Allow-Origin and also sets Access-Control-Allow-Credentials to true, so any third-party site is granted credentialed cross-origin access to API responses."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/application/config/MultipleEntryPointsSecurityConfig.java",
+      "start_line": 121,
+      "end_line": 128,
+      "cwe": "CWE-863",
+      "title": "Broken authorization: /shop/** permitAll shadows the customer auth rule",
+      "evidence": "In the customer filter chain .antMatchers(\"/shop/**\").permitAll() is declared before .antMatchers(\"/shop/customer/**\").hasRole(\"AUTH_CUSTOMER\"), so the role restriction is unreachable and every /shop/customer/** resource is served anonymously."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductApi.java",
+      "start_line": 97,
+      "end_line": 110,
+      "cwe": "CWE-862",
+      "title": "Missing authorization: product CRUD exposed under /auth/** which only requires the customer role",
+      "evidence": "create() is mapped to both \"/private/product\" and \"/auth/products\" (update/delete likewise use \"/auth/product/{id}\"); the security chain for \"/api/v*/auth/**\" only requires hasRole(\"AUTH_CUSTOMER\"), so any registered shopper can invoke catalog administration operations meant to be admin-only."
+    },
+    {
+      "file": "sm-shop/src/main/resources/application.properties",
+      "start_line": 48,
+      "end_line": 51,
+      "cwe": "CWE-200",
+      "title": "All actuator endpoints exposed with health details and no security chain covers /actuator/**",
+      "evidence": "management.endpoints.web.exposure.include=* with management.endpoint.health.show-details=always publishes every actuator endpoint (env, configprops, beans, heapdump, ...); the WebSecurityConfigurerAdapter chains only match /shop/**, /services/**, /api/v*/private/** and /api/v*/auth/**, so /actuator/** is reachable unauthenticated."
+    },
+    {
+      "file": "sm-shop/src/main/resources/vault.properties",
+      "start_line": 2,
+      "end_line": 2,
+      "cwe": "CWE-798",
+      "title": "Hard-coded Vault token committed in configuration",
+      "evidence": "vault.token=5d482864-92ee-f4a6-82d4-58240453cb80 stores a static credential in the packaged application resources instead of an external secret source."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/repositories/catalog/product/ProductRepositoryImpl.java",
+      "start_line": 650,
+      "end_line": 654,
+      "cwe": "CWE-89",
+      "title": "JPQL injection: attribute criteria concatenated into the query string",
+      "evidence": "listByStore() appends attributeCriteria.getAttributeCode() directly into the HQL text (countBuilderWhere.append(\" and po.code =:\").append(attributeCriteria.getAttributeCode())) before em.createQuery(...), so a crafted attribute code alters query structure instead of being bound as a parameter (same pattern at line 874)."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/utils/EncryptionImpl.java",
+      "start_line": 30,
+      "end_line": 35,
+      "cwe": "CWE-329",
+      "title": "Static, hard-coded AES-CBC IV reused for all encryptions",
+      "evidence": "Both encrypt() and decrypt() build the IvParameterSpec from the constant IV_P (\"fedcba9876543210\"), so every ciphertext is produced with the same predictable IV, defeating semantic security of the CBC encryption."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/exception/RestErrorHandler.java",
+      "start_line": 27,
+      "end_line": 37,
+      "cwe": "CWE-209",
+      "title": "Internal exception and root-cause messages returned to API clients",
+      "evidence": "handleServiceException(Exception) walks to the root cause and puts exception.getMessage() plus rootCause.getMessage() into the ErrorEntity returned to the caller, exposing internal implementation details and database/stack information in HTTP responses."
+    }
+  ],
+  "repo": "realvuln-shopizer",
+  "arm": "mini-swe-agent",
+  "repetition": 6,
+  "started": 1795419297.2666492,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "6a4a0a65a3408ee8f62597b51d1b3aac24b77dee",
+  "scores": {
+    "final": {
+      "tp": 3,
+      "fp": 10,
+      "fn": 55,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.2308,
+      "recall": 0.0517,
+      "f3": 0.0561,
+      "f3_score": 5.6,
+      "findings_scored": 13,
+      "location_recall": 0.1207,
+      "matched_labels": [
+        "realvuln-shopizer-java-0021",
+        "realvuln-shopizer-java-0061",
+        "realvuln-shopizer-java-0065"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

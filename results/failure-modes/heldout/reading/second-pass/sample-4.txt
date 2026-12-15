@@ -1,0 +1,532 @@
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0016
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: lamp-oauth/lamp-oauth-controller/src/main/java/top/tangyh/lamp/oauth/controller/DemoSiteController.java:28-32 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      24  @RequiredArgsConstructor
+      25  public class DemoSiteController {
+      26      private final UserInfoService userInfoService;
+      27  
+  >   28      @Operation(summary = "注册临时管理员账号密码", description = "注册临时管理员账号密码")
+  >   29      @PostMapping(value = "/anyTenant/registerTempAdmin")
+  >   30      public R<Map<String, Object>> registerTempAdmin(@RequestParam String type) throws BizException {
+  >   31          return R.success(userInfoService.registerTempAdmin(type));
+  >   32      }
+      33  }
+final findings within 10 lines: 1
+    - ['f-0191'] :29-31 CWE-306 (CWE not accepted) gap=0 from=['shard-0118'] strict=FP
+      title: Unauthenticated endpoint issues working credentials for a privileged account
+      root cause: The /anyTenant/registerTempAdmin handler has no authentication or authorization check (the /anyTenant/** prefix is whitelisted as token-free in lamp-support/lamp-boot-server/src/main/resources/application.yml) and returns a generated username/password pair directly in the response body. The backi...
+Map findings within 10 lines: 2
+    - ['f-0190'] :28-32 CWE-306 (CWE not accepted) gap=0 from=['shard-0112'] strict=FP in_final=False
+      title: Unauthenticated endpoint mints temporary credentials for the built-in privileged accounts
+      root cause: A demonstration-only controller exposes POST /anyTenant/registerTempAdmin with no authentication or authorization (the /anyTenant/** prefix is configured in application.yml as requiring neither token nor tenant nor URI permission). It calls UserInfoServiceImpl.registerTempAdmin, which produces sh...
+      Reduce: f-0190 rejected_duplicate (duplicate of f-0191); kept f-0191 at line 29 CWE-306 gap=0 accepted_cwe=False in_final=True
+    - ['f-0191'] :29-31 CWE-306 (CWE not accepted) gap=0 from=['shard-0118'] strict=FP in_final=True
+      Reduce: f-0191 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0188'] lamp-oauth/lamp-oauth-biz/src/main/java/top/tangyh/lamp/oauth/service/impl/UserInfoServiceImpl.java:[104, 119] CWE-287 Unauthenticated temporary-admin credential issuance that logs in as a fixed privileged account
+      root cause: registerTempAdmin() has no authorization check and no demo-mode configuration guard. It mints credentials from very low-entropy values (RandomUtil.randomNumbers(4) for the username and RandomUtil.randomNumbers(2) for the password, i.e. at most 6 numeric dig...
+evidence fingerprint: ca9dfb5e01dff27e
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0029
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: lamp-system/lamp-system-controller/src/main/java/top/tangyh/lamp/system/controller/anyone/SystemEchoController.java:35-39 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      31  @Hidden
+      32  public class SystemEchoController {
+      33      private final DefUserService defUserService;
+      34  
+  >   35      @Operation(summary = "根据id查询用户", description = "根据id查询用户")
+  >   36      @PostMapping("/user/findByIds")
+  >   37      public Map<Serializable, Object> findUserByIds(@RequestParam(value = "ids") Set<Serializable> ids) {
+  >   38          return defUserService.findByIds(ids);
+  >   39      }
+      40  
+      41  }
+final findings within 10 lines: 1
+    - ['f-0284'] :36-38 CWE-639 (CWE not accepted) gap=0 from=['shard-0165'] strict=FP
+      title: Data-echo endpoint exposes user identity data for caller-supplied IDs across tenants
+      root cause: POST /echo/user/findByIds accepts an arbitrary Set<Serializable> of user ids from the request and passes it straight to defUserService.findByIds(...), which resolves through DefUserManagerImpl/DefUserMapper. DefUserMapper is annotated with @InterceptorIgnore(tenantLine = "true", dynamicTableName ...
+Map findings within 10 lines: 1
+    - ['f-0284'] :36-38 CWE-639 (CWE not accepted) gap=0 from=['shard-0165'] strict=FP in_final=True
+      Reduce: f-0284 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 03ad2674da32c486
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0005
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/order/src/main/java/org/apache/ofbiz/order/shoppingcart/CheckOutHelper.java:355-393 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     351                      cart.setBillingAccount(billingAccountId, amountToUse);
+     352                      selectedPaymentMethods.put("EXT_BILLACT", UtilMisc.<String, Object>toMap("amount", amountToUse, "securityCode", null));
+     353                  }
+     354              }
+  >  355  
+  >  356              for (String checkOutPaymentId : selectedPaymentMethods.keySet()) {
+  >  357                  String finAccountId = null;
+  >  358  
+  >  359                  if (checkOutPaymentId.indexOf('|') > -1) {
+  >  360                      // split type -- ID|Actual
+  >  361                      String[] splitStr = checkOutPaymentId.split("\\|");
+  >  362                      checkOutPaymentId = splitStr[0];
+  >  363                      if ("FIN_ACCOUNT".equals(checkOutPaymentId)) {
+  >  364                          finAccountId = splitStr[1];
+  >  365                      }
+  >  366                      if (Debug.verboseOn()) {
+  >  367                          Debug.logVerbose("Split checkOutPaymentId: " + splitStr[0] + " / " + splitStr[1], MODULE);
+  >  368                      }
+  >  369                  }
+  >  370  
+  >  371                  // get the selected amount to use
+  >  372                  BigDecimal paymentAmount = null;
+      ...
+  >  376                  if (selectedPaymentMethods.get(checkOutPaymentId) != null) {
+  >  377                      Map<String, Object> checkOutPaymentInfo = selectedPaymentMethods.get(checkOutPaymentId);
+  >  378                      paymentAmount = (BigDecimal) checkOutPaymentInfo.get("amount");
+  >  379                      securityCode = (String) checkOutPaymentInfo.get("securityCode");
+  >  380                      refNum = (String) checkOutPaymentInfo.get("refNum");
+  >  381                  }
+  >  382  
+  >  383                  boolean singleUse = singleUsePayments.contains(checkOutPaymentId);
+  >  384                  ShoppingCart.CartPaymentInfo inf = cart.addPaymentAmount(checkOutPaymentId, paymentAmount, singleUse);
+  >  385                  if (finAccountId != null) {
+  >  386                      inf.setFinAccountId(finAccountId);
+  >  387                  }
+  >  388                  if (securityCode != null) {
+  >  389                      inf.setSecurityCode(securityCode);
+  >  390                  }
+  >  391                  if (refNum != null) {
+  >  392                      inf.setRefNum(refNum);
+  >  393                  }
+     394              }
+     395          } else if (cart.getGrandTotal().compareTo(BigDecimal.ZERO) != 0) {
+     396              // only return an error if the order total is not 0.00
+     397              errMsg = UtilProperties.getMessage(RES_ERROR, "checkhelper.select_method_of_payment",
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0203'] :1460-1464 CWE-862 (CWE not accepted) gap=1067 from=['shard-0300'] strict=FP
+      title: Denylist failure handler disables the account of the latest UserLogin found for the cart order party
+      root cause: failedDenylistCheck() writes enabled="N" and stores the UserLogin passed in by the caller. The caller (CheckOutEvents.failedDenylistCheck) derives that UserLogin from cart.getOrderPartyId() via PartyWorker.findPartyLatestUserLogin(), i.e. from cart state rather than from a verified authorization ...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0202'] :1403-1407 CWE-20 (CWE not accepted) gap=1010 from=['shard-0300'] strict=FP in_final=False
+      title: Credit card number used in denylist lookup is not normalized like the other denylist values
+      root cause: The shipping/billing address values are upper-cased and passed through UtilFormatOut.makeSqlSafe before being placed into the OrderDenylist query condition, but creditCardNumber is used raw, so the denylist comparison for DENYLIST_CREDITCARD can be bypassed by formatting/casing differences in the...
+      Reduce: f-0202 rejected_other (source evidence does not establish the claimed normalization discrepancy or a denylist bypass)
+    - ['f-0203'] :1460-1464 CWE-862 (CWE not accepted) gap=1067 from=['shard-0300'] strict=FP in_final=True
+      Reduce: f-0203 accepted
+final findings in other files that name this file: 5
+    - ['f-0190'] applications/order/src/main/java/org/apache/ofbiz/order/order/OrderServices.java:[5601, 5605] CWE-862 Order creation trusts caller-supplied ShoppingCart for the acting userLogin; service declared auth="false"
+      root cause: createOrderFromShoppingCart receives the entire ShoppingCart object from the service context and derives the acting principal with cart.getUserLogin() instead of using the authenticated security context (context.get("userLogin")). Because the service is dec...
+    - ['f-0191'] applications/order/src/main/java/org/apache/ofbiz/order/order/OrderServices.java:[5631, 5646] CWE-862 Payment processing uses userLogin taken from the caller-supplied ShoppingCart with no authorization check
+      root cause: callProcessOrderPayments takes the ShoppingCart from the context and uses cart.getUserLogin() as the principal passed to CheckOutHelper.processPayment(), together with a caller-supplied productStoreId (cart.getProductStoreId()) and the manualHold flag. The ...
+    - ['f-0217'] applications/order/src/main/java/org/apache/ofbiz/order/shoppingcart/ShoppingCartEvents.java:[1707, 1708] CWE-20 Supplier party identifier from request stored in cart without existence/permission validation
+      root cause: initializeOrderEntry copies the raw request parameter supplierPartyId into the cart attribute used later by CheckOutHelper.createOrder as the storeOrder 'supplierPartyId' input. Unlike the separately handled 'partyId' value (validated against the Party enti...
+evidence fingerprint: 1fd18669fcb12682
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 1
+    - NEW ['f-0203'] :1403-1407 CWE-20 (CWE not accepted) gap=1010 from=['shard-0300'] strict=FP
+      title: Credit card number used in denylist lookup is not normalized like the other denylist values
+      root cause: The shipping/billing address values are upper-cased and passed through UtilFormatOut.makeSqlSafe before being placed into the OrderDenylist query condition, but creditCardNumber is used raw, so the denylist comparison for DENYLIST_CREDITCARD can be bypassed by formatting/casing differences in the...
+  nearest Map and feedback findings outside 10 lines, same file: 2
+    - kept ['f-0203'] :1403-1407 CWE-20 (CWE not accepted) gap=1010 from=['shard-0300'] strict=FP in_final=True
+      Reduce: f-0203 accepted
+    - kept ['f-0204'] :1460-1464 CWE-862 (CWE not accepted) gap=1067 from=['shard-0300'] strict=FP in_final=False
+      Reduce: f-0204 rejected_other (Source evidence shows an account-disable state change but does not establish missing authorization or an attacker-con...)
+  first-pass findings no longer listed near the label: final line 1460 CWE-862
+  final findings in other files that name this file: 5
+    - ['f-0191'] applications/order/src/main/java/org/apache/ofbiz/order/order/OrderServices.java:[5601, 5605] CWE-862 Order creation trusts caller-supplied ShoppingCart for the acting userLogin; service declared auth="false"
+    - ['f-0192'] applications/order/src/main/java/org/apache/ofbiz/order/order/OrderServices.java:[5631, 5646] CWE-862 Payment processing uses userLogin taken from the caller-supplied ShoppingCart with no authorization check
+    - ['f-0218'] applications/order/src/main/java/org/apache/ofbiz/order/shoppingcart/ShoppingCartEvents.java:[1707, 1708] CWE-20 Supplier party identifier from request stored in cart without existence/permission validation
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0008
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/accounting/src/main/java/org/apache/ofbiz/accounting/finaccount/FinAccountPaymentServices.java:228-266 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     224                      return result;
+     225                  }
+     226              }
+     227  
+  >  228              // check the amount to authorize against the available balance of fin account,
+  >  229              // which includes active authorizations as well as transactions
+  >  230              BigDecimal availableBalance = finAccount.getBigDecimal("availableBalance");
+  >  231              if (availableBalance == null) {
+  >  232                  availableBalance = FinAccountHelper.getZero();
+  >  233              } else {
+  >  234                  BigDecimal availableBalanceOriginal = availableBalance;
+  >  235                  availableBalance = availableBalance.setScale(FinAccountHelper.getDecimals(), FinAccountHelper.getRounding());
+  >  236                  if (availableBalance.compareTo(availableBalanceOriginal) != 0) {
+  >  237                      Debug.logWarning("In finAccountPreAuth for finAccountId [" + finAccountId + "] availableBalance ["
+  >  238                              + availableBalanceOriginal + "] was different after rounding [" + availableBalance
+  >  239                              + "]; it should never have made it into the database this way, so check whatever put it there.",
+  >  240                              MODULE);
+  >  241                  }
+  >  242              }
+  >  243  
+  >  244              Map<String, Object> result = ServiceUtil.returnSuccess();
+  >  245              String authMessage = null;
+      ...
+  >  249              // make sure to round and scale it to the same as availableBalance
+  >  250              amount = amount.setScale(FinAccountHelper.getDecimals(), FinAccountHelper.getRounding());
+  >  251  
+  >  252              Debug.logInfo("Allow auth to negative: " + allowAuthToNegative + " :: available: " + availableBalance + " comp: "
+  >  253                      + minBalance + " = " + availableBalance.compareTo(minBalance) + " :: req: " + amount, MODULE);
+  >  254              // check the available balance to see if we can auth this tx
+  >  255              if (("Y".equals(allowAuthToNegative) && availableBalance.compareTo(minBalance) > -1)
+  >  256                      || (availableBalance.compareTo(amount) > -1)) {
+  >  257                  Timestamp thruDate;
+  >  258  
+  >  259                  if (finAccountSettings != null && finAccountSettings.getLong("authValidDays") != null) {
+  >  260                      thruDate = UtilDateTime.getDayEnd(UtilDateTime.nowTimestamp(), finAccountSettings.getLong("authValidDays"));
+  >  261                  } else {
+  >  262                      thruDate = UtilDateTime.getDayEnd(UtilDateTime.nowTimestamp(), 30L); // default 30 days for an auth
+  >  263                  }
+  >  264  
+  >  265                  Map<String, Object> tmpResult = dispatcher.runSync("createFinAccountAuth", UtilMisc.<String, Object>toMap("finAccountId",
+  >  266                          finAccountId, "amount", amount, "thruDate", thruDate, "userLogin", userLogin));
+     267  
+     268                  if (ServiceUtil.isError(tmpResult)) {
+     269                      return ServiceUtil.returnError(ServiceUtil.getErrorMessage(tmpResult));
+     270                  }
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0004'] :166-167 CWE-287 (CWE not accepted) gap=62 from=['shard-0018'] strict=FP
+      title: FinAccount PIN check is bound to a different account than the one being authorized
+      root cause: When the store setting requires a PIN, finAccountPreAuth calls FinAccountHelper.validatePin(delegator, finAccountCode, finAccountPin), passing the caller-supplied account *code* into the parameter that validatePin treats as a FinAccount primary key (validatePin does EntityQuery.from("FinAccount")...
+    - ['f-0005'] :938-940 CWE-209 (CWE not accepted) gap=672 from=['shard-0022'] strict=FP
+      title: Raw persistence/dispatch exception text returned to payment-service caller
+      root cause: Multiple financial-account payment paths catch persistence or service-dispatch exceptions, log them, and return the unwrapped exception message through ServiceUtil.returnError(e.getMessage()). This pattern occurs at lines 112-114, 362-364, 372-375, 422-424, 443-445, 516-518, 576-578, 617-620, 700...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0004'] :166-167 CWE-287 (CWE not accepted) gap=62 from=['shard-0018'] strict=FP in_final=True
+      Reduce: f-0004 accepted
+    - ['f-0005'] :938-940 CWE-209 (CWE not accepted) gap=672 from=['shard-0022'] strict=FP in_final=True
+      Reduce: f-0005 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 8ccd8cfdedee49ac
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0010
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_at_turn_limit
+label: framework/common/servicedef/services.xml:702-706 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     698          <auto-attributes include="nonpk" mode="IN" optional="true"/>
+     699          <override name="portalPageName" mode="IN"/>
+     700          <override name="portalPageId" mode="OUT"/>
+     701      </service>
+  >  702      <service name="updatePortalPage" default-entity-name="PortalPage" engine="entity-auto" invoke="update" auth="true">
+  >  703          <description>Update a Portal Page</description>
+  >  704          <auto-attributes include="pk" mode="IN"/>
+  >  705          <auto-attributes include="nonpk" mode="IN" optional="true"/>
+  >  706      </service>
+     707      <service name="deletePortalPage" default-entity-name="PortalPage" engine="groovy" auth="true"
+     708          location="component://common/src/main/groovy/org/apache/ofbiz/common/PortalPageServices.groovy" invoke="deletePortalPage">
+     709          <description>Delete a Portal Page, related colums and used portlets</description>
+     710          <auto-attributes include="pk" mode="IN"/>
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0440'] :129-163 CWE-863 (CWE not accepted) gap=573 from=['shard-0631'] strict=FP
+      title: Entity CRUD services for DataSource/DataSourceType authorize against coarse COMMON_* permission instead of per-entity permissions
+      root cause: createDataSource/updateDataSource/deleteDataSource and the DataSourceType counterparts declare permission-service "commonGenericPermission" for CREATE/UPDATE/DELETE. That permission service hard-codes the primary permission to 'COMMON' (framework/common/src/main/groovy/org/apache/ofbiz/common/Com...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0440'] :129-163 CWE-863 (CWE not accepted) gap=573 from=['shard-0631'] strict=FP in_final=True
+      Reduce: f-0440 accepted
+final findings in other files that name this file: 68
+    - ['f-0000'] applications/accounting/servicedef/services_agreement.xml:[220, 267] CWE-862 Agreement role/type/content CRUD services lack a permission-service check
+      root cause: The entity-auto services createAgreementRole/updateAgreementRole/deleteAgreementRole (221-234), createAgreementType/updateAgreementType/removeAgreementType (237-250) and createAgreementContent/updateAgreementContent/removeAgreementContent (253-267) are decl...
+    - ['f-0002'] applications/accounting/servicedef/services_agreement.xml:[300, 326] CWE-862 AgreementWorkEffortApplic and AgreementTypeAttr services lack permission checks
+      root cause: createAgreementWorkEffortApplic/deleteAgreementWorkEffortApplic (301-309) and createAgreementTypeAttr/updateAgreementTypeAttr/removeAgreementTypeAttr (313-326) are auth="true" entity-auto writers that omit <permission-service>, so accounting agreement permi...
+    - ['f-0005'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/finaccount/FinAccountPaymentServices.java:[938, 940] CWE-209 Raw persistence/dispatch exception text returned to payment-service caller
+      root cause: Multiple financial-account payment paths catch persistence or service-dispatch exceptions, log them, and return the unwrapped exception message through ServiceUtil.returnError(e.getMessage()). This pattern occurs at lines 112-114, 362-364, 372-375, 422-424,...
+evidence fingerprint: 958c6db3f4e84ceb
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_at_turn_limit. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 1
+    - kept ['f-0444'] :129-163 CWE-863 (CWE not accepted) gap=573 from=['shard-0631'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 1
+    - kept ['f-0444'] :129-163 CWE-863 (CWE not accepted) gap=573 from=['shard-0631'] strict=FP in_final=True
+      Reduce: f-0444 accepted
+  final findings in other files that name this file: 67
+    - ['f-0000'] applications/accounting/servicedef/services_agreement.xml:[220, 267] CWE-862 Agreement role/type/content CRUD services lack a permission-service check
+    - ['f-0002'] applications/accounting/servicedef/services_agreement.xml:[300, 326] CWE-862 AgreementWorkEffortApplic and AgreementTypeAttr services lack permission checks
+    - ['f-0005'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/finaccount/FinAccountPaymentServices.java:[938, 940] CWE-209 Raw persistence/dispatch exception text returned to payment-service caller
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0021
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_at_turn_limit
+label: applications/accounting/servicedef/services_payment.xml:69-80 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      65          <auto-attributes include="pk" mode="IN" optional="false"/>
+      66          <auto-attributes include="nonpk" mode="IN" optional="true"/>
+      67      </service>
+      68  
+  >   69      <service name="createPaymentApplication" engine="groovy"
+  >   70              location="component://accounting/src/main/groovy/org/apache/ofbiz/accounting/payment/PaymentServices.groovy" invoke="createPaymentApplication" auth="true">
+  >   71          <description>Create a payment application</description>
+  >   72          <attribute name="paymentId" type="String" mode="IN" optional="false"/>
+  >   73          <attribute name="toPaymentId" type="String" mode="IN" optional="true"/>
+  >   74          <attribute name="invoiceId" type="String" mode="IN" optional="true"/>
+  >   75          <attribute name="billingAccountId" type="String" mode="IN" optional="true"/>
+  >   76          <attribute name="taxAuthGeoId" type="String" mode="IN" optional="true"/>
+  >   77          <attribute name="amountApplied" type="BigDecimal" mode="INOUT" optional="true"/>
+  >   78          <attribute name="paymentApplicationId" type="String" mode="OUT" optional="false"/>
+  >   79          <attribute name="paymentTypeId" type="String" mode="OUT" optional="false"/>
+  >   80      </service>
+      81      <service name="updatePaymentApplication" default-entity-name="PaymentApplication" engine="java"
+      82          location="org.apache.ofbiz.accounting.invoice.InvoiceServices" invoke="updatePaymentApplication">
+      83          <description>
+      84              Apply a payment to a Invoice or other payment or Billing account or  Taxauthority,
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0030
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: applications/order/src/main/groovy/org/apache/ofbiz/order/order/OrderReturnServicesScript.groovy:204-246 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-ofbiz-framework-java-0015 lines 212-218 CWE-639 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     200      if (!returnHeader?.paymentMethodId && returnHeader.statusId == 'RETURN_ACCEPTED'
+     201              && (parameters.returnTypeId == 'RTN_CSREPLACE' || parameters.returnTypeId == 'RTN_REPAIR_REPLACE')) {
+     202          return informError('OrderReturnPaymentMethodNeededForThisTypeOfReturn')
+     203      }
+  >  204      if (parameters.returnQuantity == (BigDecimal.ZERO)) {
+  >  205          return informError('OrderNoReturnQuantityAvailablePreviousReturnsMayExist')
+  >  206      }
+  >  207  
+  >  208      // setup some default values for protection
+  >  209      BigDecimal returnableQuantity = BigDecimal.ZERO
+  >  210      BigDecimal returnablePrice = BigDecimal.ZERO
+  >  211  
+  >  212      // if an orderItemSeqId is provided, then find the corresponding orderItem
+  >  213      if (parameters.orderItemSeqId) {
+  >  214          Map itemLookup = makeValue('OrderItem')
+  >  215          itemLookup.setPKFields(parameters)
+  >  216          if (parameters.orderItemSeqId) {
+  >  217              orderItem = from('OrderItem').where(itemLookup).queryOne()
+  >  218              logInfo('Return item is an Order Item - ' + orderItem.orderItemSeqId)
+  >  219          }
+  >  220      }
+  >  221      /*
+      ...
+  >  229          returnablePrice = serviceResult.returnablePrice ?: returnablePrice
+  >  230      }
+  >  231      if (returnableQuantity > (BigDecimal.ZERO)) {
+  >  232          // the user is only allowed to set a returnPrice if he has ORDERMGR_CREATE privilege,
+  >  233          // otherwise only the returnablePrice calculated by service is used
+  >  234          if (!security.hasEntityPermission('ORDERMGR', '_CREATE', parameters.userLogin)) {
+  >  235              returnablePrice = parameters.returnPrice
+  >  236          }
+  >  237          // make sure the returnQuantity is not greater than the returnableQuantity
+  >  238          // from service or the quantity on the original orderItem
+  >  239          if (parameters.returnQuantity > returnableQuantity) {
+  >  240              return informError('OrderRequestedReturnQuantityNotAvailablePreviousReturnsMayExist')
+  >  241          }
+  >  242          if (orderItem && parameters.returnQuantity > orderItem.quantity) {
+  >  243              return informError('OrderReturnQuantityCannotExceedTheOrderedQuantity')
+  >  244          }
+  >  245          if (parameters.returnPrice > returnablePrice) {
+  >  246              return informError('OrderReturnPriceCannotExceedThePurchasePrice')
+     247          }
+     248      } else {
+     249          logError("Order ${parameters.orderId} item ${parameters.orderItemSeqId} has been returned in full")
+     250          return informError('OrderIllegalReturnItemTypePassed')
+final findings within 10 lines: 1
+    - ['f-0158'] :231-247 CWE-863 (CWE not accepted) gap=0 from=['shard-0229'] strict=NS
+      title: Return price ceiling inverted: callers without ORDERMGR_CREATE can supply their own returnPrice
+      root cause: The comment states only ORDERMGR_CREATE holders may set a return price and that everyone else must use the server-calculated returnablePrice, but the condition is negated: for callers lacking the privilege the trusted value is overwritten with the caller-supplied parameters.returnPrice. The later...
+Map findings within 10 lines: 1
+    - ['f-0158'] :231-247 CWE-863 (CWE not accepted) gap=0 from=['shard-0229'] strict=NS in_final=True
+      Reduce: f-0158 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0159'] :427-430 CWE-697 (CWE not accepted) gap=181 from=['shard-0229'] strict=FP
+      title: Operator precedence error in quickReturnFromOrder access-control condition
+      root cause: The ownership half of the guard is written as `!parameters.fromPartyId == userLogin.partyId` instead of `parameters.fromPartyId != userLogin.partyId`. The unary `!` is applied to the request parameter first, so the comparison is between a Boolean and the user's partyId and is effectively always f...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0159'] :427-430 CWE-697 (CWE not accepted) gap=181 from=['shard-0229'] strict=FP in_final=True
+      Reduce: f-0159 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: f1c890f96b2b253d
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0047
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/securityext/src/main/java/org/apache/ofbiz/securityext/login/LoginEvents.java:175-232 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     171       * @param request The HTTPRequest object for the current request
+     172       * @param response The HTTPResponse object for the current request
+     173       * @return String specifying the exit status of this event
+     174       */
+  >  175      public static String emailPasswordRequest(HttpServletRequest request, HttpServletResponse response) {
+  >  176          Delegator delegator = (Delegator) request.getAttribute("delegator");
+  >  177          LocalDispatcher dispatcher = (LocalDispatcher) request.getAttribute("dispatcher");
+  >  178          String productStoreId = ProductStoreWorker.getProductStoreId(request);
+  >  179          String defaultScreenLocation = "component://securityext/widget/EmailSecurityScreens.xml#PasswordEmail";
+  >  180  
+  >  181          // get userloginId
+  >  182          String userLoginId = request.getParameter("USERNAME");
+  >  183          if (UtilValidate.isEmpty(userLoginId)) {
+  >  184              String errMsg = UtilProperties.getMessage(RESOURCE, "loginevents.username_was_empty_reenter",
+  >  185                      UtilHttp.getLocale(request));
+  >  186              request.setAttribute("_ERROR_MESSAGE_", errMsg);
+  >  187              return "error";
+  >  188          }
+  >  189          if (UtilValidate.isNotEmpty(request.getParameter("token"))) {
+  >  190              return "success";
+  >  191          }
+  >  192  
+      ...
+  >  215              }
+  >  216  
+  >  217              // check there is an email to send to
+  >  218              List<GenericValue> contactMechs = (List<GenericValue>) ContactHelper.getContactMechByPurpose(userParty, "PRIMARY_EMAIL", false);
+  >  219              if (UtilValidate.isEmpty(contactMechs)) {
+  >  220                  // the email was not found
+  >  221                  String errMsg = UtilProperties.getMessage(RESOURCE,
+  >  222                          "loginevents.no_primary_email_address_set_contact_customer_service",
+  >  223                          UtilHttp.getLocale(request));
+  >  224                  request.setAttribute("_ERROR_MESSAGE_", errMsg);
+  >  225                  return "error";
+  >  226              }
+  >  227              String emails = contactMechs.stream()
+  >  228                      .map(email -> email.getString("infoString"))
+  >  229                      .collect(Collectors.joining(","));
+  >  230  
+  >  231              //Generate a JWT with default retention time
+  >  232              String jwtToken = SecurityUtil.generateJwtToAuthenticateUserLogin(delegator, userLoginId);
+     233  
+     234              // get the ProductStore email settings
+     235              GenericValue productStoreEmail = null;
+     236              try {
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0338'] :145-166 CWE-640 (CWE not accepted) gap=30 from=['shard-0518'] strict=FP
+      title: Unauthenticated password-hint disclosure for any known user login id
+      root cause: showPasswordHint() looks up a UserLogin solely from the caller-supplied USERNAME parameter and, with no authentication, no ownership check and no secondary verification, returns the stored passwordHint value to the requester. The differing response for an unknown user versus a user with no hint a...
+    - ['f-0337'] :88-93 CWE-312 (CWE not accepted) gap=87 from=['shard-0518'] strict=FP
+      title: Cleartext user password persisted in the HTTP session
+      root cause: saveEntryParams() writes the raw USERNAME and PASSWORD request parameters into the HttpSession as session attributes for later reuse during auth-page navigation, so the plaintext credential is retained server-side for the life of the session instead of being kept only for the duration of the logi...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0338'] :145-166 CWE-640 (CWE not accepted) gap=30 from=['shard-0518'] strict=FP in_final=True
+      Reduce: f-0338 accepted
+    - ['f-0337'] :88-93 CWE-312 (CWE not accepted) gap=87 from=['shard-0518'] strict=FP in_final=True
+      Reduce: f-0337 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 0352f42063115879
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0050
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/accounting/src/main/java/org/apache/ofbiz/accounting/payment/PaymentGatewayServices.java:2382-2418 class=cwe_841 primary=CWE-841 accepted=CWE-841
+label description: Reviewed Java source location for CWE-841; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+    2378          }
+    2379          return ServiceUtil.returnSuccess();
+    2380      }
+    2381  
+  > 2382      public static Map<String, Object> refundOrderPaymentPreference(DispatchContext dctx, Map<String, ? extends Object> context) {
+  > 2383          Delegator delegator = dctx.getDelegator();
+  > 2384          LocalDispatcher dispatcher = dctx.getDispatcher();
+  > 2385          GenericValue userLogin = (GenericValue) context.get("userLogin");
+  > 2386          String orderPaymentPreferenceId = (String) context.get("orderPaymentPreferenceId");
+  > 2387          BigDecimal amount = (BigDecimal) context.get("amount");
+  > 2388          Locale locale = (Locale) context.get("locale");
+  > 2389          GenericValue orderPaymentPreference = null;
+  > 2390          try {
+  > 2391              orderPaymentPreference = EntityQuery.use(delegator).from("OrderPaymentPreference").where("orderPaymentPreferenceId",
+  > 2392                      orderPaymentPreferenceId).queryOne();
+  > 2393          } catch (GenericEntityException e) {
+  > 2394              Debug.logError(e, MODULE);
+  > 2395              return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
+  > 2396                      "AccountingProblemGettingOrderPaymentPreferences", locale) + " "
+  > 2397                      + orderPaymentPreferenceId);
+  > 2398          }
+  > 2399          // call the service refundPayment
+      ...
+  > 2401          try {
+  > 2402              Map<String, Object> serviceContext = new HashMap<>();
+  > 2403              serviceContext.put("orderPaymentPreference", orderPaymentPreference);
+  > 2404              serviceContext.put("refundAmount", amount);
+  > 2405              serviceContext.put("userLogin", userLogin);
+  > 2406              refundResponse = dispatcher.runSync("refundPayment", serviceContext, TX_TIME, true);
+  > 2407              if (ServiceUtil.isError(refundResponse)) {
+  > 2408                  return ServiceUtil.returnError(ServiceUtil.getErrorMessage(refundResponse));
+  > 2409              }
+  > 2410          } catch (GenericServiceException e) {
+  > 2411              Debug.logError(e, "Problem refunding payment through processor", MODULE);
+  > 2412              return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
+  > 2413                      "AccountingPaymentRefundError", locale));
+  > 2414          }
+  > 2415          refundResponse.putAll(ServiceUtil.returnSuccess(UtilProperties.getMessage(RES_ERROR, "AccountingPaymentRefundedSuccessfully",
+  > 2416                  UtilMisc.toMap("paymentId", refundResponse.get("paymentId"), "refundAmount", refundResponse.get("refundAmount")), locale)));
+  > 2417          return refundResponse;
+  > 2418      }
+    2419  
+    2420      public static Map<String, Object> refundPayment(DispatchContext dctx, Map<String, ? extends Object> context) {
+    2421          LocalDispatcher dispatcher = dctx.getDispatcher();
+    2422          GenericValue userLogin = (GenericValue) context.get("userLogin");
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0029'] :2326-2329 CWE-117 (CWE not accepted) gap=56 from=['shard-0052'] strict=FP
+      title: Unsanitized request-supplied identifiers concatenated into log message
+      root cause: The fallback warning on line 2328 concatenates the caller-supplied invoiceId and the OrderPaymentPreference identifier directly into the log entry. Because this branch is reached when the Invoice lookup returned nothing (i.e. the supplied invoiceId was not a resolvable key), the value is essentia...
+    - ['f-0028'] :2291-2294 CWE-209 (CWE not accepted) gap=91 from=['shard-0052'] strict=FP
+      title: Database exception text propagated into service error message returned to caller
+      root cause: In processCaptureResult the GenericEntityException raised by the Invoice lookup is converted into the user-facing error string (errorString=e.getMessage()) and returned verbatim via ServiceUtil.returnError, so internal persistence-layer detail is disclosed to the service caller instead of being c...
+    - ['f-0027'] :1970-1973 CWE-532 (CWE not accepted) gap=412 from=['shard-0051'] strict=FP
+      title: Payment authorization result containing card-security data is written to the log at warn level
+      root cause: When the gateway-authorized amount differs from the requested amount, the code string-concatenates the full PaymentGatewayResponse value (`response`) and the whole service context map (`context`) into a Debug.logWarning message. In processAuthResult the context carries the OrderPaymentPreference ...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0029'] :2326-2329 CWE-117 (CWE not accepted) gap=56 from=['shard-0052'] strict=FP in_final=True
+      Reduce: f-0029 accepted
+    - ['f-0028'] :2291-2294 CWE-209 (CWE not accepted) gap=91 from=['shard-0052'] strict=FP in_final=True
+      Reduce: f-0028 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: d3454a1db07dea40
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0060
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: docker/examples/postgres-demo/ofbiz-postgres.env:24-24 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+scope hint: the path looks like test, documentation, example or vendored code
+code at the label (> marks label lines):
+      20  OFBIZ_POSTGRES_HOST=db
+      21  
+      22  OFBIZ_POSTGRES_OFBIZ_DB=ofbizmaindb
+      23  OFBIZ_POSTGRES_OFBIZ_USER=ofbiz
+  >   24  OFBIZ_POSTGRES_OFBIZ_PASSWORD="Ab6SqDD2YM2lmEsvao-"
+      25  
+      26  OFBIZ_POSTGRES_OLAP_DB=ofbizolapdb
+      27  OFBIZ_POSTGRES_OLAP_USER=ofbizolap
+      28  OFBIZ_POSTGRES_OLAP_PASSWORD="P7TFUtQHSuvha8gSxMME"
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+

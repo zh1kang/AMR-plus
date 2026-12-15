@@ -1,0 +1,563 @@
+{
+  "profile": "agentic",
+  "repo_root": "/Users/caleb/amrpp-runs/heldout/amr/snapshots/realvuln-dvna",
+  "scanned_files": 10,
+  "dropped_files": 141,
+  "signals": 103,
+  "shards": 11,
+  "worker_failures": 0,
+  "findings": [
+    {
+      "id": "f-0002",
+      "cwe": "CWE-89",
+      "file": "core/appHandler.js",
+      "line_range": [
+        10,
+        11
+      ],
+      "severity": "P0",
+      "confidence": 0.97,
+      "title": "SQL injection in user search handler",
+      "root_cause": "The user-supplied form field is concatenated directly into a raw SQL string that is executed with db.sequelize.query, with no parameter binding or escaping.",
+      "exploit_preconditions": "",
+      "evidence": "var query = \"SELECT name,id FROM Users WHERE login='\" + req.body.login + \"'\"; db.sequelize.query(query, { model: db.User })",
+      "selector_id": null,
+      "shard_id": "shard-0007"
+    },
+    {
+      "id": "f-0004",
+      "cwe": "CWE-78",
+      "file": "core/appHandler.js",
+      "line_range": [
+        39,
+        39
+      ],
+      "severity": "P0",
+      "confidence": 0.97,
+      "title": "OS command injection in ping handler",
+      "root_cause": "child_process.exec is invoked with a shell command string assembled by concatenating the untrusted request body field 'address' into the 'ping -c 2' command, so shell metacharacters in the field are interpreted by the shell.",
+      "exploit_preconditions": "",
+      "evidence": "exec('ping -c 2 ' + req.body.address, function (err, stdout, stderr) {",
+      "selector_id": null,
+      "shard_id": "shard-0000"
+    },
+    {
+      "id": "f-0024",
+      "cwe": "CWE-502",
+      "file": "core/appHandler.js",
+      "line_range": [
+        218,
+        218
+      ],
+      "severity": "P0",
+      "confidence": 0.95,
+      "title": "Insecure deserialization of uploaded data via node-serialize",
+      "root_cause": "Untrusted content of an uploaded file is passed to serialize.unserialize() from the node-serialize package, which reconstructs arbitrary serialized objects (including function-valued properties) from attacker-controlled input with no type/whitelist validation.",
+      "exploit_preconditions": "",
+      "evidence": "var products = serialize.unserialize(req.files.products.data.toString('utf8'))",
+      "selector_id": null,
+      "shard_id": "shard-0000"
+    },
+    {
+      "id": "f-0035",
+      "cwe": "CWE-640",
+      "file": "core/authHandler.js",
+      "line_range": [
+        78,
+        79
+      ],
+      "severity": "P0",
+      "confidence": 0.85,
+      "title": "Password change authorized by username-derived token rather than a secret reset token",
+      "root_cause": "The reset submission handler authorizes the credential change by comparing the submitted token to md5(req.body.login) and then writes the new bcrypt password hash to whichever user row matches the supplied login. The authorization value contains no entropy or server-side state, so the ownership verification for the account-recovery flow is ineffective.",
+      "exploit_preconditions": "",
+      "evidence": "authHandler.js:78-79: `if (req.body.token == md5(req.body.login)) { user.password = bCrypt.hashSync(req.body.password, bCrypt.genSaltSync(10), null)` — reset accepted when token equals deterministic md5 of the submitted login.",
+      "selector_id": null,
+      "shard_id": "shard-0004"
+    },
+    {
+      "id": "f-0028",
+      "cwe": "CWE-611",
+      "file": "core/appHandler.js",
+      "line_range": [
+        235,
+        235
+      ],
+      "severity": "P1",
+      "confidence": 0.93,
+      "title": "XML External Entity expansion enabled when parsing uploaded XML",
+      "root_cause": "libxmljs.parseXmlString() is called on uploaded file content with the 'noent' option set, which enables entity substitution/substitution of external entities during parsing of untrusted XML.",
+      "exploit_preconditions": "",
+      "evidence": "var products = libxmljs.parseXmlString(req.files.products.data.toString('utf8'), {noent:true,noblanks:true})",
+      "selector_id": null,
+      "shard_id": "shard-0000"
+    },
+    {
+      "id": "f-0008",
+      "cwe": "CWE-639",
+      "file": "core/appHandler.js",
+      "line_range": [
+        144,
+        153
+      ],
+      "severity": "P1",
+      "confidence": 0.92,
+      "title": "Missing object-level authorization when updating a user profile",
+      "root_cause": "userEditSubmit looks up the user solely from the client-supplied id field and then updates email, name and password without verifying that the id belongs to the authenticated session user.",
+      "exploit_preconditions": "",
+      "evidence": "db.User.find({ where: { 'id': req.body.id } }).then(user =>{ ... user.password = bCrypt.hashSync(req.body.password, ...) ... user.email = req.body.email; user.name = req.body.name;",
+      "selector_id": null,
+      "shard_id": "shard-0007"
+    },
+    {
+      "id": "f-0017",
+      "cwe": "CWE-95",
+      "file": "core/appHandler.js",
+      "line_range": [
+        197,
+        197
+      ],
+      "severity": "P1",
+      "confidence": 0.9,
+      "title": "Dynamic code evaluation of user-supplied expression",
+      "root_cause": "The calculator handler evaluates the untrusted request body field 'eqn' with mathjs.eval(), so an expression supplied by the client is executed as code by the expression evaluator rather than being parsed/validated as a restricted numeric expression.",
+      "exploit_preconditions": "",
+      "evidence": "output: mathjs.eval(req.body.eqn)",
+      "selector_id": null,
+      "shard_id": "shard-0000"
+    },
+    {
+      "id": "f-0051",
+      "cwe": "CWE-79",
+      "file": "views/app/products.ejs",
+      "line_range": [
+        20,
+        20
+      ],
+      "severity": "P1",
+      "confidence": 0.9,
+      "title": "Reflected XSS through product search term rendered unescaped",
+      "root_cause": "The product search handler echoes the raw request field back as output.searchTerm (core/appHandler.js:68) and the template prints it with the unescaped EJS output tag, so HTML/script in the submitted search term is rendered in the page.",
+      "exploit_preconditions": "",
+      "evidence": "Listing products with <strong>search query: </strong> <%- output.searchTerm %>",
+      "selector_id": null,
+      "shard_id": "shard-0000"
+    },
+    {
+      "id": "f-0055",
+      "cwe": "CWE-79",
+      "file": "views/app/products.ejs",
+      "line_range": [
+        49,
+        53
+      ],
+      "severity": "P1",
+      "confidence": 0.9,
+      "title": "Stored cross-site scripting via unescaped product fields",
+      "root_cause": "Product attributes are inserted with the unescaped EJS output tag <%- %>, so markup previously stored through the product create/modify and bulk-upload handlers is rendered as HTML.",
+      "exploit_preconditions": "",
+      "evidence": "<td><%- output.products[i].name %></td> <td><%- output.products[i].code %></td> <td><%- output.products[i].tags %></td> <td><%- output.products[i].description %></td>",
+      "selector_id": null,
+      "shard_id": "shard-0007"
+    },
+    {
+      "id": "f-0018",
+      "cwe": "CWE-862",
+      "file": "core/appHandler.js",
+      "line_range": [
+        206,
+        212
+      ],
+      "severity": "P1",
+      "confidence": 0.85,
+      "title": "Admin user API lacks role check and returns full user records including password hashes",
+      "root_cause": "listUsersAPI performs db.User.findAll({}) with no attribute whitelist, so every column (including the password hash field defined in models/user.js) is returned. The route is only protected by authHandler.isAuthenticated (routes/app.js line 42) and contains no 'admin' role authorization check, so any authenticated user can retrieve all user records.",
+      "exploit_preconditions": "",
+      "evidence": "module.exports.listUsersAPI = function (req, res) { db.User.findAll({}).then(users => { res.status(200).json({ success: true, users: users }) })}; models/user.js declares password as a stored STRING column",
+      "selector_id": null,
+      "shard_id": "shard-0003"
+    },
+    {
+      "id": "f-0037",
+      "cwe": "CWE-862",
+      "file": "routes/app.js",
+      "line_range": [
+        36,
+        46
+      ],
+      "severity": "P1",
+      "confidence": 0.85,
+      "title": "Admin routes enforce only authentication, not the admin role",
+      "root_cause": "The /admin, /admin/usersapi and /admin/users handlers are protected solely by authHandler.isAuthenticated. No server-side check of req.user.role is performed; the role comparison only selects which template markup to render, so any authenticated account can reach admin functionality and data.",
+      "exploit_preconditions": "",
+      "evidence": "router.get('/admin', authHandler.isAuthenticated, function (req, res) { res.render('app/admin', { admin: (req.user.role == 'admin') }) }); router.get('/admin/usersapi', authHandler.isAuthenticated, appHandler.listUsersAPI); router.get('/admin/users', authHandler.isAuthenticated, ...); — the `req.user.role == 'admin'` expression is passed as a view flag rather than used to gate access.",
+      "selector_id": null,
+      "shard_id": "shard-0006"
+    },
+    {
+      "id": "f-0038",
+      "cwe": "CWE-352",
+      "file": "routes/app.js",
+      "line_range": [
+        56,
+        64
+      ],
+      "severity": "P1",
+      "confidence": 0.85,
+      "title": "State-changing POST endpoints lack CSRF protections",
+      "root_cause": "The application never mounts a CSRF middleware (csurf is a dependency but is unused in server.js), and the modifying routes (modifyproduct, useredit, bulkproducts, bulkproductslegacy) rely only on authHandler.isAuthenticated, so authenticated requests are accepted on the basis of the session cookie alone.",
+      "exploit_preconditions": "",
+      "evidence": "router.post('/modifyproduct', authHandler.isAuthenticated, appHandler.modifyProductSubmit); ... router.post('/useredit', authHandler.isAuthenticated, appHandler.userEditSubmit); ... router.post('/bulkproductslegacy',authHandler.isAuthenticated, appHandler.bulkProductsLegacy);",
+      "selector_id": null,
+      "shard_id": "shard-0007"
+    },
+    {
+      "id": "f-0044",
+      "cwe": "CWE-798",
+      "file": "server.js",
+      "line_range": [
+        23,
+        28
+      ],
+      "severity": "P1",
+      "confidence": 0.85,
+      "title": "Hard-coded session secret in express-session configuration",
+      "root_cause": "The express-session middleware is initialized with the literal shared secret 'keyboard cat' compiled into the source instead of a per-deployment random value taken from configuration, so session cookie signing keys are known to anyone with repository access.",
+      "exploit_preconditions": "",
+      "evidence": "app.use(session({ secret: 'keyboard cat', resave: true, saveUninitialized: true, cookie: { secure: false } }))",
+      "selector_id": null,
+      "shard_id": "shard-0008"
+    },
+    {
+      "id": "f-0011",
+      "cwe": "CWE-620",
+      "file": "core/appHandler.js",
+      "line_range": [
+        150,
+        153
+      ],
+      "severity": "P1",
+      "confidence": 0.8,
+      "title": "Credential change does not require the current password (unverified password change)",
+      "root_cause": "userEditSubmit replaces user.password with a bcrypt hash of the supplied value as soon as the new password matches its confirmation field. The handler reads only req.body.password and req.body.cpassword; it never reads or verifies the caller's existing password (or any other re-authentication proof) before persisting the new credential, so knowledge of the old secret is not established at the moment the stored credential is rotated.",
+      "exploit_preconditions": "",
+      "evidence": "core/appHandler.js:150-153 - `if(req.body.password.length>0){ if(req.body.password.length>0){ if (req.body.password == req.body.cpassword) { user.password = bCrypt.hashSync(req.body.password, ...)`; the session user's credential is never compared to req.body.password before assignment, and the user record loaded at :145-148 is selected by client-supplied req.body.id.",
+      "selector_id": null,
+      "shard_id": "refine-0001"
+    },
+    {
+      "id": "f-0049",
+      "cwe": "CWE-79",
+      "file": "views/app/adminusers.ejs",
+      "line_range": [
+        40,
+        42
+      ],
+      "severity": "P1",
+      "confidence": 0.8,
+      "title": "DOM-based XSS writing user API data into innerHTML",
+      "root_cause": "appendUsers assigns users[i].id/name/email (from /app/admin/usersapi JSON, backed by the User model) directly to innerHTML instead of using textContent, so attacker-controlled user fields are parsed as HTML in the admin page.",
+      "exploit_preconditions": "",
+      "evidence": "c_name.innerHTML = users[i].name; c_email.innerHTML = users[i].email;",
+      "selector_id": null,
+      "shard_id": "shard-0009"
+    },
+    {
+      "id": "f-0043",
+      "cwe": "CWE-352",
+      "file": "routes/main.js",
+      "line_range": [
+        51,
+        65
+      ],
+      "severity": "P1",
+      "confidence": 0.75,
+      "title": "State-changing POST routes registered without any CSRF protection",
+      "root_cause": "All state-changing routes (login, register, forgotpw, resetpw and the /app POST handlers) are mounted with only passport.authenticate or a session check; no CSRF token middleware is applied anywhere in server.js or the routers, even though the csurf dependency is declared in package.json. Requests are additionally accepted via urlencoded bodies with saveUninitialized sessions, so cross-site form submissions carry the victim's session.",
+      "exploit_preconditions": "",
+      "evidence": "router.post('/register', passport.authenticate('signup', {...}))  router.post('/forgotpw', authHandler.forgotPw)  router.post('/resetpw', authHandler.resetPwSubmit)  // no csurf/token verification middleware in server.js (lines 13-39)",
+      "selector_id": null,
+      "shard_id": "shard-0008"
+    },
+    {
+      "id": "f-0057",
+      "cwe": "CWE-22",
+      "file": "views/vulnerabilities/layout.ejs",
+      "line_range": [
+        35,
+        41
+      ],
+      "severity": "P1",
+      "confidence": 0.72,
+      "title": "Local file inclusion / path traversal via user-controlled EJS include target",
+      "root_cause": "The layout template calls EJS's unescaped `<%- include(...) %>` with the `vuln_scenario`, `vuln_description` and `vuln_reference` locals, and those locals are built in routes/main.js (lines 18-20) directly from the raw route parameter `req.params.vuln` (`req.params.vuln + '/scenario'`, etc.) without validation, allow-listing against `vulnDict`, or normalization. Any attacker-controlled path segment is therefore used as the template path supplied to EJS's include resolver, which resolves relative to the view directory and will traverse outside it.",
+      "exploit_preconditions": "",
+      "evidence": "views/vulnerabilities/layout.ejs:35 `<%- include(vuln_scenario) %>`, :38 `<%- include(vuln_description) %>`, :41 `<%- include(vuln_reference) %>`; routes/main.js:14 `router.get('/learn/vulnerability/:vuln', ...)` passing :18 `vuln_scenario: req.params.vuln + '/scenario'`, :19 `vuln_description: req.params.vuln + '/description'`, :20 `vuln_reference: req.params.vuln + '/reference'` straight into the template with no allow-list check against vulnDict.",
+      "selector_id": null,
+      "shard_id": "shard-0010"
+    },
+    {
+      "id": "f-0041",
+      "cwe": "CWE-384",
+      "file": "routes/main.js",
+      "line_range": [
+        51,
+        55
+      ],
+      "severity": "P1",
+      "confidence": 0.7,
+      "title": "Session identifier is not regenerated when authentication succeeds",
+      "root_cause": "Login is delegated straight to passport.authenticate('login', {...}) and no req.session.regenerate()/renewal occurs anywhere in the app. Passport's session login only writes req.session.passport.user (core/passport.js serializeUser stores user.id) into the existing session, so the pre-authentication session ID is simply promoted to an authenticated session. Because server.js sets saveUninitialized: true, unauthenticated session IDs are issued and persisted before login, making an attacker-supplied/known session ID valid after the victim authenticates.",
+      "exploit_preconditions": "",
+      "evidence": "routes/main.js:40-55: router.get('/logout', function (req, res) { req.logout(); ... }); router.post('/login', passport.authenticate('login', { successRedirect: '/learn', ... })) — no req.session.regenerate()/destroy() before or after authentication; core/passport.js:8-10 serializeUser only calls done(null, user.id); server.js:23-28 session({ saveUninitialized: true, resave: true }) with no store rotation.",
+      "selector_id": null,
+      "shard_id": "refine-0000"
+    },
+    {
+      "id": "f-0014",
+      "cwe": "CWE-601",
+      "file": "core/appHandler.js",
+      "line_range": [
+        187,
+        188
+      ],
+      "severity": "P2",
+      "confidence": 0.85,
+      "title": "Unvalidated redirect target from request query parameter",
+      "root_cause": "The redirect handler passes req.query.url straight into res.redirect with no allow-list or same-origin validation, so the response Location header is fully attacker-controlled. The route is also mounted without the isAuthenticated guard.",
+      "exploit_preconditions": "",
+      "evidence": "if (req.query.url) { res.redirect(req.query.url) } — user input used directly as the redirect destination.",
+      "selector_id": null,
+      "shard_id": "shard-0002"
+    },
+    {
+      "id": "f-0040",
+      "cwe": "CWE-307",
+      "file": "routes/main.js",
+      "line_range": [
+        51,
+        55
+      ],
+      "severity": "P2",
+      "confidence": 0.8,
+      "title": "No throttling or lockout on the login endpoint",
+      "root_cause": "The login route delegates to passport.authenticate('login', ...) and neither the route nor core/passport.js implements attempt counting, delays or rate limiting, allowing unlimited credential guessing.",
+      "exploit_preconditions": "",
+      "evidence": "router.post('/login', passport.authenticate('login', { successRedirect: '/learn', failureRedirect: '/login', failureFlash: true }))",
+      "selector_id": null,
+      "shard_id": "shard-0007"
+    },
+    {
+      "id": "f-0048",
+      "cwe": "CWE-602",
+      "file": "views/app/admin.ejs",
+      "line_range": [
+        26,
+        34
+      ],
+      "severity": "P2",
+      "confidence": 0.72,
+      "title": "Admin dashboard access represented only by client-side JavaScript",
+      "root_cause": "The admin template renders both the admin dashboard content and the non-admin notice unconditionally, then uses browser-side JavaScript to hide one section based on the `admin` variable. The template does not conditionally omit the admin content server-side, so authorization is represented in markup and client script rather than enforced by the server-rendered response.",
+      "exploit_preconditions": "",
+      "evidence": "Lines 15-20 output `#admin-body` containing the `List Users` link and `#user-body` unconditionally; lines 27-34 set `var isAdmin = <%=admin%>;` and hide one div with `style.display`.",
+      "selector_id": null,
+      "shard_id": "refine-0003"
+    },
+    {
+      "id": "f-0012",
+      "cwe": "CWE-521",
+      "file": "core/appHandler.js",
+      "line_range": [
+        150,
+        172
+      ],
+      "severity": "P2",
+      "confidence": 0.7,
+      "title": "New password only validated for being non-empty and matching its confirmation field",
+      "root_cause": "The password branch is doubly nested on the identical `req.body.password.length>0` condition, so the inner `else` branch that flashes 'Invalid Password' is unreachable and no length or complexity floor is ever applied; any non-empty string that equals req.body.cpassword (including a single character) is bcrypt-hashed and stored, weakening the credential that protects the account.",
+      "exploit_preconditions": "",
+      "evidence": "core/appHandler.js:150-152 - `if(req.body.password.length>0){ if(req.body.password.length>0){ if (req.body.password == req.body.cpassword) {`; the only rejection path at :163-171 can never be reached, and no minimum-length or composition check exists before :153 `user.password = bCrypt.hashSync(...)`.",
+      "selector_id": null,
+      "shard_id": "refine-0001"
+    },
+    {
+      "id": "f-0039",
+      "cwe": "CWE-613",
+      "file": "routes/main.js",
+      "line_range": [
+        40,
+        43
+      ],
+      "severity": "P2",
+      "confidence": 0.7,
+      "title": "Logout only removes the passport user and leaves the session identifier valid",
+      "root_cause": "The logout handler calls req.logout() but never req.session.destroy() or req.session.regenerate(). req.logout() only deletes req.session.passport; the express-session record and its signed cookie identifier (with resave: true keeping it persisted) remain live, so the prior session identifier is not invalidated on the authentication-state transition and can be reused, including being re-associated with a later authenticated login.",
+      "exploit_preconditions": "",
+      "evidence": "routes/main.js:40-43: router.get('/logout', function (req, res) { req.logout(); res.redirect('/'); }) — no session destroy/regenerate/cookie clear; server.js:23-28 session({ resave: true, saveUninitialized: true, cookie: { secure: false } }).",
+      "selector_id": null,
+      "shard_id": "refine-0000"
+    },
+    {
+      "id": "f-0047",
+      "cwe": "CWE-614",
+      "file": "server.js",
+      "line_range": [
+        27,
+        27
+      ],
+      "severity": "P2",
+      "confidence": 0.7,
+      "title": "Session cookie configured with secure: false and no SameSite restriction",
+      "root_cause": "The session cookie is explicitly created with cookie: { secure: false } and no sameSite setting, so the authentication cookie is transmitted over plain HTTP and may be sent on cross-site requests.",
+      "exploit_preconditions": "",
+      "evidence": "cookie: { secure: false }",
+      "selector_id": null,
+      "shard_id": "shard-0008"
+    },
+    {
+      "id": "f-0007",
+      "cwe": "CWE-209",
+      "file": "core/appHandler.js",
+      "line_range": [
+        128,
+        128
+      ],
+      "severity": "P2",
+      "confidence": 0.65,
+      "title": "Internal error object exposed to the client via flash message",
+      "root_cause": "The persistence catch handler flashes the raw error object instead of a generic message, so backend error text (ORM/SQL/stack details) is rendered back to the user in the view template.",
+      "exploit_preconditions": "",
+      "evidence": "}).catch(err => { output = { product: product }; req.flash('danger', err); res.render('app/modifyproduct', ...) }) — rendered unmodified by views/app/modifyproduct.ejs:21.",
+      "selector_id": null,
+      "shard_id": "shard-0002"
+    },
+    {
+      "id": "f-0033",
+      "cwe": "CWE-204",
+      "file": "core/authHandler.js",
+      "line_range": [
+        54,
+        61
+      ],
+      "severity": "P2",
+      "confidence": 0.65,
+      "title": "Reset-password endpoint discloses account existence through distinct responses",
+      "root_cause": "resetPw returns a different flash message and redirect depending on whether the supplied login exists: an existing account with an incorrect token receives \"Invalid reset token\", while a non-existent login receives \"Invalid login username\".",
+      "exploit_preconditions": "",
+      "evidence": "if (req.query.token == md5(req.query.login)) { ... } else { req.flash('danger', \"Invalid reset token\") ... } } else { req.flash('danger', \"Invalid login username\") ... }",
+      "selector_id": null,
+      "shard_id": "refine-0004"
+    },
+    {
+      "id": "f-0000",
+      "cwe": "CWE-250",
+      "file": "Dockerfile",
+      "line_range": [
+        3,
+        13
+      ],
+      "severity": "P2",
+      "confidence": 0.6,
+      "title": "Application container runs as root (no USER directive)",
+      "root_cause": "The production image is built FROM node:carbon and never drops privileges with a USER instruction; the entrypoint is executed by root inside the container, so the Node process inherits UID 0.",
+      "exploit_preconditions": "",
+      "evidence": "FROM node:carbon ... RUN chmod +x /app/entrypoint.sh && npm install ... CMD [\"bash\", \"/app/entrypoint.sh\"] — no USER directive anywhere in the file.",
+      "selector_id": null,
+      "shard_id": "refine-0002"
+    },
+    {
+      "id": "f-0029",
+      "cwe": "CWE-204",
+      "file": "core/authHandler.js",
+      "line_range": [
+        26,
+        33
+      ],
+      "severity": "P2",
+      "confidence": 0.6,
+      "title": "Account enumeration through distinct password-reset responses",
+      "root_cause": "forgotPw branches on whether a user record exists and returns a different flash message/redirect for an existing login ('Check email for reset link') versus a non-existent one ('Invalid login username'), giving an unauthenticated caller an oracle for validating usernames. The signup strategy has the same pattern with 'Account Already Exists' (core/passport.js:60-61).",
+      "exploit_preconditions": "",
+      "evidence": "if (user) { req.flash('info', 'Check email for reset link'); res.redirect('/login') } else { req.flash('danger', \"Invalid login username\"); res.redirect('/forgotpw') }",
+      "selector_id": null,
+      "shard_id": "shard-0008"
+    },
+    {
+      "id": "f-0005",
+      "cwe": "CWE-943",
+      "file": "core/appHandler.js",
+      "line_range": [
+        85,
+        88
+      ],
+      "severity": "P2",
+      "confidence": 0.5,
+      "title": "Client-controlled query parameter used directly as a Sequelize where-clause value (query-logic injection)",
+      "root_cause": "modifyProduct passes the raw req.query.id value straight into db.Product.find({ where: { 'id': req.query.id } }) without type coercion or validation. The only guard before it (line 77) is a truthiness/equality test, so any non-empty value, including a structured value produced by Express' extended query parser, reaches the ORM filter. Casting/whitelisting the identifier (e.g. parseInt + isNaN check) and/or forcing a string value is missing.",
+      "exploit_preconditions": "",
+      "evidence": "line 77: `if (!req.query.id || req.query.id == '') {` ... else branch lines 85-88: `db.Product.find({ where: { 'id': req.query.id } })`",
+      "selector_id": null,
+      "shard_id": "shard-0001"
+    },
+    {
+      "id": "f-0056",
+      "cwe": "CWE-79",
+      "file": "views/common/footer.ejs",
+      "line_range": [
+        5,
+        7
+      ],
+      "severity": "P2",
+      "confidence": 0.5,
+      "title": "Shared footer writes Markdown-converted HTML through jQuery .html()",
+      "root_cause": "The shared footer reads the existing HTML of every `.markdown` element, passes it through `showdown.Converter().makeHtml`, and assigns the result with jQuery `.html()`. Showdown does not sanitize raw HTML by default, so any untrusted content placed in a `.markdown` element becomes executable markup in the rendered page.",
+      "exploit_preconditions": "",
+      "evidence": "`txt = $(val).html(); $(val).html(converter.makeHtml(txt));` at lines 6-7.",
+      "selector_id": null,
+      "shard_id": "refine-0003"
+    }
+  ],
+  "chains": [],
+  "cost_usd": 0.08460861,
+  "tokens": {
+    "input": 217433,
+    "output": 49359
+  },
+  "duration_ms": 276164,
+  "incremental": false,
+  "base_commit": null,
+  "execution": {
+    "mode": "saved",
+    "status": "complete",
+    "plan_sha256": "4d0252a5e9fee1bcff5d15a0bb8feb869d1a1995917c186d27209ff54f2e28a8",
+    "reducer": "complete",
+    "snapshot_unchanged": true,
+    "estimated_cost_usd": null,
+    "predicted_files": [
+      "Dockerfile",
+      "core/appHandler.js",
+      "core/authHandler.js",
+      "routes/app.js",
+      "routes/main.js",
+      "server.js",
+      "views/app/admin.ejs",
+      "views/app/adminusers.ejs",
+      "views/app/products.ejs",
+      "views/common/footer.ejs",
+      "views/vulnerabilities/layout.ejs"
+    ],
+    "coverage": {
+      "eligible_files": 126,
+      "in_scope_files": 68,
+      "signal_files": 10,
+      "queued_shards": 11,
+      "dispatched_shards": 11,
+      "unresolved_shards": 0,
+      "files_read": 38,
+      "reducer_fallback_groups": 0,
+      "reducer_fallback_findings": 0
+    },
+    "incomplete_causes": []
+  }
+}

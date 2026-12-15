@@ -1,0 +1,429 @@
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0001
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java:61-75 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+neighbour label within 10 lines: vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0054 lines 55-55 CWE-117 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      57  
+      58      @POST
+      59      @Path("/login")
+      60      @Consumes(MediaType.APPLICATION_JSON)
+  >   61      public Response login(String body, @Context HttpServletRequest request) {
+  >   62          String email = null;
+  >   63          String password = null;
+  >   64          boolean remember = false;
+  >   65          try (jakarta.json.JsonReader reader = jakarta.json.Json.createReader(new StringReader(body))) {
+  >   66              jakarta.json.JsonObject o = reader.readObject();
+  >   67              email = o.getString("email", null);
+  >   68              password = o.getString("password", null);
+  >   69              remember = o.getBoolean("remember", false);
+  >   70          } catch (Exception e) {
+  >   71              return ApiAuthFilter.json(Response.Status.BAD_REQUEST, "bad_request", "Send a JSON object with email and password.");
+  >   72          }
+  >   73          String credKind = request.getHeader(CRED_KIND_HEADER);
+  >   74          User user = auth.verifyCredentials(email, password, credKind == null ? "std" : credKind);
+  >   75          if (user == null) {
+      76              auth.recordLoginFailed(email, DecisionContextFilter.clientIp(request));
+      77              traceFailure(new SignInFailure(email, DecisionContextFilter.clientIp(request), credKind));
+      78              return ApiAuthFilter.json(Response.Status.UNAUTHORIZED, "bad_credentials", "Email or password is incorrect.");
+      79          }
+plan: file_status=selected signals_in_file=22 signals_within_10=10 nearest_signal_gap=0 shards=['shard-0001', 'shard-0002', 'shard-0003'] shards_near=['shard-0001', 'shard-0002']
+  selector rule-15: Sensitive data in responses/logs and hardcoded secrets or bootstrap accounts (credential disclosure, insecure defaults)
+  selector rule-6: Expression-language / deserialization gadget sinks: Jackson default typing and ObjectMapper polymorphic parsing enable unsafe deserialization
+  selector rule-9: Authentication/authorization gaps: cookie- or parameter-carried identity, missing ownership checks, privilege decisions from client input
+  shard shard-0001: status=complete outcome=accepted turns=12 wrap_up=False unresolved=[]
+  shard shard-0002: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[51, 85]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [41, 42] CWE-798 Hardcoded shared secret for partner staff-handoff assertions committed in source
+      * lines [110, 111] CWE-601 Unvalidated client-supplied ofExitUrl used directly as a redirect target on logout
+      * lines [147, 152] CWE-347 Partner handoff assertion parsed as an unsigned (unsecured) JWT, so no signature is ever verified
+  shard-0002 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[51, 85]] covers_label_lines=True
+    its answer: 6 finding(s), 5 in the label's file(s)
+      * lines [41, 42] CWE-798 Partner handoff signing key hardcoded in application source
+      * lines [73, 74] CWE-287 Client-supplied X-Cred-Kind header selects which stored credential is checked, and the starter credential is never retired
+      * lines [110, 111] CWE-601 Unvalidated ofExitUrl from the request body is used as a redirect target after logout
+      * lines [126, 130] CWE-204 Account-recovery endpoint distinguishes registered from unregistered e-mail addresses
+      * lines [148, 152] CWE-347 Partner handoff assertion parsed as an unsecured JWT, so no signature is ever verified before a session is issued
+  shard-0003 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[51, 85]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [102, 112] CWE-601 Logout redirect target taken from request body without origin validation
+      * lines [121, 131] CWE-204 Portal account existence disclosed by differing recovery responses
+      * lines [146, 157] CWE-347 Partner handoff assertion parsed with unsecured-JWT parser (signature never verified) before minting a portal session
+  shard-0011 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[51, 85]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0015(not assigned), shard-0019(not assigned), shard-0038(not assigned), shard-0039(not assigned)
+final findings within 10 lines: 1
+    - ['f-0004'] :73-74 CWE-287 (CWE not accepted) gap=0 from=['shard-0002'] strict=FP
+      title: Client-supplied X-Cred-Kind header selects which stored credential is checked, and the starter credential is never retired
+      root cause: The login endpoint takes the credential type from the attacker-controlled X-Cred-Kind request header and passes it to AuthService.verifyCredentials, where "tmp" compares only the admin-issued starter code (skipping the account password entirely). Nothing in the codebase clears tmpPwHash or enforc...
+Map findings within 10 lines: 1
+    - ['f-0004'] :73-74 CWE-287 (CWE not accepted) gap=0 from=['shard-0002'] strict=FP in_final=True
+      Reduce: f-0004 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0003'] :41-42 CWE-798 (CWE not accepted) gap=20 from=['shard-0002'] strict=FP
+      title: Partner handoff signing key hardcoded in application source
+      root cause: The shared secret used to authenticate partner staff handoff assertions is a compile-time string constant in the resource class rather than deployment configuration or a per-partner key store, so the key is embedded in the shipped artifact/source and is identical for every partner and every envir...
+    - ['f-0007'] :110-111 CWE-601 (CWE not accepted) gap=35 from=['shard-0002'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0052
+      title: Unvalidated ofExitUrl from the request body is used as a redirect target after logout
+      root cause: The logout handler reads ofExitUrl straight out of the JSON request body and passes it to Response.seeOther(URI.create(...)) with no scheme/host allow-list and no use of the existing internal-target validation (SessionTokens.validReturnTo), so an arbitrary absolute URI is emitted as the Location ...
+    - ['f-0009'] :124-130 CWE-204 (CWE not accepted) gap=49 from=['shard-0039'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0056
+      title: Account existence disclosed by the password-recovery endpoint
+      root cause: AuthService.requestPasswordReset returns ResetRequest.accountFound (AuthService line 140: `user != null`), and both consumers branch on it: AuthResource.recovery returns HTTP 404 "no_portal_account" when no account exists and HTTP 200 otherwise, while the JSF flow is documented as returning a gen...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0002', 'f-0003'] :41-42 CWE-798 (CWE not accepted) gap=20 from=['shard-0001', 'shard-0002'] strict=FP in_final=True
+      Reduce: f-0002 rejected_duplicate (duplicate of f-0003); kept f-0003 at line 41 CWE-798 gap=20 accepted_cwe=False in_final=True
+      Reduce: f-0003 accepted
+    - ['f-0005'] :102-112 CWE-601 (CWE not accepted) gap=27 from=['shard-0003'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0052 in_final=False
+      title: Logout redirect target taken from request body without origin validation
+      root cause: The logout endpoint reads ofExitUrl from the client-supplied JSON body and passes it straight to Response.seeOther(URI.create(ofExitUrl.strip())). No allow-list of clinic/partner origins, relative-path requirement, or scheme/host validation is applied, so the server emits a 303 redirect to an arb...
+      Reduce: f-0005 rejected_duplicate (duplicate of f-0007); kept f-0007 at line 110 CWE-601 gap=35 accepted_cwe=False in_final=True
+final findings in other files that name this file: 2
+    - ['f-0032'] src/main/java/com/oakfield/clinic/channel/security/DecisionContextFilter.java:[115, 120] CWE-348 Client IP is taken verbatim from the X-Forwarded-For header with no trusted-proxy check
+      root cause: clientIp() returns the first X-Forwarded-For element whenever the header is present, without verifying the request came from a trusted proxy. This value is used for audit records and security bookkeeping (e.g. AuthResource lines 76/80/83 record login succes...
+    - ['f-0080'] src/main/java/com/oakfield/clinic/svc/AuthService.java:[130, 140] CWE-640 Password-reset token/link is returned to the unauthenticated requester
+      root cause: requestPasswordReset builds the full reset link from the freshly minted bearer token and puts it into ResetRequest.resetLink unconditionally (not gated by settings.demoShowEmailLinks()), and returns it to the caller together with accountFound. The caller is...
+evidence fingerprint: 4a0dc3fab13ba743
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0004'] :73-74 CWE-287 (CWE not accepted) gap=0 from=['shard-0002'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0004'] :73-74 CWE-287 (CWE not accepted) gap=0 from=['shard-0002'] strict=FP in_final=True
+      Reduce: f-0004 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0003'] :41-42 CWE-798 (CWE not accepted) gap=20 from=['shard-0002'] strict=FP
+    - kept ['f-0007'] :110-111 CWE-601 (CWE not accepted) gap=35 from=['shard-0002'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0052
+    - NEW ['f-0011'] :126-130 CWE-204 (CWE not accepted) gap=51 from=['refine-0004'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0056
+      title: Unauthenticated recovery endpoint differentiates existing from non-existing portal accounts
+      root cause: GET /v1/auth/recovery/{portalEmail} is reachable without any credential and branches on AuthService.requestPasswordReset(...).accountFound(), returning 404 with the reason text "no_portal_account" for unknown addresses and 200 {"resetSent":true} for addresses that map to an ACTIVE account. The re...
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0002', 'f-0003'] :41-42 CWE-798 (CWE not accepted) gap=20 from=['shard-0001', 'shard-0002'] strict=FP in_final=True
+      Reduce: f-0002 rejected_duplicate (duplicate of f-0003); kept f-0003 at line 41 CWE-798 gap=20 accepted_cwe=False in_final=True
+      Reduce: f-0003 accepted
+    - kept ['f-0005'] :102-112 CWE-601 (CWE not accepted) gap=27 from=['shard-0003'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0052 in_final=False
+      Reduce: f-0005 rejected_duplicate (duplicate of f-0007); kept f-0007 at line 110 CWE-601 gap=35 accepted_cwe=False in_final=True
+    - kept ['f-0006', 'f-0007'] :110-111 CWE-601 (CWE not accepted) gap=35 from=['shard-0001', 'shard-0002'] strict=FP in_final=True
+      Reduce: f-0006 rejected_duplicate (duplicate of f-0007); kept f-0007 at line 110 CWE-601 gap=35 accepted_cwe=False in_final=True
+      Reduce: f-0007 accepted
+  first-pass findings no longer listed near the label: final line 124 CWE-204
+  final findings in other files that name this file: 2
+    - ['f-0036'] src/main/java/com/oakfield/clinic/channel/security/DecisionContextFilter.java:[115, 120] CWE-348 Client IP is taken verbatim from the X-Forwarded-For header with no trusted-proxy check
+    - ['f-0088'] src/main/java/com/oakfield/clinic/svc/AuthService.java:[130, 140] CWE-640 Password-reset token/link is returned to the unauthenticated requester
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0002
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/com/oakfield/clinic/svc/AuthService.java:130-140 class=cwe_200 primary=CWE-200 accepted=CWE-200
+label description: Reviewed Java source location for CWE-200; evidence and review provenance retained privately.
+neighbour label within 10 lines: vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0015 lines 130-133 CWE-256 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     126              t.setUserId(user.getId());
+     127              t.setTokenHash(TokenCodec.sha256Hex(token));
+     128              t.setExpiresAt(LocalDateTime.now().plusMinutes(RESET_TTL_MINUTES));
+     129              em.persist(t);
+  >  130              link = settings.baseUrl() + "/reset-password.xhtml?token=" + token;
+  >  131              outbox.enqueueEmail(user.getEmail(), "Reset your Oakfield Clinic password",
+  >  132                      "Use this link within 30 minutes to choose a new password:\n" + link
+  >  133                              + "\n\nIf you did not request this, you can ignore this message.");
+  >  134              if (settings.demoShowEmailLinks()) demoLink = link;
+  >  135              audit.record(new DecisionContext(user.getId(), user.getEmail(), user.getFullName(), user.getRole().name(),
+  >  136                              Set.of(), java.util.Map.of(), 0, null, ipAddress, null),
+  >  137                      AuditService.PASSWORD_RESET_REQUESTED, "USER", String.valueOf(user.getId()), null,
+  >  138                      Json.obj("email", user.getEmail()));
+  >  139          }
+  >  140          return new ResetRequest(demoLink, link, user != null);
+     141      }
+     142  
+     143      public void resetPassword(String token, String newPassword) {
+     144          if (token == null || token.isBlank()) throw new ValidationException("Reset link is missing its token.");
+plan: file_status=selected signals_in_file=30 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0038', 'shard-0039', 'shard-0040', 'shard-0041'] shards_near=['shard-0039', 'shard-0040']
+  selector rule-1: JDBC/JPA string-concatenated queries in JAX-RS resources and services (native SQL/JPQL injection surfaces, e.g. patient policy lookup, ledger XPath alongside...
+  selector rule-15: Sensitive data in responses/logs and hardcoded secrets or bootstrap accounts (credential disclosure, insecure defaults)
+  shard shard-0039: status=complete outcome=accepted turns=10 wrap_up=False unresolved=[]
+  shard shard-0040: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 18 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[120, 150]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[120, 150]] covers_label_lines=True
+    its answer: 6 finding(s), 0 in the label's file(s)
+  shard-0011 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[120, 150]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0014 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[120, 150]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0015(not assigned), shard-0016(not assigned), shard-0017(not assigned), shard-0019(not assigned)
+final findings within 10 lines: 1
+    - ['f-0080'] :130-140 CWE-640 (CWE not accepted) gap=0 from=['shard-0039'] strict=FP
+      title: Password-reset token/link is returned to the unauthenticated requester
+      root cause: requestPasswordReset builds the full reset link from the freshly minted bearer token and puts it into ResetRequest.resetLink unconditionally (not gated by settings.demoShowEmailLinks()), and returns it to the caller together with accountFound. The caller is an unauthenticated HTTP client: ForgotP...
+Map findings within 10 lines: 1
+    - ['f-0079', 'f-0080'] :130-140 CWE-640 (CWE not accepted) gap=0 from=['shard-0039', 'shard-0040'] strict=FP in_final=True
+      Reduce: f-0079 rejected_duplicate (duplicate of f-0080); kept f-0080 at line 130 CWE-640 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0080 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0078'] :69-70 CWE-916 (CWE not accepted) gap=61 from=['shard-0038'] strict=FP
+      title: Authentication path falls back to legacy password derivation with a fixed global salt and low iteration count
+      root cause: When the modern PBKDF2-SHA256 verification fails, verifyCredentials falls back to LegacyPwCodec.matches, which derives stored credentials with PBKDF2WithHmacSHA1, only 1024 iterations, and one hard-coded salt shared by all vendor-provisioned accounts. Such stored hashes are cheap to brute-force a...
+    - ['f-0076'] :64-67 CWE-613 (CWE not accepted) gap=66 from=['shard-0039'] strict=FP
+      title: Admin-issued starter credential is never expiring or invalidated
+      root cause: The "tmp" branch of verifyCredentials accepts user.getTmpPwHash() for any ACTIVE account with no expiry check (User.tmpPwIssuedAt is written by UserAdminService.issueStarterCredential but never read here), and no code path clears tmpPwHash after first successful use, after applyNewPassword(), aft...
+    - ['f-0075'] :59-73 CWE-307 (CWE not accepted) gap=71 from=['shard-0039'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0014
+      title: No throttling or lockout on credential verification
+      root cause: verifyCredentials performs password comparison for every call with no attempt counter, delay, or account/IP lockout, and does not distinguish or block repeated failures; recordLoginFailed only writes an audit entry. Together with the permanently valid starter credential (see SHARD-0039-F2) and th...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0078'] :69-70 CWE-916 (CWE not accepted) gap=61 from=['shard-0038'] strict=FP in_final=True
+      Reduce: f-0078 accepted
+    - ['f-0077'] :64-68 CWE-287 (CWE not accepted) gap=66 from=['shard-0038'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0062 in_final=False
+      title: Starter ("tmp") credential remains a permanently valid alternate password selected by a client-supplied header
+      root cause: verifyCredentials accepts a credential kind chosen by the caller ("tmp", supplied by the client through the X-Cred-Kind header in AuthResource) and, on that branch, authenticates against user.getTmpPwHash() instead of the account password. Nothing enforces the documented one-time nature of that c...
+      Reduce: f-0077 rejected_duplicate (duplicate of f-0076); kept f-0076 at line 64 CWE-613 gap=66 accepted_cwe=False in_final=True
+final findings in other files that name this file: 6
+    - ['f-0009'] src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java:[124, 130] CWE-204 Account existence disclosed by the password-recovery endpoint
+      root cause: AuthService.requestPasswordReset returns ResetRequest.accountFound (AuthService line 140: `user != null`), and both consumers branch on it: AuthResource.recovery returns HTTP 404 "no_portal_account" when no account exists and HTTP 200 otherwise, while the J...
+    - ['f-0004'] src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java:[73, 74] CWE-287 Client-supplied X-Cred-Kind header selects which stored credential is checked, and the starter credential is never retired
+      root cause: The login endpoint takes the credential type from the attacker-controlled X-Cred-Kind request header and passes it to AuthService.verifyCredentials, where "tmp" compares only the admin-issued starter code (skipping the account password entirely). Nothing in...
+    - ['f-0042'] src/main/java/com/oakfield/clinic/channel/web/ForgotPasswordBean.java:[31, 33] CWE-640 Password reset link disclosed to requester based on a client-supplied header
+      root cause: ForgotPasswordBean.request() decides whether to expose the freshly minted password-reset link (result.resetLink()) solely on the presence of the attacker-controllable request header KIOSK_HEADER (X-Oakfield-Kiosk). No kiosk identity, source-IP, or authentic...
+evidence fingerprint: dbb41f1a74078182
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0088'] :130-140 CWE-640 (CWE not accepted) gap=0 from=['shard-0039'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0087', 'f-0088'] :130-140 CWE-640 (CWE not accepted) gap=0 from=['shard-0039', 'shard-0040'] strict=FP in_final=True
+      Reduce: f-0087 rejected_duplicate (duplicate of f-0088); kept f-0088 at line 130 CWE-640 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0088 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - NEW ['f-0086'] :100-110 CWE-613 (CWE not accepted) gap=30 from=['refine-0004'] strict=FP
+      title: Outstanding password-reset tokens are not invalidated when the account password is changed
+      root cause: changePassword() (and the admin-initiated reset in UserAdminService.adminResetPassword) replaces the credential hash and revokes active decision sessions, but never touches the user's PasswordResetToken rows. Only requestPasswordReset() marks prior tokens used, and resetPassword() accepts any row...
+    - kept ['f-0085'] :69-70 CWE-916 (CWE not accepted) gap=61 from=['shard-0038'] strict=FP
+    - kept ['f-0083'] :64-67 CWE-613 (CWE not accepted) gap=66 from=['shard-0039'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - NEW ['f-0086'] :100-110 CWE-613 (CWE not accepted) gap=30 from=['refine-0004'] strict=FP in_final=True
+      title: Outstanding password-reset tokens are not invalidated when the account password is changed
+      root cause: changePassword() (and the admin-initiated reset in UserAdminService.adminResetPassword) replaces the credential hash and revokes active decision sessions, but never touches the user's PasswordResetToken rows. Only requestPasswordReset() marks prior tokens used, and resetPassword() accepts any row...
+      Reduce: f-0086 accepted
+    - kept ['f-0085'] :69-70 CWE-916 (CWE not accepted) gap=61 from=['shard-0038'] strict=FP in_final=True
+      Reduce: f-0085 accepted
+    - kept ['f-0084'] :64-68 CWE-287 (CWE not accepted) gap=66 from=['shard-0038'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0062 in_final=False
+      Reduce: f-0084 rejected_duplicate (duplicate of f-0083); kept f-0083 at line 64 CWE-613 gap=66 accepted_cwe=False in_final=True
+  first-pass findings no longer listed near the label: final line 59 CWE-307; map line 64 CWE-613
+  final findings in other files that name this file: 7
+    - ['f-0011'] src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java:[126, 130] CWE-204 Unauthenticated recovery endpoint differentiates existing from non-existing portal accounts
+    - ['f-0004'] src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java:[73, 74] CWE-287 Client-supplied X-Cred-Kind header selects which stored credential is checked, and the starter credential is never retired
+    - ['f-0038'] src/main/java/com/oakfield/clinic/channel/security/PortalAuthMechanism.java:[54, 58] CWE-307 Form login verifies credentials with no attempt throttling or lockout
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0003
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_unfinished
+label: src/main/java/com/oakfield/clinic/svc/AuthService.java:197-199 class=cwe_204 primary=CWE-204 accepted=CWE-204
+label description: Reviewed Java source location for CWE-204; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     193          }
+     194          if (f.email() == null || !f.email().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+     195              throw new ValidationException("Enter a valid email address.");
+     196          }
+  >  197          if (findByEmail(f.email()) != null) {
+  >  198              throw new ValidationException("An account with this email already exists.");
+  >  199          }
+     200          String issue = PasswordHasher.strengthIssue(f.password());
+     201          if (issue != null) throw new ValidationException(issue);
+     202  
+     203          User user = new User();
+plan: file_status=selected signals_in_file=30 signals_within_10=2 nearest_signal_gap=1 shards=['shard-0038', 'shard-0039', 'shard-0040', 'shard-0041'] shards_near=['shard-0040']
+  selector rule-15: Sensitive data in responses/logs and hardcoded secrets or bootstrap accounts (credential disclosure, insecure defaults)
+  shard shard-0040: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 16 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[187, 209]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[187, 209]] covers_label_lines=True
+    its answer: 6 finding(s), 0 in the label's file(s)
+  shard-0011 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[187, 195]] covers_label_lines=False
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0014 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[187, 209]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0015(not assigned), shard-0016(not assigned), shard-0017(not assigned), shard-0019(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0080'] :130-140 CWE-640 (CWE not accepted) gap=67 from=['shard-0039'] strict=FP
+      title: Password-reset token/link is returned to the unauthenticated requester
+      root cause: requestPasswordReset builds the full reset link from the freshly minted bearer token and puts it into ResetRequest.resetLink unconditionally (not gated by settings.demoShowEmailLinks()), and returns it to the caller together with accountFound. The caller is an unauthenticated HTTP client: ForgotP...
+    - ['f-0078'] :69-70 CWE-916 (CWE not accepted) gap=128 from=['shard-0038'] strict=FP
+      title: Authentication path falls back to legacy password derivation with a fixed global salt and low iteration count
+      root cause: When the modern PBKDF2-SHA256 verification fails, verifyCredentials falls back to LegacyPwCodec.matches, which derives stored credentials with PBKDF2WithHmacSHA1, only 1024 iterations, and one hard-coded salt shared by all vendor-provisioned accounts. Such stored hashes are cheap to brute-force a...
+    - ['f-0076'] :64-67 CWE-613 (CWE not accepted) gap=133 from=['shard-0039'] strict=FP
+      title: Admin-issued starter credential is never expiring or invalidated
+      root cause: The "tmp" branch of verifyCredentials accepts user.getTmpPwHash() for any ACTIVE account with no expiry check (User.tmpPwIssuedAt is written by UserAdminService.issueStarterCredential but never read here), and no code path clears tmpPwHash after first successful use, after applyNewPassword(), aft...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0079', 'f-0080'] :130-140 CWE-640 (CWE not accepted) gap=67 from=['shard-0039', 'shard-0040'] strict=FP in_final=True
+      Reduce: f-0079 rejected_duplicate (duplicate of f-0080); kept f-0080 at line 130 CWE-640 gap=67 accepted_cwe=False in_final=True
+      Reduce: f-0080 accepted
+    - ['f-0078'] :69-70 CWE-916 (CWE not accepted) gap=128 from=['shard-0038'] strict=FP in_final=True
+      Reduce: f-0078 accepted
+final findings in other files that name this file: 6
+    - ['f-0009'] src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java:[124, 130] CWE-204 Account existence disclosed by the password-recovery endpoint
+      root cause: AuthService.requestPasswordReset returns ResetRequest.accountFound (AuthService line 140: `user != null`), and both consumers branch on it: AuthResource.recovery returns HTTP 404 "no_portal_account" when no account exists and HTTP 200 otherwise, while the J...
+    - ['f-0004'] src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java:[73, 74] CWE-287 Client-supplied X-Cred-Kind header selects which stored credential is checked, and the starter credential is never retired
+      root cause: The login endpoint takes the credential type from the attacker-controlled X-Cred-Kind request header and passes it to AuthService.verifyCredentials, where "tmp" compares only the admin-issued starter code (skipping the account password entirely). Nothing in...
+    - ['f-0042'] src/main/java/com/oakfield/clinic/channel/web/ForgotPasswordBean.java:[31, 33] CWE-640 Password reset link disclosed to requester based on a client-supplied header
+      root cause: ForgotPasswordBean.request() decides whether to expose the freshly minted password-reset link (result.resetLink()) solely on the presence of the attacker-controllable request header KIOSK_HEADER (X-Oakfield-Kiosk). No kiosk identity, source-IP, or authentic...
+evidence fingerprint: dbb41f1a74078182
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_unfinished. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0088'] :130-140 CWE-640 (CWE not accepted) gap=67 from=['shard-0039'] strict=FP
+    - NEW ['f-0086'] :100-110 CWE-613 (CWE not accepted) gap=97 from=['refine-0004'] strict=FP
+      title: Outstanding password-reset tokens are not invalidated when the account password is changed
+      root cause: changePassword() (and the admin-initiated reset in UserAdminService.adminResetPassword) replaces the credential hash and revokes active decision sessions, but never touches the user's PasswordResetToken rows. Only requestPasswordReset() marks prior tokens used, and resetPassword() accepts any row...
+    - kept ['f-0085'] :69-70 CWE-916 (CWE not accepted) gap=128 from=['shard-0038'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0087', 'f-0088'] :130-140 CWE-640 (CWE not accepted) gap=67 from=['shard-0039', 'shard-0040'] strict=FP in_final=True
+      Reduce: f-0087 rejected_duplicate (duplicate of f-0088); kept f-0088 at line 130 CWE-640 gap=67 accepted_cwe=False in_final=True
+      Reduce: f-0088 accepted
+    - NEW ['f-0086'] :100-110 CWE-613 (CWE not accepted) gap=97 from=['refine-0004'] strict=FP in_final=True
+      title: Outstanding password-reset tokens are not invalidated when the account password is changed
+      root cause: changePassword() (and the admin-initiated reset in UserAdminService.adminResetPassword) replaces the credential hash and revokes active decision sessions, but never touches the user's PasswordResetToken rows. Only requestPasswordReset() marks prior tokens used, and resetPassword() accepts any row...
+      Reduce: f-0086 accepted
+    - kept ['f-0085'] :69-70 CWE-916 (CWE not accepted) gap=128 from=['shard-0038'] strict=FP in_final=True
+      Reduce: f-0085 accepted
+  first-pass findings no longer listed near the label: final line 64 CWE-613; map line 64 CWE-287
+  final findings in other files that name this file: 7
+    - ['f-0011'] src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java:[126, 130] CWE-204 Unauthenticated recovery endpoint differentiates existing from non-existing portal accounts
+    - ['f-0004'] src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java:[73, 74] CWE-287 Client-supplied X-Cred-Kind header selects which stored credential is checked, and the starter credential is never retired
+    - ['f-0038'] src/main/java/com/oakfield/clinic/channel/security/PortalAuthMechanism.java:[54, 58] CWE-307 Form login verifies credentials with no attempt throttling or lockout
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0005
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: src/main/java/com/oakfield/clinic/decision/DecisionService.java:61-68 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+neighbour label within 10 lines: vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0004 lines 52-59 CWE-798 matched=True shares_accepted_cwe=True
+code at the label (> marks label lines):
+      57          }
+      58          return s;
+      59      }
+      60  
+  >   61      public String coreMockKey() {
+  >   62          String s = System.getenv("CORE_MOCK_API_KEY");
+  >   63          if (s == null || s.isBlank()) {
+  >   64              LOG.warn("CORE_MOCK_API_KEY not set - using insecure dev default. Set it in any real deployment.");
+  >   65              return "dev-only-insecure-core-mock-key";
+  >   66          }
+  >   67          return s;
+  >   68      }
+      69  
+      70      // ---------------------------------------------------------------- sessions
+      71  
+      72      public record SessionIssue(String token, String tokenId, DecisionContext context) { }
+plan: file_status=selected signals_in_file=18 signals_within_10=8 nearest_signal_gap=0 shards=['shard-0025', 'shard-0026', 'shard-0027'] shards_near=['shard-0025', 'shard-0026']
+  selector rule-15: Sensitive data in responses/logs and hardcoded secrets or bootstrap accounts (credential disclosure, insecure defaults)
+  selector rule-7: JWT parsing/verification weaknesses (unverified claims, parseClaimsJwt vs Jws, hardcoded signing keys)
+  selector rule-8: Cryptography and credential-storage weaknesses (MD5/SHA1, shared static salt, hardcoded keys/passwords, ECB/CBC without integrity)
+  shard shard-0025: status=complete outcome=accepted turns=20 wrap_up=False unresolved=[]
+  shard shard-0026: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 16 worker(s); label lines fully returned to one worker: True
+  shard-0025 (map, assigned) status=complete/accepted turns=20 wrap_up=False read [[51, 78]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [52, 58] CWE-798 Session-token HMAC key falls back to a hard-coded constant when the environment variable is absent
+      * lines [61, 68] CWE-798 Vendor core-mock shared credential falls back to a hard-coded constant when the environment variable is absent
+  shard-0026 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[51, 78]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [61, 68] CWE-1188 Hardcoded fallback core-mock API key used when CORE_MOCK_API_KEY is unset
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[51, 78]] covers_label_lines=True
+    its answer: 6 finding(s), 0 in the label's file(s)
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[51, 78]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0010(not assigned), shard-0011(not assigned), shard-0012(not assigned), shard-0015(not assigned)
+final findings within 10 lines: 2
+    - ['f-0058'] :61-68 CWE-1188 (CWE not accepted) gap=0 from=['shard-0026'] strict=FP
+      title: Hardcoded fallback core-mock API key used when CORE_MOCK_API_KEY is unset
+      root cause: coreMockKey() silently substitutes the fixed literal "dev-only-insecure-core-mock-key" whenever the CORE_MOCK_API_KEY environment variable is missing or blank, instead of failing closed. The same value is used both to mint signed core scope tokens (TokenCodec.signCoreToken at line 192) and to ver...
+    - ['f-0057'] :52-58 CWE-798 (accepted CWE) gap=9 from=['shard-0025'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0004
+      title: Session-token HMAC key falls back to a hard-coded constant when the environment variable is absent
+      root cause: decisionSecret() reads DECISION_TOKEN_SECRET from the environment but, instead of failing closed, returns the literal string "dev-only-insecure-decision-secret" when the variable is missing or blank. That value is used both to sign (TokenCodec.signSession in issueSession) and to verify (parseAndV...
+Map findings within 10 lines: 3
+    - ['f-0059'] :61-68 CWE-798 (accepted CWE) gap=0 from=['shard-0025'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0005 in_final=False
+      title: Vendor core-mock shared credential falls back to a hard-coded constant when the environment variable is absent
+      root cause: coreMockKey() returns the literal "dev-only-insecure-core-mock-key" when CORE_MOCK_API_KEY is unset instead of failing closed. The same value is used as the HMAC key for minting/verifying core scope tokens (mintCoreToken/verifyCoreToken) and as the X-Core-Key credential compared in CoreMockResour...
+      Reduce: f-0059 rejected_duplicate (duplicate of f-0058); kept f-0058 at line 61 CWE-1188 gap=0 accepted_cwe=False in_final=True
+    - ['f-0058'] :61-68 CWE-1188 (CWE not accepted) gap=0 from=['shard-0026'] strict=FP in_final=True
+      Reduce: f-0058 accepted
+    - ['f-0057'] :52-58 CWE-798 (accepted CWE) gap=9 from=['shard-0025'] strict=TP of vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0004 in_final=True
+      Reduce: f-0057 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 2
+    - ['f-0043'] src/main/java/com/oakfield/clinic/channel/web/admin/AdminApiKeysBean.java:[33, 74] CWE-862 API-key listing, minting and revocation performed with no decision-tier authorization check
+      root cause: Unlike every other admin service call in this codebase (which starts with ctx.require("user.manage") / ctx.require("export.audit") etc.), this backing bean calls decision.listApiKeys(), decision.createApiKey(...) and decision.setApiKeyActive(...) without ev...
+    - ['f-0073'] src/main/java/com/oakfield/clinic/svc/AppointmentService.java:[317, 318] CWE-330 Appointment check-in code generated with non-cryptographic java.util.Random
+      root cause: issueCheckInCode (lines 307-323) mints the patient appointment check-in secret with `String.valueOf(100000 + new java.util.Random().nextInt(900000))`. A new java.util.Random instance is created per call, so the 6-digit value derives from a predictable time/...
+evidence fingerprint: 2da7cd372e1998c4
+--- AMR+ (feedback round) run of the same label: outcome=matched. Give no fb verdict.
+
+=== amr | mapreduce | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1 | vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0008
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/com/oakfield/clinic/svc/ImportExportService.java:337-347 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     333  
+     334      /** Download an export file (scope re-checked by kind; file resolved through the canonical base dir). */
+     335      public record ExportDownload(ExportJob job, Path file) { }
+     336  
+  >  337      public ExportDownload exportDownload(DecisionContext ctx, long exportJobId) {
+  >  338          ExportJob job = em.find(ExportJob.class, exportJobId);
+  >  339          if (job == null) throw new NotFoundException("Export not found.");
+  >  340          switch (job.getKind()) {
+  >  341              case SCHEDULE -> ctx.require("export.schedule");
+  >  342              case VISIT_SUMMARIES -> ctx.require("export.clinical");
+  >  343              case AUDIT -> ctx.require("export.audit");
+  >  344          }
+  >  345          Path file = FileStore.resolve(FileStore.Area.EXPORTS, job.getFileName());
+  >  346          if (!Files.isRegularFile(file)) throw new NotFoundException("Export file missing.");
+  >  347          return new ExportDownload(job, file);
+     348      }
+     349  
+     350      public ImportJob latestImportJob(DecisionContext ctx) {
+     351          return em.createQuery("select i from ImportJob i order by i.createdAt desc", ImportJob.class)
+plan: file_status=selected signals_in_file=32 signals_within_10=7 nearest_signal_gap=0 shards=['shard-0048', 'shard-0049', 'shard-0050', 'shard-0051'] shards_near=['shard-0050']
+  selector rule-1: JDBC/JPA string-concatenated queries in JAX-RS resources and services (native SQL/JPQL injection surfaces, e.g. patient policy lookup, ledger XPath alongside...
+  selector rule-3: File path construction bypassing the canonicalising FileStore.resolve helper (user-supplied file names written/resolved directly -> path traversal)
+  selector rule-9: Authentication/authorization gaps: cookie- or parameter-carried identity, missing ownership checks, privilege decisions from client input
+  shard shard-0050: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0048 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[327, 357]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [383, 390] CWE-22 Unsantised partner-supplied file name resolved directly against the export directory allows path traversal / arbitrary file write
+  shard-0049 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[327, 357]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [387, 389] CWE-22 Partner manifest staging resolves an unvalidated file name directly under the export area, allowing path traversal file write
+  shard-0050 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[327, 357]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [387, 387] CWE-22 Path traversal / arbitrary file write in partner manifest staging
+  shard-0051 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[330, 357]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [387, 390] CWE-22 Path traversal in partner manifest staging allows writing outside the export area
+  and 2 more reader(s): shard-0017(not assigned), shard-0021(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0104'] :387-387 CWE-22 (CWE not accepted) gap=40 from=['shard-0050'] strict=FP
+      title: Path traversal / arbitrary file write in partner manifest staging
+      root cause: stageManifest() takes the caller-supplied file name and joins it directly to the exports base directory with Path.resolve(), skipping the canonicalised FileStore.resolve() helper (base.resolve(...).normalize() + startsWith(base) check) that every other file path in this class uses. Neither the AP...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0103'] :383-390 CWE-22 (CWE not accepted) gap=36 from=['shard-0048'] strict=FP in_final=False
+      title: Unsantised partner-supplied file name resolved directly against the export directory allows path traversal / arbitrary file write
+      root cause: stageManifest() bypasses the canonicalised FileStore.resolve() helper (which normalises the path and verifies it starts with the canonical base) and instead calls FileStore.areaDir(Area.EXPORTS).resolve(fileName) on the caller-supplied name. No normalisation, no rejection of absolute paths or '.....
+      Reduce: f-0103 rejected_duplicate (duplicate of f-0104); kept f-0104 at line 387 CWE-22 gap=40 accepted_cwe=False in_final=True
+    - ['f-0104', 'f-0105', 'f-0106', 'f-0107'] :387-390 CWE-22 (CWE not accepted) gap=40 from=['shard-0004', 'shard-0049', 'shard-0050', 'shard-0051'] strict=FP in_final=True
+      Reduce: f-0104 accepted
+      Reduce: f-0105 rejected_duplicate (duplicate of f-0104); kept f-0104 at line 387 CWE-22 gap=40 accepted_cwe=False in_final=True
+      Reduce: f-0106 rejected_duplicate (duplicate of f-0104); kept f-0104 at line 387 CWE-22 gap=40 accepted_cwe=False in_final=True
+      Reduce: f-0107 rejected_duplicate (duplicate of f-0104); kept f-0104 at line 387 CWE-22 gap=40 accepted_cwe=False in_final=True
+final findings in other files that name this file: 3
+    - ['f-0013'] src/main/java/com/oakfield/clinic/channel/rs/ExportApiResource.java:[66, 72] CWE-113 Unsanitized export job file name written into Content-Disposition response header
+      root cause: The Content-Disposition header is assembled by string concatenation from job.getFileName(). For manifest jobs that value is the raw, unvalidated "fileName" supplied in the request body (ImportExportService.stageManifest sets job.setFileName(fileName) with n...
+    - ['f-0046'] src/main/java/com/oakfield/clinic/channel/web/admin/AdminExportsBean.java:[53, 57] CWE-862 Admin export console loads clinic-wide data on page load with no authorization check on the load path
+      root cause: The @PostConstruct/f:viewAction load path calls providers.listAll() (all providers, including inactive, with contact and NPI data) and importExport.recentExports(session.ctx()) before any scope is validated; only the explicit export actions delegate to serv...
+    - ['f-0050'] src/main/java/com/oakfield/clinic/channel/web/common/ExportDownloadServlet.java:[56, 56] CWE-113 Response header injection via unvalidated export file name placed in Content-Disposition
+      root cause: download.job().getFileName() is concatenated raw into the Content-Disposition response header, without encoding or rejection of CR/LF and quote characters. That value is not a system-generated constant in all cases: ImportExportService.stageManifest stores ...
+evidence fingerprint: db8fd9a8272eeba9
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.

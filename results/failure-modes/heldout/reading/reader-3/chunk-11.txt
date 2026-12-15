@@ -1,0 +1,586 @@
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0032
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: admin/broadleaf-open-admin-platform/src/main/java/org/broadleafcommerce/openadmin/server/security/service/AdminSecurityServiceImpl.java:398-455 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-broadleafcommerce-java-0030 lines 400-452 CWE-840 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     394          }
+     395          return response;
+     396      }
+     397  
+  >  398      @Override
+  >  399      @Transactional("blTransactionManager")
+  >  400      public GenericResponse resetPasswordUsingToken(
+  >  401              String username,
+  >  402              String token,
+  >  403              String password,
+  >  404              String confirmPassword
+  >  405      ) {
+  >  406          GenericResponse response = new GenericResponse();
+  >  407          AdminUser user = null;
+  >  408          if (username != null) {
+  >  409              user = adminUserDao.readAdminUserByUserName(username);
+  >  410          }
+  >  411          checkUser(user, response);
+  >  412          checkPassword(password, confirmPassword, response);
+  >  413          if (StringUtils.isBlank(token)) {
+  >  414              response.addErrorCode("invalidToken");
+  >  415          }
+      ...
+  >  438          if (!response.getHasErrors()) {
+  >  439              if (!user.getId().equals(fpst.getAdminUserId())) {
+  >  440                  if (LOG.isWarnEnabled()) {
+  >  441                      LOG.warn("Password reset attempt tried with mismatched user and token " + user.getId() + ", "
+  >  442                              + StringUtil.sanitize(token));
+  >  443                  }
+  >  444                  response.addErrorCode("invalidToken");
+  >  445              }
+  >  446          }
+  >  447  
+  >  448          if (!response.getHasErrors()) {
+  >  449              user.setUnencodedPassword(password);
+  >  450              saveAdminUser(user);
+  >  451              invalidateAllTokensForAdminUser(user);
+  >  452          }
+  >  453  
+  >  454          return response;
+  >  455      }
+     456  
+     457      protected void invalidateAllTokensForAdminUser(AdminUser user) {
+     458          List<ForgotPasswordSecurityToken> tokens = forgotPasswordSecurityTokenDao.readUnusedTokensByAdminUserId(
+     459                  user.getId()
+plan: file_status=selected signals_in_file=20 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0039', 'shard-0040', 'shard-0041'] shards_near=['shard-0041']
+  selector rule-18: Hard-coded credentials or secrets in resource configuration files (property/yaml/xml) that would ship with the application.
+  shard shard-0041: status=complete outcome=accepted turns=10 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0039 (map, assigned) status=complete/accepted turns=33 wrap_up=False read [[388, 465]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [332, 357] CWE-204 Observable response discrepancy in forgot-username/forgot-password flows reveals valid admin accounts
+  shard-0040 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[388, 465]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [373, 374] CWE-331 Password-reset token entropy reduced by lowercasing the generated value
+  shard-0041 (map, assigned) status=complete/accepted turns=10 wrap_up=False read [[388, 465]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [550, 566] CWE-256 Admin credentials and password-reset tokens are stored with a no-op (unsalted, unhashed) password encoder
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=46 wrap_up=False read [[388, 459]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0033(not assigned), shard-0062(not assigned), shard-0063(not assigned), shard-0067(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0041'] :373-374 CWE-331 (CWE not accepted) gap=25 from=['shard-0040'] strict=FP
+      title: Password-reset token entropy reduced by lowercasing the generated value
+      root cause: The reset token is generated from PasswordUtils.generateSecurePassword over a mixed-case 54-character alphabet and is then lowercased. Case folding collapses the 48 upper/lower-case letters onto 24 distinct symbols, shrinking the effective alphabet from 54 to 32 characters and reducing the token'...
+    - ['f-0040'] :332-357 CWE-204 (CWE not accepted) gap=66 from=['shard-0039'] strict=FP
+      title: Observable response discrepancy in forgot-username/forgot-password flows reveals valid admin accounts
+      root cause: sendForgotUsernameNotification returns distinct error codes ('notFound' when no admin user matches the supplied e-mail, 'inactiveUser' when matches exist but are inactive, success otherwise), and checkUser (lines 467-475) likewise returns distinct 'invalidUser' / 'emailNotFound' / 'inactiveUser' ...
+    - ['f-0042'] :550-566 CWE-256 (CWE not accepted) gap=95 from=['shard-0041'] strict=FP
+      title: Admin credentials and password-reset tokens are stored with a no-op (unsalted, unhashed) password encoder
+      root cause: All admin credential and reset-token hashing is delegated to the injected bean blAdminPasswordEncoder (isPasswordValid -> passwordEncoderBean.matches, encodePassword -> passwordEncoderBean.encode), whose default definition in admin/broadleaf-open-admin-platform/src/main/resources/config/bc/admin/...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0041'] :373-374 CWE-331 (CWE not accepted) gap=25 from=['shard-0040'] strict=FP in_final=True
+      Reduce: f-0041 accepted
+    - ['f-0040'] :332-357 CWE-204 (CWE not accepted) gap=66 from=['shard-0039'] strict=FP in_final=True
+      Reduce: f-0040 accepted
+final findings in other files that name this file: 2
+    - ['f-0035'] admin/broadleaf-open-admin-platform/src/main/java/org/broadleafcommerce/openadmin/config/OpenAdminSecurityConfig.java:[45, 53] CWE-256 Admin authentication provider wired with a password encoder that defaults to plaintext (NoOpPasswordEncoder)
+      root cause: The admin DaoAuthenticationProvider is configured via an injected, property-selected PasswordEncoder bean (adminPasswordEncoder). The default bean definition for 'blAdminPasswordEncoder' is a PropertyDrivenBeanFactory instantiated from '${password.admin.enc...
+    - ['f-0074'] admin/broadleaf-open-admin-platform/src/main/resources/config/bc/admin/common.properties:[33, 33] CWE-256 Admin password / reset-token encoder defaults to NoOpPasswordEncoder (plaintext credential storage)
+      root cause: The blAdminPasswordEncoder bean is constructed from ${password.admin.encoder}, which is shipped as org.springframework.security.crypto.password.NoOpPasswordEncoder. AdminSecurityServiceImpl delegates credential encoding and verification to that bean (encode...
+evidence fingerprint: 5a51f13a1f0a209f
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0033
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/controller/account/BroadleafOauthRegisterController.java:59-93 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      55      public BroadleafOauthRegisterController(OAuth2AuthorizedClientService authorizedClientService) {
+      56          this.authorizedClientService = authorizedClientService;
+      57      }
+      58  
+  >   59      @RequestMapping
+  >   60      public String register(
+  >   61              RegisterCustomerForm registerCustomerForm,
+  >   62              HttpServletRequest request,
+  >   63              HttpServletResponse response,
+  >   64              Model model
+  >   65      ) {
+  >   66          try {
+  >   67              assert (authorizedClientService != null);
+  >   68              OAuth2AuthorizedClient authorizedClient = authorizedClientService.loadAuthorizedClient(
+  >   69                      registerCustomerForm.getProviderId(),
+  >   70                      registerCustomerForm.getOAuth2UserRequest().getClientRegistration().getRegistrationId()
+  >   71              );
+  >   72  
+  >   73              if (authorizedClient != null) {
+  >   74                  OAuth2AuthenticationToken authenticationToken = (OAuth2AuthenticationToken) SecurityContextHolder
+  >   75                          .getContext()
+  >   76                          .getAuthentication();
+  >   77                  Customer customer = registerCustomerForm.getCustomer();
+  >   78                  OAuth2User oauth2User = authenticationToken.getPrincipal();
+  >   79                  customer.setFirstName(oauth2User.getAttribute("firstName"));
+  >   80                  customer.setLastName(oauth2User.getAttribute("lastName"));
+  >   81                  customer.setEmailAddress(oauth2User.getAttribute("email"));
+  >   82                  if (isUseEmailForLogin()) {
+  >   83                      customer.setUsername(oauth2User.getAttribute("email"));
+  >   84                  } else {
+  >   85                      customer.setUsername(oauth2User.getAttribute("username"));
+  >   86                  }
+  >   87              }
+  >   88          } catch (NullPointerException e) {
+  >   89              model.addAttribute("error", "An error occurred while processing the registration. Please try again.");
+  >   90              return "errorPage";
+  >   91          }
+  >   92          return super.register(registerCustomerForm, request, response, model);
+  >   93      }
+      94  
+      95  
+      96      //Calls ProviderSignInUtils.handlePostSignUp() after a successful registration
+      97      @RequestMapping(params = "action=register")
+plan: file_status=selected signals_in_file=2 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0196'] shards_near=['shard-0196']
+  selector rule-18: Hard-coded credentials or secrets in resource configuration files (property/yaml/xml) that would ship with the application.
+  shard shard-0196: status=complete outcome=accepted turns=18 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0196 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[49, 103]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [136, 140] CWE-601 Open redirect via weakly validated successUrl in OAuth registration flow
+  shard-0194 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[95, 103]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0197 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[49, 103]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0198 (map, NOT assigned) status=complete/accepted turns=45 wrap_up=False read [[60, 103]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 1 more reader(s): shard-0216(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0142'] :136-140 CWE-601 (CWE not accepted) gap=43 from=['shard-0196'] strict=FP
+      title: Open redirect via weakly validated successUrl in OAuth registration flow
+      root cause: The OAuth registration variant duplicates the same colon-only validation of the form-supplied redirectUrl before concatenating it into a 'redirect:' view name, so a target that does not contain ':' is forwarded unvalidated to the client as the redirect location.
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0142'] :136-140 CWE-601 (CWE not accepted) gap=43 from=['shard-0196'] strict=FP in_final=True
+      Reduce: f-0142 accepted
+final findings in other files that name this file: 1
+    - ['f-0166'] core/broadleaf-profile-web/src/main/java/org/broadleafcommerce/profile/web/core/service/register/RegistrationServiceImpl.java:[52, 58] CWE-601 Unvalidated successUrl request parameter stored as post-registration redirect target
+      root cause: addRedirectUrlToForm copies the raw request parameter "successUrl" straight into RegisterCustomerForm.redirectUrl with no allow-list, host check or normalization (only the fallback branch uses the trusted request.getContextPath()). The consumed value in Bro...
+evidence fingerprint: 17e59377fa124779
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0034
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: core/broadleaf-profile-web/src/main/java/org/broadleafcommerce/profile/web/core/security/RestApiCustomerStateFilter.java:73-120 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      69      protected AntPathMatcher pathMatcher = new AntPathMatcher();
+      70      protected List<String> excludeUrlPatterns;
+      71  
+      72      @Override
+  >   73      protected void doFilterInternal(
+  >   74              HttpServletRequest request,
+  >   75              HttpServletResponse response,
+  >   76              FilterChain filterChain
+  >   77      ) throws ServletException, IOException {
+  >   78  
+  >   79          String customerId = null;
+  >   80  
+  >   81          //If someone already set the customer on the request then we don't need to do anything.
+  >   82          if (request.getAttribute(CustomerStateRequestProcessor.getCustomerRequestAttributeName()) == null) {
+  >   83  
+  >   84              //First check to see if someone already put the customerId on the request
+  >   85              if (request.getAttribute(CUSTOMER_ID_ATTRIBUTE) != null) {
+  >   86                  customerId = String.valueOf(request.getAttribute(CUSTOMER_ID_ATTRIBUTE));
+  >   87              }
+  >   88  
+  >   89              if (customerId == null) {
+  >   90                  //If it's not on the request attribute, try the parameter
+      ...
+  >  103                      Customer customer = customerService.readCustomerById(Long.valueOf(customerId));
+  >  104                      if (customer != null) {
+  >  105                          CustomerState.setCustomer(customer);
+  >  106                          setupCustomerForRuleProcessing(customer, request);
+  >  107                      }
+  >  108                  } else {
+  >  109                      LOG.warn(String.format("The customer id passed in '%s' was not a number", StringUtil.sanitize(customerId)));
+  >  110                  }
+  >  111              }
+  >  112  
+  >  113              if (customerId == null) {
+  >  114                  if (LOG.isDebugEnabled()) {
+  >  115                      LOG.debug("No customer ID was found for the API request. In order to look up a customer for the request" +
+  >  116                              " send a request parameter or request header for the '" + CUSTOMER_ID_ATTRIBUTE + "' attribute");
+  >  117                  }
+  >  118              }
+  >  119          }
+  >  120          if (CustomerState.getCustomer() == null) { //we need to create an anonymous customer for API calls
+     121              ServletWebRequest servletWebRequest = new ServletWebRequest(request, response);
+     122              BroadleafRequestContext.getBroadleafRequestContext().setWebRequest(servletWebRequest);
+     123              Customer customer = this.customerService.createCustomer();
+     124              CustomerState.setCustomer(customer);
+plan: file_status=selected signals_in_file=5 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0215'] shards_near=['shard-0215']
+  selector rule-16: CSRF, stale-state, and security filter implementations/registrations where protection may be bypassed, stubbed, or applied inconsistently across admin and si...
+  shard shard-0215: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0215 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[63, 130]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [89, 111] CWE-639 Request-scoped customer identity derived from unverified client-supplied customerId (parameter/header)
+final findings within 10 lines: 1
+    - ['f-0165'] :89-111 CWE-639 (CWE not accepted) gap=0 from=['shard-0215'] strict=NS
+      title: Request-scoped customer identity derived from unverified client-supplied customerId (parameter/header)
+      root cause: doFilterInternal accepts a caller-controlled 'customerId' value from a request attribute, query parameter, or request header and, with only a numeric-format check (NumberUtils.isNumber), loads that Customer and installs it as the effective identity for the rest of the request via CustomerState.se...
+Map findings within 10 lines: 1
+    - ['f-0165'] :89-111 CWE-639 (CWE not accepted) gap=0 from=['shard-0215'] strict=NS in_final=True
+      Reduce: f-0165 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 28303eead411596c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0035
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/order/dao/OrderDaoImpl.java:300-303 class=cwe_841 primary=CWE-841 accepted=CWE-841
+label description: Reviewed Java source location for CWE-841; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     296          return order;
+     297      }
+     298  
+     299      @Override
+  >  300      public Order submitOrder(final Order cartOrder) {
+  >  301          cartOrder.setStatus(OrderStatus.SUBMITTED);
+  >  302          return save(cartOrder);
+  >  303      }
+     304  
+     305      @Override
+     306      public Order create() {
+     307          final Order order = ((Order) entityConfiguration.createEntityInstance(
+plan: file_status=selected signals_in_file=29 signals_within_10=0 nearest_signal_gap=21 shards=['shard-0161', 'shard-0162', 'shard-0163', 'shard-0164'] shards_near=[]
+  shard shard-0161: status=complete outcome=accepted turns=16 wrap_up=False unresolved=[]
+  shard shard-0162: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+  shard shard-0163: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+  shard shard-0164: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0161 (map, assigned) status=complete/accepted turns=16 wrap_up=False read [[290, 313]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0162 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[290, 313]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0163 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[290, 313]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0036
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: admin/broadleaf-open-admin-platform/src/main/java/org/broadleafcommerce/openadmin/web/filter/AdminSecurityFilter.java:84-84 class=cwe_209 primary=CWE-209 accepted=CWE-209
+label description: Reviewed Java source location for CWE-209; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      80              if (e.getCause() instanceof StaleStateServiceException) {
+      81                  LOG.debug("Stale state detected", e);
+      82                  baseResponse.setStatus(HttpServletResponse.SC_CONFLICT);
+      83                  baseResponse.getWriter().write("Stale State Detected\n");
+  >   84                  baseResponse.getWriter().write(e.getMessage() + "\n");
+      85              } else if (e.getCause() instanceof ServiceException) {
+      86                  //if authentication is null and CSRF token is invalid, must be session time out
+      87                  if (SecurityContextHolder.getContext().getAuthentication() == null && failureHandler != null) {
+      88                      baseRequest.setAttribute("sessionTimeout", true);
+plan: file_status=selected signals_in_file=17 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0059', 'shard-0060'] shards_near=['shard-0060']
+  selector rule-16: CSRF, stale-state, and security filter implementations/registrations where protection may be bypassed, stubbed, or applied inconsistently across admin and si...
+  selector rule-7: Raw response writes and content-type decisions are the classic reflected/stored XSS and header-injection sinks in servlet filters and controllers.
+  shard shard-0060: status=complete outcome=accepted turns=10 wrap_up=False unresolved=[]
+reads within 10 lines: 12 worker(s); label lines fully returned to one worker: True
+  shard-0059 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[74, 94]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [80, 84] CWE-79 Stale-state exception message (containing the request-supplied state version token) is written unencoded into the 409 response ...
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=30 wrap_up=False read [[74, 94]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0007 (map, NOT assigned) status=complete/accepted turns=30 wrap_up=False read [[74, 80]] covers_label_lines=False
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0034 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[74, 94]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0052(not assigned), shard-0054(not assigned), shard-0057(not assigned), shard-0058(not assigned)
+final findings within 10 lines: 1
+    - ['f-0057'] :82-84 CWE-79 (CWE not accepted) gap=2 from=['shard-0060'] strict=FP
+      title: Reflected XSS: attacker-controlled stale-state token echoed unescaped into HTTP response body
+      root cause: AdminSecurityFilter catches the ServletException wrapping StaleStateServiceException and writes the exception message straight to the response writer with no HTML encoding and without setting an explicit Content-Type/charset. StaleStateProtectionServiceImpl builds that message by concatenating th...
+Map findings within 10 lines: 2
+    - ['f-0057'] :82-84 CWE-79 (CWE not accepted) gap=2 from=['shard-0060'] strict=FP in_final=True
+      Reduce: f-0057 accepted
+    - ['f-0056'] :80-84 CWE-79 (CWE not accepted) gap=4 from=['shard-0059'] strict=FP in_final=False
+      title: Stale-state exception message (containing the request-supplied state version token) is written unencoded into the 409 response body
+      root cause: When StaleStateServiceException is caught, the filter writes e.getMessage() straight to the response writer without setting a content type or performing any output encoding. The exception message built by StaleStateProtectionServiceImpl.compareToken intentionally embeds the attacker-supplied toke...
+      Reduce: f-0056 rejected_duplicate (duplicate of f-0057); kept f-0057 at line 82 CWE-79 gap=2 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: d9b1274456d5d91d
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0037
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: core/broadleaf-profile/src/main/java/org/broadleafcommerce/profile/core/service/CustomerServiceImpl.java:455-456 class=cwe_532 primary=CWE-532 accepted=CWE-532
+label description: Reviewed Java source location for CWE-532; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     451  
+     452          if (!response.getHasErrors()) {
+     453              if (!customer.getId().equals(fpst.getCustomerId())) {
+     454                  if (LOG.isWarnEnabled()) {
+  >  455                      LOG.warn("Password reset attempt tried with mismatched customer and token " + customer.getId()
+  >  456                              + ", " + StringUtil.sanitize(token));
+     457                  }
+     458                  response.addErrorCode("invalidToken");
+     459              }
+     460          }
+plan: file_status=selected signals_in_file=15 signals_within_10=0 nearest_signal_gap=19 shards=['shard-0212', 'shard-0213'] shards_near=[]
+  shard shard-0212: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+  shard shard-0213: status=complete outcome=accepted turns=35 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0212 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[445, 466]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0213 (map, assigned) status=complete/accepted turns=35 wrap_up=False read [[445, 466]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [299, 302] CWE-917 Customer rule string evaluated by MVEL with no sandbox or expression allowlist
+      * lines [382, 390] CWE-598 Password-reset bearer token placed in a URL query string and forwarded to email/SMS delivery
+  shard-0195 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[445, 466]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0198 (map, NOT assigned) status=complete/accepted turns=45 wrap_up=False read [[445, 466]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0210(not assigned), shard-0211(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0169'] :382-390 CWE-598 (CWE not accepted) gap=73 from=['shard-0213'] strict=FP
+      title: Password-reset bearer token placed in a URL query string and forwarded to email/SMS delivery
+      root cause: The one-time reset token generated in sendForgotPasswordNotification is concatenated directly onto a URL as a query parameter ("&token=" / "?token=") and then handed to a published ForgotPasswordEvent that is rendered into email/SMS notifications, so the credential travels as a GET/query-string v...
+    - ['f-0168'] :299-302 CWE-917 (CWE not accepted) gap=156 from=['shard-0213'] strict=FP
+      title: Customer rule string evaluated by MVEL with no sandbox or expression allowlist
+      root cause: customerPassesCustomerRule takes the free-form customerRule string from CustomerRuleHolder and passes it straight to MvelHelper.evaluateRule, which compiles and executes the text with MVEL and pre-registers the MVEL class and MvelHelper as imports inside the ParserContext. Because the expression ...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0169'] :382-390 CWE-598 (CWE not accepted) gap=73 from=['shard-0213'] strict=FP in_final=True
+      Reduce: f-0169 accepted
+    - ['f-0168'] :299-302 CWE-917 (CWE not accepted) gap=156 from=['shard-0213'] strict=FP in_final=True
+      Reduce: f-0168 accepted
+final findings in other files that name this file: 1
+    - ['f-0139'] core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/controller/account/BroadleafLoginController.java:[348, 357] CWE-640 Password-reset link built from untrusted Host/scheme headers (reset poisoning)
+      root cause: getResetPasswordUrl() assembles the absolute reset-password URL used for forgot-password and forced-password-change e-mails entirely from request-derived values (request.getScheme(), request.getServerName(), request.getServerPort(), request.getContextPath()...
+evidence fingerprint: 2fdc69d6ff8b4f2c
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0005 read [[445, 466]] status=complete/accepted turns=27 wrap_up=False; 2 finding(s); question: Does the site customer change-password flow and its validators require and verify the existing password, enforce the configured password policy, and hash the new value with a strong adaptive encode...
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 2
+    - kept ['f-0175'] :382-390 CWE-598 (CWE not accepted) gap=73 from=['shard-0213'] strict=FP
+    - kept ['f-0174'] :299-302 CWE-917 (CWE not accepted) gap=156 from=['shard-0213'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 2
+    - kept ['f-0175'] :382-390 CWE-598 (CWE not accepted) gap=73 from=['shard-0213'] strict=FP in_final=True
+      Reduce: f-0175 accepted
+    - kept ['f-0174'] :299-302 CWE-917 (CWE not accepted) gap=156 from=['shard-0213'] strict=FP in_final=True
+      Reduce: f-0174 accepted
+  final findings in other files that name this file: 2
+    - ['f-0142'] core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/controller/account/BroadleafLoginController.java:[348, 357] CWE-640 Password-reset link built from untrusted Host/scheme headers (reset poisoning)
+    - ['f-0168'] core/broadleaf-framework/src/main/resources/config/bc/fw/common.properties:[67, 67] CWE-256 Site password encoder defaults to NoOpPasswordEncoder, so changed/stored customer passwords are never hashed
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0038
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: common/src/main/java/org/broadleafcommerce/common/web/BroadleafRequestContext.java:224-228 class=cwe_807 primary=CWE-807 accepted=CWE-807
+label description: Reviewed Java source location for CWE-807; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     220              context.setEnforceEnterpriseCollectionBehaviorState(EnforceEnterpriseCollectionBehaviorState.valueOf(
+     221                      json.get("enforceEnterpriseCollectionBehaviorState")
+     222              ));
+     223          }
+  >  224          if (!json.get("admin").equals("null")) {
+  >  225              context.setAdmin(Boolean.valueOf(json.get("admin")));
+  >  226          }
+  >  227          if (!json.get("adminUserId").equals("null")) {
+  >  228              context.setAdminUserId(Long.parseLong(json.get("adminUserId")));
+     229          }
+     230          if (!json.get("broadleafCurrency").equals("null")) {
+     231              context.setBroadleafCurrency(em.find(BroadleafCurrencyImpl.class, json.get("broadleafCurrency")));
+     232          }
+plan: file_status=selected signals_in_file=4 signals_within_10=0 nearest_signal_gap=18 shards=['shard-0111'] shards_near=[]
+  shard shard-0111: status=complete outcome=accepted turns=34 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0111 (map, assigned) status=complete/accepted turns=34 wrap_up=False read [[214, 238]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0114 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[214, 238]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0117 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[214, 238]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 3
+    - ['f-0026'] admin/broadleaf-contentmanagement-module/src/main/java/org/broadleafcommerce/cms/web/BroadleafProcessURLFilter.java:[301, 322] CWE-862 Sandbox preview selection honored without any authorization check
+      root cause: determineSandbox() accepts a sandbox identifier/date from request parameters (lookupSandboxId reads the 'blSandboxId' parameter, falling back to the session) and immediately resolves that sandbox via sandBoxService.retrieveSandBoxById(), then publishes it t...
+    - ['f-0059'] admin/broadleaf-open-admin-platform/src/main/java/org/broadleafcommerce/openadmin/web/filter/BroadleafAdminRequestProcessor.java:[206, 218] CWE-639 Current site profile selected from user-supplied blProfileId, with anonymous access gated only by a URL substring test
+      root cause: The authenticated-only profile block is entered for an anonymous request whenever the raw request URL merely contains the substring "sendResetPassword" (a string match, not an authenticated request check). Inside that block the value of the user-supplied `b...
+    - ['f-0123'] common/src/main/java/org/broadleafcommerce/common/web/BroadleafRequestProcessor.java:[223, 227] CWE-290 Admin user identity for the request context taken from an unauthenticated request parameter
+      root cause: BroadleafRequestProcessor.process copies the client-supplied parameter blAdminUserId (BroadleafRequestFilter.ADMIN_USER_ID_PARAM_NAME) straight into BroadleafRequestContext.setAdminUserId without any authentication or token check, even though this processor...
+evidence fingerprint: 3c333e3163718e9e
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0039
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: common/src/main/java/org/broadleafcommerce/common/extensibility/context/merge/MergeManager.java:252-256 class=cwe_611 primary=CWE-611 accepted=CWE-611
+label description: Reviewed Java source location for CWE-611; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     248                      Collections.addAll(exhaustedNodes, list);
+     249                  }
+     250              }
+     251  
+  >  252              TransformerFactory tFactory = TransformerFactory.newInstance();
+  >  253              Transformer xmlTransformer = tFactory.newTransformer();
+  >  254              xmlTransformer.setOutputProperty(OutputKeys.VERSION, "1.0");
+  >  255              xmlTransformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+  >  256              xmlTransformer.setOutputProperty(OutputKeys.METHOD, "xml");
+     257              xmlTransformer.setOutputProperty(OutputKeys.INDENT, "yes");
+     258  
+     259              ByteArrayOutputStream baos = new ByteArrayOutputStream();
+     260              BufferedWriter writer = null;
+plan: file_status=selected signals_in_file=7 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0076'] shards_near=['shard-0076']
+  selector rule-11: XML parser/transformer factories: check whether XXE hardening (disallow-doctype-decl, external general entities) is applied before parsing configuration, fee...
+  shard shard-0076: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0076 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[242, 266]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0082'] common/src/main/java/org/broadleafcommerce/common/extensibility/context/merge/ImportProcessor.java:[65, 87] CWE-611 XML parser created without DTD/external-entity protections when expanding imported Spring context files
+      root cause: ImportProcessor constructs a DocumentBuilderFactory with no secure-processing configuration (no disallow-doctype-decl, external-general-entities/external-parameter-entities disabled, or ACCESS_EXTERNAL_* restrictions) before parsing each source stream with ...
+evidence fingerprint: 1730d5fb9bb53fe5
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0040
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/search/service/solr/FileSystemSolrIndexStatusProviderImpl.java:131-135 class=cwe_611 primary=CWE-611 accepted=CWE-611
+label description: Reviewed Java source location for CWE-611; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     127                  updateIndexSegment(document, rootElement, status);
+     128                  updateErrorSegment(document, rootElement, status);
+     129                  updateDeadEventSegment(document, rootElement, status, clearDeadEvents);
+     130  
+  >  131                  TransformerFactory tFactory = TransformerFactory.newInstance();
+  >  132                  Transformer xmlTransformer = tFactory.newTransformer();
+  >  133                  xmlTransformer.setOutputProperty(OutputKeys.VERSION, "1.0");
+  >  134                  xmlTransformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+  >  135                  xmlTransformer.setOutputProperty(OutputKeys.METHOD, "xml");
+     136                  xmlTransformer.setOutputProperty(OutputKeys.INDENT, "yes");
+     137  
+     138                  DOMSource source = new DOMSource(document);
+     139                  BufferedWriter writer = null;
+plan: file_status=selected signals_in_file=14 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0170', 'shard-0171', 'shard-0172'] shards_near=['shard-0171']
+  selector rule-11: XML parser/transformer factories: check whether XXE hardening (disallow-doctype-decl, external general entities) is applied before parsing configuration, fee...
+  selector rule-15: File-upload and static-asset write paths where client-supplied names/content flow into storage (upload controllers, static asset storage services).
+  shard shard-0171: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0170 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[121, 145]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [201, 214] CWE-643 XPath expression built by string concatenation of status map keys
+  shard-0171 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[121, 145]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0172 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[121, 145]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0159'] :201-214 CWE-643 (CWE not accepted) gap=66 from=['shard-0170'] strict=FP
+      title: XPath expression built by string concatenation of status map keys
+      root cause: updateIndexSegment (and the analogous paths in updateErrorSegment/updateDeadEventSegment) concatenates map keys directly into an XPath expression ("info[@key='" + entry.getKey() + "']") instead of using an escaped literal or variable resolver. The keys in IndexStatusInfo.getAdditionalInfo() are r...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0159'] :201-214 CWE-643 (CWE not accepted) gap=66 from=['shard-0170'] strict=FP in_final=True
+      Reduce: f-0159 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 85f7b93ce272beb6
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0041
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: common/src/main/resources/esapi/ESAPI.properties:326-326 class=cwe_1004 primary=CWE-1004 accepted=CWE-1004
+label description: Reviewed Java source location for CWE-1004; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     322  #
+     323  HttpUtilities.UploadDir=C:\\ESAPI\\testUpload
+     324  HttpUtilities.UploadTempDir=C:\\temp
+     325  # Force flags on cookies, if you use HttpUtilities to set cookies
+  >  326  HttpUtilities.ForceHttpOnlySession=false
+     327  HttpUtilities.ForceSecureSession=false
+     328  HttpUtilities.ForceHttpOnlyCookies=true
+     329  HttpUtilities.ForceSecureCookies=true
+     330  # Maximum size of HTTP header key--the validator regex may have additional values.
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 3
+    - ['f-0038'] admin/broadleaf-open-admin-platform/src/main/java/org/broadleafcommerce/openadmin/security/BroadleafAdminLogoutSuccessHandler.java:[50, 72] CWE-601 Logout success redirect target built from request data and gated only by a weak redirect allow-list
+      root cause: The handler builds the redirect target from determineTargetUrl(...) and then concatenates the raw request query string onto it (lines 57-60). The only control before getRedirectStrategy().sendRedirect(...) is UrlUtil.validateUrl, whose allow-list pattern (V...
+    - ['f-0120'] common/src/main/java/org/broadleafcommerce/common/util/UrlUtil.java:[81, 92] CWE-601 Redirect target validated on a lossy stripped copy of the URL using an under-anchored ESAPI allow-list
+      root cause: UrlUtil.validateUrl() does not validate the value that is later passed to sendRedirect. It builds `relativeUrl` by deleting occurrences of the scheme, server name and port anywhere in the string (String.replace, not a strict prefix/scheme check) and then ch...
+    - ['f-0155'] core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/security/XssRequestWrapper.java:[170, 175] CWE-79 Request wrapper returns policy-sanitized HTML instead of neutralized parameter values
+      root cause: stripXssAsHTML() is the terminal fallback of the request-parameter XSS filter (getParameter/getParameterValues -> stripXss -> stripXssWithESAPI). Instead of neutralizing the value, it calls ESAPI.validator().getValidSafeHTML(...), which returns AntiSamy-'cl...
+evidence fingerprint: e8e736ab7fcb63ae
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0042
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: common/src/main/java/org/broadleafcommerce/common/security/util/GenericCookieUtilsImpl.java:101-103 class=cwe_1004 primary=CWE-1004 accepted=CWE-1004
+label description: Reviewed Java source location for CWE-1004; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      97          // the header name is Set-Cookie for both "old" and v.1 ( RFC2109 )
+      98          // RFC2965 is not supported by browsers and the Servlet spec
+      99          // asks for 2109.
+     100  
+  >  101          if (isSecure) {
+  >  102              sb.append("; SameSite=None");
+  >  103          }
+     104  
+     105          String string = sb.toString();
+     106          if (string.length() < 4096) {
+     107              String canonicalize = ESAPI.encoder().canonicalize(string);
+plan: file_status=selected signals_in_file=11 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0102', 'shard-0103'] shards_near=['shard-0103']
+  selector rule-13: Session and cookie handling, including manual Set-Cookie construction and Secure/HttpOnly/SameSite flags on CSRF, cart, and customer tokens.
+  selector rule-7: Raw response writes and content-type decisions are the classic reflected/stored XSS and header-injection sinks in servlet filters and controllers.
+  selector rule-8: Escaping/unescaping and HTML-sanitization helpers indicate points where encoding is undone before output or where sanitization is relied on as the only XSS d...
+  shard shard-0103: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0102 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[91, 113]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [84, 89] CWE-614 Caller-requested Secure flag silently discarded when cookies.use.secure is not enabled
+  shard-0103 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[91, 113]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [84, 89] CWE-614 Secure attribute silently dropped from cookies when cookies.use.secure resolves false
+      * lines [101, 103] CWE-1275 Cookie written with hard-coded SameSite=None, disabling cross-site request protection
+  shard-0072 (map, NOT assigned) status=complete/accepted turns=29 wrap_up=False read [[91, 113]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0104 (map, NOT assigned) status=complete/accepted turns=5 wrap_up=False read [[91, 113]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0217(not assigned), shard-0218(not assigned)
+final findings within 10 lines: 1
+    - ['f-0114'] :101-103 CWE-1275 (CWE not accepted) gap=0 from=['shard-0103'] strict=FP
+      title: Cookie written with hard-coded SameSite=None, disabling cross-site request protection
+      root cause: setCookieValue() unconditionally appends the literal attribute "SameSite=None" whenever the cookie is marked secure, instead of a restrictive value (Lax/Strict) or a configurable one. This is applied to the session-fixation-protection session cookie set by SessionFixationProtectionFilter, so the ...
+Map findings within 10 lines: 1
+    - ['f-0114'] :101-103 CWE-1275 (CWE not accepted) gap=0 from=['shard-0103'] strict=FP in_final=True
+      Reduce: f-0114 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0112'] :84-89 CWE-614 (CWE not accepted) gap=17 from=['shard-0102'] strict=FP
+      title: Caller-requested Secure flag silently discarded when cookies.use.secure is not enabled
+      root cause: setCookieValue() only honors the caller-supplied isSecure flag when systemPropertiesService.resolveBooleanSystemProperty("cookies.use.secure", false) evaluates true. In the default (unset) configuration the else branch unconditionally executes cookie.setSecure(false), so every cookie written thro...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0112', 'f-0113'] :84-89 CWE-614 (CWE not accepted) gap=17 from=['shard-0102', 'shard-0103'] strict=FP in_final=True
+      Reduce: f-0112 accepted
+      Reduce: f-0113 rejected_duplicate (duplicate of f-0112); kept f-0112 at line 84 CWE-614 gap=17 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: 4f14fd14655147d9
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.

@@ -1,0 +1,296 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-shopizer-5/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/repositories/catalog/product/ProductRepositoryImpl.java\",\n    \"start_line\": 874,\n    \"end_line\": 876,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"HQL injection through product attribute criteria (main query)\",\n    \"evidence\": \"AttributeCriteria.getAttributeCode() is concatenated directly into the HQL string (\\\" and po.code =:\\\" plus the code) instead of being bound as a value, so attacker-controlled product search criteria can alter the query.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/repositories/catalog/product/ProductRepositoryImpl.java\",\n    \"start_line\": 652,\n    \"end_line\": 654,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"HQL injection through product attribute criteria (count query)\",\n    \"evidence\": \"The same unvalidated attributeCode is concatenated into the count HQL query via countBuilderWhere.append(\\\" and po.code =:\\\").append(...).\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/populator/customer/CustomerPopulator.java\",\n    \"start_line\": 62,\n    \"end_line\": 67,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Mass assignment/IDOR: registration honors attacker-supplied customer id\",\n    \"evidence\": \"populate() copies source.getId() and the supplied password into the target, and the public registration flow persists this object with saveOrUpdate(), so a supplied id merges over an existing customer record.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/customer/AuthenticateCustomerApi.java\",\n    \"start_line\": 100,\n    \"end_line\": 117,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Unauthenticated customer registration accepts an object id and passes it to the registration facade\",\n    \"evidence\": \"register() binds an arbitrary PersistableCustomer (including id) from the request body and forwards it to customerFacade.registerCustomer without clearing the id.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java\",\n    \"start_line\": 150,\n    \"end_line\": 159,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR: any authenticated customer can delete arbitrary product image\",\n    \"evidence\": \"The deleteImage endpoint is exposed under /auth/product/images/{id} and calls productImageService.getById(id)/delete() without verifying that the image belongs to the caller's merchant store.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductApi.java\",\n    \"start_line\": 103,\n    \"end_line\": 118,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Missing function-level authorization on product management endpoints exposed to customers\",\n    \"evidence\": \"Product create is mapped both to /private/product and /auth/products; the /auth/** security chain only requires the AUTH_CUSTOMER role, and the method performs no role or store check.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/facade/product/ProductCommonFacadeImpl.java\",\n    \"start_line\": 95,\n    \"end_line\": 105,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Product save/update loads and overwrites product by caller-supplied id without store ownership check\",\n    \"evidence\": \"saveProduct() fetches an existing product with productService.getById(product.getId()) and merges/saves it without verifying the product's merchant store matches the current store.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/configurations/CacheApi.java\",\n    \"start_line\": 36,\n    \"end_line\": 49,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Any authenticated customer can clear an arbitrary store cache\",\n    \"evidence\": \"The /auth/cache/store/{storeId}/clear endpoint resolves the store from the path and clears cache entries without any role or store-ownership check.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductReviewApi.java\",\n    \"start_line\": 62,\n    \"end_line\": 88,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Product review can be created under an arbitrary customer id\",\n    \"evidence\": \"create() uses review.getCustomerId() from the request body for the duplicate check and persistence without comparing it to the authenticated principal.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/admin/JWTAdminAuthenticationProvider.java\",\n    \"start_line\": 45,\n    \"end_line\": 50,\n    \"cwe\": \"CWE-287\",\n    \"title\": \"Admin password is verified against the username instead of the stored password hash\",\n    \"evidence\": \"The provider sets usr = name (the username) and calls passwordMatch(pass, usr); passwordMatch() invokes passwordEncoder.matches(rawPassword, user), so the stored admin password is never checked.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/customer/JWTCustomerAuthenticationProvider.java\",\n    \"start_line\": 38,\n    \"end_line\": 43,\n    \"cwe\": \"CWE-287\",\n    \"title\": \"Customer password is verified against the username instead of the stored password hash\",\n    \"evidence\": \"The provider sets usr = name and calls passwordMatch(pass, usr), which runs passwordEncoder.matches(rawPassword, user) with the username rather than the user's stored hash.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java\",\n    \"start_line\": 140,\n    \"end_line\": 151,\n    \"cwe\": \"CWE-613\",\n    \"title\": \"Token refresh authorization always succeeds\",\n    \"evidence\": \"canTokenBeRefreshedWithGrace() computes expiry and password-reset checks but unconditionally returns true, so a previously issued token can always be exchanged for a new token.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/resources/authentication.properties\",\n    \"start_line\": 5,\n    \"end_line\": 7,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded weak JWT signing secret\",\n    \"evidence\": \"jwt.secret is set to the static value aSecret, which is used directly with HS512 in JWTTokenUtil to sign and verify all API tokens.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/utils/EncryptionImpl.java\",\n    \"start_line\": 30,\n    \"end_line\": 34,\n    \"cwe\": \"CWE-329\",\n    \"title\": \"Static IV reused for AES-CBC encryption\",\n    \"evidence\": \"EncryptionImpl uses the constant IV_P (fedcba9876543210) as the IV for every AES/CBC encryption operation, making ciphertext patterns predictable.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/resources/shopizer-core.properties\",\n    \"start_line\": 1,\n    \"end_line\": 3,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hard-coded default encryption key for stored payment/shipping credentials\",\n    \"evidence\": \"secretKey is set to the fixed value 7070200000000007 and injected into EncryptionImpl, which encrypts payment and shipping module configuration.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java\",\n    \"start_line\": 128,\n    \"end_line\": 137,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in local CMS content file write\",\n    \"evidence\": \"inputStaticContentData.getFileName() is appended to the filesystem path and passed to Files.copy without normalization or containment checks.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/cms/product/local/CmsImageFileManagerImpl.java\",\n    \"start_line\": 118,\n    \"end_line\": 124,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in local product image write\",\n    \"evidence\": \"contentImage.getFileName(), derived from the uploaded original filename, is appended to the target path and written with Files.copy without sanitization.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/content/ContentApi.java\",\n    \"start_line\": 416,\n    \"end_line\": 428,\n    \"cwe\": \"CWE-434\",\n    \"title\": \"Unrestricted file upload using unsanitized original filename\",\n    \"evidence\": \"upload() sets the content name directly from file.getOriginalFilename() and passes it to contentFacade.addContentFile without validating extension, traversal sequences, or content type.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java\",\n    \"start_line\": 53,\n    \"end_line\": 61,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"CORS reflects arbitrary Origin and enables credentials\",\n    \"evidence\": \"The filter copies the request Origin header into Access-Control-Allow-Origin and always sets Access-Control-Allow-Credentials to true.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/application/config/MultipleEntryPointsSecurityConfig.java\",\n    \"start_line\": 336,\n    \"end_line\": 338,\n    \"cwe\": \"CWE-352\",\n    \"title\": \"CSRF protection disabled for the private API security chain\",\n    \"evidence\": \"The admin/private API HttpSecurity configuration ends with .csrf().disable(), removing CSRF protection from state-changing endpoints.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/resources/application.properties\",\n    \"start_line\": 47,\n    \"end_line\": 51,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"All Spring Boot Actuator endpoints exposed with health details\",\n    \"evidence\": \"management.endpoints.web.exposure.include=* combined with management.endpoint.health.show-details=always exposes internal actuator data.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/facade/customer/CustomerFacadeImpl.java\",\n    \"start_line\": 120,\n    \"end_line\": 125,\n    \"cwe\": \"CWE-640\",\n    \"title\": \"Password reset link built from unvalidated client-supplied return URL\",\n    \"evidence\": \"requestPasswordReset() builds the emailed reset link with filePathUtils.buildBaseUrl(customerContextPath, store) using the returnUrl supplied in the reset request body, without validating the destination host.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/facade/user/UserFacadeImpl.java\",\n    \"start_line\": 822,\n    \"end_line\": 831,\n    \"cwe\": \"CWE-640\",\n    \"title\": \"Admin password reset link built from client-supplied URL\",\n    \"evidence\": \"requestPasswordReset() accepts userContextPath and only checks that it is a syntactically valid URL before prefixing the reset token link, allowing an external host to be used.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/facade/manufacturer/ManufacturerFacadeImpl.java\",\n    \"start_line\": 114,\n    \"end_line\": 118,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Manufacturer deletion lacks store ownership check\",\n    \"evidence\": \"deleteManufacturer() calls manufacturerService.delete(manufacturer) without comparing manufacturer.getMerchantStore() to the requesting store, unlike the update path which performs that check.\"\n  }\n,\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/repositories/merchant/MerchantRepositoryImpl.java\",\n    \"start_line\": 52,\n    \"end_line\": 54,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"HQL injection via caller-controlled order-by field in merchant query\",\n    \"evidence\": \"criteria.getCriteriaOrderByField() is concatenated into the HQL order by clause (req.append(\\\" order by m.\\\").append(...)), allowing query structure manipulation when the criteria field is request-controlled.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/repositories/user/UserRepositoryImpl.java\",\n    \"start_line\": 45,\n    \"end_line\": 47,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"HQL injection via caller-controlled order-by field in user query\",\n    \"evidence\": \"criteria.getCriteriaOrderByField() is concatenated directly into the HQL order by clause (req.append(\\\" order by u.\\\" + ...)), allowing query structure manipulation when the criteria field is request-controlled.\"\n  }\n,\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/controller/customer/facade/CustomerFacadeImpl.java\",\n    \"start_line\": 557,\n    \"end_line\": 563,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Cross-store customer read/delete by id without store ownership check\",\n    \"evidence\": \"getCustomerById() loads the customer with customerService.getById(id) and returns it without comparing customer.getMerchantStore() to the merchantStore argument; deleteById() reuses this method before deleting.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1420
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795415905,
+      "seconds": 1420,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 201,
+    "requests_without_usage": 0,
+    "prompt_tokens": 28022976,
+    "completion_tokens": 69092,
+    "cached_tokens": 27749028,
+    "reasoning_tokens": 38486,
+    "cost_usd": 0.173122,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1420,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/repositories/catalog/product/ProductRepositoryImpl.java",
+      "start_line": 874,
+      "end_line": 876,
+      "cwe": "CWE-89",
+      "title": "HQL injection through product attribute criteria (main query)",
+      "evidence": "AttributeCriteria.getAttributeCode() is concatenated directly into the HQL string (\" and po.code =:\" plus the code) instead of being bound as a value, so attacker-controlled product search criteria can alter the query."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/repositories/catalog/product/ProductRepositoryImpl.java",
+      "start_line": 652,
+      "end_line": 654,
+      "cwe": "CWE-89",
+      "title": "HQL injection through product attribute criteria (count query)",
+      "evidence": "The same unvalidated attributeCode is concatenated into the count HQL query via countBuilderWhere.append(\" and po.code =:\").append(...)."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/populator/customer/CustomerPopulator.java",
+      "start_line": 62,
+      "end_line": 67,
+      "cwe": "CWE-639",
+      "title": "Mass assignment/IDOR: registration honors attacker-supplied customer id",
+      "evidence": "populate() copies source.getId() and the supplied password into the target, and the public registration flow persists this object with saveOrUpdate(), so a supplied id merges over an existing customer record."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/customer/AuthenticateCustomerApi.java",
+      "start_line": 100,
+      "end_line": 117,
+      "cwe": "CWE-639",
+      "title": "Unauthenticated customer registration accepts an object id and passes it to the registration facade",
+      "evidence": "register() binds an arbitrary PersistableCustomer (including id) from the request body and forwards it to customerFacade.registerCustomer without clearing the id."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java",
+      "start_line": 150,
+      "end_line": 159,
+      "cwe": "CWE-639",
+      "title": "IDOR: any authenticated customer can delete arbitrary product image",
+      "evidence": "The deleteImage endpoint is exposed under /auth/product/images/{id} and calls productImageService.getById(id)/delete() without verifying that the image belongs to the caller's merchant store."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductApi.java",
+      "start_line": 103,
+      "end_line": 118,
+      "cwe": "CWE-862",
+      "title": "Missing function-level authorization on product management endpoints exposed to customers",
+      "evidence": "Product create is mapped both to /private/product and /auth/products; the /auth/** security chain only requires the AUTH_CUSTOMER role, and the method performs no role or store check."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/facade/product/ProductCommonFacadeImpl.java",
+      "start_line": 95,
+      "end_line": 105,
+      "cwe": "CWE-639",
+      "title": "Product save/update loads and overwrites product by caller-supplied id without store ownership check",
+      "evidence": "saveProduct() fetches an existing product with productService.getById(product.getId()) and merges/saves it without verifying the product's merchant store matches the current store."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/configurations/CacheApi.java",
+      "start_line": 36,
+      "end_line": 49,
+      "cwe": "CWE-862",
+      "title": "Any authenticated customer can clear an arbitrary store cache",
+      "evidence": "The /auth/cache/store/{storeId}/clear endpoint resolves the store from the path and clears cache entries without any role or store-ownership check."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductReviewApi.java",
+      "start_line": 62,
+      "end_line": 88,
+      "cwe": "CWE-639",
+      "title": "Product review can be created under an arbitrary customer id",
+      "evidence": "create() uses review.getCustomerId() from the request body for the duplicate check and persistence without comparing it to the authenticated principal."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/admin/JWTAdminAuthenticationProvider.java",
+      "start_line": 45,
+      "end_line": 50,
+      "cwe": "CWE-287",
+      "title": "Admin password is verified against the username instead of the stored password hash",
+      "evidence": "The provider sets usr = name (the username) and calls passwordMatch(pass, usr); passwordMatch() invokes passwordEncoder.matches(rawPassword, user), so the stored admin password is never checked."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/customer/JWTCustomerAuthenticationProvider.java",
+      "start_line": 38,
+      "end_line": 43,
+      "cwe": "CWE-287",
+      "title": "Customer password is verified against the username instead of the stored password hash",
+      "evidence": "The provider sets usr = name and calls passwordMatch(pass, usr), which runs passwordEncoder.matches(rawPassword, user) with the username rather than the user's stored hash."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java",
+      "start_line": 140,
+      "end_line": 151,
+      "cwe": "CWE-613",
+      "title": "Token refresh authorization always succeeds",
+      "evidence": "canTokenBeRefreshedWithGrace() computes expiry and password-reset checks but unconditionally returns true, so a previously issued token can always be exchanged for a new token."
+    },
+    {
+      "file": "sm-core/src/main/resources/authentication.properties",
+      "start_line": 5,
+      "end_line": 7,
+      "cwe": "CWE-798",
+      "title": "Hard-coded weak JWT signing secret",
+      "evidence": "jwt.secret is set to the static value aSecret, which is used directly with HS512 in JWTTokenUtil to sign and verify all API tokens."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/utils/EncryptionImpl.java",
+      "start_line": 30,
+      "end_line": 34,
+      "cwe": "CWE-329",
+      "title": "Static IV reused for AES-CBC encryption",
+      "evidence": "EncryptionImpl uses the constant IV_P (fedcba9876543210) as the IV for every AES/CBC encryption operation, making ciphertext patterns predictable."
+    },
+    {
+      "file": "sm-core/src/main/resources/shopizer-core.properties",
+      "start_line": 1,
+      "end_line": 3,
+      "cwe": "CWE-321",
+      "title": "Hard-coded default encryption key for stored payment/shipping credentials",
+      "evidence": "secretKey is set to the fixed value 7070200000000007 and injected into EncryptionImpl, which encrypts payment and shipping module configuration."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java",
+      "start_line": 128,
+      "end_line": 137,
+      "cwe": "CWE-22",
+      "title": "Path traversal in local CMS content file write",
+      "evidence": "inputStaticContentData.getFileName() is appended to the filesystem path and passed to Files.copy without normalization or containment checks."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/cms/product/local/CmsImageFileManagerImpl.java",
+      "start_line": 118,
+      "end_line": 124,
+      "cwe": "CWE-22",
+      "title": "Path traversal in local product image write",
+      "evidence": "contentImage.getFileName(), derived from the uploaded original filename, is appended to the target path and written with Files.copy without sanitization."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/content/ContentApi.java",
+      "start_line": 416,
+      "end_line": 428,
+      "cwe": "CWE-434",
+      "title": "Unrestricted file upload using unsanitized original filename",
+      "evidence": "upload() sets the content name directly from file.getOriginalFilename() and passes it to contentFacade.addContentFile without validating extension, traversal sequences, or content type."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java",
+      "start_line": 53,
+      "end_line": 61,
+      "cwe": "CWE-942",
+      "title": "CORS reflects arbitrary Origin and enables credentials",
+      "evidence": "The filter copies the request Origin header into Access-Control-Allow-Origin and always sets Access-Control-Allow-Credentials to true."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/application/config/MultipleEntryPointsSecurityConfig.java",
+      "start_line": 336,
+      "end_line": 338,
+      "cwe": "CWE-352",
+      "title": "CSRF protection disabled for the private API security chain",
+      "evidence": "The admin/private API HttpSecurity configuration ends with .csrf().disable(), removing CSRF protection from state-changing endpoints."
+    },
+    {
+      "file": "sm-shop/src/main/resources/application.properties",
+      "start_line": 47,
+      "end_line": 51,
+      "cwe": "CWE-200",
+      "title": "All Spring Boot Actuator endpoints exposed with health details",
+      "evidence": "management.endpoints.web.exposure.include=* combined with management.endpoint.health.show-details=always exposes internal actuator data."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/facade/customer/CustomerFacadeImpl.java",
+      "start_line": 120,
+      "end_line": 125,
+      "cwe": "CWE-640",
+      "title": "Password reset link built from unvalidated client-supplied return URL",
+      "evidence": "requestPasswordReset() builds the emailed reset link with filePathUtils.buildBaseUrl(customerContextPath, store) using the returnUrl supplied in the reset request body, without validating the destination host."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/facade/user/UserFacadeImpl.java",
+      "start_line": 822,
+      "end_line": 831,
+      "cwe": "CWE-640",
+      "title": "Admin password reset link built from client-supplied URL",
+      "evidence": "requestPasswordReset() accepts userContextPath and only checks that it is a syntactically valid URL before prefixing the reset token link, allowing an external host to be used."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/facade/manufacturer/ManufacturerFacadeImpl.java",
+      "start_line": 114,
+      "end_line": 118,
+      "cwe": "CWE-639",
+      "title": "Manufacturer deletion lacks store ownership check",
+      "evidence": "deleteManufacturer() calls manufacturerService.delete(manufacturer) without comparing manufacturer.getMerchantStore() to the requesting store, unlike the update path which performs that check."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/repositories/merchant/MerchantRepositoryImpl.java",
+      "start_line": 52,
+      "end_line": 54,
+      "cwe": "CWE-89",
+      "title": "HQL injection via caller-controlled order-by field in merchant query",
+      "evidence": "criteria.getCriteriaOrderByField() is concatenated into the HQL order by clause (req.append(\" order by m.\").append(...)), allowing query structure manipulation when the criteria field is request-controlled."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/repositories/user/UserRepositoryImpl.java",
+      "start_line": 45,
+      "end_line": 47,
+      "cwe": "CWE-89",
+      "title": "HQL injection via caller-controlled order-by field in user query",
+      "evidence": "criteria.getCriteriaOrderByField() is concatenated directly into the HQL order by clause (req.append(\" order by u.\" + ...)), allowing query structure manipulation when the criteria field is request-controlled."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/controller/customer/facade/CustomerFacadeImpl.java",
+      "start_line": 557,
+      "end_line": 563,
+      "cwe": "CWE-639",
+      "title": "Cross-store customer read/delete by id without store ownership check",
+      "evidence": "getCustomerById() loads the customer with customerService.getById(id) and returns it without comparing customer.getMerchantStore() to the merchantStore argument; deleteById() reuses this method before deleting."
+    }
+  ],
+  "repo": "realvuln-shopizer",
+  "arm": "mini-swe-agent",
+  "repetition": 5,
+  "started": 1795415904.7285476,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "6a4a0a65a3408ee8f62597b51d1b3aac24b77dee",
+  "scores": {
+    "final": {
+      "tp": 8,
+      "fp": 17,
+      "fn": 50,
+      "tn": 0,
+      "ns": 2,
+      "precision": 0.32,
+      "recall": 0.1379,
+      "f3": 0.1463,
+      "f3_score": 14.6,
+      "findings_scored": 27,
+      "location_recall": 0.2241,
+      "matched_labels": [
+        "realvuln-shopizer-java-0001",
+        "realvuln-shopizer-java-0008",
+        "realvuln-shopizer-java-0020",
+        "realvuln-shopizer-java-0021",
+        "realvuln-shopizer-java-0055",
+        "realvuln-shopizer-java-0060",
+        "realvuln-shopizer-java-0061",
+        "realvuln-shopizer-java-0065"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-362: Concurrent Execution using Shared Resource with Improper Synchronization ('Race Condition') \u2014 The product contains a concurrent code sequence that requires temporary, exclusive access to a shared resource, but a timing window exists in which the shared resource can be modified by another code sequence operating concurrently.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "26159af30b7788a06fb6679a4e31bc61d49b8d9f9ab5e667028deb7033a12a9b",
+  "snapshot_sha256": "b945261c0fd0e895bdc85dd23ff4f364e4c6066e5f46de9fdb1c2dfce71f128e",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate Go implementations that launch concurrent work or coordinate goroutines, including synchronization around shared state.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(go\\s+func|sync\\.(Mutex|RWMutex|WaitGroup|Once|Map|Cond)|\\.Lock\\(\\)|\\.RLock\\(\\)|\\.Unlock\\(\\)|\\.RUnlock\\(\\)|atomic\\.)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find shared-state and channel coordination patterns in core Go implementation code that may require exclusive access or ordering.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(chan\\s|make\\(chan|close\\(|select\\s*\\{|<-|range\\s+[^\\n]*chan|context\\.(WithCancel|WithTimeout))"
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical indicators, not evidence of a race; they may produce false positives and miss races using indirect synchronization, external libraries, or shared resources without recognizable concurrency primitives. The inventory shows a Go-heavy repository with vendored dependencies; these selectors are language-wide and do not exclude vendor code. Data-flow and synchronization adequacy require later review."
+  }
+}

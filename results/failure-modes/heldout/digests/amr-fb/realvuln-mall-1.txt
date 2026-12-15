@@ -1,0 +1,1701 @@
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0005
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsCartItemServiceImpl.java:38-55 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      34      private OmsPromotionService promotionService;
+      35      @Autowired
+      36      private UmsMemberService memberService;
+      37  
+  >   38      @Override
+  >   39      public int add(OmsCartItem cartItem) {
+  >   40          int count;
+  >   41          UmsMember currentMember =memberService.getCurrentMember();
+  >   42          cartItem.setMemberId(currentMember.getId());
+  >   43          cartItem.setMemberNickname(currentMember.getNickname());
+  >   44          cartItem.setDeleteStatus(0);
+  >   45          OmsCartItem existCartItem = getCartItem(cartItem);
+  >   46          if (existCartItem == null) {
+  >   47              cartItem.setCreateDate(new Date());
+  >   48              count = cartItemMapper.insert(cartItem);
+  >   49          } else {
+  >   50              cartItem.setModifyDate(new Date());
+  >   51              existCartItem.setQuantity(existCartItem.getQuantity() + cartItem.getQuantity());
+  >   52              count = cartItemMapper.updateByPrimaryKey(existCartItem);
+  >   53          }
+  >   54          return count;
+  >   55      }
+      56  
+      57      /**
+      58       * 根据会员id,商品id和规格获取购物车中商品
+      59       */
+plan: file_status=selected signals_in_file=4 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0158', 'shard-0159'] shards_near=['shard-0158']
+  selector rule-14: Object-bound request parameters that are copied wholesale into persistence entities (mass assignment / missing ownership checks) in portal controllers and se...
+  shard shard-0158: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0158 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[28, 65]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [119, 129] CWE-639 Cart item attribute update deletes the referenced cart row by primary key without owner scoping
+  shard-0159 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[28, 65]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0059 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[28, 65]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0085 (map, NOT assigned) status=complete/accepted turns=26 wrap_up=False read [[28, 65]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0146(not assigned), shard-0166(not assigned)
+final findings within 10 lines: 1
+    - ['f-0333'] :39-55 CWE-472 (CWE not accepted) gap=0 from=['shard-0146'] strict=NS
+      title: Cart item price is persisted from untrusted request body and later used as the order price
+      root cause: OmsCartItemController.add binds the whole persistence entity from the request body (OmsCartItemController.java:33) and OmsCartItemServiceImpl.add only overwrites memberId/memberNickname/deleteStatus before cartItemMapper.insert(cartItem), so the client-supplied 'price' field is stored. Promotion ...
+Map findings within 10 lines: 1
+    - ['f-0333'] :39-55 CWE-472 (CWE not accepted) gap=0 from=['shard-0146'] strict=NS in_final=True
+      Reduce: f-0333 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0334'] :94-102 CWE-20 (CWE not accepted) gap=39 from=['shard-0146'] strict=NS
+      title: Cart quantity is not validated for lower bound or stock before being written and used in totals
+      root cause: updateQuantity writes the caller-supplied Integer quantity straight into the cart row and add() sums the request quantity into the existing row, with no check that quantity is positive or within the SKU stock. Downstream code multiplies this value into totals (calcTotalAmount / calcCartAmount) an...
+    - ['f-0336'] :119-129 CWE-639 (CWE not accepted) gap=64 from=['shard-0146'] strict=TP of realvuln-mall-java-0004
+      title: Cart item updateAttr soft-deletes any cart item by caller-supplied id without ownership check
+      root cause: updateAttr builds an update record from cartItem.getId() and calls cartItemMapper.updateByPrimaryKeySelective without verifying that the row belongs to the authenticated member (no memberId predicate), then re-adds the new item. An authenticated user can therefore mark another member's cart item ...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0334'] :94-102 CWE-20 (CWE not accepted) gap=39 from=['shard-0146'] strict=NS in_final=True
+      Reduce: f-0334 accepted
+    - ['f-0335', 'f-0336'] :119-129 CWE-639 (CWE not accepted) gap=64 from=['shard-0146', 'shard-0158'] strict=TP of realvuln-mall-java-0004 in_final=True
+      Reduce: f-0335 rejected_duplicate (duplicate of f-0336); kept f-0336 at line 119 CWE-639 gap=64 accepted_cwe=False in_final=True
+      Reduce: f-0336 accepted
+final findings in other files that name this file: 1
+    - ['f-0360'] mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsPromotionServiceImpl.java:[64, 72] CWE-472 Order pricing trusts client-supplied cart item price for non-single-item promotions
+      root cause: Cart items are persisted from a client-supplied request body (OmsCartItemController.add -> OmsCartItemServiceImpl.add), including the `price` field. In calcCartPromotion the user-controlled cart item is copied verbatim into CartPromotionItem via BeanUtils.c...
+evidence fingerprint: 4ef48fc0934dc1e4
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0009
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsPortalOrderReturnApplyServiceImpl.java:22-28 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-mall-java-0008 lines 21-28 CWE-639 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      18  public class OmsPortalOrderReturnApplyServiceImpl implements OmsPortalOrderReturnApplyService {
+      19      @Autowired
+      20      private OmsOrderReturnApplyMapper returnApplyMapper;
+      21      @Override
+  >   22      public int create(OmsOrderReturnApplyParam returnApply) {
+  >   23          OmsOrderReturnApply realApply = new OmsOrderReturnApply();
+  >   24          BeanUtils.copyProperties(returnApply,realApply);
+  >   25          realApply.setCreateTime(new Date());
+  >   26          realApply.setStatus(0);
+  >   27          return returnApplyMapper.insert(realApply);
+  >   28      }
+      29  }
+plan: file_status=selected signals_in_file=5 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0159'] shards_near=['shard-0159']
+  selector rule-14: Object-bound request parameters that are copied wholesale into persistence entities (mass assignment / missing ownership checks) in portal controllers and se...
+  selector rule-15: Business-logic authorization gaps on order operations: pay-success callbacks, order cancellation and return-apply creation keyed only by client-supplied orde...
+  shard shard-0159: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0159 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[12, 29]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [22, 27] CWE-639 Return-apply creation does not verify order ownership before persisting
+      * lines [23, 26] CWE-915 Client-controlled request fields mass-assigned into persisted return-apply entity
+  shard-0023 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[12, 29]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0024 (map, NOT assigned) status=complete/accepted turns=19 wrap_up=False read [[12, 29]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0059 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[12, 29]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0063(not assigned), shard-0149(not assigned), shard-0153(not assigned)
+final findings within 10 lines: 2
+    - ['f-0338'] :22-27 CWE-639 (CWE not accepted) gap=0 from=['shard-0159'] strict=TP of realvuln-mall-java-0008
+      title: Return-apply creation does not verify order ownership before persisting
+      root cause: OmsPortalOrderReturnApplyService.create() takes the client-supplied OmsOrderReturnApplyParam (orderId, orderSn, productId, memberUsername) straight from the unauthenticated-identity-agnostic controller body and inserts it, without resolving the current member, without loading the referenced order...
+    - ['f-0340'] :23-26 CWE-915 (CWE not accepted) gap=0 from=['shard-0159'] strict=NS
+      title: Client-controlled request fields mass-assigned into persisted return-apply entity
+      root cause: BeanUtils.copyProperties copies every matching attribute of the request DTO (including productPrice, productRealPrice, productCount, memberUsername, orderSn, productName, productBrand, productAttr) into the persisted OmsOrderReturnApply record. Only createTime and status are overwritten afterward...
+Map findings within 10 lines: 4
+    - ['f-0338'] :22-27 CWE-639 (CWE not accepted) gap=0 from=['shard-0159'] strict=NS in_final=True
+      Reduce: f-0338 accepted
+    - ['f-0339'] :22-28 CWE-915 (CWE not accepted) gap=0 from=['shard-0153'] strict=NS in_final=False
+      title: Refund/return application persists client-supplied order, member and price attributes without ownership or integrity validation
+      root cause: create(OmsOrderReturnApplyParam) blindly copies every bound request property (orderId, orderSn, memberUsername, productId, productCount, productPrice, productRealPrice, productName ...) into the persisted OmsOrderReturnApply via BeanUtils.copyProperties, with only createTime and status set by the...
+      Reduce: f-0339 rejected_duplicate (duplicate of f-0340); kept f-0340 at line 23 CWE-915 gap=0 accepted_cwe=False in_final=True
+    - ['f-0340'] :23-26 CWE-915 (CWE not accepted) gap=0 from=['shard-0159'] strict=NS in_final=True
+      Reduce: f-0340 accepted
+    - ['f-0337'] :21-28 CWE-639 (CWE not accepted) gap=1 from=['shard-0149'] strict=TP of realvuln-mall-java-0008 in_final=False
+      title: Return-application creation trusts client-supplied order and member identity
+      root cause: OmsPortalOrderReturnApplyController.create (@RequestBody OmsOrderReturnApplyParam, line 29-30) forwards the request body to a service that copies every client-controlled field - orderId, orderSn, memberUsername, productPrice, productRealPrice - with BeanUtils.copyProperties and inserts it directl...
+      Reduce: f-0337 rejected_duplicate (duplicate of f-0338); kept f-0338 at line 22 CWE-639 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 9c4f456beb5544fa
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0010
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_is_other_labels_match
+label: mall-admin/src/main/java/com/macro/mall/service/impl/OmsOrderReturnApplyServiceImpl.java:41-72 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-mall-java-0011 lines 44-60 CWE-840 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: realvuln-mall-java-0048 lines 42-72 CWE-841 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      37          example.createCriteria().andIdIn(ids).andStatusEqualTo(3);
+      38          return returnApplyMapper.deleteByExample(example);
+      39      }
+      40  
+  >   41      @Override
+  >   42      public int updateStatus(Long id, OmsUpdateStatusParam statusParam) {
+  >   43          Integer status = statusParam.getStatus();
+  >   44          OmsOrderReturnApply returnApply = new OmsOrderReturnApply();
+  >   45          if(status.equals(1)){
+  >   46              //确认退货
+  >   47              returnApply.setId(id);
+  >   48              returnApply.setStatus(1);
+  >   49              returnApply.setReturnAmount(statusParam.getReturnAmount());
+  >   50              returnApply.setCompanyAddressId(statusParam.getCompanyAddressId());
+  >   51              returnApply.setHandleTime(new Date());
+  >   52              returnApply.setHandleMan(statusParam.getHandleMan());
+  >   53              returnApply.setHandleNote(statusParam.getHandleNote());
+  >   54          }else if(status.equals(2)){
+  >   55              //完成退货
+  >   56              returnApply.setId(id);
+  >   57              returnApply.setStatus(2);
+  >   58              returnApply.setReceiveTime(new Date());
+  >   59              returnApply.setReceiveMan(statusParam.getReceiveMan());
+  >   60              returnApply.setReceiveNote(statusParam.getReceiveNote());
+  >   61          }else if(status.equals(3)){
+  >   62              //拒绝退货
+  >   63              returnApply.setId(id);
+  >   64              returnApply.setStatus(3);
+  >   65              returnApply.setHandleTime(new Date());
+  >   66              returnApply.setHandleMan(statusParam.getHandleMan());
+  >   67              returnApply.setHandleNote(statusParam.getHandleNote());
+  >   68          }else{
+  >   69              return 0;
+  >   70          }
+  >   71          return returnApplyMapper.updateByPrimaryKeySelective(returnApply);
+  >   72      }
+      73  
+      74      @Override
+      75      public OmsOrderReturnApplyResult getItem(Long id) {
+      76          return returnApplyDao.getDetail(id);
+plan: file_status=selected signals_in_file=26 signals_within_10=24 nearest_signal_gap=0 shards=['shard-0022', 'shard-0023', 'shard-0024', 'shard-0025'] shards_near=['shard-0022', 'shard-0023', 'shard-0024', 'shard-0025']
+  selector rule-15: Business-logic authorization gaps on order operations: pay-success callbacks, order cancellation and return-apply creation keyed only by client-supplied orde...
+  shard shard-0022: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+  shard shard-0023: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+  shard shard-0024: status=complete outcome=accepted turns=19 wrap_up=False unresolved=[]
+  shard shard-0025: status=complete outcome=accepted turns=33 wrap_up=False unresolved=[]
+reads within 10 lines: 10 worker(s); label lines fully returned to one worker: True
+  shard-0022 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[31, 78]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0023 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[31, 78]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [42, 71] CWE-841 Return-application status update enforces no workflow state precondition (re-processing of already handled requests)
+  shard-0024 (map, assigned) status=complete/accepted turns=19 wrap_up=False read [[31, 78]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [42, 71] CWE-841 Return-application status transitions accepted without validating current state or transition precondition
+  shard-0025 (map, assigned) status=complete/accepted turns=33 wrap_up=False read [[31, 78]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0007(not assigned), shard-0008(not assigned), shard-0021(not assigned), shard-0063(not assigned)
+final findings within 10 lines: 1
+    - ['f-0025'] :42-71 CWE-841 (CWE not accepted) gap=0 from=['shard-0024'] strict=TP of realvuln-mall-java-0048
+      title: Return-application status transitions accepted without validating current state or transition precondition
+      root cause: updateStatus(Long id, OmsUpdateStatusParam statusParam) trusts the caller-supplied status value alone (status.equals(1)/equals(2)/equals(3)) and writes the new status, receive/approve metadata and return amount through updateByPrimaryKeySelective by primary key only. It never loads the existing a...
+Map findings within 10 lines: 1
+    - ['f-0025', 'f-0026'] :42-71 CWE-841 (CWE not accepted) gap=0 from=['shard-0023', 'shard-0024'] strict=TP of realvuln-mall-java-0048 in_final=True
+      Reduce: f-0025 accepted
+      Reduce: f-0026 rejected_duplicate (duplicate of f-0025); kept f-0025 at line 42 CWE-841 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 329edb9c05145bfb
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0011
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: mall-admin/src/main/java/com/macro/mall/service/impl/OmsOrderReturnApplyServiceImpl.java:44-60 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-mall-java-0010 lines 41-72 CWE-840 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: realvuln-mall-java-0048 lines 42-72 CWE-841 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      40  
+      41      @Override
+      42      public int updateStatus(Long id, OmsUpdateStatusParam statusParam) {
+      43          Integer status = statusParam.getStatus();
+  >   44          OmsOrderReturnApply returnApply = new OmsOrderReturnApply();
+  >   45          if(status.equals(1)){
+  >   46              //确认退货
+  >   47              returnApply.setId(id);
+  >   48              returnApply.setStatus(1);
+  >   49              returnApply.setReturnAmount(statusParam.getReturnAmount());
+  >   50              returnApply.setCompanyAddressId(statusParam.getCompanyAddressId());
+  >   51              returnApply.setHandleTime(new Date());
+  >   52              returnApply.setHandleMan(statusParam.getHandleMan());
+  >   53              returnApply.setHandleNote(statusParam.getHandleNote());
+  >   54          }else if(status.equals(2)){
+  >   55              //完成退货
+  >   56              returnApply.setId(id);
+  >   57              returnApply.setStatus(2);
+  >   58              returnApply.setReceiveTime(new Date());
+  >   59              returnApply.setReceiveMan(statusParam.getReceiveMan());
+  >   60              returnApply.setReceiveNote(statusParam.getReceiveNote());
+      61          }else if(status.equals(3)){
+      62              //拒绝退货
+      63              returnApply.setId(id);
+      64              returnApply.setStatus(3);
+plan: file_status=selected signals_in_file=26 signals_within_10=20 nearest_signal_gap=0 shards=['shard-0022', 'shard-0023', 'shard-0024', 'shard-0025'] shards_near=['shard-0022', 'shard-0023', 'shard-0024']
+  selector rule-15: Business-logic authorization gaps on order operations: pay-success callbacks, order cancellation and return-apply creation keyed only by client-supplied orde...
+  shard shard-0022: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+  shard shard-0023: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+  shard shard-0024: status=complete outcome=accepted turns=19 wrap_up=False unresolved=[]
+reads within 10 lines: 10 worker(s); label lines fully returned to one worker: True
+  shard-0022 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[34, 70]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0023 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[34, 70]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [42, 71] CWE-841 Return-application status update enforces no workflow state precondition (re-processing of already handled requests)
+  shard-0024 (map, assigned) status=complete/accepted turns=19 wrap_up=False read [[34, 70]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [42, 71] CWE-841 Return-application status transitions accepted without validating current state or transition precondition
+  shard-0025 (map, assigned) status=complete/accepted turns=33 wrap_up=False read [[34, 70]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0007(not assigned), shard-0008(not assigned), shard-0021(not assigned), shard-0063(not assigned)
+final findings within 10 lines: 1
+    - ['f-0025'] :42-71 CWE-841 (CWE not accepted) gap=2 from=['shard-0024'] strict=TP of realvuln-mall-java-0048
+      title: Return-application status transitions accepted without validating current state or transition precondition
+      root cause: updateStatus(Long id, OmsUpdateStatusParam statusParam) trusts the caller-supplied status value alone (status.equals(1)/equals(2)/equals(3)) and writes the new status, receive/approve metadata and return amount through updateByPrimaryKeySelective by primary key only. It never loads the existing a...
+Map findings within 10 lines: 1
+    - ['f-0025', 'f-0026'] :42-71 CWE-841 (CWE not accepted) gap=2 from=['shard-0023', 'shard-0024'] strict=TP of realvuln-mall-java-0048 in_final=True
+      Reduce: f-0025 accepted
+      Reduce: f-0026 rejected_duplicate (duplicate of f-0025); kept f-0025 at line 42 CWE-841 gap=2 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 329edb9c05145bfb
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0012
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: mall-admin/src/main/java/com/macro/mall/service/impl/OmsOrderServiceImpl.java:118-135 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     114          orderOperateHistoryMapper.insert(history);
+     115          return count;
+     116      }
+     117  
+  >  118      @Override
+  >  119      public int updateMoneyInfo(OmsMoneyInfoParam moneyInfoParam) {
+  >  120          OmsOrder order = new OmsOrder();
+  >  121          order.setId(moneyInfoParam.getOrderId());
+  >  122          order.setFreightAmount(moneyInfoParam.getFreightAmount());
+  >  123          order.setDiscountAmount(moneyInfoParam.getDiscountAmount());
+  >  124          order.setModifyTime(new Date());
+  >  125          int count = orderMapper.updateByPrimaryKeySelective(order);
+  >  126          //插入操作记录
+  >  127          OmsOrderOperateHistory history = new OmsOrderOperateHistory();
+  >  128          history.setOrderId(moneyInfoParam.getOrderId());
+  >  129          history.setCreateTime(new Date());
+  >  130          history.setOperateMan("后台管理员");
+  >  131          history.setOrderStatus(moneyInfoParam.getStatus());
+  >  132          history.setNote("修改费用信息");
+  >  133          orderOperateHistoryMapper.insert(history);
+  >  134          return count;
+  >  135      }
+     136  
+     137      @Override
+     138      public int updateNote(Long id, String note, Integer status) {
+     139          OmsOrder order = new OmsOrder();
+plan: file_status=selected signals_in_file=2 signals_within_10=0 nearest_signal_gap=49 shards=['shard-0025'] shards_near=[]
+  shard shard-0025: status=complete outcome=accepted turns=33 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0025 (map, assigned) status=complete/accepted turns=33 wrap_up=False read [[108, 145]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0021 (map, NOT assigned) status=complete/accepted turns=46 wrap_up=False read [[108, 145]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0024 (map, NOT assigned) status=complete/accepted turns=19 wrap_up=False read [[108, 145]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0088 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[108, 114]] covers_label_lines=False
+    its answer: 4 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0114'] mall-mbg/src/main/resources/com/macro/mall/mapper/OmsOrderMapper.xml:[58, 67] CWE-89 Unparameterized SQL predicate interpolation (${criterion.condition}) in OmsOrderMapper Example_Where_Clause
+      root cause: The shared <sql id="Example_Where_Clause"> fragment emits Criterion SQL text verbatim via ${criterion.condition} (lines 58, 61, 64, 67) instead of a bound parameter, and the same pattern is duplicated in Update_By_Example_Where_Clause (lines 87, 90, 93, 96)...
+evidence fingerprint: afab509aedfaea7d
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0013
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/UmsMemberCouponServiceImpl.java:42-80 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      38      @Autowired
+      39      private SmsCouponProductCategoryRelationMapper couponProductCategoryRelationMapper;
+      40      @Autowired
+      41      private PmsProductMapper productMapper;
+  >   42      @Override
+  >   43      public void add(Long couponId) {
+  >   44          UmsMember currentMember = memberService.getCurrentMember();
+  >   45          //获取优惠券信息，判断数量
+  >   46          SmsCoupon coupon = couponMapper.selectByPrimaryKey(couponId);
+  >   47          if(coupon==null){
+  >   48              Asserts.fail("优惠券不存在");
+  >   49          }
+  >   50          if(coupon.getCount()<=0){
+  >   51              Asserts.fail("优惠券已经领完了");
+  >   52          }
+  >   53          Date now = new Date();
+  >   54          if(now.before(coupon.getEnableTime())){
+  >   55              Asserts.fail("优惠券还没到领取时间");
+  >   56          }
+  >   57          //判断用户领取的优惠券数量是否超过限制
+  >   58          SmsCouponHistoryExample couponHistoryExample = new SmsCouponHistoryExample();
+  >   59          couponHistoryExample.createCriteria().andCouponIdEqualTo(couponId).andMemberIdEqualTo(currentMember.getId());
+      ...
+  >   63          }
+  >   64          //生成领取优惠券历史
+  >   65          SmsCouponHistory couponHistory = new SmsCouponHistory();
+  >   66          couponHistory.setCouponId(couponId);
+  >   67          couponHistory.setCouponCode(generateCouponCode(currentMember.getId()));
+  >   68          couponHistory.setCreateTime(now);
+  >   69          couponHistory.setMemberId(currentMember.getId());
+  >   70          couponHistory.setMemberNickname(currentMember.getNickname());
+  >   71          //主动领取
+  >   72          couponHistory.setGetType(1);
+  >   73          //未使用
+  >   74          couponHistory.setUseStatus(0);
+  >   75          couponHistoryMapper.insert(couponHistory);
+  >   76          //修改优惠券表的数量、领取数量
+  >   77          coupon.setCount(coupon.getCount()-1);
+  >   78          coupon.setReceiveCount(coupon.getReceiveCount()==null?1:coupon.getReceiveCount()+1);
+  >   79          couponMapper.updateByPrimaryKey(coupon);
+  >   80      }
+      81  
+      82      /**
+      83       * 16位优惠码生成：时间戳后8位+4位随机数+用户id后4位
+      84       */
+plan: file_status=selected signals_in_file=17 signals_within_10=8 nearest_signal_gap=0 shards=['shard-0168', 'shard-0169', 'shard-0170'] shards_near=['shard-0168', 'shard-0169']
+  selector rule-13: Weak randomness in security-relevant tokens: verification codes and coupon codes generated with java.util.Random.
+  selector rule-14: Object-bound request parameters that are copied wholesale into persistence entities (mass assignment / missing ownership checks) in portal controllers and se...
+  selector rule-18: Generic exception and error-handling paths that echo backend messages, and debug/printStackTrace usage that leaks internals to clients or logs.
+  shard shard-0168: status=complete outcome=accepted turns=10 wrap_up=False unresolved=[]
+  shard shard-0169: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0168 (map, assigned) status=complete/accepted turns=10 wrap_up=False read [[32, 90]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [58, 79] CWE-362 Non-atomic check-then-act when claiming coupons allows exceeding per-member and total coupon limits
+      * lines [85, 99] CWE-338 Coupon redemption code generated from timestamp, predictable java.util.Random and member id
+  shard-0169 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[32, 90]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [85, 100] CWE-330 Coupon codes generated with a predictable, low-entropy PRNG
+  shard-0170 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[32, 90]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0067 (map, NOT assigned) status=complete/accepted turns=26 wrap_up=False read [[32, 90]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0109(not assigned), shard-0152(not assigned)
+final findings within 10 lines: 2
+    - ['f-0361'] :58-79 CWE-362 (CWE not accepted) gap=0 from=['shard-0168'] strict=FP
+      title: Non-atomic check-then-act when claiming coupons allows exceeding per-member and total coupon limits
+      root cause: In add(Long couponId) the per-member quota is read with countByExample() and the coupon row's remaining count is read from a previously loaded entity, then the history insert and coupon.updateByPrimaryKey() are performed with no locking, no optimistic version check and no surrounding transaction....
+    - ['f-0363'] :85-100 CWE-330 (CWE not accepted) gap=5 from=['shard-0169'] strict=TP of realvuln-mall-java-0067
+      title: Coupon codes generated with a predictable, low-entropy PRNG
+      root cause: generateCouponCode() builds the security-relevant coupon identifier from the low-order digits of System.currentTimeMillis() plus four digits drawn from a freshly constructed java.util.Random on each iteration, plus the last four digits of the member id. java.util.Random is a linear-congruential g...
+Map findings within 10 lines: 3
+    - ['f-0361'] :58-79 CWE-362 (CWE not accepted) gap=0 from=['shard-0168'] strict=FP in_final=True
+      Reduce: f-0361 accepted
+    - ['f-0363'] :85-100 CWE-330 (CWE not accepted) gap=5 from=['shard-0169'] strict=TP of realvuln-mall-java-0067 in_final=True
+      Reduce: f-0363 accepted
+    - ['f-0362'] :85-99 CWE-338 (CWE not accepted) gap=5 from=['shard-0168'] strict=FP in_final=False
+      title: Coupon redemption code generated from timestamp, predictable java.util.Random and member id
+      root cause: generateCouponCode() builds the coupon code from the low 8 digits of System.currentTimeMillis(), four digits drawn from a new java.util.Random() instance (non-cryptographic, seeded predictably) and the low four digits of the member id. The result has very low effective entropy and is guessable/de...
+      Reduce: f-0362 rejected_duplicate (duplicate of f-0363); kept f-0363 at line 85 CWE-330 gap=5 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 2
+    - ['f-0190'] mall-mbg/src/main/resources/com/macro/mall/mapper/SmsCouponProductCategoryRelationMapper.xml:[11, 68] CWE-89 SQL injection surface: raw ${criterion.condition} string substitution in MyBatis Example where-clauses
+      root cause: The Example_Where_Clause and Update_By_Example_Where_Clause SQL fragments build predicates by string-substituting ${criterion.condition} (and ${criterion.condition} with #{criterion.value} / #{criterion.secondValue}) directly into the generated statement in...
+    - ['f-0194'] mall-mbg/src/main/resources/com/macro/mall/mapper/SmsCouponProductRelationMapper.xml:[11, 68] CWE-89 SQL injection surface: raw ${criterion.condition} string substitution in MyBatis Example where-clauses
+      root cause: Both the Example_Where_Clause and Update_By_Example_Where_Clause fragments splice ${criterion.condition} into the SQL text, while only #{criterion.value}/#{criterion.secondValue} are bound. The clause is reused by selectByExample, countByExample, deleteByEx...
+evidence fingerprint: 41743e5067f98d5d
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0015
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_is_other_labels_match
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/UmsMemberServiceImpl.java:120-136 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-mall-java-0046 lines 121-134 CWE-1188 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: realvuln-mall-java-0050 lines 126-126 CWE-204 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: realvuln-mall-java-0066 lines 112-114 CWE-338 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     116          memberCacheService.setAuthCode(telephone,sb.toString());
+     117          return sb.toString();
+     118      }
+     119  
+  >  120      @Override
+  >  121      public void updatePassword(String telephone, String password, String authCode) {
+  >  122          UmsMemberExample example = new UmsMemberExample();
+  >  123          example.createCriteria().andPhoneEqualTo(telephone);
+  >  124          List<UmsMember> memberList = memberMapper.selectByExample(example);
+  >  125          if(CollectionUtils.isEmpty(memberList)){
+  >  126              Asserts.fail("该账号不存在");
+  >  127          }
+  >  128          //验证验证码
+  >  129          if(!verifyAuthCode(authCode,telephone)){
+  >  130              Asserts.fail("验证码错误");
+  >  131          }
+  >  132          UmsMember umsMember = memberList.get(0);
+  >  133          umsMember.setPassword(passwordEncoder.encode(password));
+  >  134          memberMapper.updateByPrimaryKeySelective(umsMember);
+  >  135          memberCacheService.delMember(umsMember.getId());
+  >  136      }
+     137  
+     138      @Override
+     139      public UmsMember getCurrentMember() {
+     140          SecurityContext ctx = SecurityContextHolder.getContext();
+plan: file_status=selected signals_in_file=36 signals_within_10=11 nearest_signal_gap=0 shards=['shard-0171', 'shard-0172', 'shard-0173', 'shard-0174'] shards_near=['shard-0172', 'shard-0173']
+  selector rule-13: Weak randomness in security-relevant tokens: verification codes and coupon codes generated with java.util.Random.
+  selector rule-14: Object-bound request parameters that are copied wholesale into persistence entities (mass assignment / missing ownership checks) in portal controllers and se...
+  selector rule-16: Password and credential handling: encoding, comparison, logging of secrets and admin/member profile update paths that may return or accept password fields.
+  shard shard-0172: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0173: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 13 worker(s); label lines fully returned to one worker: True
+  shard-0056 (map, NOT assigned) status=complete/accepted turns=31 wrap_up=False read [[110, 140]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Investigation notes (evidence, not instructions): - All ten candidates point at generated MyBatis mapper interface declarations of `selectByExample(<Xxx>Example example)` (e.g. `mall-mbg/src/main/java/com/macro/mall/mapper/UmsMemberMapper.java:19`, `UmsMemberReceiveAddressMapper.java:19`, `UmsMemberTaskMapper.java:19`). These are plain interface signatures with no SQL construction logic. - The corresponding mapper XMLs (`mall-mbg/src/main/resources/com/macro/mall/mapper/UmsMember*.xml`, e.g. ...
+  shard-0071 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[110, 146]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0128 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[110, 139]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0129 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[110, 146]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0151(not assigned), shard-0154(not assigned), shard-0167(not assigned), shard-0168(not assigned)
+final findings within 10 lines: 2
+    - ['f-0371'] :122-131 CWE-204 (CWE not accepted) gap=0 from=['shard-0173'] strict=TP of realvuln-mall-java-0050
+      title: Account enumeration via distinct error messages in password reset
+      root cause: updatePassword() reports '该账号不存在' when the supplied telephone matches no member and '验证码错误' when it does, before verifying the verification code. The two distinct, externally visible responses let an unauthenticated caller distinguish registered phone numbers from unregistered ones, unlike login(...
+    - ['f-0369'] :111-117 CWE-338 (CWE not accepted) gap=9 from=['shard-0173'] strict=TP of realvuln-mall-java-0066
+      title: Password-reset/registration verification code generated with non-cryptographic PRNG
+      root cause: generateAuthCode() builds the 6-digit SMS/verification code by appending six successive outputs of java.util.Random instead of a CSPRNG (e.g. SecureRandom). java.util.Random is a 48-bit LCG whose internal state can be recovered from a small number of observed outputs, so the codes used by registe...
+Map findings within 10 lines: 6
+    - ['f-0370'] :120-136 CWE-620 (CWE not accepted) gap=0 from=['refine-0004'] strict=FP in_final=False
+      title: Member password change is authorized only by a phone code for a caller-supplied phone, with no authenticated principal and no existing-credential proof
+      root cause: UmsMemberServiceImpl.updatePassword(String telephone, String password, String authCode) resolves the account to modify purely from the request parameter telephone (memberMapper.selectByExample ... andPhoneEqualTo(telephone)), then accepts the change after verifyAuthCode(authCode, telephone). It n...
+      Reduce: f-0370 rejected_other (not a distinct vulnerability; phone-code password reset is the intended flow and the weakness is covered by f-0369/f-...)
+    - ['f-0371'] :122-131 CWE-204 (CWE not accepted) gap=0 from=['shard-0173'] strict=TP of realvuln-mall-java-0050 in_final=True
+      Reduce: f-0371 accepted
+    - ['f-0372'] :129-136 CWE-307 (CWE not accepted) gap=0 from=['shard-0173'] strict=FP in_final=False
+      title: Verification code is never consumed or attempt-limited during password reset
+      root cause: After verifyAuthCode() succeeds, updatePassword() changes the password but does not delete/invalidate the cached code (only the member cache entry is removed) and there is no failure counter or rate limit around verifyAuthCode(). The same 6-digit code therefore stays valid and reusable for the wh...
+      Reduce: f-0372 rejected_duplicate (duplicate of f-0373); kept f-0373 at line 187 CWE-799 gap=51 accepted_cwe=False in_final=True
+    - ['f-0369'] :111-117 CWE-338 (CWE not accepted) gap=9 from=['shard-0173'] strict=FP in_final=True
+      Reduce: f-0369 accepted
+    - ['f-0365', 'f-0366', 'f-0367'] :110-118 CWE-330 (CWE not accepted) gap=10 from=['shard-0151', 'shard-0154', 'shard-0174'] strict=FP in_final=False
+      title: Security-sensitive SMS verification code generated with java.util.Random
+      root cause: The one-time code used for member registration and password reset is produced from java.util.Random, a non-cryptographic, predictable PRNG, and only six digits are generated, giving low entropy for a value that gates account takeover via updatePassword().
+      Reduce: f-0365 rejected_duplicate (duplicate of f-0369); kept f-0369 at line 111 CWE-338 gap=9 accepted_cwe=False in_final=True
+      Reduce: f-0366 rejected_duplicate (duplicate of f-0369); kept f-0369 at line 111 CWE-338 gap=9 accepted_cwe=False in_final=True
+      Reduce: f-0367 rejected_duplicate (duplicate of f-0369); kept f-0369 at line 111 CWE-338 gap=9 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0373'] :187-194 CWE-799 (CWE not accepted) gap=51 from=['shard-0171'] strict=FP
+      title: One-time verification code is never consumed, invalidated or rate-limited after a successful check
+      root cause: verifyAuthCode() only compares the submitted value against the cached value and returns a boolean; there is no deletion/rotation of the auth-code key on success and no attempt counter or throttling. The code therefore remains valid for the full configured expiry window (redis.expire.authCode = 90...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0373'] :187-194 CWE-799 (CWE not accepted) gap=51 from=['shard-0171'] strict=FP in_final=True
+      Reduce: f-0373 accepted
+    - ['f-0374'] :188-194 CWE-640 (CWE not accepted) gap=52 from=['shard-0151'] strict=FP in_final=False
+      title: Verification code is never invalidated after use and has no attempt limiting
+      root cause: verifyAuthCode() only reads the cached code and compares it with equals(); the code is neither consumed/deleted on successful verification nor invalidated after a password change, and no failure counter or rate limit exists. A leaked or observed code therefore remains reusable for the entire cach...
+      Reduce: f-0374 rejected_duplicate (duplicate of f-0373); kept f-0373 at line 187 CWE-799 gap=51 accepted_cwe=False in_final=True
+final findings in other files that name this file: 1
+    - ['f-0057'] mall-mbg/src/main/java/com/macro/mall/model/UmsMember.java:[89, 95] CWE-522 Credential hash exposed through serialization of member model
+      root cause: The generated UmsMember model stores the login credential in the plain `password` field (line 15-16) with a public getter/setter and no write-only or ignore annotation, so any response that serializes a full UmsMember object (e.g. the portal member-info end...
+evidence fingerprint: 51af72a3a02362cd
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0016
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-admin/src/main/resources/application.yml:46-46 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      42        - /favicon.ico
+      43        - /actuator/**
+      44        - /druid/**
+      45        - /admin/login
+  >   46        - /admin/register
+      47        - /admin/info
+      48        - /admin/logout
+      49        - /minio/upload
+      50        - /aliyun/oss/policy
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 39 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[40, 56]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[36, 56]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[36, 56]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[36, 56]] covers_label_lines=True
+    its answer: 5 finding(s), 1 in the label's file(s)
+      * lines [49, 49] CWE-306 File upload endpoint is excluded from authentication in the security whitelist
+  and 4 more reader(s): shard-0007(not assigned), shard-0008(not assigned), shard-0009(not assigned), shard-0010(not assigned)
+final findings within 10 lines: 1
+    - ['f-0043'] :49-49 CWE-306 (CWE not accepted) gap=3 from=['shard-0006'] strict=NS
+      title: File upload endpoint is excluded from authentication in the security whitelist
+      root cause: The secure.ignored.urls whitelist contains /minio/upload; the security filter chain permits every request matching those entries (and the dynamic authorization manager short-circuits to true for them), so the mutating MinioController.upload operation executes without any authentication or authori...
+Map findings within 10 lines: 1
+    - ['f-0043'] :49-49 CWE-306 (CWE not accepted) gap=3 from=['shard-0006'] strict=NS in_final=True
+      Reduce: f-0043 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0040'] :19-23 CWE-798 (CWE not accepted) gap=27 from=['shard-0034'] strict=FP
+      title: Hard-coded, static JWT signing secret shipped in application configuration
+      root cause: The HS signature key used to mint and verify admin tokens is a fixed literal committed to the repository (`secret: mall-admin-secret`) instead of being injected from an external secret store or generated per deployment. JwtTokenUtil derives its signing key directly from this property, so every de...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0039', 'f-0040', 'f-0041', 'f-0042'] :19-23 CWE-798 (CWE not accepted) gap=27 from=['shard-0034', 'shard-0178', 'shard-0183', 'shard-0184'] strict=FP in_final=True
+      Reduce: f-0039 rejected_duplicate (duplicate of f-0040); kept f-0040 at line 19 CWE-798 gap=27 accepted_cwe=False in_final=True
+      Reduce: f-0040 accepted
+      Reduce: f-0041 rejected_duplicate (duplicate of f-0040); kept f-0040 at line 19 CWE-798 gap=27 accepted_cwe=False in_final=True
+      Reduce: f-0042 rejected_duplicate (duplicate of f-0040); kept f-0040 at line 19 CWE-798 gap=27 accepted_cwe=False in_final=True
+    - ['f-0044'] :73-74 CWE-798 (CWE not accepted) gap=27 from=['refine-0003'] strict=FP in_final=False
+      title: Aliyun OSS AccessKey ID/Secret hard-coded in shipped application configuration
+      root cause: The OSS credentials used by OssConfig to build the OSSClient (and whose AccessKeyId is returned to callers by the policy endpoint) are static values committed in application.yml instead of being supplied from an external secret store or environment, so every deployment of this artifact uses the s...
+      Reduce: f-0044 rejected_other (source evidence shows placeholder 'test' values, not real credentials)
+final findings in other files that name this file: 13
+    - ['f-0003'] mall-admin/src/main/java/com/macro/mall/controller/MinioController.java:[64, 74] CWE-434 Unrestricted file upload: client filename and content type used directly as stored object and metadata
+      root cause: The upload handler copies the attacker-supplied MultipartFile original filename straight into the stored object name and reflects the client-declared content type into the object metadata, with no allow-list of extensions, no server-side content-type/MIME v...
+    - ['f-0016'] mall-admin/src/main/java/com/macro/mall/controller/UmsAdminController.java:[46, 55] CWE-306 Backend administrator self-registration is reachable without authentication
+      root cause: UmsAdminController.register persists a new administrator record (adminService.register) for any caller of POST /admin/register, and that path is explicitly listed in the security ignore list, so the request never passes through the JWT/authorization filter ...
+    - ['f-0025'] mall-admin/src/main/java/com/macro/mall/service/impl/OmsOrderReturnApplyServiceImpl.java:[42, 71] CWE-841 Return-application status transitions accepted without validating current state or transition precondition
+      root cause: updateStatus(Long id, OmsUpdateStatusParam statusParam) trusts the caller-supplied status value alone (status.equals(1)/equals(2)/equals(3)) and writes the new status, receive/approve metadata and return amount through updateByPrimaryKeySelective by primary...
+evidence fingerprint: 6169caf6dd46b143
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0023
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/AlipayServiceImpl.java:40-69 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      36      @Autowired
+      37      private OmsOrderMapper orderMapper;
+      38      @Autowired
+      39      private OmsPortalOrderService portalOrderService;
+  >   40      @Override
+  >   41      public String pay(AliPayParam aliPayParam) {
+  >   42          AlipayTradePagePayRequest request = new AlipayTradePagePayRequest();
+  >   43          if(StrUtil.isNotEmpty(alipayConfig.getNotifyUrl())){
+  >   44              //异步接收地址，公网可访问
+  >   45              request.setNotifyUrl(alipayConfig.getNotifyUrl());
+  >   46          }
+  >   47          if(StrUtil.isNotEmpty(alipayConfig.getReturnUrl())){
+  >   48              //同步跳转地址
+  >   49              request.setReturnUrl(alipayConfig.getReturnUrl());
+  >   50          }
+  >   51          //******必传参数******
+  >   52          JSONObject bizContent = new JSONObject();
+  >   53          //商户订单号，商家自定义，保持唯一性
+  >   54          bizContent.put("out_trade_no", aliPayParam.getOutTradeNo());
+  >   55          //支付金额，最小值0.01元
+  >   56          bizContent.put("total_amount", aliPayParam.getTotalAmount());
+  >   57          //订单标题，不可使用特殊符号
+  >   58          bizContent.put("subject", aliPayParam.getSubject());
+  >   59          //电脑网站支付场景固定传值FAST_INSTANT_TRADE_PAY
+  >   60          bizContent.put("product_code", "FAST_INSTANT_TRADE_PAY");
+  >   61          request.setBizContent(bizContent.toString());
+  >   62          String formHtml = null;
+  >   63          try {
+  >   64              formHtml = alipayClient.pageExecute(request).getBody();
+  >   65          } catch (AlipayApiException e) {
+  >   66              e.printStackTrace();
+  >   67          }
+  >   68          return formHtml;
+  >   69      }
+      70  
+      71      @Override
+      72      public String notify(Map<String, String> params) {
+      73          String result = "failure";
+plan: file_status=selected signals_in_file=8 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0155'] shards_near=['shard-0155']
+  selector rule-11: Response writing and output handling (alipay form HTML, error messages echoed to clients, SQLException message exposure) that could lead to XSS or informatio...
+  selector rule-18: Generic exception and error-handling paths that echo backend messages, and debug/printStackTrace usage that leaks internals to clients or logs.
+  shard shard-0155: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0155 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[30, 79]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [52, 61] CWE-472 Alipay payment request built from unvalidated client-supplied order number and amount
+      * lines [120, 124] CWE-345 Order marked as paid from a trade query without validating that the trade maps to the requested order or amount
+  shard-0014 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[30, 79]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0144 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[30, 79]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0145 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[30, 79]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [52, 61] CWE-472 Payment request built from client-supplied order number and amount instead of server-side order data
+  and 2 more reader(s): shard-0154(not assigned), shard-0165(not assigned)
+final findings within 10 lines: 1
+    - ['f-0325'] :52-61 CWE-472 (CWE not accepted) gap=0 from=['shard-0155'] strict=NS
+      title: Alipay payment request built from unvalidated client-supplied order number and amount
+      root cause: In pay() (and identically in webPay(), lines 144-153) the merchant order number (outTradeNo), the transaction amount (totalAmount) and the subject are taken verbatim from the AliPayParam request-bound object and copied into the Alipay bizContent. The service never loads the referenced OmsOrder, n...
+Map findings within 10 lines: 1
+    - ['f-0325', 'f-0326'] :52-61 CWE-472 (CWE not accepted) gap=0 from=['shard-0145', 'shard-0155'] strict=NS in_final=True
+      Reduce: f-0325 accepted
+      Reduce: f-0326 rejected_duplicate (duplicate of f-0325); kept f-0325 at line 52 CWE-472 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0327'] :120-124 CWE-345 (CWE not accepted) gap=51 from=['shard-0155'] strict=FP
+      title: Order marked as paid from a trade query without validating that the trade maps to the requested order or amount
+      root cause: query() accepts independent outTradeNo and tradeNo parameters, issues an AlipayTradeQueryRequest for whichever values the caller supplied, and on a TRADE_SUCCESS response immediately calls portalOrderService.paySuccessByOrderSn(outTradeNo, 1). The code does not check that the query was keyed on t...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0327'] :120-124 CWE-345 (CWE not accepted) gap=51 from=['shard-0155'] strict=FP in_final=True
+      Reduce: f-0327 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: abaeca92452368d4
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0025
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: mall-portal/src/main/resources/application.yml:37-37 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      33        - /sso/**
+      34        - /home/**
+      35        - /product/**
+      36        - /brand/**
+  >   37        - /alipay/**
+      38  
+      39  springdoc:
+      40    swagger-ui:
+      41      # 修改Swagger UI路径
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 21 worker(s); label lines fully returned to one worker: True
+  shard-0013 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[27, 47]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0144 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[27, 47]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0145 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[27, 47]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0147 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[27, 47]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0152(not assigned), shard-0154(not assigned), shard-0155(not assigned), shard-0157(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 14
+    - ['f-0003'] mall-admin/src/main/java/com/macro/mall/controller/MinioController.java:[64, 74] CWE-434 Unrestricted file upload: client filename and content type used directly as stored object and metadata
+      root cause: The upload handler copies the attacker-supplied MultipartFile original filename straight into the stored object name and reflects the client-declared content type into the object metadata, with no allow-list of extensions, no server-side content-type/MIME v...
+    - ['f-0016'] mall-admin/src/main/java/com/macro/mall/controller/UmsAdminController.java:[46, 55] CWE-306 Backend administrator self-registration is reachable without authentication
+      root cause: UmsAdminController.register persists a new administrator record (adminService.register) for any caller of POST /admin/register, and that path is explicitly listed in the security ignore list, so the request never passes through the JWT/authorization filter ...
+    - ['f-0025'] mall-admin/src/main/java/com/macro/mall/service/impl/OmsOrderReturnApplyServiceImpl.java:[42, 71] CWE-841 Return-application status transitions accepted without validating current state or transition precondition
+      root cause: updateStatus(Long id, OmsUpdateStatusParam statusParam) trusts the caller-supplied status value alone (status.equals(1)/equals(2)/equals(3)) and writes the new status, receive/approve metadata and return amount through updateByPrimaryKeySelective by primary...
+evidence fingerprint: 54ca9b267b02ece9
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0027
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/MemberCollectionServiceImpl.java:32-58 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      28      private MemberProductCollectionRepository productCollectionRepository;
+      29      @Autowired
+      30      private UmsMemberService memberService;
+      31  
+  >   32      @Override
+  >   33      public int add(MemberProductCollection productCollection) {
+  >   34          int count = 0;
+  >   35          if (productCollection.getProductId() == null) {
+  >   36              return 0;
+  >   37          }
+  >   38          UmsMember member = memberService.getCurrentMember();
+  >   39          productCollection.setMemberId(member.getId());
+  >   40          productCollection.setMemberNickname(member.getNickname());
+  >   41          productCollection.setMemberIcon(member.getIcon());
+  >   42          MemberProductCollection findCollection = productCollectionRepository.findByMemberIdAndProductId(productCollection.getMemberId(), productCollection.getProductId());
+  >   43          if (findCollection == null) {
+  >   44              if (sqlEnable) {
+  >   45                  PmsProduct product = productMapper.selectByPrimaryKey(productCollection.getProductId());
+  >   46                  if (product == null || product.getDeleteStatus() == 1) {
+  >   47                      return 0;
+  >   48                  }
+  >   49                  productCollection.setProductName(product.getName());
+  >   50                  productCollection.setProductSubTitle(product.getSubTitle());
+  >   51                  productCollection.setProductPrice(product.getPrice() + "");
+  >   52                  productCollection.setProductPic(product.getPic());
+  >   53              }
+  >   54              productCollectionRepository.save(productCollection);
+  >   55              count = 1;
+  >   56          }
+  >   57          return count;
+  >   58      }
+      59  
+      60      @Override
+      61      public int delete(Long productId) {
+      62          UmsMember member = memberService.getCurrentMember();
+plan: file_status=selected signals_in_file=7 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0157', 'shard-0158'] shards_near=['shard-0157', 'shard-0158']
+  selector rule-14: Object-bound request parameters that are copied wholesale into persistence entities (mass assignment / missing ownership checks) in portal controllers and se...
+  selector rule-2: Any remaining ${} occurrences in mapper XML or annotation strings, including format-style concatenation, to catch subtler injection points missed by named pa...
+  shard shard-0157: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+  shard shard-0158: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0157 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[22, 68]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [39, 54] CWE-915 Client-supplied document id accepted when saving product collection (mass assignment of Mongo @Id)
+  shard-0158 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[22, 68]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0146 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[22, 68]] covers_label_lines=True
+    its answer: 5 finding(s), 1 in the label's file(s)
+      * lines [33, 58] CWE-915 Product-collection add keeps the client-supplied document id when saving
+final findings within 10 lines: 1
+    - ['f-0330'] :39-54 CWE-915 (CWE not accepted) gap=0 from=['shard-0157'] strict=FP
+      title: Client-supplied document id accepted when saving product collection (mass assignment of Mongo @Id)
+      root cause: add(MemberProductCollection) takes the request-body-bound entity, sets only memberId/memberNickname/memberIcon and then calls productCollectionRepository.save(...). The @Id `id` field is attacker-controllable and never cleared, so the persistence layer will treat the supplied value as an existing...
+Map findings within 10 lines: 2
+    - ['f-0329'] :33-58 CWE-915 (CWE not accepted) gap=0 from=['shard-0146'] strict=FP in_final=False
+      title: Product-collection add keeps the client-supplied document id when saving
+      root cause: add() overwrites memberId/memberNickname/memberIcon and (when sqlEnable) the product snapshot, but never clears the attacker-controllable 'id' field before productCollectionRepository.save(productCollection). Since 'id' is the MongoDB document identity, a body-supplied id causes an upsert/replace...
+      Reduce: f-0329 rejected_duplicate (duplicate of f-0330); kept f-0330 at line 39 CWE-915 gap=0 accepted_cwe=False in_final=True
+    - ['f-0330'] :39-54 CWE-915 (CWE not accepted) gap=0 from=['shard-0157'] strict=FP in_final=True
+      Reduce: f-0330 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 255e2f2e23cd20c2
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0028
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/MemberAttentionServiceImpl.java:34-61 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      30      private MemberBrandAttentionRepository memberBrandAttentionRepository;
+      31      @Autowired
+      32      private UmsMemberService memberService;
+      33  
+  >   34      @Override
+  >   35      public int add(MemberBrandAttention memberBrandAttention) {
+  >   36          int count = 0;
+  >   37          if(memberBrandAttention.getBrandId()==null){
+  >   38              return 0;
+  >   39          }
+  >   40          UmsMember member = memberService.getCurrentMember();
+  >   41          memberBrandAttention.setMemberId(member.getId());
+  >   42          memberBrandAttention.setMemberNickname(member.getNickname());
+  >   43          memberBrandAttention.setMemberIcon(member.getIcon());
+  >   44          memberBrandAttention.setCreateTime(new Date());
+  >   45          MemberBrandAttention findAttention = memberBrandAttentionRepository.findByMemberIdAndBrandId(memberBrandAttention.getMemberId(), memberBrandAttention.getBrandId());
+  >   46          if (findAttention == null) {
+  >   47              if(sqlEnable){
+  >   48                  PmsBrand brand = brandMapper.selectByPrimaryKey(memberBrandAttention.getBrandId());
+  >   49                  if(brand==null){
+  >   50                      return 0;
+  >   51                  }else{
+  >   52                      memberBrandAttention.setBrandCity(null);
+  >   53                      memberBrandAttention.setBrandName(brand.getName());
+  >   54                      memberBrandAttention.setBrandLogo(brand.getLogo());
+  >   55                  }
+  >   56              }
+  >   57              memberBrandAttentionRepository.save(memberBrandAttention);
+  >   58              count = 1;
+  >   59          }
+  >   60          return count;
+  >   61      }
+      62  
+      63      @Override
+      64      public int delete(Long brandId) {
+      65          UmsMember member = memberService.getCurrentMember();
+plan: file_status=selected signals_in_file=7 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0156', 'shard-0157'] shards_near=['shard-0156', 'shard-0157']
+  selector rule-14: Object-bound request parameters that are copied wholesale into persistence entities (mass assignment / missing ownership checks) in portal controllers and se...
+  selector rule-2: Any remaining ${} occurrences in mapper XML or annotation strings, including format-style concatenation, to catch subtler injection points missed by named pa...
+  shard shard-0156: status=complete outcome=accepted turns=15 wrap_up=False unresolved=[]
+  shard shard-0157: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0156 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[24, 71]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0157 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[24, 71]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [41, 57] CWE-915 Client-supplied document id accepted when saving brand attention (mass assignment of Mongo @Id)
+  shard-0145 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[24, 71]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 1
+    - ['f-0328'] :41-57 CWE-915 (CWE not accepted) gap=0 from=['shard-0157'] strict=FP
+      title: Client-supplied document id accepted when saving brand attention (mass assignment of Mongo @Id)
+      root cause: add(MemberBrandAttention) receives the whole request-body-bound entity and only overwrites the ownership fields (memberId, memberNickname, memberIcon, createTime) before calling memberBrandAttentionRepository.save(...). The entity's @Id `id` field is bound from client input and is never reset to ...
+Map findings within 10 lines: 1
+    - ['f-0328'] :41-57 CWE-915 (CWE not accepted) gap=0 from=['shard-0157'] strict=FP in_final=True
+      Reduce: f-0328 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 6d1ad0eb2add4d00
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0033
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/AlipayServiceImpl.java:99-130 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      95          return result;
+      96      }
+      97  
+      98      @Override
+  >   99      public String query(String outTradeNo, String tradeNo) {
+  >  100          AlipayTradeQueryRequest request = new AlipayTradeQueryRequest();
+  >  101          //******必传参数******
+  >  102          JSONObject bizContent = new JSONObject();
+  >  103          //设置查询参数，out_trade_no和trade_no至少传一个
+  >  104          if(StrUtil.isNotEmpty(outTradeNo)){
+  >  105              bizContent.put("out_trade_no",outTradeNo);
+  >  106          }
+  >  107          if(StrUtil.isNotEmpty(tradeNo)){
+  >  108              bizContent.put("trade_no",tradeNo);
+  >  109          }
+  >  110          //交易结算信息: trade_settle_info
+  >  111          String[] queryOptions = {"trade_settle_info"};
+  >  112          bizContent.put("query_options", queryOptions);
+  >  113          request.setBizContent(bizContent.toString());
+  >  114          AlipayTradeQueryResponse response = null;
+  >  115          try {
+  >  116              response = alipayClient.execute(request);
+  >  117          } catch (AlipayApiException e) {
+  >  118              log.error("查询支付宝账单异常！",e);
+  >  119          }
+  >  120          if(response.isSuccess()){
+  >  121              log.info("查询支付宝账单成功！");
+  >  122              if("TRADE_SUCCESS".equals(response.getTradeStatus())){
+  >  123                  portalOrderService.paySuccessByOrderSn(outTradeNo,1);
+  >  124              }
+  >  125          } else {
+  >  126              log.error("查询支付宝账单失败！");
+  >  127          }
+  >  128          //交易状态：WAIT_BUYER_PAY（交易创建，等待买家付款）、TRADE_CLOSED（未付款交易超时关闭，或支付完成后全额退款）、TRADE_SUCCESS（交易支付成功）、TRADE_FINISHED（交易结束，不可退款）
+  >  129          return response.getTradeStatus();
+  >  130      }
+     131  
+     132      @Override
+     133      public String webPay(AliPayParam aliPayParam) {
+     134          AlipayTradeWapPayRequest request = new AlipayTradeWapPayRequest ();
+plan: file_status=selected signals_in_file=8 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0155'] shards_near=['shard-0155']
+  selector rule-15: Business-logic authorization gaps on order operations: pay-success callbacks, order cancellation and return-apply creation keyed only by client-supplied orde...
+  shard shard-0155: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0155 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[89, 140]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [52, 61] CWE-472 Alipay payment request built from unvalidated client-supplied order number and amount
+      * lines [120, 124] CWE-345 Order marked as paid from a trade query without validating that the trade maps to the requested order or amount
+  shard-0145 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[89, 140]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [52, 61] CWE-472 Payment request built from client-supplied order number and amount instead of server-side order data
+  shard-0154 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[89, 139]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0165 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[89, 140]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 1
+    - ['f-0327'] :120-124 CWE-345 (CWE not accepted) gap=0 from=['shard-0155'] strict=FP
+      title: Order marked as paid from a trade query without validating that the trade maps to the requested order or amount
+      root cause: query() accepts independent outTradeNo and tradeNo parameters, issues an AlipayTradeQueryRequest for whichever values the caller supplied, and on a TRADE_SUCCESS response immediately calls portalOrderService.paySuccessByOrderSn(outTradeNo, 1). The code does not check that the query was keyed on t...
+Map findings within 10 lines: 1
+    - ['f-0327'] :120-124 CWE-345 (CWE not accepted) gap=0 from=['shard-0155'] strict=FP in_final=True
+      Reduce: f-0327 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0325'] :52-61 CWE-472 (CWE not accepted) gap=47 from=['shard-0155'] strict=NS
+      title: Alipay payment request built from unvalidated client-supplied order number and amount
+      root cause: In pay() (and identically in webPay(), lines 144-153) the merchant order number (outTradeNo), the transaction amount (totalAmount) and the subject are taken verbatim from the AliPayParam request-bound object and copied into the Alipay bizContent. The service never loads the referenced OmsOrder, n...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0325', 'f-0326'] :52-61 CWE-472 (CWE not accepted) gap=47 from=['shard-0145', 'shard-0155'] strict=NS in_final=True
+      Reduce: f-0325 accepted
+      Reduce: f-0326 rejected_duplicate (duplicate of f-0325); kept f-0325 at line 52 CWE-472 gap=47 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: abaeca92452368d4
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0043
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsPortalOrderServiceImpl.java:235-240 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     231          if (orderParam.getCouponId() != null) {
+     232              updateCouponStatus(orderParam.getCouponId(), currentMember.getId(), 1);
+     233          }
+     234          //如使用积分需要扣除积分
+  >  235          if (orderParam.getUseIntegration() != null) {
+  >  236              order.setUseIntegration(orderParam.getUseIntegration());
+  >  237              if(currentMember.getIntegration()==null){
+  >  238                  currentMember.setIntegration(0);
+  >  239              }
+  >  240              memberService.updateIntegration(currentMember.getId(), currentMember.getIntegration() - orderParam.getUseIntegration());
+     241          }
+     242          //删除购物车中的下单商品
+     243          deleteCartItemList(cartPromotionItemList, currentMember);
+     244          //发送延迟消息取消订单
+plan: file_status=selected signals_in_file=64 signals_within_10=1 nearest_signal_gap=5 shards=['shard-0159', 'shard-0160', 'shard-0161', 'shard-0162', 'shard-0163', 'shard-0164'] shards_near=['shard-0160']
+  selector rule-15: Business-logic authorization gaps on order operations: pay-success callbacks, order cancellation and return-apply creation keyed only by client-supplied orde...
+  shard shard-0160: status=complete outcome=accepted turns=19 wrap_up=False unresolved=[]
+reads within 10 lines: 14 worker(s); label lines fully returned to one worker: True
+  shard-0160 (map, assigned) status=complete/accepted turns=19 wrap_up=False read [[225, 250]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [253, 263] CWE-639 Order payment status can be set for an arbitrary order id (missing ownership check)
+      * lines [297, 309] CWE-639 User-initiated order cancellation does not verify order ownership
+      * lines [396, 404] CWE-639 Order detail lookup by id lacks ownership check (IDOR)
+  shard-0059 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[225, 250]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0147 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[225, 250]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0148 (map, NOT assigned) status=complete/accepted turns=10 wrap_up=False read [[245, 250]] covers_label_lines=False
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [297, 309] CWE-639 User-facing order cancellation performs state changes on arbitrary order IDs without ownership check
+      * lines [396, 397] CWE-639 Order detail endpoint returns any order by ID without ownership check (IDOR)
+  and 4 more reader(s): shard-0149(not assigned), shard-0152(not assigned), shard-0153(not assigned), shard-0154(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0344'] :253-264 CWE-639 (CWE not accepted) gap=13 from=['shard-0161'] strict=FP
+      title: Order payment status can be set for any orderId without ownership/authorization check
+      root cause: paySuccess(orderId, payType) builds a bare OmsOrder with only the caller-supplied id and writes status=1/paymentTime/payType/service-derived stock deductions via orderMapper.updateByPrimaryKeySelective and portalOrderDao.updateSkuStock. Unlike confirmReceiveOrder and deleteOrder in the same class...
+    - ['f-0350'] :297-309 CWE-639 (CWE not accepted) gap=57 from=['shard-0162'] strict=TP of realvuln-mall-java-0002
+      title: Order cancellation lacks ownership (authorization) check on caller-supplied orderId
+      root cause: cancelOrder(Long orderId) is reachable from OmsPortalOrderController.cancelUserOrder with an unvalidated, user-supplied orderId. The lookup criteria only filters on id/status/deleteStatus and never compares the order's memberId against memberService.getCurrentMember(), unlike confirmReceiveOrder ...
+    - ['f-0353'] :305-323 CWE-362 (CWE not accepted) gap=65 from=['shard-0163'] strict=NS
+      title: Non-atomic order-status transition and read-modify-write integration refund in cancelOrder
+      root cause: The 'pending payment -> cancelled' transition is implemented as a separate read (selectByExample with status=0) followed by an unconditional updateByPrimaryKeySelective, and the integration refund is computed in application code as member.getIntegration() + useIntegration before being written bac...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0341'] :252-265 CWE-639 (CWE not accepted) gap=12 from=['shard-0153'] strict=FP in_final=False
+      title: Payment-success operation trusts caller-supplied orderId without ownership or payment verification
+      root cause: paySuccess(orderId, payType) builds an OmsOrder from the client-supplied orderId and directly writes status=1 (paid), paymentTime and payType via updateByPrimaryKeySelective, then settles stock. Neither the current member's ownership of the order nor the order's existing status nor any verified p...
+      Reduce: f-0341 rejected_duplicate (duplicate of f-0344); kept f-0344 at line 253 CWE-639 gap=13 accepted_cwe=False in_final=True
+    - ['f-0342'] :252-265 CWE-862 (CWE not accepted) gap=12 from=['shard-0149'] strict=FP in_final=False
+      title: Payment-success transition applied to an arbitrary order id without ownership or payment verification
+      root cause: paySuccess(orderId, payType) sets status=1, payment time and pay type from request parameters and then converts locked stock to real stock via portalOrderDao.updateSkuStock; the endpoint mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderController.java:48-53 accepts orderId...
+      Reduce: f-0342 rejected_duplicate (duplicate of f-0344); kept f-0344 at line 253 CWE-639 gap=13 accepted_cwe=False in_final=True
+final findings in other files that name this file: 9
+    - ['f-0118'] mall-mbg/src/main/resources/com/macro/mall/mapper/OmsOrderMapper.xml:[128, 128] CWE-89 MyBatis ORDER BY clause interpolated from OmsOrderExample.orderByClause without validation
+      root cause: `order by ${orderByClause}` is textually interpolated; the Example holds an unvalidated String field (OmsOrderExample.setOrderByClause) so any value placed there is appended to the SQL. Callers in this repository only pass literals (OmsPortalOrderServiceImp...
+    - ['f-0318'] mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderController.java:[49, 52] CWE-862 Order payment state can be set by the client without ownership or payment verification
+      root cause: The portal exposes a user-callable endpoint (/order/paySuccess) that takes an orderId from the request and calls portalOrderService.paySuccess(orderId, payType). The service implementation (OmsPortalOrderServiceImpl.java:253-265) builds a new OmsOrder with ...
+    - ['f-0319'] mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderController.java:[65, 68] CWE-639 Order cancellation accepts any order id without verifying the order belongs to the caller
+      root cause: The cancelOrder endpoint takes a raw orderId parameter and forwards it to portalOrderService.sendDelayMessageCancelOrder(orderId). The downstream path (OmsPortalOrderServiceImpl.java:328-334 and cancelOrder():297-325) looks the order up solely by id and sta...
+evidence fingerprint: 50f6323106af24d7
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0044
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: mall-admin/src/main/java/com/macro/mall/service/impl/OmsOrderServiceImpl.java:61-66 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      57          return count;
+      58      }
+      59  
+      60      @Override
+  >   61      public int close(List<Long> ids, String note) {
+  >   62          OmsOrder record = new OmsOrder();
+  >   63          record.setStatus(4);
+  >   64          OmsOrderExample example = new OmsOrderExample();
+  >   65          example.createCriteria().andDeleteStatusEqualTo(0).andIdIn(ids);
+  >   66          int count = orderMapper.updateByExampleSelective(record, example);
+      67          List<OmsOrderOperateHistory> historyList = ids.stream().map(orderId -> {
+      68              OmsOrderOperateHistory history = new OmsOrderOperateHistory();
+      69              history.setOrderId(orderId);
+      70              history.setCreateTime(new Date());
+plan: file_status=selected signals_in_file=2 signals_within_10=2 nearest_signal_gap=1 shards=['shard-0025'] shards_near=['shard-0025']
+  selector rule-15: Business-logic authorization gaps on order operations: pay-success callbacks, order cancellation and return-apply creation keyed only by client-supplied orde...
+  shard shard-0025: status=complete outcome=accepted turns=33 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0025 (map, assigned) status=complete/accepted turns=33 wrap_up=False read [[51, 76]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  refine-0001 (feedback, NOT assigned) status=complete/accepted turns=27 wrap_up=False read [[51, 76]] covers_label_lines=True
+    question: Which generated MyBatis Example mappers beyond the ones already reported still interpolate ${criterion.condition} and ${orderByClause} into SQL, and can any request-reachable code path in mall-admin or mall-portal supply a Criterion or o...
+    its answer: 8 finding(s), 0 in the label's file(s)
+  shard-0021 (map, NOT assigned) status=complete/accepted turns=46 wrap_up=False read [[51, 76]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0024 (map, NOT assigned) status=complete/accepted turns=19 wrap_up=False read [[51, 76]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0051(not assigned), shard-0087(not assigned), shard-0088(not assigned), shard-0089(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0114'] mall-mbg/src/main/resources/com/macro/mall/mapper/OmsOrderMapper.xml:[58, 67] CWE-89 Unparameterized SQL predicate interpolation (${criterion.condition}) in OmsOrderMapper Example_Where_Clause
+      root cause: The shared <sql id="Example_Where_Clause"> fragment emits Criterion SQL text verbatim via ${criterion.condition} (lines 58, 61, 64, 67) instead of a bound parameter, and the same pattern is duplicated in Update_By_Example_Where_Clause (lines 87, 90, 93, 96)...
+evidence fingerprint: afab509aedfaea7d
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0045
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/UmsMemberServiceImpl.java:188-194 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     184          return jwtTokenUtil.refreshHeadToken(token);
+     185      }
+     186  
+     187      //对输入的验证码进行校验
+  >  188      private boolean verifyAuthCode(String authCode, String telephone){
+  >  189          if(StrUtil.isEmpty(authCode)){
+  >  190              return false;
+  >  191          }
+  >  192          String realAuthCode = memberCacheService.getAuthCode(telephone);
+  >  193          return authCode.equals(realAuthCode);
+  >  194      }
+     195  
+     196  }
+plan: file_status=selected signals_in_file=36 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0171', 'shard-0172', 'shard-0173', 'shard-0174'] shards_near=['shard-0174']
+  selector rule-16: Password and credential handling: encoding, comparison, logging of secrets and admin/member profile update paths that may return or accept password fields.
+  shard shard-0174: status=complete outcome=accepted turns=20 wrap_up=False unresolved=[]
+reads within 10 lines: 10 worker(s); label lines fully returned to one worker: True
+  shard-0171 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[178, 196]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [187, 194] CWE-799 One-time verification code is never consumed, invalidated or rate-limited after a successful check
+  shard-0172 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[178, 196]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [112, 115] CWE-330 Security-sensitive SMS verification code generated with non-cryptographic PRNG java.util.Random
+  shard-0173 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[178, 196]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [111, 117] CWE-338 Password-reset/registration verification code generated with non-cryptographic PRNG
+      * lines [122, 131] CWE-204 Account enumeration via distinct error messages in password reset
+      * lines [129, 136] CWE-307 Verification code is never consumed or attempt-limited during password reset
+  shard-0071 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[178, 196]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0151(not assigned), shard-0154(not assigned), shard-0167(not assigned), shard-0168(not assigned)
+final findings within 10 lines: 1
+    - ['f-0373'] :187-194 CWE-799 (CWE not accepted) gap=1 from=['shard-0171'] strict=FP
+      title: One-time verification code is never consumed, invalidated or rate-limited after a successful check
+      root cause: verifyAuthCode() only compares the submitted value against the cached value and returns a boolean; there is no deletion/rotation of the auth-code key on success and no attempt counter or throttling. The code therefore remains valid for the full configured expiry window (redis.expire.authCode = 90...
+Map findings within 10 lines: 2
+    - ['f-0374'] :188-194 CWE-640 (CWE not accepted) gap=0 from=['shard-0151'] strict=FP in_final=False
+      title: Verification code is never invalidated after use and has no attempt limiting
+      root cause: verifyAuthCode() only reads the cached code and compares it with equals(); the code is neither consumed/deleted on successful verification nor invalidated after a password change, and no failure counter or rate limit exists. A leaked or observed code therefore remains reusable for the entire cach...
+      Reduce: f-0374 rejected_duplicate (duplicate of f-0373); kept f-0373 at line 187 CWE-799 gap=1 accepted_cwe=False in_final=True
+    - ['f-0373'] :187-194 CWE-799 (CWE not accepted) gap=1 from=['shard-0171'] strict=FP in_final=True
+      Reduce: f-0373 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0371'] :122-131 CWE-204 (CWE not accepted) gap=66 from=['shard-0173'] strict=TP of realvuln-mall-java-0050
+      title: Account enumeration via distinct error messages in password reset
+      root cause: updatePassword() reports '该账号不存在' when the supplied telephone matches no member and '验证码错误' when it does, before verifying the verification code. The two distinct, externally visible responses let an unauthenticated caller distinguish registered phone numbers from unregistered ones, unlike login(...
+    - ['f-0369'] :111-117 CWE-338 (CWE not accepted) gap=77 from=['shard-0173'] strict=TP of realvuln-mall-java-0066
+      title: Password-reset/registration verification code generated with non-cryptographic PRNG
+      root cause: generateAuthCode() builds the 6-digit SMS/verification code by appending six successive outputs of java.util.Random instead of a CSPRNG (e.g. SecureRandom). java.util.Random is a 48-bit LCG whose internal state can be recovered from a small number of observed outputs, so the codes used by registe...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0372'] :129-136 CWE-307 (accepted CWE) gap=59 from=['shard-0173'] strict=FP in_final=False
+      title: Verification code is never consumed or attempt-limited during password reset
+      root cause: After verifyAuthCode() succeeds, updatePassword() changes the password but does not delete/invalidate the cached code (only the member cache entry is removed) and there is no failure counter or rate limit around verifyAuthCode(). The same 6-digit code therefore stays valid and reusable for the wh...
+      Reduce: f-0372 rejected_duplicate (duplicate of f-0373); kept f-0373 at line 187 CWE-799 gap=1 accepted_cwe=False in_final=True
+    - ['f-0371'] :122-131 CWE-204 (CWE not accepted) gap=66 from=['shard-0173'] strict=TP of realvuln-mall-java-0050 in_final=True
+      Reduce: f-0371 accepted
+final findings in other files that name this file: 1
+    - ['f-0057'] mall-mbg/src/main/java/com/macro/mall/model/UmsMember.java:[89, 95] CWE-522 Credential hash exposed through serialization of member model
+      root cause: The generated UmsMember model stores the login credential in the plain `password` field (line 15-16) with a public getter/setter and no write-only or ignore annotation, so any response that serializes a full UmsMember object (e.g. the portal member-info end...
+evidence fingerprint: 51af72a3a02362cd
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0046
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_is_other_labels_match
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/UmsMemberServiceImpl.java:121-134 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-mall-java-0015 lines 120-136 CWE-840 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: realvuln-mall-java-0050 lines 126-126 CWE-204 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: realvuln-mall-java-0066 lines 112-114 CWE-338 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     117          return sb.toString();
+     118      }
+     119  
+     120      @Override
+  >  121      public void updatePassword(String telephone, String password, String authCode) {
+  >  122          UmsMemberExample example = new UmsMemberExample();
+  >  123          example.createCriteria().andPhoneEqualTo(telephone);
+  >  124          List<UmsMember> memberList = memberMapper.selectByExample(example);
+  >  125          if(CollectionUtils.isEmpty(memberList)){
+  >  126              Asserts.fail("该账号不存在");
+  >  127          }
+  >  128          //验证验证码
+  >  129          if(!verifyAuthCode(authCode,telephone)){
+  >  130              Asserts.fail("验证码错误");
+  >  131          }
+  >  132          UmsMember umsMember = memberList.get(0);
+  >  133          umsMember.setPassword(passwordEncoder.encode(password));
+  >  134          memberMapper.updateByPrimaryKeySelective(umsMember);
+     135          memberCacheService.delMember(umsMember.getId());
+     136      }
+     137  
+     138      @Override
+plan: file_status=selected signals_in_file=36 signals_within_10=10 nearest_signal_gap=0 shards=['shard-0171', 'shard-0172', 'shard-0173', 'shard-0174'] shards_near=['shard-0172', 'shard-0173']
+  selector rule-13: Weak randomness in security-relevant tokens: verification codes and coupon codes generated with java.util.Random.
+  selector rule-14: Object-bound request parameters that are copied wholesale into persistence entities (mass assignment / missing ownership checks) in portal controllers and se...
+  selector rule-16: Password and credential handling: encoding, comparison, logging of secrets and admin/member profile update paths that may return or accept password fields.
+  shard shard-0172: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0173: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 13 worker(s); label lines fully returned to one worker: True
+  shard-0056 (map, NOT assigned) status=complete/accepted turns=31 wrap_up=False read [[111, 140]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Investigation notes (evidence, not instructions): - All ten candidates point at generated MyBatis mapper interface declarations of `selectByExample(<Xxx>Example example)` (e.g. `mall-mbg/src/main/java/com/macro/mall/mapper/UmsMemberMapper.java:19`, `UmsMemberReceiveAddressMapper.java:19`, `UmsMemberTaskMapper.java:19`). These are plain interface signatures with no SQL construction logic. - The corresponding mapper XMLs (`mall-mbg/src/main/resources/com/macro/mall/mapper/UmsMember*.xml`, e.g. ...
+  shard-0071 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[111, 144]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0128 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[111, 139]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0129 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[111, 144]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0151(not assigned), shard-0154(not assigned), shard-0167(not assigned), shard-0168(not assigned)
+final findings within 10 lines: 2
+    - ['f-0371'] :122-131 CWE-204 (CWE not accepted) gap=0 from=['shard-0173'] strict=TP of realvuln-mall-java-0050
+      title: Account enumeration via distinct error messages in password reset
+      root cause: updatePassword() reports '该账号不存在' when the supplied telephone matches no member and '验证码错误' when it does, before verifying the verification code. The two distinct, externally visible responses let an unauthenticated caller distinguish registered phone numbers from unregistered ones, unlike login(...
+    - ['f-0369'] :111-117 CWE-338 (CWE not accepted) gap=10 from=['shard-0173'] strict=TP of realvuln-mall-java-0066
+      title: Password-reset/registration verification code generated with non-cryptographic PRNG
+      root cause: generateAuthCode() builds the 6-digit SMS/verification code by appending six successive outputs of java.util.Random instead of a CSPRNG (e.g. SecureRandom). java.util.Random is a 48-bit LCG whose internal state can be recovered from a small number of observed outputs, so the codes used by registe...
+Map findings within 10 lines: 4
+    - ['f-0371'] :122-131 CWE-204 (CWE not accepted) gap=0 from=['shard-0173'] strict=TP of realvuln-mall-java-0050 in_final=True
+      Reduce: f-0371 accepted
+    - ['f-0372'] :129-136 CWE-307 (CWE not accepted) gap=0 from=['shard-0173'] strict=FP in_final=False
+      title: Verification code is never consumed or attempt-limited during password reset
+      root cause: After verifyAuthCode() succeeds, updatePassword() changes the password but does not delete/invalidate the cached code (only the member cache entry is removed) and there is no failure counter or rate limit around verifyAuthCode(). The same 6-digit code therefore stays valid and reusable for the wh...
+      Reduce: f-0372 rejected_duplicate (duplicate of f-0373); kept f-0373 at line 187 CWE-799 gap=53 accepted_cwe=False in_final=True
+    - ['f-0370'] :120-136 CWE-620 (CWE not accepted) gap=1 from=['refine-0004'] strict=FP in_final=False
+      title: Member password change is authorized only by a phone code for a caller-supplied phone, with no authenticated principal and no existing-credential proof
+      root cause: UmsMemberServiceImpl.updatePassword(String telephone, String password, String authCode) resolves the account to modify purely from the request parameter telephone (memberMapper.selectByExample ... andPhoneEqualTo(telephone)), then accepts the change after verifyAuthCode(authCode, telephone). It n...
+      Reduce: f-0370 rejected_other (not a distinct vulnerability; phone-code password reset is the intended flow and the weakness is covered by f-0369/f-...)
+    - ['f-0369'] :111-117 CWE-338 (CWE not accepted) gap=10 from=['shard-0173'] strict=FP in_final=True
+      Reduce: f-0369 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0373'] :187-194 CWE-799 (CWE not accepted) gap=53 from=['shard-0171'] strict=FP
+      title: One-time verification code is never consumed, invalidated or rate-limited after a successful check
+      root cause: verifyAuthCode() only compares the submitted value against the cached value and returns a boolean; there is no deletion/rotation of the auth-code key on success and no attempt counter or throttling. The code therefore remains valid for the full configured expiry window (redis.expire.authCode = 90...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0365', 'f-0366', 'f-0367'] :110-118 CWE-330 (CWE not accepted) gap=11 from=['shard-0151', 'shard-0154', 'shard-0174'] strict=FP in_final=False
+      title: Security-sensitive SMS verification code generated with java.util.Random
+      root cause: The one-time code used for member registration and password reset is produced from java.util.Random, a non-cryptographic, predictable PRNG, and only six digits are generated, giving low entropy for a value that gates account takeover via updatePassword().
+      Reduce: f-0365 rejected_duplicate (duplicate of f-0369); kept f-0369 at line 111 CWE-338 gap=10 accepted_cwe=False in_final=True
+      Reduce: f-0366 rejected_duplicate (duplicate of f-0369); kept f-0369 at line 111 CWE-338 gap=10 accepted_cwe=False in_final=True
+      Reduce: f-0367 rejected_duplicate (duplicate of f-0369); kept f-0369 at line 111 CWE-338 gap=10 accepted_cwe=False in_final=True
+    - ['f-0368'] :110-118 CWE-338 (CWE not accepted) gap=11 from=['shard-0150'] strict=TP of realvuln-mall-java-0066 in_final=False
+      title: Use of non-cryptographic PRNG (java.util.Random) to generate account verification codes
+      root cause: generateAuthCode() builds a 6-digit security token with java.util.Random rather than a cryptographically secure generator, and verifyAuthCode()/register/updatePassword apply no attempt counter or rate limiting, so the code space is small and generated from a predictable PRNG state.
+      Reduce: f-0368 rejected_duplicate (duplicate of f-0369); kept f-0369 at line 111 CWE-338 gap=10 accepted_cwe=False in_final=True
+final findings in other files that name this file: 1
+    - ['f-0057'] mall-mbg/src/main/java/com/macro/mall/model/UmsMember.java:[89, 95] CWE-522 Credential hash exposed through serialization of member model
+      root cause: The generated UmsMember model stores the login credential in the plain `password` field (line 15-16) with a public getter/setter and no write-only or ignore annotation, so any response that serializes a full UmsMember object (e.g. the portal member-info end...
+evidence fingerprint: 51af72a3a02362cd
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0047
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/OmsPortalOrderServiceImpl.java:252-265 class=cwe_841 primary=CWE-841 accepted=CWE-841
+label description: Reviewed Java source location for CWE-841; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     248          result.put("orderItemList", orderItemList);
+     249          return result;
+     250      }
+     251  
+  >  252      @Override
+  >  253      public Integer paySuccess(Long orderId, Integer payType) {
+  >  254          //修改订单支付状态
+  >  255          OmsOrder order = new OmsOrder();
+  >  256          order.setId(orderId);
+  >  257          order.setStatus(1);
+  >  258          order.setPaymentTime(new Date());
+  >  259          order.setPayType(payType);
+  >  260          orderMapper.updateByPrimaryKeySelective(order);
+  >  261          //恢复所有下单商品的锁定库存，扣减真实库存
+  >  262          OmsOrderDetail orderDetail = portalOrderDao.getDetail(orderId);
+  >  263          int count = portalOrderDao.updateSkuStock(orderDetail.getOrderItemList());
+  >  264          return count;
+  >  265      }
+     266  
+     267      @Override
+     268      public Integer cancelTimeOutOrder() {
+     269          Integer count=0;
+plan: file_status=selected signals_in_file=64 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0159', 'shard-0160', 'shard-0161', 'shard-0162', 'shard-0163', 'shard-0164'] shards_near=['shard-0160', 'shard-0161']
+  selector rule-15: Business-logic authorization gaps on order operations: pay-success callbacks, order cancellation and return-apply creation keyed only by client-supplied orde...
+  shard shard-0160: status=complete outcome=accepted turns=19 wrap_up=False unresolved=[]
+  shard shard-0161: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 14 worker(s); label lines fully returned to one worker: True
+  shard-0160 (map, assigned) status=complete/accepted turns=19 wrap_up=False read [[242, 275]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [253, 263] CWE-639 Order payment status can be set for an arbitrary order id (missing ownership check)
+      * lines [297, 309] CWE-639 User-initiated order cancellation does not verify order ownership
+      * lines [396, 404] CWE-639 Order detail lookup by id lacks ownership check (IDOR)
+  shard-0059 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[242, 275]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0147 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[242, 257]] covers_label_lines=False
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0148 (map, NOT assigned) status=complete/accepted turns=10 wrap_up=False read [[245, 275]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [297, 309] CWE-639 User-facing order cancellation performs state changes on arbitrary order IDs without ownership check
+      * lines [396, 397] CWE-639 Order detail endpoint returns any order by ID without ownership check (IDOR)
+  and 4 more reader(s): shard-0149(not assigned), shard-0152(not assigned), shard-0153(not assigned), shard-0154(not assigned)
+final findings within 10 lines: 1
+    - ['f-0344'] :253-264 CWE-639 (CWE not accepted) gap=0 from=['shard-0161'] strict=FP
+      title: Order payment status can be set for any orderId without ownership/authorization check
+      root cause: paySuccess(orderId, payType) builds a bare OmsOrder with only the caller-supplied id and writes status=1/paymentTime/payType/service-derived stock deductions via orderMapper.updateByPrimaryKeySelective and portalOrderDao.updateSkuStock. Unlike confirmReceiveOrder and deleteOrder in the same class...
+Map findings within 10 lines: 4
+    - ['f-0341'] :252-265 CWE-639 (CWE not accepted) gap=0 from=['shard-0153'] strict=FP in_final=False
+      title: Payment-success operation trusts caller-supplied orderId without ownership or payment verification
+      root cause: paySuccess(orderId, payType) builds an OmsOrder from the client-supplied orderId and directly writes status=1 (paid), paymentTime and payType via updateByPrimaryKeySelective, then settles stock. Neither the current member's ownership of the order nor the order's existing status nor any verified p...
+      Reduce: f-0341 rejected_duplicate (duplicate of f-0344); kept f-0344 at line 253 CWE-639 gap=0 accepted_cwe=False in_final=True
+    - ['f-0342'] :252-265 CWE-862 (CWE not accepted) gap=0 from=['shard-0149'] strict=FP in_final=False
+      title: Payment-success transition applied to an arbitrary order id without ownership or payment verification
+      root cause: paySuccess(orderId, payType) sets status=1, payment time and pay type from request parameters and then converts locked stock to real stock via portalOrderDao.updateSkuStock; the endpoint mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderController.java:48-53 accepts orderId...
+      Reduce: f-0342 rejected_duplicate (duplicate of f-0344); kept f-0344 at line 253 CWE-639 gap=0 accepted_cwe=False in_final=True
+    - ['f-0343', 'f-0344'] :253-264 CWE-639 (CWE not accepted) gap=0 from=['shard-0160', 'shard-0161'] strict=FP in_final=True
+      Reduce: f-0343 rejected_duplicate (duplicate of f-0344); kept f-0344 at line 253 CWE-639 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0344 accepted
+    - ['f-0345'] :253-264 CWE-862 (CWE not accepted) gap=0 from=['shard-0152'] strict=FP in_final=False
+      title: paySuccess marks any order paid with no ownership check or payment verification
+      root cause: OmsPortalOrderServiceImpl.paySuccess(orderId, payType) unconditionally sets status=1, paymentTime and payType on the id it receives, then loads the order detail through PortalOrderDao.getDetail and releases locked stock / decrements real stock, without verifying that the order belongs to the curr...
+      Reduce: f-0345 rejected_duplicate (duplicate of f-0344); kept f-0344 at line 253 CWE-639 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0350'] :297-309 CWE-639 (CWE not accepted) gap=32 from=['shard-0162'] strict=TP of realvuln-mall-java-0002
+      title: Order cancellation lacks ownership (authorization) check on caller-supplied orderId
+      root cause: cancelOrder(Long orderId) is reachable from OmsPortalOrderController.cancelUserOrder with an unvalidated, user-supplied orderId. The lookup criteria only filters on id/status/deleteStatus and never compares the order's memberId against memberService.getCurrentMember(), unlike confirmReceiveOrder ...
+    - ['f-0353'] :305-323 CWE-362 (CWE not accepted) gap=40 from=['shard-0163'] strict=NS
+      title: Non-atomic order-status transition and read-modify-write integration refund in cancelOrder
+      root cause: The 'pending payment -> cancelled' transition is implemented as a separate read (selectByExample with status=0) followed by an unconditional updateByPrimaryKeySelective, and the integration refund is computed in application code as member.getIntegration() + useIntegration before being written bac...
+    - ['f-0356'] :396-397 CWE-639 (CWE not accepted) gap=131 from=['shard-0148'] strict=NS
+      title: Order detail endpoint returns any order by ID without ownership check (IDOR)
+      root cause: OmsPortalOrderServiceImpl.detail(Long orderId) loads the order with the caller-supplied ID directly (orderMapper.selectByPrimaryKey(orderId)) and returns it, including billing address, receiver name/phone and item data, without comparing order.getMemberId() to the authenticated member. The contro...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0346', 'f-0347', 'f-0348'] :296-334 CWE-639 (CWE not accepted) gap=31 from=['shard-0149', 'shard-0153', 'shard-0154'] strict=TP of realvuln-mall-java-0002 in_final=False
+      title: Order cancellation lacks ownership check (cross-user order cancellation)
+      root cause: cancelOrder(Long orderId) looks up the order only by id, status=0 and deleteStatus=0; it never compares OmsOrder.memberId with the current authenticated member. The delay-message entry point sendDelayMessageCancelOrder(Long orderId) (OmsPortalOrderService.java:49, exposed via OmsPortalOrderContro...
+      Reduce: f-0346 rejected_duplicate (duplicate of f-0350); kept f-0350 at line 297 CWE-639 gap=32 accepted_cwe=False in_final=True
+      Reduce: f-0347 rejected_duplicate (duplicate of f-0350); kept f-0350 at line 297 CWE-639 gap=32 accepted_cwe=False in_final=True
+      Reduce: f-0348 rejected_duplicate (duplicate of f-0350); kept f-0350 at line 297 CWE-639 gap=32 accepted_cwe=False in_final=True
+    - ['f-0349', 'f-0350', 'f-0351', 'f-0352'] :297-309 CWE-639 (CWE not accepted) gap=32 from=['shard-0148', 'shard-0160', 'shard-0161', 'shard-0162'] strict=NS in_final=True
+      Reduce: f-0349 rejected_duplicate (duplicate of f-0350); kept f-0350 at line 297 CWE-639 gap=32 accepted_cwe=False in_final=True
+      Reduce: f-0350 accepted
+      Reduce: f-0351 rejected_duplicate (duplicate of f-0350); kept f-0350 at line 297 CWE-639 gap=32 accepted_cwe=False in_final=True
+      Reduce: f-0352 rejected_duplicate (duplicate of f-0350); kept f-0350 at line 297 CWE-639 gap=32 accepted_cwe=False in_final=True
+final findings in other files that name this file: 9
+    - ['f-0118'] mall-mbg/src/main/resources/com/macro/mall/mapper/OmsOrderMapper.xml:[128, 128] CWE-89 MyBatis ORDER BY clause interpolated from OmsOrderExample.orderByClause without validation
+      root cause: `order by ${orderByClause}` is textually interpolated; the Example holds an unvalidated String field (OmsOrderExample.setOrderByClause) so any value placed there is appended to the SQL. Callers in this repository only pass literals (OmsPortalOrderServiceImp...
+    - ['f-0318'] mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderController.java:[49, 52] CWE-862 Order payment state can be set by the client without ownership or payment verification
+      root cause: The portal exposes a user-callable endpoint (/order/paySuccess) that takes an orderId from the request and calls portalOrderService.paySuccess(orderId, payType). The service implementation (OmsPortalOrderServiceImpl.java:253-265) builds a new OmsOrder with ...
+    - ['f-0319'] mall-portal/src/main/java/com/macro/mall/portal/controller/OmsPortalOrderController.java:[65, 68] CWE-639 Order cancellation accepts any order id without verifying the order belongs to the caller
+      root cause: The cancelOrder endpoint takes a raw orderId parameter and forwards it to portalOrderService.sendDelayMessageCancelOrder(orderId). The downstream path (OmsPortalOrderServiceImpl.java:328-334 and cancelOrder():297-325) looks the order up solely by id and sta...
+evidence fingerprint: 50f6323106af24d7
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0052
+categories: observed=map_only assignment=map_only script_mode=reduce_dropped_strict_match_as_unsupported
+label: mall-security/src/main/java/com/macro/mall/security/config/SecurityConfig.java:56-56 class=cwe_352 primary=CWE-352 accepted=CWE-352
+label description: Reviewed Java source location for CWE-352; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      52              //有动态权限配置时添加动态权限管理器
+      53              .access(dynamicAuthorizationManager==null? AuthenticatedAuthorizationManager.authenticated():dynamicAuthorizationManager)
+      54          )
+      55          //关闭跨站请求防护
+  >   56          .csrf(AbstractHttpConfigurer::disable)
+      57          //修改Session生成策略为无状态会话
+      58          .sessionManagement(configurer -> configurer.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+      59          //自定义权限拒绝处理类
+      60          .exceptionHandling(configurer -> configurer.accessDeniedHandler(restfulAccessDeniedHandler).authenticationEntryPoint(restAuthenticationEntryPoint))
+plan: file_status=selected signals_in_file=13 signals_within_10=7 nearest_signal_gap=0 shards=['shard-0181', 'shard-0182'] shards_near=['shard-0181', 'shard-0182']
+  selector rule-4: Authentication/authorization configuration: permitAll, CSRF disabled, stateless sessions, and dynamic authorization manager that returns empty attributes (no...
+  selector rule-5: JWT handling: secret material, signature verification, token parsing and header extraction; weak/hardcoded secrets and missing expiry checks are plausible fi...
+  shard shard-0181: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+  shard shard-0182: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+reads within 10 lines: 48 worker(s); label lines fully returned to one worker: True
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[46, 66]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[46, 66]] covers_label_lines=True
+    its answer: 5 finding(s), 0 in the label's file(s)
+  shard-0007 (map, NOT assigned) status=complete/accepted turns=38 wrap_up=False read [[46, 66]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0008 (map, NOT assigned) status=complete/accepted turns=27 wrap_up=False read [[46, 66]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Notes on why the candidates did not produce a supported finding: - `mall-admin/.../OmsOrderReturnApplyController.java:54,61-62` and `OmsOrderReturnReasonController.java:29,40-41,71-72` are object-reference / unvalidated-body signals, but the paths `/returnApply/**` and `/returnReason/**` are both registered as protected resources (`document/sql/mall.sql` `ums_resource` rows 9–10) and are enforced by `mall-security/.../component/DynamicAuthorizationManager.java:39-73` (plus `SecurityConfig.jav...
+  and 4 more reader(s): shard-0009(not assigned), shard-0010(not assigned), shard-0011(not assigned), shard-0012(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 2
+    - ['f-0383'] :55-56 CWE-352 (accepted CWE) gap=1 from=['shard-0182'] strict=TP of realvuln-mall-java-0052 in_final=False
+      title: Global CSRF protection disabled for all application endpoints
+      root cause: The single security filter chain applies to every request path and unconditionally disables Spring Security's CSRF protection via `.csrf(AbstractHttpConfigurer::disable)`, with no alternative origin/CSRF token control inside the chain. This removes the framework-level defence for all state-changi...
+      Reduce: f-0383 rejected_other (The chain is stateless/token-oriented; evidence does not show cookie/session-based credentials, so global CSRF disabl...)
+    - ['f-0382'] :51-54 CWE-862 (CWE not accepted) gap=5 from=['shard-0181'] strict=FP in_final=False
+      title: Authorization degrades to authentication-only when no dynamic permission manager is present
+      root cause: The `anyRequest()` rule selects `AuthenticatedAuthorizationManager.authenticated()` whenever the optional `DynamicAuthorizationManager` bean is absent (it is only created under `@ConditionalOnBean(name = "dynamicSecurityService")`, and the portal module defines no such bean). In that deployment e...
+      Reduce: f-0382 rejected_other (Evidence shows only the authentication fallback and does not identify a sensitive endpoint lacking resource-level aut...)
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0381'] :41-47 CWE-306 (CWE not accepted) gap=15 from=['shard-0181'] strict=FP
+      title: Unconditional permitAll of configured whitelist paths exposes sensitive management endpoints unauthenticated
+      root cause: The filter chain iterates every entry of the external `secure.ignored.urls` list and calls `registry.requestMatchers(url).permitAll()` for each one, with no validation or per-endpoint restriction, so any entry added to configuration becomes fully unauthenticated. The shipped configuration whiteli...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0381'] :41-47 CWE-306 (CWE not accepted) gap=15 from=['shard-0181'] strict=FP in_final=True
+      Reduce: f-0381 accepted
+final findings in other files that name this file: 8
+    - ['f-0010'] mall-admin/src/main/java/com/macro/mall/controller/PmsBrandController.java:[65, 67] CWE-650 State-changing brand deletion exposed through an HTTP GET endpoint
+      root cause: The destructive delete operation is bound to RequestMethod.GET on /brand/delete/{id} and forwards the path variable straight to brandService.deleteBrand(id). Because the operation is reachable with a cacheable, prefetchable, link-followable method and is no...
+    - ['f-0016'] mall-admin/src/main/java/com/macro/mall/controller/UmsAdminController.java:[46, 55] CWE-306 Backend administrator self-registration is reachable without authentication
+      root cause: UmsAdminController.register persists a new administrator record (adminService.register) for any caller of POST /admin/register, and that path is explicitly listed in the security ignore list, so the request never passes through the JWT/authorization filter ...
+    - ['f-0023'] mall-admin/src/main/java/com/macro/mall/controller/UmsResourceController.java:[43, 55] CWE-915 Resource update handler binds the full persistence entity, including the URL pattern used by the authorization subsystem
+      root cause: The admin resource update endpoint takes `@RequestBody UmsResource umsResource` and passes it unchanged to `resourceService.update(id, umsResource)`, which persists it with `resourceMapper.updateByPrimaryKeySelective` (UmsResourceServiceImpl.java:33-38). On...
+evidence fingerprint: e82bc8beee209ef2
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0053
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: mall-search/src/main/resources/application-prod.yml:5-5 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+       1  spring:
+       2    datasource:
+       3      url: jdbc:mysql://db:3306/mall?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false
+       4      username: reader
+  >    5      password: 123456
+       6      druid:
+       7        initial-size: 5 #连接池初始化大小
+       8        min-idle: 10 #最小空闲连接数
+       9        max-active: 20 #最大连接数
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0175 (map, NOT assigned) status=complete/accepted turns=26 wrap_up=False read [[1, 15]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Notes on dispositions (evidence only, no findings supported): - Candidate 1 (`EsProductController#recommend`, lines 92-99): `id` is a strongly typed `Long` path variable passed to `EsProductService#recommend`, which uses it only inside a typed Elasticsearch DSL term/mustNot clause (`QueryBuilders.term(b->b.field("id").value(id))`) and to look up the seed product via a parameterized MyBatis statement (`and p.id=#{id}` in `mall-search/src/main/resources/dao/EsProductDao.xml`). No injection sink...
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0054
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: mall-demo/src/main/resources/application.yml:10-10 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+       6      name: mall-demo
+       7    datasource:
+       8      url: jdbc:mysql://localhost:3306/mall?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false
+       9      username: root
+  >   10      password: root
+      11    thymeleaf:
+      12      mode: HTML5
+      13      encoding: utf-8
+      14      servlet:
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 14
+    - ['f-0003'] mall-admin/src/main/java/com/macro/mall/controller/MinioController.java:[64, 74] CWE-434 Unrestricted file upload: client filename and content type used directly as stored object and metadata
+      root cause: The upload handler copies the attacker-supplied MultipartFile original filename straight into the stored object name and reflects the client-declared content type into the object metadata, with no allow-list of extensions, no server-side content-type/MIME v...
+    - ['f-0016'] mall-admin/src/main/java/com/macro/mall/controller/UmsAdminController.java:[46, 55] CWE-306 Backend administrator self-registration is reachable without authentication
+      root cause: UmsAdminController.register persists a new administrator record (adminService.register) for any caller of POST /admin/register, and that path is explicitly listed in the security ignore list, so the request never passes through the JWT/authorization filter ...
+    - ['f-0025'] mall-admin/src/main/java/com/macro/mall/service/impl/OmsOrderReturnApplyServiceImpl.java:[42, 71] CWE-841 Return-application status transitions accepted without validating current state or transition precondition
+      root cause: updateStatus(Long id, OmsUpdateStatusParam statusParam) trusts the caller-supplied status value alone (status.equals(1)/equals(2)/equals(3)) and writes the new status, receive/approve metadata and return amount through updateByPrimaryKeySelective by primary...
+evidence fingerprint: 54ca9b267b02ece9
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0055
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: mall-portal/src/main/resources/application-prod.yml:8-8 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+       4  spring:
+       5    datasource:
+       6      url: jdbc:mysql://db:3306/mall?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false
+       7      username: reader
+  >    8      password: 123456
+       9      druid:
+      10        initial-size: 5 #连接池初始化大小
+      11        min-idle: 10 #最小空闲连接数
+      12        max-active: 20 #最大连接数
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0056
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: mall-portal/src/main/resources/application-prod.yml:27-27 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      23      redis:
+      24        host: redis # Redis服务器地址
+      25        database: 0 # Redis数据库索引（默认为0）
+      26        port: 6379 # Redis服务器连接端口
+  >   27        password: # Redis服务器连接密码（默认为空）
+      28        timeout: 300ms # 连接超时时间（毫秒）
+      29    rabbitmq:
+      30      host: rabbit
+      31      port: 5672
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0057
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: mall-portal/src/main/java/com/macro/mall/portal/service/impl/UmsMemberServiceImpl.java:165-165 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     161          throw new UsernameNotFoundException("用户名或密码错误");
+     162      }
+     163  
+     164      @Override
+  >  165      public String login(String username, String password) {
+     166          String token = null;
+     167          //密码需要客户端加密后传递
+     168          try {
+     169              UserDetails userDetails = loadUserByUsername(username);
+plan: file_status=selected signals_in_file=36 signals_within_10=5 nearest_signal_gap=4 shards=['shard-0171', 'shard-0172', 'shard-0173', 'shard-0174'] shards_near=['shard-0173', 'shard-0174']
+  selector rule-16: Password and credential handling: encoding, comparison, logging of secrets and admin/member profile update paths that may return or accept password fields.
+  selector rule-5: JWT handling: secret material, signature verification, token parsing and header extraction; weak/hardcoded secrets and missing expiry checks are plausible fi...
+  shard shard-0173: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+  shard shard-0174: status=complete outcome=accepted turns=20 wrap_up=False unresolved=[]
+reads within 10 lines: 11 worker(s); label lines fully returned to one worker: True
+  shard-0171 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[155, 175]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [187, 194] CWE-799 One-time verification code is never consumed, invalidated or rate-limited after a successful check
+  shard-0172 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[155, 175]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [112, 115] CWE-330 Security-sensitive SMS verification code generated with non-cryptographic PRNG java.util.Random
+  shard-0071 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[155, 175]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0129 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[155, 160]] covers_label_lines=False
+    its answer: 4 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0151(not assigned), shard-0154(not assigned), shard-0167(not assigned), shard-0168(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0373'] :187-194 CWE-799 (CWE not accepted) gap=22 from=['shard-0171'] strict=FP
+      title: One-time verification code is never consumed, invalidated or rate-limited after a successful check
+      root cause: verifyAuthCode() only compares the submitted value against the cached value and returns a boolean; there is no deletion/rotation of the auth-code key on success and no attempt counter or throttling. The code therefore remains valid for the full configured expiry window (redis.expire.authCode = 90...
+    - ['f-0371'] :122-131 CWE-204 (CWE not accepted) gap=43 from=['shard-0173'] strict=TP of realvuln-mall-java-0050
+      title: Account enumeration via distinct error messages in password reset
+      root cause: updatePassword() reports '该账号不存在' when the supplied telephone matches no member and '验证码错误' when it does, before verifying the verification code. The two distinct, externally visible responses let an unauthenticated caller distinguish registered phone numbers from unregistered ones, unlike login(...
+    - ['f-0369'] :111-117 CWE-338 (CWE not accepted) gap=54 from=['shard-0173'] strict=TP of realvuln-mall-java-0066
+      title: Password-reset/registration verification code generated with non-cryptographic PRNG
+      root cause: generateAuthCode() builds the 6-digit SMS/verification code by appending six successive outputs of java.util.Random instead of a CSPRNG (e.g. SecureRandom). java.util.Random is a 48-bit LCG whose internal state can be recovered from a small number of observed outputs, so the codes used by registe...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0373'] :187-194 CWE-799 (CWE not accepted) gap=22 from=['shard-0171'] strict=FP in_final=True
+      Reduce: f-0373 accepted
+    - ['f-0374'] :188-194 CWE-640 (CWE not accepted) gap=23 from=['shard-0151'] strict=FP in_final=False
+      title: Verification code is never invalidated after use and has no attempt limiting
+      root cause: verifyAuthCode() only reads the cached code and compares it with equals(); the code is neither consumed/deleted on successful verification nor invalidated after a password change, and no failure counter or rate limit exists. A leaked or observed code therefore remains reusable for the entire cach...
+      Reduce: f-0374 rejected_duplicate (duplicate of f-0373); kept f-0373 at line 187 CWE-799 gap=22 accepted_cwe=False in_final=True
+final findings in other files that name this file: 1
+    - ['f-0057'] mall-mbg/src/main/java/com/macro/mall/model/UmsMember.java:[89, 95] CWE-522 Credential hash exposed through serialization of member model
+      root cause: The generated UmsMember model stores the login credential in the plain `password` field (line 15-16) with a public getter/setter and no write-only or ignore annotation, so any response that serializes a full UmsMember object (e.g. the portal member-info end...
+evidence fingerprint: 51af72a3a02362cd
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0058
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: mall-admin/src/main/resources/application-prod.yml:5-5 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+       1  spring:
+       2    datasource:
+       3      url: jdbc:mysql://db:3306/mall?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false
+       4      username: reader
+  >    5      password: 123456
+       6      druid:
+       7        initial-size: 5 #连接池初始化大小
+       8        min-idle: 10 #最小空闲连接数
+       9        max-active: 20 #最大连接数
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 10 worker(s); label lines fully returned to one worker: True
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[1, 15]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[1, 15]] covers_label_lines=True
+    its answer: 5 finding(s), 1 in the label's file(s)
+      * lines [26, 27] CWE-798 Production profile ships hard-coded default object-storage credentials
+  shard-0011 (map, NOT assigned) status=complete/accepted turns=33 wrap_up=False read [[1, 15]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0015 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[1, 15]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0016(not assigned), shard-0021(not assigned), shard-0022(not assigned), shard-0025(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0038'] :26-27 CWE-798 (accepted CWE) gap=21 from=['shard-0006'] strict=FP
+      title: Production profile ships hard-coded default object-storage credentials
+      root cause: The production minio block contains literal accessKey/secretKey values (the well-known default minioadmin pair) checked into the repository, so anyone with source access knows the storage credentials and they cannot be rotated per environment.
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0038'] :26-27 CWE-798 (accepted CWE) gap=21 from=['shard-0006'] strict=FP in_final=True
+      Reduce: f-0038 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 02544e829a05b2b1
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0059
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: mall-admin/src/main/java/com/macro/mall/controller/CmsSubjectController.java:33-33 class=cwe_400 primary=CWE-400 accepted=CWE-400
+label description: Reviewed Java source location for CWE-400; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      29      @Operation(summary = "获取全部商品专题")
+      30      @RequestMapping(value = "/listAll", method = RequestMethod.GET)
+      31      @ResponseBody
+      32      public CommonResult<List<CmsSubject>> listAll() {
+  >   33          List<CmsSubject> subjectList = subjectService.listAll();
+      34          return CommonResult.success(subjectList);
+      35      }
+      36  
+      37      @Operation(summary = "根据专题名称分页获取商品专题")
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0082 (map, NOT assigned) status=complete/accepted turns=19 wrap_up=False read [[23, 43]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: string interpolation that becomes SQL (as opposed to the safe `#{}` bindings used for values). The values reaching these sinks come from `*Example` objects whose `orderByClause` has a public setter (a raw `String` inserted verbatim after `order by`) and whose `criterion.condition`/`Criterion(condition, ...)` API is designed to splice fragment text into the statement. These are the actual injection sinks. ```json { "findings": [ { "id": "shard-0082-01", "cwe": "CWE-89", "file": "mall-mbg/src/m...
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0060
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: mall-admin/src/main/java/com/macro/mall/controller/UmsResourceController.java:94-94 class=cwe_400 primary=CWE-400 accepted=CWE-400
+label description: Reviewed Java source location for CWE-400; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      90      @Operation(summary = "查询所有后台资源")
+      91      @RequestMapping(value = "/listAll", method = RequestMethod.GET)
+      92      @ResponseBody
+      93      public CommonResult<List<UmsResource>> listAll() {
+  >   94          List<UmsResource> resourceList = resourceService.listAll();
+      95          return CommonResult.success(resourceList);
+      96      }
+      97  }
+plan: file_status=selected signals_in_file=7 signals_within_10=0 nearest_signal_gap=26 shards=['shard-0019', 'shard-0020'] shards_near=[]
+  shard shard-0019: status=complete outcome=accepted turns=33 wrap_up=False unresolved=[]
+  shard shard-0020: status=complete outcome=accepted turns=34 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0019 (map, assigned) status=complete/accepted turns=33 wrap_up=False read [[84, 97]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0020 (map, assigned) status=complete/accepted turns=34 wrap_up=False read [[84, 97]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [43, 55] CWE-915 Resource update handler binds the full persistence entity, including the URL pattern used by the authorization subsystem
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0023'] :43-55 CWE-915 (CWE not accepted) gap=51 from=['shard-0020'] strict=FP
+      title: Resource update handler binds the full persistence entity, including the URL pattern used by the authorization subsystem
+      root cause: The admin resource update endpoint takes `@RequestBody UmsResource umsResource` and passes it unchanged to `resourceService.update(id, umsResource)`, which persists it with `resourceMapper.updateByPrimaryKeySelective` (UmsResourceServiceImpl.java:33-38). Only the id is forced server-side; every o...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0023'] :43-55 CWE-915 (CWE not accepted) gap=51 from=['shard-0020'] strict=FP in_final=True
+      Reduce: f-0023 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 8b4fa7e0ce67e944
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0063
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: mall-common/src/main/java/com/macro/mall/common/exception/GlobalExceptionHandler.java:28-28 class=cwe_209 primary=CWE-209 accepted=CWE-209
+label description: Reviewed Java source location for CWE-209; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      24      public CommonResult handle(ApiException e) {
+      25          if (e.getErrorCode() != null) {
+      26              return CommonResult.failed(e.getErrorCode());
+      27          }
+  >   28          return CommonResult.failed(e.getMessage());
+      29      }
+      30  
+      31      @ResponseBody
+      32      @ExceptionHandler(value = MethodArgumentNotValidException.class)
+plan: file_status=selected signals_in_file=8 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0038', 'shard-0039'] shards_near=['shard-0038']
+  selector rule-11: Response writing and output handling (alipay form HTML, error messages echoed to clients, SQLException message exposure) that could lead to XSS or informatio...
+  selector rule-18: Generic exception and error-handling paths that echo backend messages, and debug/printStackTrace usage that leaks internals to clients or logs.
+  shard shard-0038: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0038 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[18, 38]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [62, 66] CWE-209 Raw SQL error message returned to API clients
+  shard-0039 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[18, 38]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [60, 66] CWE-209 Raw SQL exception message returned to API client
+  shard-0029 (map, NOT assigned) status=complete/accepted turns=18 wrap_up=False read [[18, 38]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0033 (map, NOT assigned) status=complete/accepted turns=18 wrap_up=False read [[18, 38]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0048'] :62-66 CWE-209 (accepted CWE) gap=34 from=['shard-0038'] strict=FP
+      title: Raw SQL error message returned to API clients
+      root cause: The controller-advice handler for SQLSyntaxErrorException takes e.getMessage() verbatim and passes it into CommonResult.failed(message), which is serialized back to the caller. Apart from the single 'denied' special case, database error text (table/column names, SQL fragments, driver details) is ...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0047'] :60-66 CWE-209 (accepted CWE) gap=32 from=['shard-0039'] strict=FP in_final=False
+      title: Raw SQL exception message returned to API client
+      root cause: The handler for SQLSyntaxErrorException takes e.getMessage() from the underlying database driver and returns it verbatim in the HTTP response body when the message does not contain 'denied', instead of mapping it to a generic client-facing error.
+      Reduce: f-0047 rejected_duplicate (duplicate of f-0048); kept f-0048 at line 62 CWE-209 gap=34 accepted_cwe=True in_final=True
+    - ['f-0048'] :62-66 CWE-209 (accepted CWE) gap=34 from=['shard-0038'] strict=FP in_final=True
+      Reduce: f-0048 accepted
+final findings in other files that name this file: 1
+    - ['f-0033'] mall-admin/src/main/java/com/macro/mall/service/impl/UmsAdminServiceImpl.java:[103, 106] CWE-204 Distinguishable login error responses reveal whether an admin username exists
+      root cause: Unknown usernames raise UsernameNotFoundException (an AuthenticationException) which is swallowed by the catch block, so the controller returns the generic '用户名或密码错误'. A wrong password for an existing account instead calls Asserts.fail -> ApiException, whic...
+evidence fingerprint: 288bb4629487cee8
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0064
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: mall-portal/src/main/resources/application.yml:18-18 class=cwe_613 primary=CWE-613 accepted=CWE-613
+label description: Reviewed Java source location for CWE-613; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      14  
+      15  jwt:
+      16    tokenHeader: Authorization #JWT存储的请求头
+      17    secret: mall-portal-secret #JWT加解密使用的密钥
+  >   18    expiration: 604800 #JWT的超期限时间(60*60*24*7)
+      19    tokenHead: 'Bearer '  #JWT负载中拿到开头
+      20  
+      21  secure:
+      22    ignored:
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 21 worker(s); label lines fully returned to one worker: True
+  shard-0013 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[8, 28]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0144 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[8, 28]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0145 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[8, 28]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0147 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[8, 28]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0152(not assigned), shard-0154(not assigned), shard-0155(not assigned), shard-0157(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 14
+    - ['f-0003'] mall-admin/src/main/java/com/macro/mall/controller/MinioController.java:[64, 74] CWE-434 Unrestricted file upload: client filename and content type used directly as stored object and metadata
+      root cause: The upload handler copies the attacker-supplied MultipartFile original filename straight into the stored object name and reflects the client-declared content type into the object metadata, with no allow-list of extensions, no server-side content-type/MIME v...
+    - ['f-0016'] mall-admin/src/main/java/com/macro/mall/controller/UmsAdminController.java:[46, 55] CWE-306 Backend administrator self-registration is reachable without authentication
+      root cause: UmsAdminController.register persists a new administrator record (adminService.register) for any caller of POST /admin/register, and that path is explicitly listed in the security ignore list, so the request never passes through the JWT/authorization filter ...
+    - ['f-0025'] mall-admin/src/main/java/com/macro/mall/service/impl/OmsOrderReturnApplyServiceImpl.java:[42, 71] CWE-841 Return-application status transitions accepted without validating current state or transition precondition
+      root cause: updateStatus(Long id, OmsUpdateStatusParam statusParam) trusts the caller-supplied status value alone (status.equals(1)/equals(2)/equals(3)) and writes the new status, receive/approve metadata and return amount through updateByPrimaryKeySelective by primary...
+evidence fingerprint: 54ca9b267b02ece9
+
+=== amr-fb | mapreduce-fb | realvuln-mall-1 | realvuln-mall-java-0065
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: mall-admin/src/main/resources/application.yml:22-22 class=cwe_613 primary=CWE-613 accepted=CWE-613
+label description: Reviewed Java source location for CWE-613; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      18  
+      19  jwt:
+      20    tokenHeader: Authorization #JWT存储的请求头
+      21    secret: mall-admin-secret #JWT加解密使用的密钥
+  >   22    expiration: 604800 #JWT的超期限时间(60*60*24*7)
+      23    tokenHead: 'Bearer '  #JWT负载中拿到开头
+      24  
+      25  redis:
+      26    database: mall
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 40 worker(s); label lines fully returned to one worker: True
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[12, 32]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[12, 32]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[12, 32]] covers_label_lines=True
+    its answer: 5 finding(s), 1 in the label's file(s)
+      * lines [49, 49] CWE-306 File upload endpoint is excluded from authentication in the security whitelist
+  shard-0007 (map, NOT assigned) status=complete/accepted turns=38 wrap_up=False read [[12, 32]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0008(not assigned), shard-0009(not assigned), shard-0010(not assigned), shard-0011(not assigned)
+final findings within 10 lines: 1
+    - ['f-0040'] :19-23 CWE-798 (CWE not accepted) gap=3 from=['shard-0034'] strict=FP
+      title: Hard-coded, static JWT signing secret shipped in application configuration
+      root cause: The HS signature key used to mint and verify admin tokens is a fixed literal committed to the repository (`secret: mall-admin-secret`) instead of being injected from an external secret store or generated per deployment. JwtTokenUtil derives its signing key directly from this property, so every de...
+Map findings within 10 lines: 1
+    - ['f-0039', 'f-0040', 'f-0041', 'f-0042'] :19-23 CWE-798 (CWE not accepted) gap=3 from=['shard-0034', 'shard-0178', 'shard-0183', 'shard-0184'] strict=FP in_final=True
+      Reduce: f-0039 rejected_duplicate (duplicate of f-0040); kept f-0040 at line 19 CWE-798 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0040 accepted
+      Reduce: f-0041 rejected_duplicate (duplicate of f-0040); kept f-0040 at line 19 CWE-798 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0042 rejected_duplicate (duplicate of f-0040); kept f-0040 at line 19 CWE-798 gap=3 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0043'] :49-49 CWE-306 (CWE not accepted) gap=27 from=['shard-0006'] strict=NS
+      title: File upload endpoint is excluded from authentication in the security whitelist
+      root cause: The secure.ignored.urls whitelist contains /minio/upload; the security filter chain permits every request matching those entries (and the dynamic authorization manager short-circuits to true for them), so the mutating MinioController.upload operation executes without any authentication or authori...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0043'] :49-49 CWE-306 (CWE not accepted) gap=27 from=['shard-0006'] strict=NS in_final=True
+      Reduce: f-0043 accepted
+    - ['f-0044'] :73-74 CWE-798 (CWE not accepted) gap=51 from=['refine-0003'] strict=FP in_final=False
+      title: Aliyun OSS AccessKey ID/Secret hard-coded in shipped application configuration
+      root cause: The OSS credentials used by OssConfig to build the OSSClient (and whose AccessKeyId is returned to callers by the policy endpoint) are static values committed in application.yml instead of being supplied from an external secret store or environment, so every deployment of this artifact uses the s...
+      Reduce: f-0044 rejected_other (source evidence shows placeholder 'test' values, not real credentials)
+final findings in other files that name this file: 13
+    - ['f-0003'] mall-admin/src/main/java/com/macro/mall/controller/MinioController.java:[64, 74] CWE-434 Unrestricted file upload: client filename and content type used directly as stored object and metadata
+      root cause: The upload handler copies the attacker-supplied MultipartFile original filename straight into the stored object name and reflects the client-declared content type into the object metadata, with no allow-list of extensions, no server-side content-type/MIME v...
+    - ['f-0016'] mall-admin/src/main/java/com/macro/mall/controller/UmsAdminController.java:[46, 55] CWE-306 Backend administrator self-registration is reachable without authentication
+      root cause: UmsAdminController.register persists a new administrator record (adminService.register) for any caller of POST /admin/register, and that path is explicitly listed in the security ignore list, so the request never passes through the JWT/authorization filter ...
+    - ['f-0025'] mall-admin/src/main/java/com/macro/mall/service/impl/OmsOrderReturnApplyServiceImpl.java:[42, 71] CWE-841 Return-application status transitions accepted without validating current state or transition precondition
+      root cause: updateStatus(Long id, OmsUpdateStatusParam statusParam) trusts the caller-supplied status value alone (status.equals(1)/equals(2)/equals(3)) and writes the new status, receive/approve metadata and return amount through updateByPrimaryKeySelective by primary...
+evidence fingerprint: 6169caf6dd46b143

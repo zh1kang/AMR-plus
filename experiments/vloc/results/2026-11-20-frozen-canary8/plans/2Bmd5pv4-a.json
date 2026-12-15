@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-61: UNIX Symbolic Link (Symlink) Following — The product, when opening a file or directory, does not sufficiently account for when the file is a symbolic link that resolves to a target outside of the intended control sphere. This could allow an attacker to cause the product to operate on unauthorized files.\n\nCWE-363: Race Condition Enabling Link Following — The product checks the status of a file or directory before accessing it, which produces a race condition in which the file can be replaced with a link before the access is performed, causing the product to access the wrong file.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "602964ef991ed554d9df463202728a8ad831866a0f7ba643e55d6b3ff721f0eb",
+  "snapshot_sha256": "096619f0f4de993ea809b857e6a36d1423720d4fa1ffc3c212455fdfcac78845",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the low-level extended-attribute primitives where the follow/no-follow distinction for a path is decided (Setxattr resolves symlinks, Lsetxattr does not); this is the core of any CWE-61 label-write/read path resolution bug.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "unix\\.(Lsetxattr|Setxattr|Lgetxattr|Getxattr)\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find the SELinux label accessor/mutator helpers and the attribute-name constant that wire a caller-supplied path string into xattr syscalls (setFileLabel/lSetFileLabel/fileLabel/lFileLabel, getxattr/lgetxattr wrappers).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func [a-z]?[Sg]etFileLabel\\(|func [a-z]?[Ff]ileLabel\\(|func [a-z]?[Gg]etxattr\\(|xattrNameSelinux"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Enumerate path-string based file opens, writes, and metadata stat calls in the library code; any of these re-resolves the name at use time and can follow a substituted symlink (CWE-61/CWE-363 TOCTOU surface).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.(Open|OpenFile|ReadFile|WriteFile|Stat|Lstat|Readlink|Chmod|Chown|MkdirAll)\\("
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Identify directory-walk entry points whose callback receives a path string that is later reopened/relabelled, i.e. the check-then-use boundary in recursive relabeling.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "filepath\\.(Walk|WalkDir)\\(|fs\\.WalkDirFunc|pwalkdir\\.WalkN?\\(|pwalk\\.WalkN?\\("
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Focus on the recursive/manual relabel driver (chcon/rchcon) where a path is labeled without symlink resolution being explicitly verified, and on its existence-tolerance error branches.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "chcon\\(|rchcon\\(|recurse|ErrNotExist"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Surface any explicit symlink handling or lstat/readlink guard that indicates whether the code accounts for links at all; absence of such guards near rule-1/rule-3 sites is the CWE-61 signal.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Symlink|Readlink|Lstat|EvalSymlinks"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Locate the parallel walk implementations where paths/DirEntry values are queued to goroutines and acted on later — the concurrency window that enables replacement of a checked entry (CWE-363).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "go func\\(\\)|walkFn\\(|files <- &walkArgs|MakeDir|entry\\.Info\\(\\)"
+        }
+      }
+    ],
+    "limitations": "Only 27 files (a Go SELinux helper library) are eligible; there is no C-level or shell code, so syscall-level semantics (e.g. whether unix.Setxattr resolves the final component vs. each path component) cannot be proven lexically and must be reasoned about in MAP. Selectors match test files as well (go-selinux/*_test.go, pkg/*/ *_test.go), which were not excluded by path; those hits should be dropped as non-production. Build-tag variants (selinux_stub.go, label_stub.go) and the go.sum/go.mod files are not covered by the same patterns. Callers of this library (e.g. container runtimes) live outside the snapshot, so cross-repository data flow from untrusted paths into SetFileLabel/chcon is out of scope. Regex selectors intentionally avoid Unicode classes and large repetitions; multi-line constructs (defer/write ordering, wg/errCh interplay) are left to downstream analysis."
+  }
+}

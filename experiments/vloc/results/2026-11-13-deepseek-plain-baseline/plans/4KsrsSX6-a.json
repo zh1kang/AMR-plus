@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-94: Improper Control of Generation of Code ('Code Injection') — The product constructs all or part of a code segment using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the syntax or behavior of the intended code segment.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "cd975cfd7133350d298c1af73d05efa149a6b0298eab61557e5e4a82135cd70d",
+  "snapshot_sha256": "56a57f89f1538576bd319ef35cacd41576351a9272a41773571e66ed98bf80ee",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Detects the code-generation sinks where a string is compiled/executed as JavaScript at runtime (template.restore and Environment.import), which is the terminal point for schema- or config-derived code",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new\\s+Function\\s*\\(|restore\\(source"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Detects the templater primitive that assembles generated function body lines from an expression string plus positional substitutions, the main assembly point for code text",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "tpl\\.lines\\.push|replace\\(/%\\[sd\\]/g|replace\\(/\\$\\(\\\\d\\)/g"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Finds validators that append generated code snippets with template literals (if/for/return statements) - sites where surrounding literals must correctly delimit interpolated values",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/validators",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "tpl\\(`"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Finds direct interpolation of schema keyword values into returned code strings (numeric bounds, patterns, enums) without quoting/encoding",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\$\\{schema\\.|\\$\\{JSON\\.stringify\\(value\\)\\}"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Finds RegExp objects built from schema-controlled pattern strings whose serialization is then embedded into generated source",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new RegExp\\("
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Finds property-name / path data interpolated into quoted string literals in generated code (decodeURIComponent(\"...\") / encodeURIComponent(...) quoting), where quoting fidelity decides whether the literal can be broken out of",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "encodeURIComponent\\(|decodeURIComponent\\(\""
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Finds the default error handler that concatenates derived dataPath/schemaPath strings into a return statement of generated code, plus the ad-hoc 'clearDecode' sanitizer",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils/template.js",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "clearDecode|dataPath|schemaPath|errorHandler"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Finds format validators declared as code-string templates and the API that stores user-supplied formatter strings for later inclusion in generated code",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "expression`|formats\\[name\\]\\s*=|Object\\.assign\\(formats"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Finds generated helper/variable emission where names and indices are built from state (context/index) rather than literals",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils/template.js",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "makeHelpers|makeVariables|makeContent|const f\\$|let i\\$"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Finds the export/import round-trip where a serialized function source string from external data is re-compiled, a secondary externally-influenced code path",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/djv.js",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "import\\(config\\)|JSON\\.parse\\(config\\)|fn\\.toString"
+        }
+      }
+    ],
+    "limitations": "Scope limited to the JavaScript compiler in lib/ (plus the bundled root djv.js which duplicates lib/ code). docs/auto/*.js.html are generated HTML mirrors of the same sources and were not treated as independent implementation paths; test/ and test/resources were excluded per instructions. Selectors are lexical only and do not resolve aliasing: code strings can also reach `new Function` indirectly through objects returned by validators/utilities, through @korzio/djv-draft-04 environment patches loaded in useVersion, or through user-provided errorHandler/formats callbacks registered at runtime. The distinction between safely encodeURIComponent-quoted interpolations and unquoted ones requires data-flow reasoning left to MAP. Non-.js assets (package-lock.json, schema fixtures) only matter through the code paths above."
+  }
+}

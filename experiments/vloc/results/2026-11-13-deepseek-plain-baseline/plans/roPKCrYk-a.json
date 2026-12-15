@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-400: Uncontrolled Resource Consumption — The product does not properly control the allocation and maintenance of a limited resource.\n\nCWE-835: Loop with Unreachable Exit Condition ('Infinite Loop') — The product contains an iteration or loop with an exit condition that cannot be reached, i.e., an infinite loop.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b3724dcc3f0f8007aec96d3b93f44a909dc1cce81d9d5f218edc6c22213db730",
+  "snapshot_sha256": "212f03c37d23794ade0de926571966d2d7303947e39063944ad5c5c145c36e9e",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Unbounded in-memory reads: io.ReadAll on streams derived from registries, HTTP responses, files, or user-supplied blobs allocates memory proportional to attacker-controlled input with no LimitReader/MaxBytes guard (CWE-400).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "io\\.ReadAll\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Read of remote HTTP bodies and remote OCI layer payloads: entry points where size and count are controlled by an untrusted registry/server and materialized into memory or passed downstream.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(resp\\.Body|\\.Compressed\\(\\)|\\.Uncompressed\\(\\)|layer\\.Compressed\\(\\)|http\\.Get\\()"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Exit-condition risk: bare `for {` loops and decoder-driven loops whose termination depends on stream/decoder behavior (CWE-835).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "^[[:space:]]*for[[:space:]]*(\\{|[A-Za-z_][A-Za-z0-9_]*\\.More\\(\\)|;)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Loop control flow that can mask non-termination or silent skipping: labeled continues, break/continue inside decode and entry-processing loops used to police progress.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(continue[[:space:]]+[A-Za-z_][A-Za-z0-9_]*|^[[:space:]]*break$|goto[[:space:]]+[A-Za-z_])"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Recursive descendant traversal over signed image indexes (mutate.Map / walk.SignedEntity) with no depth or node-count cap: nesting produced by a registry can drive unbounded recursion and repeated allocation (CWE-400, stack exhaustion).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(func Map\\(|Map\\(ctx, x, fn\\)|walk\\.SignedEntity\\(|SignedImageIndex\\(desc\\.Digest\\))"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Multi-document decoders and scanners whose per-document output is accumulated into slices with no count or per-line size bound (yaml/json decode loops, bufio.Scanner without Buffer).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(NewYAMLOrJSONDecoder|bufio\\.NewScanner|json\\.NewDecoder|Scanner\\.Buffer|MaxScanTokenSize)"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Slice growth inside input-driven loops (append of decoded images, signatures, entries, hashes) that can accumulate without an upper bound on element count.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "append\\((images|sigsCopy|sigs|signatures|attestations|results|hashes|sans|validationErrs|otherNames|allFields|checkedSignatures|checkedAttestations)\\b"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Concurrency and per-entry fan-out: goroutine spawning and errgroup limits when enumerating signatures/attestations, relevant to resource consumption bounds actually enforced.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(errgroup\\.Group|g\\.SetLimit|g\\.Go\\(|^[[:space:]]*go func|sync\\.WaitGroup)"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Existing mitigation hooks to compare against: presence or absence of explicit size limits, byte cap readers, and bounded scan buffers near untrusted input handling.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(io\\.LimitReader|http\\.MaxBytesReader|const[[:space:]]+[A-Za-z_]*[Mm]ax[A-Za-z]*(Size|Bytes|Len|Count|Depth))"
+        }
+      }
+    ],
+    "limitations": "Selectors are purely lexical over Go source text and therefore flag test files (e.g. *_test.go under pkg/oci, pkg/cosign, test/) and generated mocks (internal/pkg/cosign/rekor/mock) that must be filtered downstream. Data-flow questions such as whether a ReadAll source is a trusted local file versus a registry/HTTP response, whether a decoder can be driven to non-progress, or whether a recursion bound exists outside the matched function are left to MAP. No vendored dependency code is in scope: resource bounds implemented in github.com/google/go-containerregistry, sigstore/sigstore, rekor clients, TUF, cue, and DSSE libraries are invisible here, so unbounded allocation inside those libraries cannot be located. Non-Go artifacts (shell/YAML/Markdown docs, Dockerfiles) are intentionally excluded. Multi-line constructs (e.g. a `for` on one line and its body guard several lines later, or deferred Close calls) are matched line by line, so contextual reasoning about exit conditions is approximate."
+  }
+}

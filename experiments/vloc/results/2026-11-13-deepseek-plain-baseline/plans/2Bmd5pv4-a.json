@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-61: UNIX Symbolic Link (Symlink) Following — The product, when opening a file or directory, does not sufficiently account for when the file is a symbolic link that resolves to a target outside of the intended control sphere. This could allow an attacker to cause the product to operate on unauthorized files.\n\nCWE-363: Race Condition Enabling Link Following — The product checks the status of a file or directory before accessing it, which produces a race condition in which the file can be replaced with a link before the access is performed, causing the product to access the wrong file.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "602964ef991ed554d9df463202728a8ad831866a0f7ba643e55d6b3ff721f0eb",
+  "snapshot_sha256": "096619f0f4de993ea809b857e6a36d1423720d4fa1ffc3c212455fdfcac78845",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locates the recursive/one-shot relabel entry points (Chcon/Relabel -> chcon) that operate on a caller-supplied path; these are the top-level sinks where a path argument is trusted to designate the intended file object, so symlinked or traversed path components decide which object receives the label.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func\\s+(?:chcon|rchcon)\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Finds the recursive relabel walk that enumerates every entry beneath the path and labels each one (lSetFileLabel per entry), including the parallel pwalkdir.Walk callback — the place where an attacker-supplied tree containing links expands the set of objects operated on.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "pwalkdir\\.Walk|Walk\\s*\\(.*func\\s*\\(p\\s+string"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Finds the string-based exclusion allow/deny list and its comparison against the un-canonicalized input path; lexical equality on a raw path is the control that a resolving link (or trailing-slash/relative variant) can bypass to reach an excluded location.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "excludePaths|not allowed"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Path normalization performed on the target before the exclusion check (trailing slash trim, Join of proc/selinuxfs paths) — evidence of the transformations applied and of whether canonicalization/readlink resolution is absent before the security-relevant access.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "strings\\.TrimSuffix|filepath\\.Join|filepath\\.Clean|EvalSymlinks|Readlink"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Locates the xattr syscall wrappers that differ only in link-following semantics (Setxattr/Getxattr follow; Lsetxattr/Lgetxattr do not), showing where each callback's path is dereferenced and where a symlink target, rather than the link, is the object actually modified or inspected.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "unix\\.(?:Lsetxattr|Setxattr|Lgetxattr|Getxattr)\\("
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Finds the label set/get helpers that are invoked per entry by the walker, mapping which of them resolve links so a per-entry path check (if any) does not agree with the object ultimately written.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func\\s+(?:l?[Ss]etFileLabel|l?[Ff]ileLabel)\\("
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Finds status checks/tests performed on a path that is subsequently opened or consumed (existence probes, IsDir checks, procfs-handle verification), i.e. separate check-then-use sequences on the same name where the name can be swapped for a link before the access.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.(?:Stat|Lstat)\\(|\\.Mode\\(\\)\\.IsDir\\(\\)|Fstatfs\\("
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Finds opens/writes of procfs-selinuxfs control files by string path (readCon/writeCon/readWriteCon and their OpenFile/Open calls), the access points whose path components or final element are not descriptor-verified before writing.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.(?:OpenFile|Open|ReadFile)\\(|func\\s+(?:readCon|writeCon|readWriteCon|openContextFile)\\("
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Finds the parallel walkers that hand each directory entry to callbacks returning only a path/FileInfo snapshot, including the tolerated-ENOENT handling; the snapshot and the later per-entry action are distinct operations on a name that a concurrent replacement can redirect.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "filepath\\.Walk(?:Dir)?\\(|errors\\.Is\\(err, (?:os|fs)\\.ErrNotExist\\)|walkFn\\(file\\.path"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Finds the exported label-package wrappers that forward a caller path into the label-setting layer, showing the boundary where an untrusted path enters the operation without link vetting.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux/label",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "selinux\\.(?:SetFileLabel|LsetFileLabel|Chcon|FileLabel|LfileLabel)\\("
+        }
+      }
+    ],
+    "limitations": "Read-only lexical/structural localization only; no data-flow or alias analysis is performed, so it cannot confirm that any specific caller path is attacker-influenced or that a swap window is reachable. OS-level semantics (kernel resolution of symlinks and intermediate directory components, whether lsetxattr on a symlink is rejected by the filesystem, mount/namespace effects) are not modeled. Vendor/stub builds (selinux_stub.go, label_stub.go, xattrs_linux.go split by build tags) are matched but are non-Linux no-ops. Test files (pwalk_test.go, pwalkdir_test.go, *_linux_test.go, label_test.go, label_stub_test.go) match several patterns and must be excluded from scope as they only contain fixtures. Ordering/prefix assumptions for selectors rule-9 and rule-10 depend on the directory layout ('pkg', 'go-selinux/label'); a rename would silently yield zero matches. Concurrency in pwalk/pwalkdir is documented as non-deterministic, and the fastMode pre-check in rchcon is only partially captured by rule-3/rule-7."
+  }
+}

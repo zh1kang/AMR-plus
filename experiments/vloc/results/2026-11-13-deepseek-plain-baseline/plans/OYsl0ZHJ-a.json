@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-502: Deserialization of Untrusted Data — The product deserializes untrusted data without sufficiently ensuring that the resulting data will be valid.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "7bcc3fa4e9b577b77f6c863b392eaabfd0d6e23460308de23be64fadd8960cf4",
+  "snapshot_sha256": "0570c039a8b51cd039cf80015f2d8db64f870565a4bac367a594c2a1cbc18e92",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the core untrusted-pickle stream parsing path: the scanner walks attacker-supplied bytes with pickletools.genops instead of a validated loader, so any opcode/stream framing weakness lands here (`_list_globals`, `scan_pickle_bytes`, torch magic-number prescan).",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "pickletools|\\bgenops\\b|_list_globals|scan_pickle_bytes|GenOpsError|parsing_pkl_error"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find the code that reconstructs module/name pairs out of raw opcode values (GLOBAL/INST text split, STACK_GLOBAL memo resolution, BINUNICODE/UNICODE operands) — the point where untrusted stream data becomes a trust decision, including the 'unknown' fallback.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "STACK_GLOBAL|\"GLOBAL\", \"INST\"|SHORT_BINUNICODE|BINUNICODE|LONG_BINPUT|MEMOIZE|\"unknown\"|\\.split\\(\" \", 1\\)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Cover the allow/deny policy applied to the deserialized global set: under-approximated safe globals or over-broad allowlisting converts a straight misclassification of untrusted data into acceptance of dangerous objects.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_safe_globals|_unsafe_globals|SafetyLevel|_build_scan_result_from_raw_globals|safety\\s*=|\"\\*\""
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "NumPy (.npy) path parses an untrusted binary header (magic/version/array header) and then hands the remaining stream to pickle scanning based on dtype.hasobject; header/version validation gaps here directly gate untrusted data interpretation.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "lib\\.format\\.(read_magic|_check_version|_read_array_header|MAGIC_PREFIX)|hasobject|scan_numpy"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Relaxed ZIP implementation unpacks attacker-controlled file headers with struct and deliberately drops CPython's flag/filename/password/path checks; malformed or hostile archives are parsed with weaker structural validation before member contents are deserialized.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "struct\\.unpack|structFileHeader|sizeFileHeader|RelaxedZipFile|ZipExtFile|_FH_[A-Z_]+|namelist\\(|_SharedFile"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Archive/7z extraction and member dispatch: untrusted container contents are materialized to a temp directory or re-opened per member (7z `extract`, `open(name, \"r\")`, extension/magic sniffing) and then fed to the deserializers.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "py7zr|SevenZipFile|getnames\\(|archive\\.extract|TemporaryDirectory|_is_7z_file|\\.open\\(file_name|_pickle_magic_bytes|_numpy_magic_bytes|scan_zip_bytes|scan_7z_bytes"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Remote-source ingestion: HTTP response bytes are decoded as JSON and model-LFS files are fetched by URL/CLI input, so untrusted network data is deserialized/interpreted without schema validation and then recursively scanned.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "json\\.loads|_http_get|HTTPSConnection|response\\.read\\(|huggingface\\.co/api|analyze_siblings|siblings|scan_url|scan_huggingface_model|io\\.BytesIO"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "AST-level sweep for deserialization/decoding call sites (genops, loads, read_magic, unpack, extract, BytesIO) so call-shaped parsing entry points are not missed by text formatting differences.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "ast",
+          "node_kinds": [
+            "call"
+          ],
+          "text_pattern": "genops|loads|read_magic|_read_array_header|unpack|extract|sevenzip|ZipFile|open"
+        }
+      }
+    ],
+    "limitations": "Repository is a defensive scanner rather than an application that unpickles, so partially-executing sinks (pickle.load/loads, torch.load) are absent and the weakness surfaces as parser/validator gaps (pickletools.genops stream walking, NumPy header parsing, relaxed ZIP header struct unpacking, 7z extraction, JSON parsing of remote API data). Selectors are lexical/AST and cannot tell whether a given global-list bypass is reachable; data-flow reachability from CLI/URL/HuggingFace inputs to each sink is left to MAP. tests/ (including tests/data/*.pkl) is excluded; binary fixture contents and the SVG/README/conda metadata are not analyzed. Dynamically resolved names, alias imports of pickletools/struct, and any future non-listed module formats (e.g. joblib, tar) would not be matched."
+  }
+}

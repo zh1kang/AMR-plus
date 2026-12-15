@@ -1,0 +1,227 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "/HOME/amrpp-runs/heldout/pooled/runs/mini-swe-agent/realvuln-vulnerable-node-1/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"model/auth.js\",\n    \"start_line\": 4,\n    \"end_line\": 9,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in login authentication query\",\n    \"evidence\": \"do_auth builds the query by concatenating the user-supplied username and password directly: \\\"SELECT * FROM users WHERE name = '\\\" + username + \\\"' AND password ='\\\" + password + \\\"';\\\", then executes it with db.one(q).\"\n  },\n  {\n    \"file\": \"model/products.js\",\n    \"start_line\": 12,\n    \"end_line\": 17,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in getProduct (product id from query string)\",\n    \"evidence\": \"getProduct concatenates the untrusted product_id into \\\"SELECT * FROM products WHERE id = '\\\" + product_id + \\\"';\\\" and passes it to db.one without parameterization.\"\n  },\n  {\n    \"file\": \"model/products.js\",\n    \"start_line\": 19,\n    \"end_line\": 25,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in product search\",\n    \"evidence\": \"search interpolates the user-supplied query twice: \\\"... WHERE name ILIKE '%\\\" + query + \\\"%' OR description ILIKE '%\\\" + query + \\\"%';\\\" before executing with db.many.\"\n  },\n  {\n    \"file\": \"model/products.js\",\n    \"start_line\": 27,\n    \"end_line\": 42,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in purchase insert (mail, address, phone, product fields)\",\n    \"evidence\": \"purchase builds an INSERT statement by string-concatenating every cart field (cart.mail, cart.product_name, cart.username, cart.product_id, cart.address, cart.ship_date, cart.phone, cart.price) and executes it with db.one.\"\n  },\n  {\n    \"file\": \"model/products.js\",\n    \"start_line\": 44,\n    \"end_line\": 50,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in getPurchased query\",\n    \"evidence\": \"get_purcharsed concatenates the username value into \\\"SELECT * FROM purchases WHERE user_name = '\\\" + username + \\\"';\\\" instead of using a bound parameter.\"\n  },\n  {\n    \"file\": \"routes/login.js\",\n    \"start_line\": 32,\n    \"end_line\": 36,\n    \"cwe\": \"CWE-601\",\n    \"title\": \"Unvalidated redirect after login (open redirect)\",\n    \"evidence\": \"The returnurl value taken from req.body is only checked for being empty, then passed directly to res.redirect(returnurl) without validating that it is a local path.\"\n  },\n  {\n    \"file\": \"routes/login.js\",\n    \"start_line\": 25,\n    \"end_line\": 25,\n    \"cwe\": \"CWE-117\",\n    \"title\": \"Log injection via unsanitized username written to log\",\n    \"evidence\": \"logger.error(\\\"Tried to login attempt from user = \\\" + user) writes the raw, attacker-controlled req.body.username into the log file, allowing newline/forged log entries.\"\n  },\n  {\n    \"file\": \"routes/login_check.js\",\n    \"start_line\": 2,\n    \"end_line\": 7,\n    \"cwe\": \"CWE-284\",\n    \"title\": \"Authentication check is not enforced (missing/ineffective access control)\",\n    \"evidence\": \"check_logged only issues res.redirect when the session is not logged and returns no value, so callers continue executing the handler (database query and render) instead of terminating the request.\"\n  },\n  {\n    \"file\": \"routes/products.js\",\n    \"start_line\": 89,\n    \"end_line\": 98,\n    \"cwe\": \"CWE-352\",\n    \"title\": \"No CSRF protection and state change accepted via GET on /products/buy\",\n    \"evidence\": \"router.all('/products/buy', ...) accepts any method, including a plain GET with query parameters, and performs a purchase persisted to the database without any anti-CSRF token validation.\"\n  },\n  {\n    \"file\": \"routes/products.js\",\n    \"start_line\": 104,\n    \"end_line\": 117,\n    \"cwe\": \"CWE-472\",\n    \"title\": \"Client-supplied price trusted for purchase (parameter tampering)\",\n    \"evidence\": \"The cart price comes straight from params.price (only the trailing '\u20ac' is stripped) and is used for the purchase, with no verification against the product price stored in the database.\"\n  },\n  {\n    \"file\": \"routes/products.js\",\n    \"start_line\": 120,\n    \"end_line\": 121,\n    \"cwe\": \"CWE-1333\",\n    \"title\": \"Inefficient regular expression (ReDoS) on mail validation\",\n    \"evidence\": \"The mail format check uses the nested-quantifier pattern /^([a-zA-Z0-9])(([\\\\-.]|[_]+)?([a-zA-Z0-9]+))*(@)...$/ which backtracks catastrophically on long non-matching input.\"\n  },\n  {\n    \"file\": \"views/login.ejs\",\n    \"start_line\": 17,\n    \"end_line\": 22,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS via unescaped returnurl and auth_error in login template\",\n    \"evidence\": \"The template outputs <%-returnurl%> (value attribute) and <%-auth_error%> using the raw-output EJS tag, so query/body parameters such as returnurl are rendered as HTML without escaping.\"\n  },\n  {\n    \"file\": \"views/search.ejs\",\n    \"start_line\": 3,\n    \"end_line\": 3,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS in search results heading\",\n    \"evidence\": \"<h2>Results for: <%- in_query %></h2> prints the raw q query parameter with the unescaped EJS tag.\"\n  },\n  {\n    \"file\": \"views/bought_products.ejs\",\n    \"start_line\": 26,\n    \"end_line\": 32,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Stored XSS from purchase fields on the 'my products' page\",\n    \"evidence\": \"Purchase attributes (product_name, mail, phone, ship_date, address) are persisted from user input and echoed with the unescaped tags <%- products[i].xxx %>.\"\n  },\n  {\n    \"file\": \"app.js\",\n    \"start_line\": 43,\n    \"end_line\": 49,\n    \"cwe\": \"CWE-614\",\n    \"title\": \"Session cookie configured without the Secure attribute\",\n    \"evidence\": \"express-session is configured with cookie: { secure: false, maxAge: 99999999999 }, so the session cookie is sent over plain HTTP and is very long-lived.\"\n  },\n  {\n    \"file\": \"app.js\",\n    \"start_line\": 44,\n    \"end_line\": 44,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded session signing secret\",\n    \"evidence\": \"secret: '\u00f1asddfilhpaf78h78032h780g780fg780asg780dsbovncubuyvqy' is embedded in source, allowing anyone with the code to forge signed session cookies.\"\n  },\n  {\n    \"file\": \"app.js\",\n    \"start_line\": 16,\n    \"end_line\": 16,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"Framework fingerprinting via default X-Powered-By header\",\n    \"evidence\": \"var app = express(); leaves Express's default X-Powered-By: Express header enabled, disclosing the server framework and version to responses.\"\n  },\n  {\n    \"file\": \"config.js\",\n    \"start_line\": 1,\n    \"end_line\": 23,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded database credentials in configuration\",\n    \"evidence\": \"Connection strings such as \\\"postgres://postgres:postgres@127.0.0.1\\\" and \\\"postgres://postgres:postgres@10.211.55.70\\\" embed the database username and password directly in source.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 78
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1796183979,
+      "seconds": 78,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 17,
+    "requests_without_usage": 0,
+    "prompt_tokens": 227037,
+    "completion_tokens": 8047,
+    "cached_tokens": 203168,
+    "reasoning_tokens": 4611,
+    "cost_usd": 0.004457,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 78,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "model/auth.js",
+      "start_line": 4,
+      "end_line": 9,
+      "cwe": "CWE-89",
+      "title": "SQL injection in login authentication query",
+      "evidence": "do_auth builds the query by concatenating the user-supplied username and password directly: \"SELECT * FROM users WHERE name = '\" + username + \"' AND password ='\" + password + \"';\", then executes it with db.one(q)."
+    },
+    {
+      "file": "model/products.js",
+      "start_line": 12,
+      "end_line": 17,
+      "cwe": "CWE-89",
+      "title": "SQL injection in getProduct (product id from query string)",
+      "evidence": "getProduct concatenates the untrusted product_id into \"SELECT * FROM products WHERE id = '\" + product_id + \"';\" and passes it to db.one without parameterization."
+    },
+    {
+      "file": "model/products.js",
+      "start_line": 19,
+      "end_line": 25,
+      "cwe": "CWE-89",
+      "title": "SQL injection in product search",
+      "evidence": "search interpolates the user-supplied query twice: \"... WHERE name ILIKE '%\" + query + \"%' OR description ILIKE '%\" + query + \"%';\" before executing with db.many."
+    },
+    {
+      "file": "model/products.js",
+      "start_line": 27,
+      "end_line": 42,
+      "cwe": "CWE-89",
+      "title": "SQL injection in purchase insert (mail, address, phone, product fields)",
+      "evidence": "purchase builds an INSERT statement by string-concatenating every cart field (cart.mail, cart.product_name, cart.username, cart.product_id, cart.address, cart.ship_date, cart.phone, cart.price) and executes it with db.one."
+    },
+    {
+      "file": "model/products.js",
+      "start_line": 44,
+      "end_line": 50,
+      "cwe": "CWE-89",
+      "title": "SQL injection in getPurchased query",
+      "evidence": "get_purcharsed concatenates the username value into \"SELECT * FROM purchases WHERE user_name = '\" + username + \"';\" instead of using a bound parameter."
+    },
+    {
+      "file": "routes/login.js",
+      "start_line": 32,
+      "end_line": 36,
+      "cwe": "CWE-601",
+      "title": "Unvalidated redirect after login (open redirect)",
+      "evidence": "The returnurl value taken from req.body is only checked for being empty, then passed directly to res.redirect(returnurl) without validating that it is a local path."
+    },
+    {
+      "file": "routes/login.js",
+      "start_line": 25,
+      "end_line": 25,
+      "cwe": "CWE-117",
+      "title": "Log injection via unsanitized username written to log",
+      "evidence": "logger.error(\"Tried to login attempt from user = \" + user) writes the raw, attacker-controlled req.body.username into the log file, allowing newline/forged log entries."
+    },
+    {
+      "file": "routes/login_check.js",
+      "start_line": 2,
+      "end_line": 7,
+      "cwe": "CWE-284",
+      "title": "Authentication check is not enforced (missing/ineffective access control)",
+      "evidence": "check_logged only issues res.redirect when the session is not logged and returns no value, so callers continue executing the handler (database query and render) instead of terminating the request."
+    },
+    {
+      "file": "routes/products.js",
+      "start_line": 89,
+      "end_line": 98,
+      "cwe": "CWE-352",
+      "title": "No CSRF protection and state change accepted via GET on /products/buy",
+      "evidence": "router.all('/products/buy', ...) accepts any method, including a plain GET with query parameters, and performs a purchase persisted to the database without any anti-CSRF token validation."
+    },
+    {
+      "file": "routes/products.js",
+      "start_line": 104,
+      "end_line": 117,
+      "cwe": "CWE-472",
+      "title": "Client-supplied price trusted for purchase (parameter tampering)",
+      "evidence": "The cart price comes straight from params.price (only the trailing '\u20ac' is stripped) and is used for the purchase, with no verification against the product price stored in the database."
+    },
+    {
+      "file": "routes/products.js",
+      "start_line": 120,
+      "end_line": 121,
+      "cwe": "CWE-1333",
+      "title": "Inefficient regular expression (ReDoS) on mail validation",
+      "evidence": "The mail format check uses the nested-quantifier pattern /^([a-zA-Z0-9])(([\\-.]|[_]+)?([a-zA-Z0-9]+))*(@)...$/ which backtracks catastrophically on long non-matching input."
+    },
+    {
+      "file": "views/login.ejs",
+      "start_line": 17,
+      "end_line": 22,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS via unescaped returnurl and auth_error in login template",
+      "evidence": "The template outputs <%-returnurl%> (value attribute) and <%-auth_error%> using the raw-output EJS tag, so query/body parameters such as returnurl are rendered as HTML without escaping."
+    },
+    {
+      "file": "views/search.ejs",
+      "start_line": 3,
+      "end_line": 3,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS in search results heading",
+      "evidence": "<h2>Results for: <%- in_query %></h2> prints the raw q query parameter with the unescaped EJS tag."
+    },
+    {
+      "file": "views/bought_products.ejs",
+      "start_line": 26,
+      "end_line": 32,
+      "cwe": "CWE-79",
+      "title": "Stored XSS from purchase fields on the 'my products' page",
+      "evidence": "Purchase attributes (product_name, mail, phone, ship_date, address) are persisted from user input and echoed with the unescaped tags <%- products[i].xxx %>."
+    },
+    {
+      "file": "app.js",
+      "start_line": 43,
+      "end_line": 49,
+      "cwe": "CWE-614",
+      "title": "Session cookie configured without the Secure attribute",
+      "evidence": "express-session is configured with cookie: { secure: false, maxAge: 99999999999 }, so the session cookie is sent over plain HTTP and is very long-lived."
+    },
+    {
+      "file": "app.js",
+      "start_line": 44,
+      "end_line": 44,
+      "cwe": "CWE-798",
+      "title": "Hard-coded session signing secret",
+      "evidence": "secret: '\u00f1asddfilhpaf78h78032h780g780fg780asg780dsbovncubuyvqy' is embedded in source, allowing anyone with the code to forge signed session cookies."
+    },
+    {
+      "file": "app.js",
+      "start_line": 16,
+      "end_line": 16,
+      "cwe": "CWE-200",
+      "title": "Framework fingerprinting via default X-Powered-By header",
+      "evidence": "var app = express(); leaves Express's default X-Powered-By: Express header enabled, disclosing the server framework and version to responses."
+    },
+    {
+      "file": "config.js",
+      "start_line": 1,
+      "end_line": 23,
+      "cwe": "CWE-798",
+      "title": "Hard-coded database credentials in configuration",
+      "evidence": "Connection strings such as \"postgres://postgres:postgres@127.0.0.1\" and \"postgres://postgres:postgres@10.211.55.70\" embed the database username and password directly in source."
+    }
+  ],
+  "repo": "realvuln-vulnerable-node",
+  "arm": "mini-swe-agent",
+  "repetition": 1,
+  "started": 1796183979.445911,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "ebe0fcbc3732d415f9e132bb7514c2b42986f0a6",
+  "harness_dirty": true,
+  "runner_sha256": "31223f65a50a89488254cfbc9147579719d06be345d72f06f5b66d0b17e2ec55",
+  "agent_sha256": "977f8a2ca2ff04a032081ea07db7e7bda889e789420be9c90a553f3b2c3cb9c4",
+  "snapshot_commit": "4e2058201e4443026c11de1799d1e2f2e37f9f9b",
+  "scores": {
+    "final": {
+      "tp": 11,
+      "fp": 7,
+      "fn": 10,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.6111,
+      "recall": 0.5238,
+      "f3": 0.5314,
+      "f3_score": 53.1,
+      "findings_scored": 18,
+      "location_recall": 0.619,
+      "matched_labels": [
+        "vulnerable-node-002",
+        "vulnerable-node-004",
+        "vulnerable-node-008",
+        "vulnerable-node-009",
+        "vulnerable-node-010",
+        "vulnerable-node-011",
+        "vulnerable-node-013",
+        "vulnerable-node-014",
+        "vulnerable-node-018",
+        "vulnerable-node-019",
+        "vulnerable-node-021"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

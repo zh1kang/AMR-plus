@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-940: Improper Verification of Source of a Communication Channel — The product establishes a communication channel to handle an incoming request that has been initiated by an actor, but it does not properly verify that the request is coming from the expected origin.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b82fa5dfe7fa9bdfb47bf5d5cb39371aac2621167e5a086faeef9d57e774864b",
+  "snapshot_sha256": "c636f31dd8affcbb88d77ad3a433a699b792b1c0e95ec1bb16809b853b9fe5da",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Cilium ships an nginx/grpc-web front end for the Hubble UI whose response headers define which origins may open a cross-origin channel to the local Hubble API; the allow-origin value is hard-coded in the template rather than reflecting/validating the request origin.",
+        "languages": [],
+        "path_prefix": "install/",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Access-Control-Allow-Origin|Access-Control-Allow-Methods|Access-Control-Allow-Headers|Access-Control-Expose-Headers|proxy_hide_header Access-Control"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Server channel construction and insecure credential options: gRPC servers built with grpc.NewServer and clients dialed with WithInsecure/insecure.NewCredentials establish a communication channel without authenticating the peer's origin.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "grpc\\.NewServer\\(|grpc\\.WithInsecure\\(|WithInsecureServer\\(|WithInsecureClient\\(|insecure\\.NewCredentials\\(|WithInsecure\\(\\)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "TLS configuration of the accepting side is where origin/peer verification of an inbound channel is expressed (peer cert and CA pools, verification callbacks); gaps here mean the channel accepts any initiator.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/crypto",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "RequireAndVerifyClientCert|VerifyClientCertIfGiven|VerifyPeerCertificate|VerifyConnection|ClientCAs|RootCAs|IsMutualTLS"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Locates every place the product opens a listener for inbound requests (TCP, unix socket, HTTP serve, grpc serve option wiring), i.e. the channel endpoints whose initiator must be validated.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "net\\.Listen\\(\"tcp\"|net\\.Listen\\(\"unix\"|net\\.ListenUnix|ListenUnixpacket|http\\.ListenAndServe|http\\.Serve\\(|httpsServer\\.Serve|WithTCPListener|WithUnixSocketListener"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Envoy HTTP connection manager translations emitted by the operator explicitly enable protocol upgrade (websocket); upgrade handling is a channel that later admits long-lived inbound requests, so origin checks must exist for it.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "operator/pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "UpgradeConfigs|UpgradeType"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Ingress annotation plumbing that turns a user-controlled annotation into websocket/upgrade enablement for the generated proxy configuration; check whether origin constraints accompany it.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "operator/pkg/ingress",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "[Ww]ebsocket"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "CiliumEnvoyConfig / annotation to xDS translation that injects upgrade configuration into custom Envoy resources.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "operator/pkg/ciliumenvoyconfig",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "UpgradeType|websocket"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "The DNS proxy accepts a request from an endpoint, resolves the requesting endpoint by source IP/port, and forwards the upstream reply; this is the origin-attribution path for a proxied channel where the source of the request/response must be verified.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/fqdn/dnsproxy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ExchangeWithConn|NotifyOnDNSMsg|LookupEndpointByIP|epIPPort|lookupTargetDNSServer|RemoteAddr"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Hubble peer/relay channel identity: server names and peer information are what a client uses to decide whether the answering/initiating peer is the expected origin.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/hubble",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "TLSServerName|ServerName:|PeerClient|peer\\.FromContext"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Daemon-side wiring of the Hubble listeners shows where TLS/mTLS is skipped (HubbleTLSDisabled) versus enforced, determining whether inbound observers are origin-verified.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "daemon/cmd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "HubbleTLSDisabled|serveroption\\.WithInsecure|WithServerTLS|WithTCPListener|WithUnixSocketListener|HubbleListenAddress"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Credential-less gRPC dialing to local sidecar proxies (NPDS) and relay peer pools; these channels trust the far end based on socket locality rather than verifying the origin.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "grpc\\.Dial\\(|grpc\\.DialContext\\(|grpc\\.WithTransportCredentials\\(credentials\\.NewTLS"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Unix-domain socket permission handling that stands in for origin verification on local control channels (monitor, API, access log); worth reviewing where peer credentials are not checked.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SetDefaultPermissions|SocketFileMode|os\\.Chown\\(<(accessLogPath|socketPath)>"
+        }
+      }
+    ],
+    "limitations": "Lexical selectors only; no AST/data-flow analysis, so they locate candidate channel-establishment and header-emitting sites but not whether a specific origin check is present or bypassable. vendor/ (third-party protobuf, gorilla/mux, go-restful CORS filter, grpc internals) is deliberately out of scope even though it also contains origin/upgrade logic, and *_test.go files are excluded by the caller. Generated swagger/go-swagger REST server glue under api/v1/**/restapi is generated code and may be noisy. BPF/C datapath sources and Helm/YAML values (where CORS or TLS flags may also be toggled, e.g. cilium-configmap.yaml, hubble-ui values) are only partially covered; any nginx/Envoy config assembled by chart values or CiliumEnvoyConfig CRs supplied at runtime is not visible here. Envoy's own xDS-side origin enforcement (use_remote_address / trusted hops / CORS filter) lives outside this repo and is not representable by these matchers."
+  }
+}

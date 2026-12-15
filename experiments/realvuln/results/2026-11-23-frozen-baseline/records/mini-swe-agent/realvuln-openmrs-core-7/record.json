@@ -1,0 +1,135 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-openmrs-core-7/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/WebConfig.java\",\n    \"start_line\": 185,\n    \"end_line\": 196,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"XStream unmarshaller configured without a type allow-list for HTTP XML payloads\",\n    \"evidence\": \"xStreamMarshaller() returns a bare `new XStreamMarshaller()` and xmlMarshallingHttpMessageConverter() registers it with `converter.setUnmarshaller(xStreamMarshaller())`, so request bodies are XStream-deserialized without the allowType/allowTypes whitelisting that SimpleXStreamSerializer.setupXStreamSecurity applies elsewhere in the codebase.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java\",\n    \"start_line\": 66,\n    \"end_line\": 83,\n    \"cwe\": \"CWE-78\",\n    \"title\": \"OS command injection when loading test data via mysql client\",\n    \"evidence\": \"host/port/databaseName/user/pwd (sourced from setup-wizard request parameters such as database_connection, openmrs_new_database_name and create_database_username/password) are concatenated into `String[] command = { \\\"mysql\\\", \\\"--host=\\\" + host, ... , \\\"-e\\\", \\\"source \\\" + filePath }` and passed to `Runtime.getRuntime().exec(command)` with no escaping or allow-list validation.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java\",\n    \"start_line\": 224,\n    \"end_line\": 240,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery via user-supplied remote URL in setup wizard\",\n    \"evidence\": \"testConnection() performs `new URL(urlString).openConnection()` and `urlConnect.getContent()` on `wizardModel.remoteUrl`, which is taken directly from the request parameter `remoteUrl` in InitializationFilter with no validation of scheme, host or destination (createConnection()/getResourceInputStream() do the same and also POST credentials to it).\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/hl7/impl/HL7ServiceImpl.java\",\n    \"start_line\": 1128,\n    \"end_line\": 1131,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in HL7 archive file name built from the message source key\",\n    \"evidence\": \"The archive file is created as `new File(dayDir, hl7InArchive.getUuid() + \\\"_\\\" + hl7InArchive.getHL7SourceKey() + \\\".txt\\\")` and written with FileOutputStream; the source key comes from the inbound HL7 message and is never sanitized or confined to the archives directory, so `../` sequences escape dayDir.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1225,\n    \"end_line\": 1233,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection through naive placeholder substitution in database setup statements\",\n    \"evidence\": \"executeStatement() substitutes request-controlled values into SQL with `arg = arg.replace(\\\";\\\", \\\"&#094\\\"); replacedSql = replacedSql.replaceFirst(\\\"\\\\\\\\?\\\", arg)` and then runs `statement.executeUpdate(replacedSql)`; filtering only semicolons leaves quotes/comment characters intact, so values such as wizardModel.databaseName or the generated/entered usernames and passwords can alter the `create database`/`create user` statements.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/OpenmrsConstants.java\",\n    \"start_line\": 555,\n    \"end_line\": 561,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hard-coded default AES encryption key and initialization vector\",\n    \"evidence\": \"ENCRYPTION_VECTOR_DEFAULT = \\\"9wyBUNglFCRVSUhMfsTa3Q==\\\" and ENCRYPTION_KEY_DEFAULT = \\\"dTfyELRrAICGDwzjHDjuhw==\\\" are baked into the source and used by Security.getSavedSecretKey()/getSavedInitVector() whenever the runtime properties are absent, so every deployment without overrides shares the same publicly known key material for AES/CBC/PKCS5Padding.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1471,\n    \"end_line\": 1478,\n    \"cwe\": \"CWE-330\",\n    \"title\": \"Database user password generated with non-cryptographic PRNG\",\n    \"evidence\": \"The password for the database account created by the setup wizard is produced with `Random r = new Random(); ... randomStr.append(chars.charAt(r.nextInt(chars.length())))`, i.e. java.util.Random seeded from the clock rather than SecureRandom, making the generated credential predictable.\"\n  },\n  {\n    \"file\": \"web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm\",\n    \"start_line\": 17,\n    \"end_line\": 19,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS: user-supplied database settings echoed unescaped into HTML attributes\",\n    \"evidence\": \"The template renders `<input ... name=\\\"database_connection\\\" ... value=\\\"${databaseConnection}\\\">` (and the same pattern for databaseDriver, databaseName, createDatabaseUsername/Password) with no Velocity/HTML escaping, while InitializationFilter copies the POST parameters straight into the model, so quote characters break out of the attribute.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 909
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795424360,
+      "seconds": 909,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 136,
+    "requests_without_usage": 0,
+    "prompt_tokens": 16414988,
+    "completion_tokens": 39930,
+    "cached_tokens": 16191312,
+    "reasoning_tokens": 23150,
+    "cost_usd": 0.105398,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 909,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "web/src/main/java/org/openmrs/web/WebConfig.java",
+      "start_line": 185,
+      "end_line": 196,
+      "cwe": "CWE-502",
+      "title": "XStream unmarshaller configured without a type allow-list for HTTP XML payloads",
+      "evidence": "xStreamMarshaller() returns a bare `new XStreamMarshaller()` and xmlMarshallingHttpMessageConverter() registers it with `converter.setUnmarshaller(xStreamMarshaller())`, so request bodies are XStream-deserialized without the allowType/allowTypes whitelisting that SimpleXStreamSerializer.setupXStreamSecurity applies elsewhere in the codebase."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java",
+      "start_line": 66,
+      "end_line": 83,
+      "cwe": "CWE-78",
+      "title": "OS command injection when loading test data via mysql client",
+      "evidence": "host/port/databaseName/user/pwd (sourced from setup-wizard request parameters such as database_connection, openmrs_new_database_name and create_database_username/password) are concatenated into `String[] command = { \"mysql\", \"--host=\" + host, ... , \"-e\", \"source \" + filePath }` and passed to `Runtime.getRuntime().exec(command)` with no escaping or allow-list validation."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java",
+      "start_line": 224,
+      "end_line": 240,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery via user-supplied remote URL in setup wizard",
+      "evidence": "testConnection() performs `new URL(urlString).openConnection()` and `urlConnect.getContent()` on `wizardModel.remoteUrl`, which is taken directly from the request parameter `remoteUrl` in InitializationFilter with no validation of scheme, host or destination (createConnection()/getResourceInputStream() do the same and also POST credentials to it)."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/hl7/impl/HL7ServiceImpl.java",
+      "start_line": 1128,
+      "end_line": 1131,
+      "cwe": "CWE-22",
+      "title": "Path traversal in HL7 archive file name built from the message source key",
+      "evidence": "The archive file is created as `new File(dayDir, hl7InArchive.getUuid() + \"_\" + hl7InArchive.getHL7SourceKey() + \".txt\")` and written with FileOutputStream; the source key comes from the inbound HL7 message and is never sanitized or confined to the archives directory, so `../` sequences escape dayDir."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1225,
+      "end_line": 1233,
+      "cwe": "CWE-89",
+      "title": "SQL injection through naive placeholder substitution in database setup statements",
+      "evidence": "executeStatement() substitutes request-controlled values into SQL with `arg = arg.replace(\";\", \"&#094\"); replacedSql = replacedSql.replaceFirst(\"\\\\?\", arg)` and then runs `statement.executeUpdate(replacedSql)`; filtering only semicolons leaves quotes/comment characters intact, so values such as wizardModel.databaseName or the generated/entered usernames and passwords can alter the `create database`/`create user` statements."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/OpenmrsConstants.java",
+      "start_line": 555,
+      "end_line": 561,
+      "cwe": "CWE-321",
+      "title": "Hard-coded default AES encryption key and initialization vector",
+      "evidence": "ENCRYPTION_VECTOR_DEFAULT = \"9wyBUNglFCRVSUhMfsTa3Q==\" and ENCRYPTION_KEY_DEFAULT = \"dTfyELRrAICGDwzjHDjuhw==\" are baked into the source and used by Security.getSavedSecretKey()/getSavedInitVector() whenever the runtime properties are absent, so every deployment without overrides shares the same publicly known key material for AES/CBC/PKCS5Padding."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1471,
+      "end_line": 1478,
+      "cwe": "CWE-330",
+      "title": "Database user password generated with non-cryptographic PRNG",
+      "evidence": "The password for the database account created by the setup wizard is produced with `Random r = new Random(); ... randomStr.append(chars.charAt(r.nextInt(chars.length())))`, i.e. java.util.Random seeded from the clock rather than SecureRandom, making the generated credential predictable."
+    },
+    {
+      "file": "web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm",
+      "start_line": 17,
+      "end_line": 19,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS: user-supplied database settings echoed unescaped into HTML attributes",
+      "evidence": "The template renders `<input ... name=\"database_connection\" ... value=\"${databaseConnection}\">` (and the same pattern for databaseDriver, databaseName, createDatabaseUsername/Password) with no Velocity/HTML escaping, while InitializationFilter copies the POST parameters straight into the model, so quote characters break out of the attribute."
+    }
+  ],
+  "repo": "realvuln-openmrs-core",
+  "arm": "mini-swe-agent",
+  "repetition": 7,
+  "started": 1795424360.1247506,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "28e3bab9e206170df7fd43cf709495b6d45fe16a",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 8,
+      "fn": 50,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 8,
+      "location_recall": 0.0,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

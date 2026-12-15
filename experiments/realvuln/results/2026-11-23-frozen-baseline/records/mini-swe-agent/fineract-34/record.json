@@ -1,0 +1,119 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-34/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/adhocquery/service/AdHocWritePlatformServiceJpaRepositoryImpl.java\",\n    \"start_line\": 95,\n    \"end_line\": 106,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"Ad-hoc query SQL persisted on update without SQL validation (stored SQL injection)\",\n    \"evidence\": \"createAdHocQuery runs sqlValidator.validate(\\\"adhoc\\\", commandQuery) (line 60) before saving, but updateAdHocQuery only calls validateForUpdate(command.json()) and then adHoc.update(command)/saveAndFlush, so arbitrary SQL text is stored unchecked; GenerateAdhocClientScheduleTasklet concatenates adhoc.getTableName()/getTableFields()/getQuery() into a statement and runs it with jdbcTemplate.update.\"\n  },\n  {\n    \"file\": \"fineract-command-jdbc/src/main/java/org/apache/fineract/command/jdbc/store/JdbcCommandStore.java\",\n    \"start_line\": 145,\n    \"end_line\": 151,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in dead-letter-queue file write via unvalidated idempotency key\",\n    \"evidence\": \"The DLQ file name is built with Path.of(properties.getFileDeadLetterQueuePath(), ... + command.getIdempotencyKey() + \\\".json\\\") and written with FileUtils.write; the idempotency key originates from the client-supplied Idempotency-Key HTTP header (ServletHeadersCommandHook line 51/58) and is never sanitized, so relative segments escape the DLQ directory.\"\n  },\n  {\n    \"file\": \"fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/service/FileContentStoreService.java\",\n    \"start_line\": 147,\n    \"end_line\": 165,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Content store resolves user-supplied path against root without verifying the result stays inside it\",\n    \"evidence\": \"getPath() computes p = getRootPath().resolve(path) (and resolve(tail.getParent()) for uploads) with no containment/normalize check; DefaultContentPathSanitizer.sanitize() only calls Path.of(path).normalize() and the TraversalContentPolicy blocks just \\\"../\\\"-style substrings, so the resulting path used by Files.newInputStream/newOutputStream/delete is not guaranteed to be under the content root.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/AuthorizationServerConfig.java\",\n    \"start_line\": 123,\n    \"end_line\": 128,\n    \"cwe\": \"CWE-306\",\n    \"title\": \"Spring Boot Actuator endpoints exposed without authentication\",\n    \"evidence\": \"The @Order(1) publicEndpoints chain matches \\\"/actuator/**\\\" (together with swagger-ui/fineract.json) and applies authorizeHttpRequests(...).anyRequest().permitAll(), so actuator endpoints (env, configprops, loggers, etc.) are reachable anonymously.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java\",\n    \"start_line\": 92,\n    \"end_line\": 98,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Cleartext password echoed back in authentication error message\",\n    \"evidence\": \"When the login payload is unparsable or username/password is null the handler throws IllegalArgumentException whose message embeds apiRequestBodyAsJson and \\\"password=\\\" + request.password, leaking submitted credentials into API responses and logs.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java\",\n    \"start_line\": 84,\n    \"end_line\": 91,\n    \"cwe\": \"CWE-113\",\n    \"title\": \"Unsanitized report parameter values embedded in export file name used in Content-Disposition\",\n    \"evidence\": \"generateReportFileName appends every reportParams value verbatim (entry.getValue()) after only the report name has been regex-normalized, and callers such as CsvDatatableReportExportServiceImpl place the result directly into a \\\"Content-Disposition\\\" header, allowing header value injection / response splitting.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 741
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795424413,
+      "seconds": 741,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 117,
+    "requests_without_usage": 0,
+    "prompt_tokens": 10897915,
+    "completion_tokens": 32585,
+    "cached_tokens": 10719140,
+    "reasoning_tokens": 17372,
+    "cost_usd": 0.073279,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 741,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/adhocquery/service/AdHocWritePlatformServiceJpaRepositoryImpl.java",
+      "start_line": 95,
+      "end_line": 106,
+      "cwe": "CWE-89",
+      "title": "Ad-hoc query SQL persisted on update without SQL validation (stored SQL injection)",
+      "evidence": "createAdHocQuery runs sqlValidator.validate(\"adhoc\", commandQuery) (line 60) before saving, but updateAdHocQuery only calls validateForUpdate(command.json()) and then adHoc.update(command)/saveAndFlush, so arbitrary SQL text is stored unchecked; GenerateAdhocClientScheduleTasklet concatenates adhoc.getTableName()/getTableFields()/getQuery() into a statement and runs it with jdbcTemplate.update."
+    },
+    {
+      "file": "fineract-command-jdbc/src/main/java/org/apache/fineract/command/jdbc/store/JdbcCommandStore.java",
+      "start_line": 145,
+      "end_line": 151,
+      "cwe": "CWE-22",
+      "title": "Path traversal in dead-letter-queue file write via unvalidated idempotency key",
+      "evidence": "The DLQ file name is built with Path.of(properties.getFileDeadLetterQueuePath(), ... + command.getIdempotencyKey() + \".json\") and written with FileUtils.write; the idempotency key originates from the client-supplied Idempotency-Key HTTP header (ServletHeadersCommandHook line 51/58) and is never sanitized, so relative segments escape the DLQ directory."
+    },
+    {
+      "file": "fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/service/FileContentStoreService.java",
+      "start_line": 147,
+      "end_line": 165,
+      "cwe": "CWE-22",
+      "title": "Content store resolves user-supplied path against root without verifying the result stays inside it",
+      "evidence": "getPath() computes p = getRootPath().resolve(path) (and resolve(tail.getParent()) for uploads) with no containment/normalize check; DefaultContentPathSanitizer.sanitize() only calls Path.of(path).normalize() and the TraversalContentPolicy blocks just \"../\"-style substrings, so the resulting path used by Files.newInputStream/newOutputStream/delete is not guaranteed to be under the content root."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/AuthorizationServerConfig.java",
+      "start_line": 123,
+      "end_line": 128,
+      "cwe": "CWE-306",
+      "title": "Spring Boot Actuator endpoints exposed without authentication",
+      "evidence": "The @Order(1) publicEndpoints chain matches \"/actuator/**\" (together with swagger-ui/fineract.json) and applies authorizeHttpRequests(...).anyRequest().permitAll(), so actuator endpoints (env, configprops, loggers, etc.) are reachable anonymously."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java",
+      "start_line": 92,
+      "end_line": 98,
+      "cwe": "CWE-209",
+      "title": "Cleartext password echoed back in authentication error message",
+      "evidence": "When the login payload is unparsable or username/password is null the handler throws IllegalArgumentException whose message embeds apiRequestBodyAsJson and \"password=\" + request.password, leaking submitted credentials into API responses and logs."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java",
+      "start_line": 84,
+      "end_line": 91,
+      "cwe": "CWE-113",
+      "title": "Unsanitized report parameter values embedded in export file name used in Content-Disposition",
+      "evidence": "generateReportFileName appends every reportParams value verbatim (entry.getValue()) after only the report name has been regex-normalized, and callers such as CsvDatatableReportExportServiceImpl place the result directly into a \"Content-Disposition\" header, allowing header value injection / response splitting."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 34,
+  "started": 1795424413.0008876,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 124,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 6,
+      "location_recall": 0.0081,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

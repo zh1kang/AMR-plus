@@ -1,0 +1,189 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-shopizer-7/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java\",\n    \"start_line\": 53,\n    \"end_line\": 61,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"CORS policy reflects any Origin together with Access-Control-Allow-Credentials: true\",\n    \"evidence\": \"The filter reads the caller-supplied 'origin' header and echoes it into Access-Control-Allow-Origin while also setting Access-Control-Allow-Credentials to \\\"true\\\", so any site can make credentialed cross-origin calls to the /api/v1/auth and /api/v1/private endpoints handled by this filter.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java\",\n    \"start_line\": 140,\n    \"end_line\": 151,\n    \"cwe\": \"CWE-613\",\n    \"title\": \"JWT refresh validation always succeeds, so expired/invalidated admin tokens can be refreshed forever\",\n    \"evidence\": \"canTokenBeRefreshedWithGrace() computes the expiry and last-password-reset checks but the real return statement is commented out and the method unconditionally 'return true;', allowing any JWT (even expired or issued before a password reset) to be exchanged for a fresh token at /api/v1/auth/refresh.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/customer/JWTCustomerServicesImpl.java\",\n    \"start_line\": 36,\n    \"end_line\": 41,\n    \"cwe\": \"CWE-613\",\n    \"title\": \"Last password change date is never populated, so old JWTs survive a password change\",\n    \"evidence\": \"lastModified is set to null and the code that would read customer.getAuditSection().getDateModified() is commented out, so JWTUser.getLastPasswordResetDate() is always null and JWTTokenUtil's isCreatedBeforeLastPasswordReset() check can never invalidate tokens issued before a password reset.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/configurations/CacheApi.java\",\n    \"start_line\": 36,\n    \"end_line\": 49,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Cache eviction endpoint exposed to any authenticated customer for any store\",\n    \"evidence\": \"The delete mapping is under '/auth/cache/store/{storeId}/clear' (only the AUTH_CUSTOMER role is required by the security configuration) and the handler resolves the store purely from the path variable before calling cache.removeAllFromCache(), with no store/role ownership check.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java\",\n    \"start_line\": 82,\n    \"end_line\": 108,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Customer-accessible product image upload trusts the caller-supplied store parameter\",\n    \"evidence\": \"The upload mapping is also published under '/auth/product/{id}/image' and the only authorization is comparing the product's store with the MerchantStore resolved from the request 'store' parameter; because the path does not contain '/private/', UserFacadeImpl.authorizeStore() returns true without checking the user, letting any authenticated customer alter product images in any store.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java\",\n    \"start_line\": 149,\n    \"end_line\": 172,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Any authenticated customer can delete arbitrary product images by id\",\n    \"evidence\": \"deleteImage(@PathVariable Long id) is mapped to '/auth/product/images/{id}' and loads the image with productImageService.getById(id) then deletes it, without any store or product ownership validation (unlike the /private counterpart that uses getProductImage(imageId, id, merchantStore)).\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductReviewApi.java\",\n    \"start_line\": 163,\n    \"end_line\": 172,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Product review update authorizes with a customer id supplied in the request body\",\n    \"evidence\": \"The ownership check compares prodReview.getCustomer().getId() with review.getCustomerId(), which comes from the attacker-controlled request body, so a customer can pass the victim's customer id and modify another customer's review via '/auth/products/{id}/reviews/{reviewid}'.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductReviewApi.java\",\n    \"start_line\": 217,\n    \"end_line\": 228,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Product review deletion only validates the product id, not the reviewer\",\n    \"evidence\": \"delete() verifies only that prodReview.getProduct().getId() equals the path product id and then calls productCommonFacade.deleteReview(), so any authenticated customer can delete any other customer's review through '/auth/products/{id}/reviews/{reviewid}'.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/security/SecurityApi.java\",\n    \"start_line\": 40,\n    \"end_line\": 55,\n    \"cwe\": \"CWE-306\",\n    \"title\": \"Permission/group endpoints mapped under /api/v1/sec/private escape the private security chain\",\n    \"evidence\": \"The controller is mounted at '/api/v1/sec' and exposes '/private/{group}/permissions', but MultipleEntryPointsSecurityConfig only protects '/api/v*/private/**', so these 'private' endpoints match no filter chain and are reachable without authentication.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/utils/EncryptionImpl.java\",\n    \"start_line\": 13,\n    \"end_line\": 37,\n    \"cwe\": \"CWE-329\",\n    \"title\": \"AES/CBC encryption uses a hard-coded, constant IV\",\n    \"evidence\": \"IV_P = \\\"fedcba9876543210\\\" is a static constant used for every enc/decrypt operation, so identical plaintexts (payment/shipping module credentials) produce identical ciphertexts and the IV is not secret.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/utils/TokenizeTool.java\",\n    \"start_line\": 12,\n    \"end_line\": 41,\n    \"cwe\": \"CWE-327\",\n    \"title\": \"Tokenization helper uses ECB mode with an ephemeral DES key\",\n    \"evidence\": \"CIPHER is 'AES/ECB/PKCS5Padding' while the key is produced by KeyGenerator.getInstance(\\\"DES\\\"), a weak deprecated algorithm misused for AES; ECB mode leaks plaintext structure and the key is regenerated per JVM start with no persistence.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/admin/security/UserServicesImpl.java\",\n    \"start_line\": 42,\n    \"end_line\": 42,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded default administrator password\",\n    \"evidence\": \"DEFAULT_INITIAL_PASSWORD = \\\"password\\\" is used by createDefaultAdmin() to create the super-admin account admin@shopizer.com with a well-known password.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java\",\n    \"start_line\": 114,\n    \"end_line\": 130,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Uploaded file name is concatenated into a filesystem path without sanitization\",\n    \"evidence\": \"nodePath is built from the configured root plus merchant code and then simply appends inputStaticContentData.getFileName() (the raw MultipartFile original filename) before Files.copy(), so names containing '../' escape the intended content directory when the local/httpd CMS manager is used.\"\n  }\n,\n  {\n    \"file\": \"sm-shop/src/main/resources/application.properties\",\n    \"start_line\": 48,\n    \"end_line\": 50,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"All Spring Boot Actuator endpoints exposed and no security chain covers /actuator/**\",\n    \"evidence\": \"management.endpoints.web.exposure.include=* (plus show-details=always) publishes env, heapdump, configprops etc., and MultipleEntryPointsSecurityConfig only defines matchers for /shop, /services, /api/v*/private and /api/v*/auth, so actuator endpoints are served without authentication.\"\n  }\n\n]\n",
+      "index": 0,
+      "seconds": 860
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795426486,
+      "seconds": 860,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 148,
+    "requests_without_usage": 0,
+    "prompt_tokens": 12620834,
+    "completion_tokens": 32572,
+    "cached_tokens": 12443556,
+    "reasoning_tokens": 17509,
+    "cost_usd": 0.081793,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 860,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java",
+      "start_line": 53,
+      "end_line": 61,
+      "cwe": "CWE-942",
+      "title": "CORS policy reflects any Origin together with Access-Control-Allow-Credentials: true",
+      "evidence": "The filter reads the caller-supplied 'origin' header and echoes it into Access-Control-Allow-Origin while also setting Access-Control-Allow-Credentials to \"true\", so any site can make credentialed cross-origin calls to the /api/v1/auth and /api/v1/private endpoints handled by this filter."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java",
+      "start_line": 140,
+      "end_line": 151,
+      "cwe": "CWE-613",
+      "title": "JWT refresh validation always succeeds, so expired/invalidated admin tokens can be refreshed forever",
+      "evidence": "canTokenBeRefreshedWithGrace() computes the expiry and last-password-reset checks but the real return statement is commented out and the method unconditionally 'return true;', allowing any JWT (even expired or issued before a password reset) to be exchanged for a fresh token at /api/v1/auth/refresh."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/customer/JWTCustomerServicesImpl.java",
+      "start_line": 36,
+      "end_line": 41,
+      "cwe": "CWE-613",
+      "title": "Last password change date is never populated, so old JWTs survive a password change",
+      "evidence": "lastModified is set to null and the code that would read customer.getAuditSection().getDateModified() is commented out, so JWTUser.getLastPasswordResetDate() is always null and JWTTokenUtil's isCreatedBeforeLastPasswordReset() check can never invalidate tokens issued before a password reset."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/configurations/CacheApi.java",
+      "start_line": 36,
+      "end_line": 49,
+      "cwe": "CWE-862",
+      "title": "Cache eviction endpoint exposed to any authenticated customer for any store",
+      "evidence": "The delete mapping is under '/auth/cache/store/{storeId}/clear' (only the AUTH_CUSTOMER role is required by the security configuration) and the handler resolves the store purely from the path variable before calling cache.removeAllFromCache(), with no store/role ownership check."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java",
+      "start_line": 82,
+      "end_line": 108,
+      "cwe": "CWE-862",
+      "title": "Customer-accessible product image upload trusts the caller-supplied store parameter",
+      "evidence": "The upload mapping is also published under '/auth/product/{id}/image' and the only authorization is comparing the product's store with the MerchantStore resolved from the request 'store' parameter; because the path does not contain '/private/', UserFacadeImpl.authorizeStore() returns true without checking the user, letting any authenticated customer alter product images in any store."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java",
+      "start_line": 149,
+      "end_line": 172,
+      "cwe": "CWE-639",
+      "title": "Any authenticated customer can delete arbitrary product images by id",
+      "evidence": "deleteImage(@PathVariable Long id) is mapped to '/auth/product/images/{id}' and loads the image with productImageService.getById(id) then deletes it, without any store or product ownership validation (unlike the /private counterpart that uses getProductImage(imageId, id, merchantStore))."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductReviewApi.java",
+      "start_line": 163,
+      "end_line": 172,
+      "cwe": "CWE-639",
+      "title": "Product review update authorizes with a customer id supplied in the request body",
+      "evidence": "The ownership check compares prodReview.getCustomer().getId() with review.getCustomerId(), which comes from the attacker-controlled request body, so a customer can pass the victim's customer id and modify another customer's review via '/auth/products/{id}/reviews/{reviewid}'."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductReviewApi.java",
+      "start_line": 217,
+      "end_line": 228,
+      "cwe": "CWE-862",
+      "title": "Product review deletion only validates the product id, not the reviewer",
+      "evidence": "delete() verifies only that prodReview.getProduct().getId() equals the path product id and then calls productCommonFacade.deleteReview(), so any authenticated customer can delete any other customer's review through '/auth/products/{id}/reviews/{reviewid}'."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/security/SecurityApi.java",
+      "start_line": 40,
+      "end_line": 55,
+      "cwe": "CWE-306",
+      "title": "Permission/group endpoints mapped under /api/v1/sec/private escape the private security chain",
+      "evidence": "The controller is mounted at '/api/v1/sec' and exposes '/private/{group}/permissions', but MultipleEntryPointsSecurityConfig only protects '/api/v*/private/**', so these 'private' endpoints match no filter chain and are reachable without authentication."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/utils/EncryptionImpl.java",
+      "start_line": 13,
+      "end_line": 37,
+      "cwe": "CWE-329",
+      "title": "AES/CBC encryption uses a hard-coded, constant IV",
+      "evidence": "IV_P = \"fedcba9876543210\" is a static constant used for every enc/decrypt operation, so identical plaintexts (payment/shipping module credentials) produce identical ciphertexts and the IV is not secret."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/utils/TokenizeTool.java",
+      "start_line": 12,
+      "end_line": 41,
+      "cwe": "CWE-327",
+      "title": "Tokenization helper uses ECB mode with an ephemeral DES key",
+      "evidence": "CIPHER is 'AES/ECB/PKCS5Padding' while the key is produced by KeyGenerator.getInstance(\"DES\"), a weak deprecated algorithm misused for AES; ECB mode leaks plaintext structure and the key is regenerated per JVM start with no persistence."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/admin/security/UserServicesImpl.java",
+      "start_line": 42,
+      "end_line": 42,
+      "cwe": "CWE-798",
+      "title": "Hard-coded default administrator password",
+      "evidence": "DEFAULT_INITIAL_PASSWORD = \"password\" is used by createDefaultAdmin() to create the super-admin account admin@shopizer.com with a well-known password."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java",
+      "start_line": 114,
+      "end_line": 130,
+      "cwe": "CWE-22",
+      "title": "Uploaded file name is concatenated into a filesystem path without sanitization",
+      "evidence": "nodePath is built from the configured root plus merchant code and then simply appends inputStaticContentData.getFileName() (the raw MultipartFile original filename) before Files.copy(), so names containing '../' escape the intended content directory when the local/httpd CMS manager is used."
+    },
+    {
+      "file": "sm-shop/src/main/resources/application.properties",
+      "start_line": 48,
+      "end_line": 50,
+      "cwe": "CWE-200",
+      "title": "All Spring Boot Actuator endpoints exposed and no security chain covers /actuator/**",
+      "evidence": "management.endpoints.web.exposure.include=* (plus show-details=always) publishes env, heapdump, configprops etc., and MultipleEntryPointsSecurityConfig only defines matchers for /shop, /services, /api/v*/private and /api/v*/auth, so actuator endpoints are served without authentication."
+    }
+  ],
+  "repo": "realvuln-shopizer",
+  "arm": "mini-swe-agent",
+  "repetition": 7,
+  "started": 1795426485.5870314,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "6a4a0a65a3408ee8f62597b51d1b3aac24b77dee",
+  "scores": {
+    "final": {
+      "tp": 5,
+      "fp": 8,
+      "fn": 53,
+      "tn": 0,
+      "ns": 1,
+      "precision": 0.3846,
+      "recall": 0.0862,
+      "f3": 0.0935,
+      "f3_score": 9.3,
+      "findings_scored": 14,
+      "location_recall": 0.1207,
+      "matched_labels": [
+        "realvuln-shopizer-java-0008",
+        "realvuln-shopizer-java-0020",
+        "realvuln-shopizer-java-0024",
+        "realvuln-shopizer-java-0047",
+        "realvuln-shopizer-java-0061"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

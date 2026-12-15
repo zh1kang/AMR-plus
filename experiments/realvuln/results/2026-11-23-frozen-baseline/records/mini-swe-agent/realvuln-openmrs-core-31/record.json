@@ -1,0 +1,143 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-openmrs-core-31/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/WebConfig.java\",\n    \"start_line\": 186,\n    \"end_line\": 194,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Unconfigured XStream marshaller used to unmarshal HTTP request bodies\",\n    \"evidence\": \"xStreamMarshaller() returns a bare `new XStreamMarshaller()` with no type/class allow-list, and xmlMarshallingHttpMessageConverter() wires it as the converter's unmarshaller, so attacker-supplied application/xml request bodies are deserialized by XStream without any type restriction.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1224,\n    \"end_line\": 1233,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in setup wizard statement builder\",\n    \"evidence\": \"executeStatement() substitutes caller-supplied arguments into the SQL text with `replacedSql.replaceFirst(\\\"\\\\\\\\?\\\", arg)` (only ';' is stripped first) and then runs the string via `statement.executeUpdate(replacedSql)`; the arguments come from the unauthenticated install form (database name/user name).\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java\",\n    \"start_line\": 224,\n    \"end_line\": 239,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery via the install wizard remote URL\",\n    \"evidence\": \"testConnection(String urlString) opens `new URL(urlString).openConnection()` and reads the content for any URL supplied by the caller; the value originates from the `remoteUrl` request parameter of the unauthenticated initialization wizard (InitializationFilter line 818).\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/storage/BaseStorageService.java\",\n    \"start_line\": 50,\n    \"end_line\": 56,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in temporary-data retrieval\",\n    \"evidence\": \"getTempData() does `Path tempFile = tempDir.resolve(key)` and opens the result without normalizing or verifying that the resolved path stays inside tempDir, unlike LocalStorageService.getPath() which performs a startsWith check.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/storage/BaseStorageService.java\",\n    \"start_line\": 83,\n    \"end_line\": 87,\n    \"cwe\": \"CWE-330\",\n    \"title\": \"Storage object keys generated with a non-cryptographic PRNG\",\n    \"evidence\": \"newKey() builds the object key suffix with `RandomStringUtils.insecure().nextAlphanumeric(8)`, an explicitly non-secure generator, making stored-object keys predictable (contrast UserServiceImpl which uses RandomStringUtils.secureStrong() for reset tokens).\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/UuidUtil.java\",\n    \"start_line\": 30,\n    \"end_line\": 30,\n    \"cwe\": \"CWE-330\",\n    \"title\": \"Object UUIDs generated from ThreadLocalRandom instead of a secure RNG\",\n    \"evidence\": \"The shared generator is created as `Generators.randomBasedGenerator(new ThreadLocalRandomSource())`, replacing the library's default SecureRandom with java.util.concurrent.ThreadLocalRandom, so the UUIDs used as externally visible object identifiers are predictable.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/event/EntityEvent.java\",\n    \"start_line\": 40,\n    \"end_line\": 41,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Polymorphic Jackson deserialization of entity events via @class\",\n    \"evidence\": \"The `entity` field is annotated `@JsonTypeInfo(use = JsonTypeInfo.Id.CLASS, include = JsonTypeInfo.As.PROPERTY, property = \\\"@class\\\")`, so the class to instantiate is taken from the serialized JSON with no allow-list when outbox events are read back.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/event/outbox/OutboxableEvent.java\",\n    \"start_line\": 21,\n    \"end_line\": 21,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Outbox event marker interface enables arbitrary class instantiation\",\n    \"evidence\": \"The interface carries `@JsonTypeInfo(use = JsonTypeInfo.Id.CLASS, ... property = \\\"@class\\\")`, so persisted outbox payloads may name any concrete class to be deserialized by the ObjectMapper without any subtype validation.\"\n  },\n  {\n    \"file\": \"web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm\",\n    \"start_line\": 52,\n    \"end_line\": 55,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS: wizard input re-rendered into HTML attribute unescaped\",\n    \"evidence\": \"The template emits `value=\\\"${databaseName}\\\"` raw (Velocity output is not HTML-escaped here) while databaseName comes straight from the `openmrs_current_database_name` request parameter, and the same pattern is repeated for databaseConnection, databaseDriver and the DB credentials.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1037
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795417325,
+      "seconds": 1037,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 138,
+    "requests_without_usage": 0,
+    "prompt_tokens": 17114182,
+    "completion_tokens": 42334,
+    "cached_tokens": 16882084,
+    "reasoning_tokens": 26618,
+    "cost_usd": 0.109971,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1037,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "web/src/main/java/org/openmrs/web/WebConfig.java",
+      "start_line": 186,
+      "end_line": 194,
+      "cwe": "CWE-502",
+      "title": "Unconfigured XStream marshaller used to unmarshal HTTP request bodies",
+      "evidence": "xStreamMarshaller() returns a bare `new XStreamMarshaller()` with no type/class allow-list, and xmlMarshallingHttpMessageConverter() wires it as the converter's unmarshaller, so attacker-supplied application/xml request bodies are deserialized by XStream without any type restriction."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1224,
+      "end_line": 1233,
+      "cwe": "CWE-89",
+      "title": "SQL injection in setup wizard statement builder",
+      "evidence": "executeStatement() substitutes caller-supplied arguments into the SQL text with `replacedSql.replaceFirst(\"\\\\?\", arg)` (only ';' is stripped first) and then runs the string via `statement.executeUpdate(replacedSql)`; the arguments come from the unauthenticated install form (database name/user name)."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java",
+      "start_line": 224,
+      "end_line": 239,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery via the install wizard remote URL",
+      "evidence": "testConnection(String urlString) opens `new URL(urlString).openConnection()` and reads the content for any URL supplied by the caller; the value originates from the `remoteUrl` request parameter of the unauthenticated initialization wizard (InitializationFilter line 818)."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/storage/BaseStorageService.java",
+      "start_line": 50,
+      "end_line": 56,
+      "cwe": "CWE-22",
+      "title": "Path traversal in temporary-data retrieval",
+      "evidence": "getTempData() does `Path tempFile = tempDir.resolve(key)` and opens the result without normalizing or verifying that the resolved path stays inside tempDir, unlike LocalStorageService.getPath() which performs a startsWith check."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/storage/BaseStorageService.java",
+      "start_line": 83,
+      "end_line": 87,
+      "cwe": "CWE-330",
+      "title": "Storage object keys generated with a non-cryptographic PRNG",
+      "evidence": "newKey() builds the object key suffix with `RandomStringUtils.insecure().nextAlphanumeric(8)`, an explicitly non-secure generator, making stored-object keys predictable (contrast UserServiceImpl which uses RandomStringUtils.secureStrong() for reset tokens)."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/UuidUtil.java",
+      "start_line": 30,
+      "end_line": 30,
+      "cwe": "CWE-330",
+      "title": "Object UUIDs generated from ThreadLocalRandom instead of a secure RNG",
+      "evidence": "The shared generator is created as `Generators.randomBasedGenerator(new ThreadLocalRandomSource())`, replacing the library's default SecureRandom with java.util.concurrent.ThreadLocalRandom, so the UUIDs used as externally visible object identifiers are predictable."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/event/EntityEvent.java",
+      "start_line": 40,
+      "end_line": 41,
+      "cwe": "CWE-502",
+      "title": "Polymorphic Jackson deserialization of entity events via @class",
+      "evidence": "The `entity` field is annotated `@JsonTypeInfo(use = JsonTypeInfo.Id.CLASS, include = JsonTypeInfo.As.PROPERTY, property = \"@class\")`, so the class to instantiate is taken from the serialized JSON with no allow-list when outbox events are read back."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/event/outbox/OutboxableEvent.java",
+      "start_line": 21,
+      "end_line": 21,
+      "cwe": "CWE-502",
+      "title": "Outbox event marker interface enables arbitrary class instantiation",
+      "evidence": "The interface carries `@JsonTypeInfo(use = JsonTypeInfo.Id.CLASS, ... property = \"@class\")`, so persisted outbox payloads may name any concrete class to be deserialized by the ObjectMapper without any subtype validation."
+    },
+    {
+      "file": "web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm",
+      "start_line": 52,
+      "end_line": 55,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS: wizard input re-rendered into HTML attribute unescaped",
+      "evidence": "The template emits `value=\"${databaseName}\"` raw (Velocity output is not HTML-escaped here) while databaseName comes straight from the `openmrs_current_database_name` request parameter, and the same pattern is repeated for databaseConnection, databaseDriver and the DB credentials."
+    }
+  ],
+  "repo": "realvuln-openmrs-core",
+  "arm": "mini-swe-agent",
+  "repetition": 31,
+  "started": 1795417325.3213687,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "28e3bab9e206170df7fd43cf709495b6d45fe16a",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 50,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 9,
+      "location_recall": 0.0,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

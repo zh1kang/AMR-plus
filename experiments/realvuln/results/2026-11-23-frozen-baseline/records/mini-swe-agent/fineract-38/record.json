@@ -1,0 +1,127 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-38/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/FineractCorsConfiguration.java\",\n    \"start_line\": 37,\n    \"end_line\": 44,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Permissive CORS: any origin reflected together with credentials\",\n    \"evidence\": \"The global CORS config copies fineract.security.cors.allowed-origin-patterns (default '*', application.properties lines 30-35) into setAllowedOriginPatterns and sets setAllowCredentials(true); a pattern of '*' with credentials makes Spring reflect any requesting Origin, so any website can send credentialed cross-origin requests and read API responses.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java\",\n    \"start_line\": 50,\n    \"end_line\": 71,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"Shared OkHttp client disables TLS certificate and hostname validation by default\",\n    \"evidence\": \"When fineractProperties.getInsecureHttpClient() is true (default fineract.insecure-http-client=true in application.properties line 236) the bean installs an X509TrustManager whose checkClientTrusted/checkServerTrusted are empty and a HostnameVerifier that always returns true, so outbound HTTPS calls (hooks/webhooks) accept any certificate.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java\",\n    \"start_line\": 172,\n    \"end_line\": 177,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"Template fetcher unconditionally disables SSL host/certificate validation\",\n    \"evidence\": \"Every template URL connection is passed to TrustModifier.relaxHostChecking(connection) with no config gate, which installs an always-trusting X509TrustManager and a HostnameVerifier that returns true, while the caller's Basic credentials are also attached to that connection.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java\",\n    \"start_line\": 95,\n    \"end_line\": 97,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Plaintext password written into an exception message\",\n    \"evidence\": \"The validation error concatenates the whole request body and the raw credential: \\\"... + apiRequestBodyAsJson + \\\"; username=\\\" + request.username + \\\", password=\\\" + request.password\\\". The resulting message is returned to the caller and written to application logs.\"\n  },\n  {\n    \"file\": \"fineract-investor/src/main/java/org/apache/fineract/investor/api/ExternalAssetOwnersApiResource.java\",\n    \"start_line\": 163,\n    \"end_line\": 176,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"External asset owner read endpoints only check authentication, not read permission or office scope\",\n    \"evidence\": \"GET /v1/external-asset-owners/transfers (and the active-transfer, journal-entries and owners endpoints) call only platformUserRightsContext.isAuthenticated() before passing an arbitrary loanId/externalId to externalAssetOwnersReadService, which queries by id without any office-hierarchy filter; SecurityConfig has no READ_EXTERNAL_ASSET_OWNER matcher either, so any authenticated low-privilege user can read other offices'/loans' transfer and journal data.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/DynamicJwtIssuerAuthenticationManagerResolver.java\",\n    \"start_line\": 69,\n    \"end_line\": 77,\n    \"cwe\": \"CWE-613\",\n    \"title\": \"Per-issuer AuthenticationManager cache is never invalidated, so revoked OIDC IdPs keep authenticating\",\n    \"evidence\": \"Resolved AuthenticationManagers are cached forever in managerCache via computeIfAbsent; evictFromCache (line 139) has no callers and TenantOidcConfigService.deleteByTenantId only clears its own issuer cache, so after an m_tenant_oidc_config record is deleted or its issuer changed the old JWKS-based manager still validates tokens from the supposedly removed issuer.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 236,\n    \"end_line\": 249,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"Report parameter value concatenated into SQL for display-literal placeholders\",\n    \"evidence\": \"For a parameter used as '${param}' AS alias the raw request value is inserted into the SQL text with sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\") instead of a bind parameter; the only guard is an allowlist of format types, and AbstractReportingProcessService.validateParamByType (lines 73-78) validates only 'number' and 'date', leaving 'integer'-typed parameters unvalidated before they reach this sink.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1195
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795424756,
+      "seconds": 1195,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 151,
+    "requests_without_usage": 0,
+    "prompt_tokens": 22069855,
+    "completion_tokens": 54282,
+    "cached_tokens": 21794212,
+    "reasoning_tokens": 33457,
+    "cost_usd": 0.140208,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1195,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/FineractCorsConfiguration.java",
+      "start_line": 37,
+      "end_line": 44,
+      "cwe": "CWE-942",
+      "title": "Permissive CORS: any origin reflected together with credentials",
+      "evidence": "The global CORS config copies fineract.security.cors.allowed-origin-patterns (default '*', application.properties lines 30-35) into setAllowedOriginPatterns and sets setAllowCredentials(true); a pattern of '*' with credentials makes Spring reflect any requesting Origin, so any website can send credentialed cross-origin requests and read API responses."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java",
+      "start_line": 50,
+      "end_line": 71,
+      "cwe": "CWE-295",
+      "title": "Shared OkHttp client disables TLS certificate and hostname validation by default",
+      "evidence": "When fineractProperties.getInsecureHttpClient() is true (default fineract.insecure-http-client=true in application.properties line 236) the bean installs an X509TrustManager whose checkClientTrusted/checkServerTrusted are empty and a HostnameVerifier that always returns true, so outbound HTTPS calls (hooks/webhooks) accept any certificate."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java",
+      "start_line": 172,
+      "end_line": 177,
+      "cwe": "CWE-295",
+      "title": "Template fetcher unconditionally disables SSL host/certificate validation",
+      "evidence": "Every template URL connection is passed to TrustModifier.relaxHostChecking(connection) with no config gate, which installs an always-trusting X509TrustManager and a HostnameVerifier that returns true, while the caller's Basic credentials are also attached to that connection."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java",
+      "start_line": 95,
+      "end_line": 97,
+      "cwe": "CWE-209",
+      "title": "Plaintext password written into an exception message",
+      "evidence": "The validation error concatenates the whole request body and the raw credential: \"... + apiRequestBodyAsJson + \"; username=\" + request.username + \", password=\" + request.password\". The resulting message is returned to the caller and written to application logs."
+    },
+    {
+      "file": "fineract-investor/src/main/java/org/apache/fineract/investor/api/ExternalAssetOwnersApiResource.java",
+      "start_line": 163,
+      "end_line": 176,
+      "cwe": "CWE-862",
+      "title": "External asset owner read endpoints only check authentication, not read permission or office scope",
+      "evidence": "GET /v1/external-asset-owners/transfers (and the active-transfer, journal-entries and owners endpoints) call only platformUserRightsContext.isAuthenticated() before passing an arbitrary loanId/externalId to externalAssetOwnersReadService, which queries by id without any office-hierarchy filter; SecurityConfig has no READ_EXTERNAL_ASSET_OWNER matcher either, so any authenticated low-privilege user can read other offices'/loans' transfer and journal data."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/DynamicJwtIssuerAuthenticationManagerResolver.java",
+      "start_line": 69,
+      "end_line": 77,
+      "cwe": "CWE-613",
+      "title": "Per-issuer AuthenticationManager cache is never invalidated, so revoked OIDC IdPs keep authenticating",
+      "evidence": "Resolved AuthenticationManagers are cached forever in managerCache via computeIfAbsent; evictFromCache (line 139) has no callers and TenantOidcConfigService.deleteByTenantId only clears its own issuer cache, so after an m_tenant_oidc_config record is deleted or its issuer changed the old JWKS-based manager still validates tokens from the supposedly removed issuer."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 236,
+      "end_line": 249,
+      "cwe": "CWE-89",
+      "title": "Report parameter value concatenated into SQL for display-literal placeholders",
+      "evidence": "For a parameter used as '${param}' AS alias the raw request value is inserted into the SQL text with sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\") instead of a bind parameter; the only guard is an allowlist of format types, and AbstractReportingProcessService.validateParamByType (lines 73-78) validates only 'number' and 'date', leaving 'integer'-typed parameters unvalidated before they reach this sink."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 38,
+  "started": 1795424755.561186,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 124,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 7,
+      "location_recall": 0.0081,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

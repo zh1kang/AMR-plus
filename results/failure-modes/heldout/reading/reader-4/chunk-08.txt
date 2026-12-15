@@ -1,0 +1,500 @@
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0036
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/msg/biz/MsgBiz.java:61-75 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      57       * @author tangyh
+      58       * @date 2022/7/24 6:31 PM
+      59       * @create [2022/7/24 6:31 PM ] [tangyh] [初始创建]
+      60       */
+  >   61      public boolean execSend(Long id) {
+  >   62          ExtendMsg extendMsg = extendMsgService.getById(id);
+  >   63          ArgumentAssert.notNull(extendMsg, "请先保存消息");
+  >   64  
+  >   65          // 先查租户库，在查默认库
+  >   66          DefMsgTemplate extendMsgTemplate = extendMsgTemplateService.getByCode(extendMsg.getTemplateCode());
+  >   67          ArgumentAssert.notNull(extendMsgTemplate, "请配置消息模板");
+  >   68  
+  >   69          DefInterface defInterface = defInterfaceService.getById(extendMsgTemplate.getInterfaceId());
+  >   70          ArgumentAssert.notNull(defInterface, "请配置消息接口：{}", extendMsgTemplate.getType());
+  >   71          // 先查租户库，在查默认库
+  >   72          Map<String, Object> propertyParams = defInterfacePropertyService.listByInterfaceId(defInterface.getId());
+  >   73          List<ExtendMsgRecipient> recipientList = extendMsgRecipientService.listByMsgId(id);
+  >   74  
+  >   75          return msgContext.execSend(extendMsg, extendMsgTemplate, recipientList, defInterface, propertyParams);
+      76      }
+      77  
+      78      /**
+      79       * 发送消息
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0026 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[51, 85]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0028 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[51, 85]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0029 (map, NOT assigned) status=complete/accepted turns=25 wrap_up=False read [[51, 85]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0030 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[51, 85]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0043(not assigned), shard-0044(not assigned), shard-0045(not assigned), shard-0057(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 3
+    - ['f-0064'] lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/msg/service/impl/ExtendMsgServiceImpl.java:[87, 99] CWE-639 Message publish trusts a client-supplied id and overwrites the existing message record
+      root cause: ExtendMsgController.publish forwards ExtendMsgPublishVO (which exposes an id field) into MsgBiz.publish/ExtendMsgServiceImpl.publish. When id is non-null the code performs superManager.updateById(extendMsg) with values taken from the request body and then d...
+    - ['f-0093'] lamp-base/lamp-base-controller/src/main/java/top/tangyh/lamp/msg/controller/MsgController.java:[42, 45] CWE-306 Message-sending endpoint exposed without authentication under /anyUser
+      root cause: MsgController is mapped at class level to "/anyUser" and exposes POST /anyUser/extendMsg/sendByTemplate, which delegates to MsgBiz.sendByTemplate -> ExtendMsgServiceImpl.send to persist an ExtendMsg plus arbitrary ExtendMsgRecipient rows and dispatch them. ...
+    - ['f-0097'] lamp-base/lamp-base-facade/lamp-base-cloud-impl/src/main/java/top/tangyh/lamp/msg/api/MsgApi.java:[28, 29] CWE-306 Message-template send endpoint is exposed on the unauthenticated /anyUser path
+      root cause: The MsgApi client contract declares POST /anyUser/extendMsg/sendByTemplate, and the server-side controller implementing it (lamp-base/lamp-base-controller/.../msg/controller/MsgController.java:35,42-45) places the whole controller under @RequestMapping("/an...
+evidence fingerprint: c78b617b35a890bd
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0037
+categories: observed=map_only assignment=map_only script_mode=map_rejected_cwe_dropped_as_duplicate
+label: lamp-system/lamp-system-biz/src/main/java/top/tangyh/lamp/system/service/tenant/impl/DefUserServiceImpl.java:249-257 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     245          return true;
+     246      }
+     247  
+     248      @Override
+  >  249      @Transactional(rollbackFor = Exception.class)
+  >  250      public Boolean updateEmail(DefUserEmailUpdateVO data) {
+  >  251          Long id = ContextUtil.getUserId();
+  >  252          DefUser user = superManager.getById(id);
+  >  253          ArgumentAssert.notNull(user, "用户不存在");
+  >  254          user.setEmail(data.getEmail());
+  >  255          superManager.updateById(user);
+  >  256          cacheOps.del(DefUserEmailCacheKeyBuilder.builder(user.getEmail()));
+  >  257          return true;
+     258      }
+     259  
+     260      private boolean updateUserPassword(Long id, String password, String salt) {
+     261          if (StrUtil.isEmpty(salt)) {
+plan: file_status=selected signals_in_file=36 signals_within_10=2 nearest_signal_gap=7 shards=['shard-0159', 'shard-0160', 'shard-0161', 'shard-0162'] shards_near=['shard-0161']
+  selector rule-14: Weak or custom password/crypto handling (MD5/SHA without KDF, DES) that may indicate CWE-327/CWE-916
+  selector rule-18: Sensitive user data exposure in API responses/logging (password, salt, secret echoed back or logged)
+  shard shard-0161: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+reads within 10 lines: 13 worker(s); label lines fully returned to one worker: True
+  shard-0159 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[239, 267]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [139, 139] CWE-916 User passwords stored with single-round salted SHA-256 instead of a slow password-hashing function
+  shard-0160 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[239, 267]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [178, 180] CWE-916 Passwords stored with unsalted-strength single-iteration SHA-256 (inadequate password hashing)
+  shard-0114 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[239, 249]] covers_label_lines=False
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0122 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[239, 267]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [347, 358] CWE-307 Password reset via unthrottled 4-digit SMS code with no attempt limit or invalidation on failure
+  and 4 more reader(s): shard-0123(not assigned), shard-0124(not assigned), shard-0154(not assigned), shard-0156(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 1
+    - ['f-0271', 'f-0272'] :260-276 CWE-916 (CWE not accepted) gap=3 from=['shard-0161', 'shard-0186'] strict=FP in_final=False
+      title: Password credentials stored using a single-round salted SHA-256 instead of a password-hashing KDF
+      root cause: All credential storage and verification paths compute the digest as one unsalted-iteration SHA-256 of password+random salt (`SecureUtil.sha256(password + salt)`) rather than a memory-hard/work-factor KDF (bcrypt, scrypt, Argon2, PBKDF2). The same construction is used at 139/180 (create/register),...
+      Reduce: f-0271 rejected_duplicate (duplicate of f-0267); kept f-0267 at line 178 CWE-916 gap=71 accepted_cwe=False in_final=True
+      Reduce: f-0272 rejected_duplicate (duplicate of f-0267); kept f-0267 at line 178 CWE-916 gap=71 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0273'] :280-292 CWE-639 (CWE not accepted) gap=23 from=['shard-0123'] strict=TP of realvuln-lamp-cloud-java-0003
+      title: Base-profile update trusts request-body id, allowing modification of another user's profile data (IDOR)
+      root cause: UserInfoController#updateBaseInfo (/anyone/baseInfo) forwards the client-supplied DefUserBaseInfoUpdateVO to DefUserServiceImpl#updateBaseInfo, which loads the record by `data.getId()`, copies the body onto a DefUser entity and persists it with updateById without comparing the id to the authentic...
+    - ['f-0270'] :214-219 CWE-639 (CWE not accepted) gap=35 from=['shard-0123'] strict=TP of realvuln-lamp-cloud-java-0004
+      title: Avatar update uses caller-supplied user id without verifying it belongs to the authenticated user (IDOR)
+      root cause: UserInfoController#avatar (/anyone/avatar, reachable by any authenticated user) passes the request body straight to DefUserService#updateAvatar, which writes the attachment binding for `data.getId()` without ever comparing that id to `ContextUtil.getUserId()`. The sibling method updatePassword pe...
+    - ['f-0267'] :178-180 CWE-916 (CWE not accepted) gap=71 from=['shard-0160'] strict=FP
+      title: Passwords stored with unsalted-strength single-iteration SHA-256 (inadequate password hashing)
+      root cause: User passwords are converted to a stored credential with a single unsalted-work-factor SHA-256 digest of password+salt (SecureUtil.sha256(defUser.getPassword() + defUser.getSalt())) instead of a slow, memory-hard password hashing function (bcrypt/scrypt/Argon2/PBKDF2) with a configurable work fac...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0273', 'f-0274'] :280-292 CWE-639 (CWE not accepted) gap=23 from=['shard-0123', 'shard-0186'] strict=TP of realvuln-lamp-cloud-java-0003 in_final=True
+      Reduce: f-0273 accepted
+      Reduce: f-0274 rejected_duplicate (duplicate of f-0273); kept f-0273 at line 280 CWE-639 gap=23 accepted_cwe=False in_final=True
+    - ['f-0269', 'f-0270'] :214-219 CWE-639 (CWE not accepted) gap=35 from=['shard-0123', 'shard-0186'] strict=TP of realvuln-lamp-cloud-java-0004 in_final=True
+      Reduce: f-0269 rejected_duplicate (duplicate of f-0270); kept f-0270 at line 214 CWE-639 gap=35 accepted_cwe=False in_final=True
+      Reduce: f-0270 accepted
+final findings in other files that name this file: 9
+    - ['f-0185'] lamp-oauth/lamp-oauth-biz/src/main/java/top/tangyh/lamp/oauth/service/impl/CaptchaServiceImpl.java:[133, 140] CWE-307 Password-reset SMS code is a 4-digit value issued without rate limiting or failed-attempt throttling
+      root cause: sendCodeByForgetPassword() (unauthenticated, /anyTenant/sendCodeByForgetPassword) issues the forget-password recovery code as RandomUtil.randomNumbers(4) and stores it via sendMobileByCode under a 15-minute CaptchaCacheKeyBuilder key, with no per-account/pe...
+    - ['f-0203'] lamp-oauth/lamp-oauth-controller/src/main/java/top/tangyh/lamp/oauth/controller/UserInfoController.java:[132, 133] CWE-639 IDOR: profile update endpoint trusts client-supplied userId without ownership check
+      root cause: updateBaseInfo() passes the request-body id straight to DefUserService.updateBaseInfo(); the implementation (lamp-system/lamp-system-biz/.../DefUserServiceImpl.java:280-288) resolves the record with getById(data.getId()) and calls superManager.updateById(de...
+    - ['f-0202'] lamp-oauth/lamp-oauth-controller/src/main/java/top/tangyh/lamp/oauth/controller/UserInfoController.java:[72, 73] CWE-639 IDOR: avatar update endpoint accepts arbitrary user id from request body
+      root cause: avatar() forwards the client-supplied DefUserAvatarUpdateVO.id into DefUserServiceImpl.updateAvatar(), which binds the appendix/avatar to that id (AppendixSaveVO.build(data.getId(), ...), DefUserServiceImpl.java:214-218) without verifying it equals ContextU...
+evidence fingerprint: 140b1ce8681d1556
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=map_only script_mode=map_rejected_cwe_dropped_as_duplicate. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0281', 'f-0282'] :260-276 CWE-916 (CWE not accepted) gap=3 from=['shard-0161', 'shard-0186'] strict=FP in_final=False
+      Reduce: f-0281 rejected_duplicate (duplicate of f-0277); kept f-0277 at line 178 CWE-916 gap=71 accepted_cwe=False in_final=True
+      Reduce: f-0282 rejected_duplicate (duplicate of f-0277); kept f-0277 at line 178 CWE-916 gap=71 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0283'] :280-292 CWE-639 (CWE not accepted) gap=23 from=['shard-0123'] strict=TP of realvuln-lamp-cloud-java-0003
+    - kept ['f-0280'] :214-219 CWE-639 (CWE not accepted) gap=35 from=['shard-0123'] strict=TP of realvuln-lamp-cloud-java-0004
+    - NEW ['f-0278'] :190-201 CWE-862 (CWE not accepted) gap=59 from=['shard-0161'] strict=FP
+      title: Password reset trusts a client-supplied user id with no tenant/ownership authorization check
+      root cause: resetPassword() takes the target user id directly from the request VO (`data.getId()`), loads it with `superManager.getById(...)` and immediately calls updateUserPassword() with the new password. No check ties the target user to the caller's tenant/company (DefUser has no tenant column and DefUse...
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0283', 'f-0284'] :280-292 CWE-639 (CWE not accepted) gap=23 from=['shard-0123', 'shard-0186'] strict=TP of realvuln-lamp-cloud-java-0003 in_final=True
+      Reduce: f-0283 accepted
+      Reduce: f-0284 rejected_duplicate (duplicate of f-0283); kept f-0283 at line 280 CWE-639 gap=23 accepted_cwe=False in_final=True
+    - kept ['f-0279', 'f-0280'] :214-219 CWE-639 (CWE not accepted) gap=35 from=['shard-0123', 'shard-0186'] strict=TP of realvuln-lamp-cloud-java-0004 in_final=True
+      Reduce: f-0279 rejected_duplicate (duplicate of f-0280); kept f-0280 at line 214 CWE-639 gap=35 accepted_cwe=False in_final=True
+      Reduce: f-0280 accepted
+    - kept ['f-0278'] :190-201 CWE-862 (CWE not accepted) gap=59 from=['shard-0161'] strict=FP in_final=True
+      Reduce: f-0278 accepted
+  first-pass findings no longer listed near the label: final line 178 CWE-916
+  final findings in other files that name this file: 9
+    - ['f-0191'] lamp-oauth/lamp-oauth-biz/src/main/java/top/tangyh/lamp/oauth/service/impl/CaptchaServiceImpl.java:[133, 140] CWE-307 Password-reset SMS code is a 4-digit value issued without rate limiting or failed-attempt throttling
+    - ['f-0210'] lamp-oauth/lamp-oauth-controller/src/main/java/top/tangyh/lamp/oauth/controller/UserInfoController.java:[132, 133] CWE-639 IDOR: profile update endpoint trusts client-supplied userId without ownership check
+    - ['f-0209'] lamp-oauth/lamp-oauth-controller/src/main/java/top/tangyh/lamp/oauth/controller/UserInfoController.java:[72, 73] CWE-639 IDOR: avatar update endpoint accepts arbitrary user id from request body
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0038
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: lamp-oauth/lamp-oauth-biz/src/main/java/top/tangyh/lamp/oauth/granter/MobileTokenGranter.java:61-72 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      57  
+      58          return R.success(null);
+      59      }
+      60  
+  >   61      @Override
+  >   62      protected R<LoginResultVO> checkCaptcha(LoginParamVO loginParam) {
+  >   63          if (systemProperties.getVerifyCaptcha()) {
+  >   64              R<Boolean> check = captchaService.checkCaptcha(loginParam.getMobile(), MsgTemplateCodeEnum.MOBILE_LOGIN.getCode(), loginParam.getCode());
+  >   65              if (!check.getIsSuccess()) {
+  >   66                  String msg = check.getMsg();
+  >   67                  SpringUtils.publishEvent(new LoginEvent(LoginStatusDTO.smsCodeError(loginParam.getMobile(), LoginStatusEnum.SMS_CODE_ERROR, msg)));
+  >   68                  throw BizException.validFail(check.getMsg());
+  >   69              }
+  >   70          }
+  >   71          return R.success(null);
+  >   72      }
+      73  
+      74      @Override
+      75      protected DefUser getUser(LoginParamVO loginParam) {
+      76          return defUserService.getUserByMobile(loginParam.getMobile());
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0113 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[51, 79]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0114 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[51, 79]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0116 (map, NOT assigned) status=complete/accepted turns=22 wrap_up=False read [[51, 79]] covers_label_lines=True
+    its answer: 5 finding(s), 0 in the label's file(s)
+  shard-0121 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[51, 79]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0001 read [[51, 79]] status=complete/accepted turns=25 wrap_up=False; 3 finding(s); question: Is the 'verifyCaptcha' toggle actually effective for every grant type? If the system property is false (or absent in a given deployment profile), do CAPTCHA and MOBILE granters still require a one-...
+  final findings within 10 lines: 1
+    - NEW ['f-0182'] :61-72 CWE-287 (CWE not accepted) gap=0 from=['refine-0001'] strict=FP
+      title: MOBILE grant authenticates on mobile number alone when the verifyCaptcha toggle is off; OTP check is the only factor and it is config-gated
+      root cause: MobileTokenGranter performs no password verification of its own: AbstractTokenGranter.checkUserPassword() (AbstractTokenGranter.java:235-237) unconditionally returns R.success(null) and MobileTokenGranter does not override it. The single authentication factor for MOBILE grant is the SMS one-time ...
+  Map and feedback findings within 10 lines: 1
+    - NEW ['f-0182'] :61-72 CWE-287 (CWE not accepted) gap=0 from=['refine-0001'] strict=FP in_final=True
+      title: MOBILE grant authenticates on mobile number alone when the verifyCaptcha toggle is off; OTP check is the only factor and it is config-gated
+      root cause: MobileTokenGranter performs no password verification of its own: AbstractTokenGranter.checkUserPassword() (AbstractTokenGranter.java:235-237) unconditionally returns R.success(null) and MobileTokenGranter does not override it. The single authentication factor for MOBILE grant is the SMS one-time ...
+      Reduce: f-0182 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 0
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0040
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: lamp-oauth/lamp-oauth-biz/src/main/java/top/tangyh/lamp/oauth/granter/AbstractTokenGranter.java:118-136 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     114  
+     115          // 2. 查找用户
+     116          DefUser defUser = getUser(loginParam);
+     117  
+  >  118          boolean checkPassword = true;
+  >  119          // 演示环境专用代码，可直接删除 start
+  >  120          if (defUser == null) {
+  >  121              CacheKey cacheKey = TempAdminCacheKeyBuilder.builder(loginParam.getUsername());
+  >  122              CacheKey typeKey = TempAdminCacheKeyBuilder.builder(loginParam.getUsername(), "type");
+  >  123              CacheResult<String> cacheResult = cacheOps.get(cacheKey);
+  >  124              CacheResult<String> typeKeyResult = cacheOps.get(typeKey);
+  >  125              if (StrUtil.equals(cacheResult.getValue(), loginParam.getPassword())) {
+  >  126                  if (StrUtil.equals(typeKeyResult.getValue(), "admin")) {
+  >  127                      // 管理员账号
+  >  128                      defUser = defUserService.getUserByUsername("lamp");
+  >  129                  } else {
+  >  130                      // 普通账号
+  >  131                      defUser = defUserService.getUserByUsername("test1");
+  >  132                  }
+  >  133                  checkPassword = false;
+  >  134              }
+  >  135          }
+  >  136          // 演示环境专用代码，可直接删除 end
+     137  
+     138          if (checkPassword) {
+     139              // 3. 判断密码
+     140              result = checkUserPassword(loginParam, defUser);
+plan: file_status=selected signals_in_file=16 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0112', 'shard-0113', 'shard-0114'] shards_near=['shard-0113']
+  selector rule-12: Authentication and authorization gateways: token parsing, header trust, ignore-path rules and permission resolution (CWE-287/CWE-863)
+  selector rule-18: Sensitive user data exposure in API responses/logging (password, salt, secret echoed back or logged)
+  shard shard-0113: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+reads within 10 lines: 10 worker(s); label lines fully returned to one worker: True
+  shard-0112 (map, assigned) status=complete/accepted turns=13 wrap_up=False read [[108, 146]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [119, 144] CWE-287 Demo-only credential backdoor authenticates as built-in admin/tenant accounts, skipping password verification
+  shard-0113 (map, assigned) status=complete/accepted turns=13 wrap_up=False read [[108, 146]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [120, 138] CWE-287 Login fallback bypasses password verification and issues tokens for hard-coded privileged accounts
+  shard-0114 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[108, 146]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [120, 134] CWE-287 Demo/temp-admin backdoor in login flow authenticates request without password verification
+      * lines [462, 492] CWE-639 Organization/tenant switch accepts any orgId without verifying employee membership
+  shard-0115 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[108, 146]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0116(not assigned), shard-0117(not assigned), shard-0118(not assigned), shard-0121(not assigned)
+final findings within 10 lines: 1
+    - ['f-0174'] :120-134 CWE-287 (CWE not accepted) gap=0 from=['shard-0114'] strict=FP
+      title: Demo/temp-admin backdoor in login flow authenticates request without password verification
+      root cause: When no user record matches the submitted username, the granter falls back to a Redis cache entry keyed by the attacker-supplied username; if the cached value equals the submitted password it silently substitutes a hard-coded account ('lamp' for type 'admin', otherwise 'test1') and sets checkPass...
+Map findings within 10 lines: 3
+    - ['f-0171'] :118-144 CWE-287 (CWE not accepted) gap=0 from=['shard-0118'] strict=FP in_final=False
+      title: Login accepts cache-stored demo credentials and skips password verification, mapping them to real admin accounts
+      root cause: When the supplied username does not resolve to a user, the granter falls back to looking up the value stored under TempAdminCacheKeyBuilder for that username and, on a plain string match, sets checkPassword = false and substitutes the real accounts "lamp" (admin) or "test1" purely from a cached "...
+      Reduce: f-0171 rejected_duplicate (duplicate of f-0174); kept f-0174 at line 120 CWE-287 gap=0 accepted_cwe=False in_final=True
+    - ['f-0172', 'f-0173'] :119-144 CWE-287 (CWE not accepted) gap=0 from=['shard-0112', 'shard-0121'] strict=FP in_final=False
+      title: Hard-coded demo fallback in login path authenticates a fixed built-in account without password verification
+      root cause: The shared login template used by the /anyTenant/login endpoint contains a production-resident demo branch: when the requested username has no matching DefUser, the code reads the submitted username/password pair against a plaintext cache entry and, on match, replaces the resolved user with the h...
+      Reduce: f-0172 rejected_duplicate (duplicate of f-0174); kept f-0174 at line 120 CWE-287 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0173 rejected_duplicate (duplicate of f-0174); kept f-0174 at line 120 CWE-287 gap=0 accepted_cwe=False in_final=True
+    - ['f-0174', 'f-0175'] :120-138 CWE-287 (CWE not accepted) gap=0 from=['shard-0113', 'shard-0114'] strict=FP in_final=True
+      Reduce: f-0174 accepted
+      Reduce: f-0175 rejected_duplicate (duplicate of f-0174); kept f-0174 at line 120 CWE-287 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0177'] :462-492 CWE-639 (CWE not accepted) gap=326 from=['shard-0114'] strict=TP of realvuln-lamp-cloud-java-0001
+      title: Organization/tenant switch accepts any orgId without verifying employee membership
+      root cause: switchOrg() loads the org from the request-supplied orgId and only asserts that the org exists; it never verifies the caller's employee is actually related to that company/department. The resolved companyId/deptId/topCompanyId are then written to the employee record and into the newly issued toke...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0176'] :461-495 CWE-639 (CWE not accepted) gap=325 from=['shard-0121'] strict=TP of realvuln-lamp-cloud-java-0001 in_final=False
+      title: Organization switch accepts any organization id without verifying employee membership, then issues a token scoped to it
+      root cause: switchOrg (reachable from the unauthenticated-permission route PUT /anyone/switchTenantAndOrg) only calls StpUtil.checkLogin() and then loads the requested org by id from cache. It never checks that the current employee actually belongs to that company/department (no employee-org relation lookup,...
+      Reduce: f-0176 rejected_duplicate (duplicate of f-0177); kept f-0177 at line 462 CWE-639 gap=326 accepted_cwe=False in_final=True
+    - ['f-0177'] :462-492 CWE-639 (CWE not accepted) gap=326 from=['shard-0114'] strict=FP in_final=True
+      Reduce: f-0177 accepted
+final findings in other files that name this file: 1
+    - ['f-0188'] lamp-oauth/lamp-oauth-biz/src/main/java/top/tangyh/lamp/oauth/service/impl/UserInfoServiceImpl.java:[104, 119] CWE-287 Unauthenticated temporary-admin credential issuance that logs in as a fixed privileged account
+      root cause: registerTempAdmin() has no authorization check and no demo-mode configuration guard. It mints credentials from very low-entropy values (RandomUtil.randomNumbers(4) for the username and RandomUtil.randomNumbers(2) for the password, i.e. at most 6 numeric dig...
+evidence fingerprint: 5eec2b4e87be46a3
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0177'] :120-134 CWE-287 (CWE not accepted) gap=0 from=['shard-0114'] strict=FP
+  Map and feedback findings within 10 lines: 3
+    - kept ['f-0174'] :118-144 CWE-287 (CWE not accepted) gap=0 from=['shard-0118'] strict=FP in_final=False
+      Reduce: f-0174 rejected_duplicate (duplicate of f-0177); kept f-0177 at line 120 CWE-287 gap=0 accepted_cwe=False in_final=True
+    - kept ['f-0175', 'f-0176'] :119-144 CWE-287 (CWE not accepted) gap=0 from=['shard-0112', 'shard-0121'] strict=FP in_final=False
+      Reduce: f-0175 rejected_duplicate (duplicate of f-0177); kept f-0177 at line 120 CWE-287 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0176 rejected_duplicate (duplicate of f-0177); kept f-0177 at line 120 CWE-287 gap=0 accepted_cwe=False in_final=True
+    - kept ['f-0177', 'f-0178'] :120-138 CWE-287 (CWE not accepted) gap=0 from=['shard-0113', 'shard-0114'] strict=FP in_final=True
+      Reduce: f-0177 accepted
+      Reduce: f-0178 rejected_duplicate (duplicate of f-0177); kept f-0177 at line 120 CWE-287 gap=0 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 1
+    - kept ['f-0180'] :462-492 CWE-639 (CWE not accepted) gap=326 from=['shard-0114'] strict=TP of realvuln-lamp-cloud-java-0001
+  nearest Map and feedback findings outside 10 lines, same file: 2
+    - kept ['f-0179'] :461-495 CWE-639 (CWE not accepted) gap=325 from=['shard-0121'] strict=TP of realvuln-lamp-cloud-java-0001 in_final=False
+      Reduce: f-0179 rejected_duplicate (duplicate of f-0180); kept f-0180 at line 462 CWE-639 gap=326 accepted_cwe=False in_final=True
+    - kept ['f-0180'] :462-492 CWE-639 (CWE not accepted) gap=326 from=['shard-0114'] strict=FP in_final=True
+      Reduce: f-0180 accepted
+  final findings in other files that name this file: 3
+    - ['f-0073'] lamp-base/lamp-base-biz/src/main/resources/mapper_base/ext/user/BaseEmployeeMapper.xml:[58, 63] CWE-89 Unparameterized string substitution of userId in MyBatis query (listEmployeeByUserId)
+    - ['f-0182'] lamp-oauth/lamp-oauth-biz/src/main/java/top/tangyh/lamp/oauth/granter/MobileTokenGranter.java:[61, 72] CWE-287 MOBILE grant authenticates on mobile number alone when the verifyCaptcha toggle is off; OTP check is the only factor and it is config-gated
+    - ['f-0195'] lamp-oauth/lamp-oauth-biz/src/main/java/top/tangyh/lamp/oauth/service/impl/UserInfoServiceImpl.java:[104, 119] CWE-287 Unauthenticated temporary-admin credential issuance that logs in as a fixed privileged account
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0041
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: lamp-base/lamp-base-controller/src/main/java/top/tangyh/lamp/file/controller/FileAnyoneController.java:63-68 class=cwe_434 primary=CWE-434 accepted=CWE-434
+label description: Reviewed Java source location for CWE-434; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      59      @Operation(summary = "上传文件", description = "上传文件")
+      60      @Parameters({
+      61              @Parameter(name = "file", description = "附件", schema = @Schema(type = DATA_TYPE_MULTIPART_FILE), in = ParameterIn.QUERY, required = true),
+      62      })
+  >   63      @PostMapping(value = "/upload")
+  >   64      @WebLog("上传小文件到租户库")
+  >   65      public R<FileResultVO> upload(@RequestParam(value = "file") MultipartFile file,
+  >   66                                    @Validated FileUploadVO fileUploadVO) {
+  >   67          return R.success(fileService.upload(file, fileUploadVO));
+  >   68      }
+      69  
+      70      /**
+      71       * 根据文件id，获取访问路径
+      72       *
+plan: file_status=selected signals_in_file=9 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0038', 'shard-0039'] shards_near=['shard-0039']
+  selector rule-19: Mass-assignment / missing authorization on entity save-update controllers receiving raw entity or VO bodies
+  shard shard-0039: status=complete outcome=accepted turns=34 wrap_up=False unresolved=[]
+reads within 10 lines: 20 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[53, 78]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0007 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[53, 78]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0008 (map, NOT assigned) status=complete/accepted turns=35 wrap_up=False read [[53, 78]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0009 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[53, 78]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0010(not assigned), shard-0011(not assigned), shard-0012(not assigned), shard-0013(not assigned)
+final findings within 10 lines: 3
+    - ['f-0081'] :63-68 CWE-22 (CWE not accepted) gap=0 from=['shard-0039'] strict=FP
+      title: Unvalidated bizType/bucket parameters allow path traversal in uploaded file destination
+      root cause: The upload endpoint binds the request to FileUploadVO and passes it straight to the storage layer. FileUploadVO.bizType is only annotated with @NotBlank and bucket has no validation at all, yet both are concatenated into the destination path (AbstractFileStrategy#getPath builds "bizType/yyyy/MM/u...
+    - ['f-0080'] :63-68 CWE-306 (CWE not accepted) gap=0 from=['shard-0056'] strict=FP
+      title: File upload/download operations exposed under the /anyone prefix with no login or URI permission check
+      root cause: FileAnyoneController is mapped to /anyone/file and exposes upload, findUrlById, download and down without any authentication/authorization annotation, while the service's ignore.anyone configuration lists /anyone/** as requiring only a tenant/token but no login and no URI permission evaluation. A...
+    - ['f-0082'] :76-106 CWE-639 (CWE not accepted) gap=8 from=['shard-0038'] strict=FP
+      title: File URL/download endpoints authorize only by caller-supplied file id (IDOR)
+      root cause: The controller is mapped under /anyone/file, which is exempted from URI permission checks (lamp-support/lamp-boot-server/src/main/resources/application.yml, ignore.anyone: /anyone/**), and the handlers pass attacker-supplied ids straight into FileService.findUrlById(List<Long>) and FileService.do...
+Map findings within 10 lines: 3
+    - ['f-0081'] :63-68 CWE-22 (CWE not accepted) gap=0 from=['shard-0039'] strict=FP in_final=True
+      Reduce: f-0081 accepted
+    - ['f-0080'] :63-68 CWE-306 (CWE not accepted) gap=0 from=['shard-0056'] strict=FP in_final=True
+      Reduce: f-0080 accepted
+    - ['f-0082'] :76-106 CWE-639 (CWE not accepted) gap=8 from=['shard-0038'] strict=FP in_final=True
+      Reduce: f-0082 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 00b5d39106a06b93
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0043
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: lamp-gateway/lamp-gateway-server/src/main/java/top/tangyh/lamp/gateway/config/JsonExceptionHandler.java:107-107 class=cwe_117 primary=CWE-117 accepted=CWE-117
+label description: Reviewed Java source location for CWE-117; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     103          ServerHttpRequest request = exchange.getRequest();
+     104          String msg = R.result(httpStatus.value(), null, body, body).setPath(request.getPath().toString()).toString();
+     105          result.put("body", msg);
+     106          //错误记录
+  >  107          log.error("[全局异常处理]异常请求路径:{},记录异常信息:{}", request.getPath(), ex.getMessage());
+     108          //参考AbstractErrorWebExceptionHandler
+     109          if (exchange.getResponse().isCommitted()) {
+     110              return Mono.error(ex);
+     111          }
+plan: file_status=selected signals_in_file=4 signals_within_10=2 nearest_signal_gap=5 shards=['shard-0065'] shards_near=['shard-0065']
+  selector rule-4: SQL construction via string concatenation, StringBuilder or String.format fed into query/statement APIs, a common CWE-89 pattern
+  shard shard-0065: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0065 (map, assigned) status=complete/accepted turns=13 wrap_up=False read [[97, 117]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [94, 105] CWE-209 Global gateway error handler returns raw internal exception messages to the client
+  shard-0066 (map, NOT assigned) status=complete/accepted turns=29 wrap_up=False read [[97, 117]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0067 (map, NOT assigned) status=complete/accepted turns=39 wrap_up=False read [[97, 117]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0071 (map, NOT assigned) status=complete/accepted turns=34 wrap_up=False read [[97, 117]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0102'] :94-105 CWE-209 (CWE not accepted) gap=13 from=['shard-0065'] strict=FP
+      title: Global gateway error handler returns raw internal exception messages to the client
+      root cause: For any non-NotFound / non-ResponseStatusException failure the handler takes Throwable.getMessage() verbatim, wraps it with R.result(...) and writes it as the response body, so internal implementation details of downstream/gateway failures (hosts, service names, framework and connection error tex...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0102'] :94-105 CWE-209 (CWE not accepted) gap=13 from=['shard-0065'] strict=FP in_final=True
+      Reduce: f-0102 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: dcf3a22523c70188
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0044
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: A极其重要/01-docs/dockerfile/mysql8/start.sh:10-10 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+       6  docker run --name lamp_mysql --restart=always \
+       7      -v `pwd`/conf:/etc/mysql/conf.d \
+       8      -v /data/docker-data/mysql8-data/:/var/lib/mysql \
+       9      -p 3218:3306 \
+  >   10      -e MYSQL_ROOT_PASSWORD="root" \
+      11      -e TZ=Asia/Shanghai \
+      12      -d mysql:8.0.19
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-lamp-cloud-1 | realvuln-lamp-cloud-java-0045
+categories: observed=map_only assignment=map_only script_mode=final_near_credited_to_other_label
+label: lamp-gateway/lamp-gateway-server/src/main/resources/application.yml:69-69 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-lamp-cloud-java-0018 lines 64-69 CWE-862 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      65    endpoints:
+      66      web:
+      67        base-path: /actuator
+      68        exposure:
+  >   69          include: '*'
+plan: file_status=selected signals_in_file=12 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0071', 'shard-0072'] shards_near=['shard-0072']
+  selector rule-20: Endpoint exposure and actuator/swagger/management configuration surfaces in gateway and server configs
+  shard shard-0072: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+reads within 10 lines: 17 worker(s); label lines fully returned to one worker: True
+  shard-0034 (map, NOT assigned) status=complete/accepted turns=47 wrap_up=False read [[59, 69]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0045 (map, NOT assigned) status=complete/accepted turns=25 wrap_up=False read [[59, 69]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0057 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[59, 69]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0063 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[59, 69]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [64, 69] CWE-284 Spring Boot Actuator endpoints fully exposed and reachable without authentication at the API gateway
+  and 4 more reader(s): shard-0066(not assigned), shard-0067(not assigned), shard-0069(not assigned), shard-0070(not assigned)
+final findings within 10 lines: 1
+    - ['f-0119'] :64-69 CWE-306 (CWE not accepted) gap=5 from=['shard-0072'] strict=FP
+      title: Spring Boot Actuator endpoints fully exposed on the gateway with no authentication
+      root cause: The gateway declares `management.endpoints.web.exposure.include: '*'` (all endpoints, including env/heapdump/threaddump/loggers/beans/mappings) under `base-path: /actuator`, while the only protection mechanism is removed: `GatewayServerApplication` explicitly excludes `ActuatorSecurityConfig` fro...
+Map findings within 10 lines: 3
+    - ['f-0115'] :64-69 CWE-200 (CWE not accepted) gap=5 from=['shard-0071'] strict=FP in_final=False
+      title: All Actuator endpoints are exposed and are excluded from authentication
+      root cause: The gateway enables every Actuator endpoint (base-path /actuator, exposure.include '*'), while the same '/actuator/**' paths are on the token-ignore list (lamp-public/lamp-common/properties IgnoreProperties baseUri, lines 64 and 82) and the only Actuator security configuration (ActuatorSecurityCo...
+      Reduce: f-0115 rejected_duplicate (duplicate of f-0119); kept f-0119 at line 64 CWE-306 gap=5 accepted_cwe=False in_final=True
+    - ['f-0118'] :64-69 CWE-284 (CWE not accepted) gap=5 from=['shard-0063'] strict=FP in_final=False
+      title: Spring Boot Actuator endpoints fully exposed and reachable without authentication at the API gateway
+      root cause: The gateway activates spring-boot-starter-actuator (lamp-gateway-server/pom.xml line 134) and configures management.endpoints.web.exposure.include to '*' with no security constraint (no SecurityWebFilterChain / endpoint auth is defined for the gateway). The gateway's own authentication filter tre...
+      Reduce: f-0118 rejected_duplicate (duplicate of f-0119); kept f-0119 at line 64 CWE-306 gap=5 accepted_cwe=False in_final=True
+    - ['f-0116', 'f-0117', 'f-0119'] :64-69 CWE-306 (CWE not accepted) gap=5 from=['shard-0066', 'shard-0072', 'shard-0127'] strict=FP in_final=True
+      Reduce: f-0116 rejected_duplicate (duplicate of f-0119); kept f-0119 at line 64 CWE-306 gap=5 accepted_cwe=False in_final=True
+      Reduce: f-0117 rejected_duplicate (duplicate of f-0119); kept f-0119 at line 64 CWE-306 gap=5 accepted_cwe=False in_final=True
+      Reduce: f-0119 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 46
+    - ['f-0004'] A极其重要/01-docs/dockerfile/nginx/conf/conf.d/cloud.conf:[57, 63] CWE-79 User-uploaded active content served inline from the application origin via the /file location (stored XSS)
+      root cause: The `location ^~ /file` block maps directly onto the upload storage directory (`root /data/projects/uploadfile;`) and serves whatever was uploaded with its client-supplied extension. The only download-forcing control is the conditional `add_header Content-D...
+    - ['f-0046'] lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/file/strategy/impl/qiniu/QiNiuFileStrategyImpl.java:[63, 67] CWE-532 Qiniu upload token written to application logs at INFO level
+      root cause: getUploadToken() logs the generated Qiniu upload credential with log.info("token={}", token). The token is a bearer-style write credential for the bucket; any log reader (log aggregation, support bundles, filesystem access) obtains storage write access.
+    - ['f-0068'] lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/msg/strategy/MsgStrategy.java:[69, 74] CWE-1336 Stored FreeMarker template content rendered with static-model exposure (template injection / RCE)
+      root cause: The template `title`/`content` fields stored on DefMsgTemplate are rendered by FreeMarkerUtil.generateString() with no sandboxing. FreeMarkerUtil's shared configuration registers BeansWrapper static models for application classes (SpringUtils, BeanPlusUtil,...
+evidence fingerprint: 8865d640c9b85b09
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=map_only script_mode=final_near_credited_to_other_label. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0122'] :64-69 CWE-306 (CWE not accepted) gap=5 from=['shard-0072'] strict=FP
+  Map and feedback findings within 10 lines: 3
+    - kept ['f-0118'] :64-69 CWE-200 (CWE not accepted) gap=5 from=['shard-0071'] strict=FP in_final=False
+      Reduce: f-0118 rejected_duplicate (duplicate of f-0122); kept f-0122 at line 64 CWE-306 gap=5 accepted_cwe=False in_final=True
+    - kept ['f-0121'] :64-69 CWE-284 (CWE not accepted) gap=5 from=['shard-0063'] strict=FP in_final=False
+      Reduce: f-0121 rejected_duplicate (duplicate of f-0122); kept f-0122 at line 64 CWE-306 gap=5 accepted_cwe=False in_final=True
+    - kept ['f-0119', 'f-0120', 'f-0122'] :64-69 CWE-306 (CWE not accepted) gap=5 from=['shard-0066', 'shard-0072', 'shard-0127'] strict=FP in_final=True
+      Reduce: f-0119 rejected_duplicate (duplicate of f-0122); kept f-0122 at line 64 CWE-306 gap=5 accepted_cwe=False in_final=True
+      Reduce: f-0120 rejected_duplicate (duplicate of f-0122); kept f-0122 at line 64 CWE-306 gap=5 accepted_cwe=False in_final=True
+      Reduce: f-0122 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 50
+    - ['f-0004'] A极其重要/01-docs/dockerfile/nginx/conf/conf.d/cloud.conf:[57, 63] CWE-79 User-uploaded active content served inline from the application origin via the /file location (stored XSS)
+    - ['f-0046'] lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/file/strategy/impl/qiniu/QiNiuFileStrategyImpl.java:[63, 67] CWE-532 Qiniu upload token written to application logs at INFO level
+    - ['f-0068'] lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/msg/strategy/MsgStrategy.java:[69, 74] CWE-1336 Stored FreeMarker template content rendered with static-model exposure (template injection / RCE)

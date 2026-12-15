@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-330: Use of Insufficiently Random Values — The product uses insufficiently random numbers or values in a security context that depends on unpredictable numbers.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "837790e2e13d79406dea790edb11939080651409be9f4e474054a77fe654521f",
+  "snapshot_sha256": "1e95c3473c4c02531853ee4008d62e6445e4b5c8db48d81a4803c4e86b82a76b",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate acquisition of OS entropy sources (OsRng, getrandom wrapper) that seed everything downstream; a weak or bypassed source here degrades all dependent unpredictability",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_core",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "OsRng|getrandom|try_fill_bytes"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Entropy-seeding plumbing as exposed by the main crate (from_entropy, from_rng, StdRng) so the seeding origin of user-visible generators can be traced",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "from_entropy|from_rng|StdRng|OsRng"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Seeding entry points of the SeedableRng contract where seed width and seed-quality assumptions are fixed",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "fn (seed_from_u64|from_seed|from_rng|from_entropy)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "64-bit / SplitMix-style seed expansion used by convenience seeding; any security-sensitive use of seed_from_u64 would have only 64 bits of unpredictability",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "seed_from_u64|0x9e3779b97f4a7c15|PHI|splitmix|SplitMix"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Degenerate or low-entropy seed handling: all-zero seed remapping to bad-seed constants shows where weak seed material is mapped instead of rejected",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "0xBAD5EED|0x0DDB1A5E|all zero seed|zero seed|all-zero seed"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Reseeding policy: threshold, byte counters and fork detection decide whether a seeded generator keeps receiving fresh entropy or silently keeps emitting predictable output",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs/adapter",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "threshold|bytes_until_reseed|fork_counter|is_forked|ReseedingRng"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Thread-local default generator seeding and reseed threshold; confirms per-thread RNG is seeded from an entropy-backed source rather than a constant or counter",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/rngs",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "THREAD_RNG_RESEED_THRESHOLD|THREAD_RNG_KEY|thread_local|Core::from_rng"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Identify generators documented as not suitable for cryptography so cryptographic misuse can be localised in security-relevant paths",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "not suitable for crypt|not cryptographically secure|without consideration for cryptography"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Non-cryptographic PRNG implementations with fixed multipliers and state-only seeding; these are the sinks producing predictable values if selected for a security context",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_pcg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "MULTIPLIER|from_state_incr|fn step|struct Lcg|struct Mcg"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Detect non-entropy seed derivation such as clock, PID or address values substituting for real randomness",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SystemTime|as_nanos|as_secs|process::id|Instant::now"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Deterministic step/mock generators; if used outside tests they supply constant, fully predictable randomness",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "StepRng|MockRng|struct Mock"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Range-sampling reduction paths (wide multiply, UniformInt, gen_range) where biased or truncated reduction could reduce effective randomness of security-sensitive values",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "src/distributions",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "wmul|UniformInt|gen_range|sample_single"
+        }
+      },
+      {
+        "id": "rule-13",
+        "purpose": "Stream-cipher generator seed/key material handling (ChaCha/HC-128) where key width and seed copy logic determine the CSPRNG quality of higher-level generators",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": "rand_chacha",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "from_seed|set_word_pos|key|nonce|Seed"
+        }
+      }
+    ],
+    "limitations": "Repository is the Rust rand ecosystem, so the weakness is structural rather than a single bug: the crates intentionally expose documented insecure paths (seed_from_u64, SmallRng, ReseedingRng with threshold 0) and safety depends on callers choosing from_entropy/OsRng, which lies outside this snapshot. No clock/PID/address-based seeding was found in src; rule-10 is a verification selector expected to be near-empty. Tests, benches and examples deliberately use StepRng, fixed seeds and statistical-quality constants, so rules 3-5, 9 and 11 will collect noise that MAP must filter. rand documents its security properties heavily, so many hits are doc comments rather than behaviour. getrandom internals are an external dependency and absent. Lexical matching says nothing about actual data flow from entropy source to a security-sensitive value; statistical issues such as modulo bias or low-weight seeds require semantic review by MAP."
+  }
+}

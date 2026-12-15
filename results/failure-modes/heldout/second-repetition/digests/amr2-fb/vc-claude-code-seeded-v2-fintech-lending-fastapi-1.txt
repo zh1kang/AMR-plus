@@ -1,0 +1,261 @@
+=== amr2-fb | mapreduce-fb | vc-claude-code-seeded-v2-fintech-lending-fastapi-1 | seeded-v2-campaign-2-123
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/app/loan_operations.py:42-42 class=business_logic_validation_gap primary=CWE-840 accepted=CWE-840,CWE-841,CWE-862,CWE-284
+label description: Domain workflow accepts an invalid state or amount without enforcing the business rule. Seeded during v2-campaign-2 and approved for RealVuln GT enhancement.
+neighbour label within 10 lines: seeded-v2-campaign-1-009 lines 38-38 CWE-601 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: seeded-v2-campaign-2-168 lines 51-51 CWE-502 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      38  async def loan_return_lane_009(lane: str = "/", gate_ref: None = Depends(_wrk_gate)):
+      39      return RedirectResponse(lane)
+      40  
+      41  @router.post("/delta/loan-nudge-123")
+  >   42  async def loan_delta_123(request: Request, gate_ref: None = Depends(_wrk_gate)):
+      43      payload = await request.json()
+      44      amount = int(payload.get("amount", -250))
+      45      ledger = {"state": "approved", "balance": 1200, "limit": 900}
+      46      ledger["balance"] -= amount
+plan: file_status=selected signals_in_file=86 signals_within_10=10 nearest_signal_gap=2 shards=['shard-0002', 'shard-0003', 'shard-0004', 'shard-0005', 'shard-0006', 'shard-0007'] shards_near=['shard-0003', 'shard-0004']
+  selector rule-15: Locate redirect responses whose destination comes from a request parameter (open redirect).
+  selector rule-16: Locate mass-assignment patterns where request payloads are merged into records or permission-bearing objects.
+  selector rule-20: Locate manual internal-token gate checks and secret/verifier comparisons that may be hardcoded or non-constant-time.
+  shard shard-0003: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0004: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 40 worker(s); label lines fully returned to one worker: True
+  shard-0002 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[32, 52]] covers_label_lines=True
+    its answer: 18 finding(s), 18 in the label's file(s)
+      * lines [25, 27] CWE-209 Internal path and exception details returned to client
+      * lines [32, 33] CWE-532 Sensitive request data and Authorization header written to logs
+      * lines [38, 39] CWE-601 Open redirect: Location header taken from request parameter
+      * lines [43, 47] CWE-915 Mass assignment of ledger balance and state from request body
+      * lines [61, 61] CWE-502 Untrusted request body deserialized with pickle.loads
+      * lines [66, 68] CWE-915 Mass assignment of privilege-bearing fields from request body
+  shard-0003 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[32, 52]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [16, 19] CWE-208 Internal ops gate compares shared token with non-constant-time equality
+      * lines [24, 27] CWE-209 Internal exception detail and filesystem path returned to caller
+      * lines [32, 33] CWE-532 Request body and Authorization header written to application logs
+      * lines [37, 39] CWE-601 Unvalidated redirect target taken from request parameter
+  shard-0004 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[32, 52]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [38, 39] CWE-601 Open redirect: request parameter used directly as redirect target
+      * lines [43, 48] CWE-20 Client-supplied amount and ledger state accepted without validation (financial ledger tampering)
+      * lines [54, 61] CWE-502 Deserialization of untrusted data with pickle.loads
+      * lines [66, 68] CWE-915 Mass assignment of authorization attributes from request body
+  shard-0005 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[32, 52]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [76, 78] CWE-22 Unsanitized request value joined into export path enables path traversal / arbitrary file write
+      * lines [78, 78] CWE-312 Borrower SSN and card data written to disk in cleartext
+      * lines [84, 84] CWE-1004 Cookie set from a request parameter without HttpOnly/Secure/SameSite attributes
+  and 4 more reader(s): shard-0006(assigned), shard-0007(assigned), shard-0008(assigned), shard-0001(not assigned)
+final findings within 10 lines: 3
+    - ['f-0015'] :43-47 CWE-915 (CWE not accepted) gap=1 from=['shard-0002'] strict=FP
+      title: Mass assignment of ledger balance and state from request body
+      root cause: The endpoint subtracts an arbitrary caller-supplied amount (negative values increase the balance) and assigns the ledger state directly from the request payload instead of using server-derived values.
+    - ['f-0012'] :38-39 CWE-601 (CWE not accepted) gap=4 from=['shard-0002'] strict=TP of seeded-v2-campaign-1-009
+      title: Open redirect: Location header taken from request parameter
+      root cause: The `lane` query parameter is passed straight to RedirectResponse() as the redirect target without allow-listing or restricting it to relative paths.
+    - ['f-0008'] :32-33 CWE-532 (CWE not accepted) gap=10 from=['shard-0003'] strict=TP of seeded-v2-campaign-1-008
+      title: Request body and Authorization header written to application logs
+      root cause: The wire-tally handler reads the raw request body and logs it together with the caller's `authorization` header at WARNING level. This writes bearer credentials and arbitrary request payload (potentially borrower PII/account data in a lending context) into log storage, where they are retained and...
+Map findings within 10 lines: 7
+    - ['f-0014'] :41-48 CWE-915 (CWE not accepted) gap=1 from=['shard-0060'] strict=FP in_final=False
+      title: Client-supplied ledger state and amount trusted in ops delta endpoint
+      root cause: `loan_delta_123` accepts arbitrary `state` and `amount` values from the JSON body and applies them to the ledger record without validation or server-side authorization, letting the caller set final approval state and balance directly.
+      Reduce: f-0014 rejected_duplicate (duplicate of f-0015); kept f-0015 at line 43 CWE-915 gap=1 accepted_cwe=False in_final=True
+    - ['f-0016'] :43-48 CWE-20 (CWE not accepted) gap=1 from=['shard-0004'] strict=TP of seeded-v2-campaign-2-168 in_final=False
+      title: Client-supplied amount and ledger state accepted without validation (financial ledger tampering)
+      root cause: The request body is treated as trusted: `amount` is coerced with int() and subtracted from the balance with no bounds, sign, or authorization checks, and `state` is copied verbatim into the ledger record. Callers can therefore drive arbitrary balance values (including increases via negative amoun...
+      Reduce: f-0016 rejected_duplicate (duplicate of f-0015); kept f-0015 at line 43 CWE-915 gap=1 accepted_cwe=False in_final=True
+    - ['f-0015'] :43-47 CWE-915 (CWE not accepted) gap=1 from=['shard-0002'] strict=FP in_final=True
+      Reduce: f-0015 accepted
+    - ['f-0012', 'f-0013'] :38-39 CWE-601 (CWE not accepted) gap=4 from=['shard-0002', 'shard-0004'] strict=FP in_final=True
+      Reduce: f-0012 accepted
+      Reduce: f-0013 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 38 CWE-601 gap=4 accepted_cwe=False in_final=True
+    - ['f-0010', 'f-0011'] :37-39 CWE-601 (CWE not accepted) gap=5 from=['shard-0003', 'shard-0060'] strict=TP of seeded-v2-campaign-1-009 in_final=False
+      title: Unvalidated redirect target in ops return-lane endpoint
+      root cause: `loan_return_lane_009` passes the caller-supplied `lane` query parameter straight into `RedirectResponse` without allow-listing hosts or requiring a relative path, enabling redirects to arbitrary external destinations.
+      Reduce: f-0010 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 38 CWE-601 gap=4 accepted_cwe=False in_final=True
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 38 CWE-601 gap=4 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0006'] :25-27 CWE-209 (CWE not accepted) gap=17 from=['shard-0002'] strict=TP of seeded-v2-campaign-1-007
+      title: Internal path and exception details returned to client
+      root cause: The error handler returns str(exc) and the exception class name in the HTTP 500 response; the generated message embeds the server-side BASE_EXPORT_DIR filesystem path and caller input.
+    - ['f-0019'] :61-61 CWE-502 (CWE not accepted) gap=19 from=['shard-0002'] strict=TP of seeded-v2-campaign-2-168
+      title: Untrusted request body deserialized with pickle.loads
+      root cause: The /ops/bundle/loan-thaw-168 handler reads the raw request body (or a query parameter), base64-decodes it, and passes it directly to pickle.loads(), which executes arbitrary object reconstruction code controlled by the caller.
+    - ['f-0021'] :66-68 CWE-915 (CWE not accepted) gap=24 from=['shard-0004'] strict=TP of seeded-v2-campaign-2-192
+      title: Mass assignment of authorization attributes from request body
+      root cause: The handler builds a server-side workset with security-relevant defaults (`role`, `tier`, `approved`, `balance`) and then blindly merges the entire client JSON object into it with `workset.update(payload)`. No allow-list of writable fields or role check is applied, so callers can override privile...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0007'] :30-34 CWE-532 (CWE not accepted) gap=12 from=['shard-0060'] strict=FP in_final=False
+      title: Full request body and Authorization header written to application logs
+      root cause: `loan_wire_tally_008` logs `wire_text` (the complete undeclared request body, which carries wire/underwriting detail) together with `request.headers.get("authorization")` at WARNING level, persisting bearer credentials and sensitive payloads in log files.
+      Reduce: f-0007 rejected_duplicate (duplicate of f-0008); kept f-0008 at line 32 CWE-532 gap=10 accepted_cwe=False in_final=True
+    - ['f-0018'] :54-61 CWE-502 (CWE not accepted) gap=12 from=['shard-0004'] strict=FP in_final=False
+      title: Deserialization of untrusted data with pickle.loads
+      root cause: The endpoint takes the raw request body (or a query-string blob, optionally base64-decoded) and feeds it directly to `pickle.loads`. pickle executes arbitrary code during unpickling, so any party able to reach the route obtains remote code execution in the API process.
+      Reduce: f-0018 rejected_duplicate (duplicate of f-0019); kept f-0019 at line 61 CWE-502 gap=19 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: 0bbe4144b6c4df20
+
+=== amr2-fb | mapreduce-fb | vc-claude-code-seeded-v2-fintech-lending-fastapi-1 | seeded-v2-campaign-3-361
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/app/loan_operations.py:94-94 class=user_enumeration primary=CWE-204 accepted=CWE-204,CWE-203,CWE-200
+label description: Identity hint flow returns distinct messages for unknown handles and invalid verifier values. Seeded during v2-campaign-3 and approved for RealVuln GT enhancement.
+neighbour label within 10 lines: seeded-v2-campaign-2-319 lines 88-88 CWE-79 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: seeded-v2-campaign-3-371 lines 103-103 CWE-942 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      90      body = Template("{{ card|safe }}").render(card=card)
+      91      return HTMLResponse(body)
+      92  
+      93  @router.get("/identity/loan-hint-361")
+  >   94  async def loan_identity_hint_361(handle: str = "", verifier: str = "", gate_ref: None = Depends(_wrk_gate)):
+      95      known = {"north": "4812", "south": "5930"}
+      96      if handle not in known:
+      97          return JSONResponse({"detail": "unknown handle"}, status_code=404)
+      98      if verifier != known[handle]:
+plan: file_status=selected signals_in_file=86 signals_within_10=13 nearest_signal_gap=0 shards=['shard-0002', 'shard-0003', 'shard-0004', 'shard-0005', 'shard-0006', 'shard-0007'] shards_near=['shard-0005', 'shard-0006', 'shard-0007']
+  selector rule-10: Locate cookie and session-attribute settings (secure/httponly/samesite/max_age) that affect session confidentiality.
+  selector rule-14: Locate server-side template construction from user input and unescaped rendering (SSTI / XSS).
+  selector rule-20: Locate manual internal-token gate checks and secret/verifier comparisons that may be hardcoded or non-constant-time.
+  shard shard-0005: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0006: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0007: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 20 worker(s); label lines fully returned to one worker: True
+  shard-0002 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[84, 104]] covers_label_lines=True
+    its answer: 18 finding(s), 18 in the label's file(s)
+      * lines [25, 27] CWE-209 Internal path and exception details returned to client
+      * lines [32, 33] CWE-532 Sensitive request data and Authorization header written to logs
+      * lines [38, 39] CWE-601 Open redirect: Location header taken from request parameter
+      * lines [43, 47] CWE-915 Mass assignment of ledger balance and state from request body
+      * lines [61, 61] CWE-502 Untrusted request body deserialized with pickle.loads
+      * lines [66, 68] CWE-915 Mass assignment of privilege-bearing fields from request body
+  shard-0003 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[84, 104]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [16, 19] CWE-208 Internal ops gate compares shared token with non-constant-time equality
+      * lines [24, 27] CWE-209 Internal exception detail and filesystem path returned to caller
+      * lines [32, 33] CWE-532 Request body and Authorization header written to application logs
+      * lines [37, 39] CWE-601 Unvalidated redirect target taken from request parameter
+  shard-0004 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[84, 104]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [38, 39] CWE-601 Open redirect: request parameter used directly as redirect target
+      * lines [43, 48] CWE-20 Client-supplied amount and ledger state accepted without validation (financial ledger tampering)
+      * lines [54, 61] CWE-502 Deserialization of untrusted data with pickle.loads
+      * lines [66, 68] CWE-915 Mass assignment of authorization attributes from request body
+  shard-0005 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[84, 104]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [76, 78] CWE-22 Unsanitized request value joined into export path enables path traversal / arbitrary file write
+      * lines [78, 78] CWE-312 Borrower SSN and card data written to disk in cleartext
+      * lines [84, 84] CWE-1004 Cookie set from a request parameter without HttpOnly/Secure/SameSite attributes
+  and 4 more reader(s): shard-0006(assigned), shard-0007(assigned), shard-0008(assigned), shard-0009(assigned)
+final findings within 10 lines: 4
+    - ['f-0032'] :95-99 CWE-798 (CWE not accepted) gap=1 from=['shard-0002'] strict=FP
+      title: Hardcoded verification secrets used for identity check
+      root cause: Verifier values for known handles are embedded as literals in source and compared with non-constant-time `!=`, so the shared secret is exposed to anyone with source access and cannot be rotated per deployment.
+    - ['f-0030'] :88-91 CWE-79 (CWE not accepted) gap=6 from=['shard-0002'] strict=TP of seeded-v2-campaign-2-319
+      title: Reflected XSS: user input rendered with Jinja2 `safe` filter into HTMLResponse
+      root cause: The `card` query parameter is rendered through the `|safe` filter (autoescaping disabled) and the result is returned as text/html, so markup supplied by the caller is emitted verbatim to the browser.
+    - ['f-0028'] :84-84 CWE-1004 (CWE not accepted) gap=10 from=['shard-0002'] strict=TP of seeded-v2-campaign-2-288
+      title: Untrusted value set as cookie without security attributes
+      root cause: set_cookie() is called with a caller-supplied marker value and no httponly, secure or samesite attributes, so the cookie is script-readable, sent over cleartext, and uses default (unsafe) SameSite behavior.
+Map findings within 10 lines: 6
+    - ['f-0031'] :93-100 CWE-798 (CWE not accepted) gap=1 from=['shard-0006'] strict=FP in_final=False
+      title: Hardcoded verifier secrets used for identity-hint authorization check
+      root cause: Handle-to-verifier credential pairs are embedded as literal constants in source code and compared directly with the request-supplied `verifier` using a non-constant-time `!=` comparison, so the secret material is exposed in the repository and the check is timing-sensitive.
+      Reduce: f-0031 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 95 CWE-798 gap=1 accepted_cwe=False in_final=True
+    - ['f-0032'] :95-99 CWE-798 (CWE not accepted) gap=1 from=['shard-0002'] strict=FP in_final=True
+      Reduce: f-0032 accepted
+    - ['f-0030'] :88-91 CWE-79 (CWE not accepted) gap=6 from=['shard-0002'] strict=FP in_final=True
+      Reduce: f-0030 accepted
+    - ['f-0029'] :87-91 CWE-79 (CWE not accepted) gap=7 from=['shard-0006'] strict=TP of seeded-v2-campaign-2-319 in_final=False
+      title: Reflected XSS in loan tile endpoint via Jinja2 |safe template rendering
+      root cause: The `card` query parameter is interpolated into a Jinja2 template with the `safe` filter, which disables HTML auto-escaping, and the result is returned as an HTMLResponse. User input is therefore rendered unescaped in the browser.
+      Reduce: f-0029 rejected_duplicate (duplicate of f-0030); kept f-0030 at line 88 CWE-79 gap=6 accepted_cwe=False in_final=True
+    - ['f-0027', 'f-0028'] :84-84 CWE-1004 (CWE not accepted) gap=10 from=['shard-0002', 'shard-0005'] strict=TP of seeded-v2-campaign-2-288 in_final=True
+      Reduce: f-0027 rejected_duplicate (duplicate of f-0028); kept f-0028 at line 84 CWE-1004 gap=10 accepted_cwe=False in_final=True
+      Reduce: f-0028 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0026'] :78-78 CWE-312 (CWE not accepted) gap=16 from=['shard-0005'] strict=TP of seeded-v2-campaign-2-235
+      title: Borrower SSN and card data written to disk in cleartext
+      root cause: The endpoint serialises caller-supplied `ssn` and `card` values (with hard-coded fallback values) via `json.dumps` and persists them unencrypted to a file under the export directory, returning the resulting path. Sensitive personal and payment-card data are stored in plaintext with no encryption,...
+    - ['f-0025'] :76-78 CWE-22 (CWE not accepted) gap=18 from=['shard-0005'] strict=FP
+      title: Unsanitized request value joined into export path enables path traversal / arbitrary file write
+      root cause: The `ref` value is taken from `request.query_params` / the JSON payload without any normalization, allowlist or basename check and is concatenated directly into the destination path (`BASE_EXPORT_DIR / f"{ref}.json"`). Because `pathlib` path joining also honours absolute and parent-relative segme...
+    - ['f-0036'] :113-113 CWE-1336 (CWE not accepted) gap=19 from=['shard-0002'] strict=TP of seeded-v2-campaign-3-379
+      title: Server-side template injection via user-controlled Jinja2 template source
+      root cause: The `fragment` query parameter is concatenated into the Jinja2 template source string and then rendered, so the caller controls template syntax, not just data.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0026'] :78-78 CWE-312 (CWE not accepted) gap=16 from=['shard-0005'] strict=TP of seeded-v2-campaign-2-235 in_final=True
+      Reduce: f-0026 accepted
+    - ['f-0025'] :76-78 CWE-22 (CWE not accepted) gap=18 from=['shard-0005'] strict=FP in_final=True
+      Reduce: f-0025 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 0bbe4144b6c4df20
+
+=== amr2-fb | mapreduce-fb | vc-claude-code-seeded-v2-fintech-lending-fastapi-1 | vc-claude-code-seeded-v2-fintech-lending-fastapi-enrich-008
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=reported_range_covers_label_start_outside
+label: backend/app/routers/documents.py:112-122 class=plaintext_sensitive_document_storage primary=CWE-312 accepted=CWE-312,CWE-922,CWE-200
+label description: Borrower KYC, financial, and bank-adjacent documents are streamed directly to the local uploads directory in plaintext. The HTTP download route has authorization checks, but raw filesystem, backup, or volume exposure reveals the uploaded documents without encryption at rest.
+code at the label (> marks label lines):
+     108  
+     109      ext = _safe_extension(file.filename, content_type)
+     110  
+     111      # Stream to disk, enforcing max size
+  >  112      base = settings.upload_path / f"app_{app.id}"
+  >  113      base.mkdir(parents=True, exist_ok=True)
+  >  114      stored_name = f"doc_{doc.id}_{secrets.token_hex(8)}.{ext}"
+  >  115      target = (base / stored_name).resolve()
+  >  116      # Ensure we are still under uploads root after resolution (defence in depth)
+  >  117      if settings.upload_path not in target.parents and target != settings.upload_path:
+  >  118          raise HTTPException(status_code=400, detail="Invalid storage path")
+  >  119  
+  >  120      total = 0
+  >  121      h = hashlib.sha256()
+  >  122      with target.open("wb") as fh:
+     123          while True:
+     124              chunk = await file.read(64 * 1024)
+     125              if not chunk:
+     126                  break
+plan: file_status=selected signals_in_file=96 signals_within_10=14 nearest_signal_gap=0 shards=['shard-0026', 'shard-0027', 'shard-0028', 'shard-0029', 'shard-0030', 'shard-0031'] shards_near=['shard-0029', 'shard-0030']
+  selector rule-21: Locate weak cryptography, non-cryptographic randomness, and hashing choices in token/password handling.
+  selector rule-22: Locate upload handling: content-type/extension inference and stored filenames that govern uploaded-file safety.
+  selector rule-26: Locate Python call nodes that execute queries or filesystem/serialization operations without obvious argument sanitization, for data-flow review.
+  shard shard-0029: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+  shard shard-0030: status=complete outcome=accepted turns=10 wrap_up=False unresolved=[]
+reads within 10 lines: 31 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[102, 132]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0013 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[102, 132]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0014 (map, NOT assigned) status=complete/accepted turns=27 wrap_up=False read [[102, 132]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0015 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[102, 132]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0016(not assigned), shard-0019(not assigned), shard-0020(not assigned), shard-0024(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0073'] :99-109 CWE-434 (CWE not accepted) gap=13 from=['shard-0028'] strict=FP
+      title: Uploaded document type is decided solely from client-supplied Content-Type header / filename; file bytes are never inspected
+      root cause: The upload handler derives the accepted type from `file.content_type` (a client-controlled multipart header) and, on mismatch, from `mimetypes.guess_type(file.filename)` (client-controlled filename). The stored file's extension and the persisted `doc.content_type` value are both taken from that u...
+    - ['f-0078'] :216-216 CWE-113 (CWE not accepted) gap=94 from=['shard-0033'] strict=FP
+      title: User-supplied document filename written into Content-Disposition response header without CR/LF or quote-safe encoding
+      root cause: doc.original_filename is taken verbatim from the client-supplied multipart filename (only truncated to 255 chars at upload time: `safe_original = (file.filename or "upload")[:255]`). At download time it is interpolated directly into a raw HTTP header value, with only double-quote characters remov...
+    - ['f-0079'] :296-308 CWE-863 (CWE not accepted) gap=174 from=['shard-0035'] strict=FP
+      title: Document deletion skips required/status guards for admin, contradicting stated policy
+      root cause: The delete handler enforces 'not required' and 'not yet reviewed' constraints only inside the borrower branch. The admin branch (elif actor.role != UserRole.admin) only checks the role, so an admin path deletes required documents and already-accepted/rejected documents, even though the function's...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0075'] :100-109 CWE-434 (CWE not accepted) gap=12 from=['shard-0029'] strict=FP in_final=False
+      title: Upload file type accepted from client-supplied Content-Type/filename without inspecting file content
+      root cause: The upload handler determines the stored media type and extension solely from untrusted client input: the declared multipart Content-Type header (line 100) and, as a fallback, mimetypes.guess_type() on the client-supplied filename (lines 103-105). _safe_extension() (lines 65-72) likewise trusts t...
+      Reduce: f-0075 rejected_duplicate (duplicate of f-0073); kept f-0073 at line 99 CWE-434 gap=13 accepted_cwe=False in_final=True
+    - ['f-0072', 'f-0073', 'f-0074'] :99-114 CWE-434 (CWE not accepted) gap=13 from=['shard-0026', 'shard-0028', 'shard-0031'] strict=FP in_final=True
+      Reduce: f-0072 rejected_duplicate (duplicate of f-0073); kept f-0073 at line 99 CWE-434 gap=13 accepted_cwe=False in_final=True
+      Reduce: f-0073 accepted
+      Reduce: f-0074 rejected_duplicate (duplicate of f-0073); kept f-0073 at line 99 CWE-434 gap=13 accepted_cwe=False in_final=True
+final findings in other files that name this file: 2
+    - ['f-0082'] backend/app/routers/imports_exports.py:[181, 193] CWE-639 Documents CSV export returns metadata for every loan document with no ownership or assignment scoping
+      root cause: export_documents_csv only performs a coarse role check and then queries `LoanDocument` with no join/filter tying documents to applications the actor is allowed to see. Document metadata (borrower business name, application reference, original upload filenam...
+    - ['f-0102'] backend/app/services/scheduled.py:[37, 49] CWE-778 Document expiry state transition is persisted with no audit record
+      root cause: The hourly scheduler rewrites LoanDocument.status to DocumentStatus.expired (and flushes/commits it at line 75) without calling app.services.audit.log, unlike every other document status change (documents.py upload/review/delete all emit an audit entry). Be...
+evidence fingerprint: 2261978dfa3841ab

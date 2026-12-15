@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "8df50fc821f6d27572a9d19e74dde572b995ca60a1040f76ed7eaeffb4944abb",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Aggregated API server boot options where delegated authentication/authorization can be switched off wholesale (DisableAuth) or where request paths are exempted from authorization (AlwaysAllowPaths); a caller-controlled or config-driven bypass of privilege checking per request.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver/cmd/apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "DisableAuth|AlwaysAllowPaths|Authorization\\.ApplyTo|Authentication\\.ApplyTo|klog\\.Infof\\(\"Authentication and authorization disabled"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Registry/storage wiring that receives the request-scoped authorizer and REST/strategy constructors, so MAP can confirm each aggregated resource kind is actually passed through an authorization check rather than served directly.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver/pkg/registry",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "authorizer\\.Authorizer|Authorizer\\b|NewREST\\(|NewStrategy\\("
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "RBAC bindings shipped in manifests: cluster-admin grants, wildcard verbs, and trust of system:masters / system:anonymous subjects. These are the canonical site where privileges are assigned to an actor beyond what the component demonstrably needs.",
+        "languages": [],
+        "path_prefix": "manifests",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "cluster-admin|system:masters|system:anonymous|ClusterRoleBinding|kind:\\s*(Cluster)?Role\\b"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Same RBAC grant surface inside the Helm charts (templates render the same bindings), useful for spotting grant changes that differ from the static manifests.",
+        "languages": [],
+        "path_prefix": "charts",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "cluster-admin|system:masters|ClusterRoleBinding|serviceAccountName:"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Pod/container specs that grant escalated privilege to a workload (privileged mode, privilege-escalation allowed, root UID, host namespaces); the actor running such a pod gains an unintended sphere of control over the node.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "privileged:\\s*true|allowPrivilegeEscalation|runAsUser:\\s*0|hostNetwork:\\s*true|hostPID:\\s*true|hostIPC:\\s*true"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Programmatic Pod construction in the flannel-migration controller that copies a privileged/hostNetwork flag into the Pod SecurityContext; a place where escalation flags are set without any privilege decision visible locally.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "kube-controllers",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SecurityContext|Privileged|HostNetwork|RunPodOnNode"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "CNI plugin install path granting persistent elevated file mode (setuid bit / raw chmod) to installed binaries, which confers privilege on every local user able to invoke them.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cni-plugin",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "setSuidBit|os\\.Chmod|0777|0666|8388608"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Unix-socket permission and peer-credential handling in pod2daemon: sockets made world-accessible while caller identity is derived only from the connecting listener, plus the service-account-to-workload mapping helper.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pod2daemon",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Chmod|0777|CallerFromContext|CallerFromAuthInfo|ServiceAccount|PERMISSION_DENIED|ServerHandshake"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Server-side consumers of the socket-derived Credentials (policy sync, workload API); verify the caller identity is checked before the request is honoured or the result is reported as authorized.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "felix/policysync",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "CallerFromContext|CallerFromAuthInfo|Credentials|UnaryInterceptor|unable to authenticate"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Dikastes authorization service: it both exposes an authorization endpoint on a world-connectable socket and returns allow/deny decisions, so identity tracking and socket permissions determine who can obtain decisions.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "app-policy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "RegisterAuthorizationServer|CheckRequest|os\\.Chmod|0777|authz\\.Check"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Explicit effective-UID/root enforcement and process credential attributes in CLI tooling; these deterministically assign privilege level to the executing actor and show whether a privilege boundary is asserted.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "enforceRoot|Geteuid|Getuid|SysProcAttr|setuid|--privileged"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Ownership and mode assignment on host paths/directories that Calico components later read or trust; world-writable directories or chown calls change the privilege domain of files consumed by a more privileged actor.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Chown|os\\.MkdirAll\\([^)]*0777|os\\.WriteFile\\([^)]*0[0-7]{3}\\)|ioutil\\.WriteFile\\([^)]*0[0-7]{3}\\)"
+        }
+      },
+      {
+        "id": "rule-13",
+        "purpose": "Service-account token provisioning / kubeconfig generation for the CNI plugin and node components; credential minting determines the privileges later exercised by the CNI actor.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "TokenRefresher|UpdateToken|BuildClientSet|NewTokenRefresher|ServiceAccountName"
+        }
+      },
+      {
+        "id": "rule-14",
+        "purpose": "Python Neutron/OpenStack integration that delegates privileged operations (rootwrap/privsep); relevant where privilege assignment is re-implemented locally or commands are executed with elevated rights.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "networking-calico",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "rootwrap|privsep|privileged|sudo|execute\\("
+        }
+      }
+    ],
+    "limitations": "Corrected output: prior run used the unsupported language value 'yaml'; manifest/chart rules (rule-3..rule-5) now declare languages [] and are scoped by path_prefix instead. There is no in-tree SubjectAccessReview/Impersonate/user.Info usage, so repository-local privilege checks are mostly delegated to kube-apiserver and are not visible here. Selectors are lexical only: they locate candidate sites but do not establish whether a check is present or reachable. Manifest duplication (manifests/*.yaml, and the many per-variant copies such as manifests/alp/istio-inject-configmap-*.yaml, calico-*.yaml, canal*.yaml) plus charts/calico/templates will produce large numbers of near-identical rule-3/rule-4/rule-5 hits that MAP must de-duplicate; the operator/injected vendored YAML is largely upstream third-party content. Generated files (api/pkg/openapi/openapi_generated.go, calicoctl/calicoctl/commands/crds/crds.go, zz_generated.*, *.pb.go) embed upstream Kubernetes securityContext/capability and API doc strings and will match rule-5, rule-8 and rule-10 spuriously. Selectors match Go/Python test files and test fixtures (*_test.go, felix/fv, networking-calico/**/test, apiserver/test) which must be excluded by MAP. Rule-5 and rule-12 have no path_prefix and therefore scan third-party vendored trees (felix/bpf-gpl/include/libbpf, vendor deps) and scripts, which are mostly out of scope for this weakness. Files with no recognized language extension (shell scripts, protobufs, Dockerfiles, non-standard config formats) can only be reached by [] language rules such as rule-5; pure-Bash privilege handling (sudo -u, runAsUser, chmod in *.sh) is therefore only partially covered. YAML selector matching is textual only, so Helm templating expressions and multi-document anchors may hide effective grant values from a line-oriented match."
+  }
+}

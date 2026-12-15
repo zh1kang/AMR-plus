@@ -1,0 +1,427 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-juice-shop-6/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"routes/login.ts\",\n    \"start_line\": 34,\n    \"end_line\": 34,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in login endpoint\",\n    \"evidence\": \"The raw sequelize.query statement interpolates req.body.email and the hashed req.body.password directly into the SQL text, so user input is interpreted as SQL.\"\n  },\n  {\n    \"file\": \"routes/search.ts\",\n    \"start_line\": 21,\n    \"end_line\": 23,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in product search\",\n    \"evidence\": \"req.query.q is only length-truncated and then concatenated into a raw sequelize.query LIKE clause, allowing arbitrary SQL to be injected into the search.\"\n  },\n  {\n    \"file\": \"routes/showProductReviews.ts\",\n    \"start_line\": 31,\n    \"end_line\": 36,\n    \"cwe\": \"CWE-943\",\n    \"title\": \"NoSQL/JavaScript injection in review lookup\",\n    \"evidence\": \"The route parameter is passed unsanitized when the challenge is enabled and concatenated into a MongoDB $where expression ('this.product == ' + id), so the query logic is caller-controllable.\"\n  },\n  {\n    \"file\": \"routes/trackOrder.ts\",\n    \"start_line\": 15,\n    \"end_line\": 18,\n    \"cwe\": \"CWE-943\",\n    \"title\": \"NoSQL injection in order tracking\",\n    \"evidence\": \"The order id from the URL is truncated but not escaped and is concatenated inside the $where JavaScript predicate this.orderId === '<id>', so the query logic is user-controllable.\"\n  },\n  {\n    \"file\": \"routes/updateProductReviews.ts\",\n    \"start_line\": 17,\n    \"end_line\": 20,\n    \"cwe\": \"CWE-943\",\n    \"title\": \"NoSQL injection and missing ownership check when updating reviews\",\n    \"evidence\": \"req.body.id is passed straight into the _id filter with multi: true and the request user is never compared to the review author, so a caller can match and overwrite other users' reviews.\"\n  },\n  {\n    \"file\": \"routes/recycles.ts\",\n    \"start_line\": 11,\n    \"end_line\": 15,\n    \"cwe\": \"CWE-943\",\n    \"title\": \"JSON/operator injection in recycle item lookup\",\n    \"evidence\": \"JSON.parse(req.params.id) is used directly as the Sequelize where value, so a JSON object containing query operators is accepted, and the endpoint is reachable without authentication.\"\n  },\n  {\n    \"file\": \"routes/createProductReviews.ts\",\n    \"start_line\": 23,\n    \"end_line\": 29,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Review author taken from request body\",\n    \"evidence\": \"The inserted review uses author: req.body.author from the request instead of the authenticated user's email; the mismatch is only reported to the challenge checker and not blocked.\"\n  },\n  {\n    \"file\": \"routes/basket.ts\",\n    \"start_line\": 18,\n    \"end_line\": 19,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Basket accessed by arbitrary id without ownership check\",\n    \"evidence\": \"BasketModel.findOne({ where: { id } }) uses the raw :id path parameter and the basket is returned without verifying that it belongs to the authenticated user.\"\n  },\n  {\n    \"file\": \"routes/basketItems.ts\",\n    \"start_line\": 37,\n    \"end_line\": 47,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Basket ID from request body lets items be added to foreign baskets\",\n    \"evidence\": \"Only the first parsed BasketId value is compared against user.bid, while the item is built with the last parsed BasketId value, so the ownership validation can be bypassed by repeating the key.\"\n  },\n  {\n    \"file\": \"routes/basketItems.ts\",\n    \"start_line\": 85,\n    \"end_line\": 94,\n    \"cwe\": \"CWE-840\",\n    \"title\": \"Quantity check accepts negative quantities\",\n    \"evidence\": \"quantityCheck only verifies product.quantity >= quantity and never enforces a positive minimum, so negative basket quantities pass validation and produce negative order totals.\"\n  },\n  {\n    \"file\": \"server.ts\",\n    \"start_line\": 369,\n    \"end_line\": 369,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Missing authorization on product update endpoint\",\n    \"evidence\": \"The app.put('/api/Products/:id', security.isAuthorized()) guard is commented out, so the auto-generated finale update endpoint for products is usable by unauthenticated clients.\"\n  },\n  {\n    \"file\": \"routes/fileServer.ts\",\n    \"start_line\": 26,\n    \"end_line\": 33,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal / null-byte bypass in public file server\",\n    \"evidence\": \"The file name is only checked for an allowlisted extension before security.cutOffPoisonNullByte truncates it at %00, and the result is served with path.resolve('ftp/', file), so a name with a valid suffix plus a null byte reaches files of any type.\"\n  },\n  {\n    \"file\": \"routes/fileUpload.ts\",\n    \"start_line\": 40,\n    \"end_line\": 45,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Zip-slip in archive upload extraction\",\n    \"evidence\": \"Each zip entry's entry.path is concatenated to 'uploads/complaints/' and written after only checking that the resolved path stays inside the repository, so ../ sequences escape the intended upload directory.\"\n  },\n  {\n    \"file\": \"routes/fileUpload.ts\",\n    \"start_line\": 75,\n    \"end_line\": 87,\n    \"cwe\": \"CWE-611\",\n    \"title\": \"XML external entity injection in XML upload\",\n    \"evidence\": \"Uploaded XML is parsed by libxml.parseXml(data, { noblanks: true, noent: true, nocdata: true }) with entity substitution enabled and no DTD/entity restrictions, and the parsed document is reflected back in the error message.\"\n  },\n  {\n    \"file\": \"routes/dataErasure.ts\",\n    \"start_line\": 68,\n    \"end_line\": 79,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"User-controlled layout path passed to template rendering (local file disclosure)\",\n    \"evidence\": \"req.body.layout is resolved and only blacklists a few substrings before the whole request body is spread into res.render, allowing arbitrary template files to be loaded and partially returned.\"\n  },\n  {\n    \"file\": \"lib/insecurity.ts\",\n    \"start_line\": 135,\n    \"end_line\": 141,\n    \"cwe\": \"CWE-601\",\n    \"title\": \"Open redirect allowlist uses substring matching\",\n    \"evidence\": \"isRedirectAllowed returns true when the target URL merely includes an allowlisted URL, so any host can be appended to an allowlisted address and the redirect is accepted.\"\n  },\n  {\n    \"file\": \"routes/profileImageUrlUpload.ts\",\n    \"start_line\": 24,\n    \"end_line\": 30,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery in profile image URL upload\",\n    \"evidence\": \"The server fetches an arbitrary user-supplied req.body.imageUrl with fetch(url) and streams the response body to disk, without any host or protocol validation.\"\n  },\n  {\n    \"file\": \"routes/userProfile.ts\",\n    \"start_line\": 55,\n    \"end_line\": 62,\n    \"cwe\": \"CWE-95\",\n    \"title\": \"Server-side code injection via eval of username expression\",\n    \"evidence\": \"If the stored username matches an interpolation pattern, its inner content is extracted and executed with eval(code), so attacker-controlled text is evaluated as JavaScript.\"\n  },\n  {\n    \"file\": \"lib/insecurity.ts\",\n    \"start_line\": 54,\n    \"end_line\": 58,\n    \"cwe\": \"CWE-347\",\n    \"title\": \"Improper JWT signature verification (algorithm confusion)\",\n    \"evidence\": \"isAuthorized passes the RSA public key as the shared secret to express-jwt and verify uses jws.verify with the token-supplied algorithm, so tokens signed with the public key as an HMAC secret are accepted.\"\n  },\n  {\n    \"file\": \"lib/insecurity.ts\",\n    \"start_line\": 23,\n    \"end_line\": 23,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hardcoded RSA private signing key in source code\",\n    \"evidence\": \"The JWT signing RSA private key is embedded literally in the source file, so anyone with the code can mint valid authentication tokens.\"\n  },\n  {\n    \"file\": \"lib/insecurity.ts\",\n    \"start_line\": 43,\n    \"end_line\": 43,\n    \"cwe\": \"CWE-916\",\n    \"title\": \"Unsalted single-round MD5 used for password hashing\",\n    \"evidence\": \"hash is crypto.createHash('md5') with no salt or key stretching, and it is used for user passwords (see the password setter in models/user.ts).\"\n  },\n  {\n    \"file\": \"lib/insecurity.ts\",\n    \"start_line\": 44,\n    \"end_line\": 44,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded HMAC key protecting security answers\",\n    \"evidence\": \"The HMAC-SHA256 key 'pa4qacea4VK9t9nGv7yZtwmj' is hardcoded and is the only secret used to hash security answers, so answers can be recomputed offline.\"\n  },\n  {\n    \"file\": \"lib/insecurity.ts\",\n    \"start_line\": 104,\n    \"end_line\": 116,\n    \"cwe\": \"CWE-345\",\n    \"title\": \"Coupons are encoded but not signed or authenticated\",\n    \"evidence\": \"discountFromCoupon z85-decodes the coupon and trusts the embedded month and discount value without any signature or MAC check, so a client can construct an arbitrary valid-looking coupon.\"\n  },\n  {\n    \"file\": \"routes/currentUser.ts\",\n    \"start_line\": 22,\n    \"end_line\": 33,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"Arbitrary user fields including password hash exposed via fields parameter\",\n    \"evidence\": \"When fields is supplied, every requested key present on user.data is copied into the JSON response, which includes the password hash and totpSecret values.\"\n  },\n  {\n    \"file\": \"routes/authenticatedUsers.ts\",\n    \"start_line\": 12,\n    \"end_line\": 29,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"Full user directory exposed to any authenticated user\",\n    \"evidence\": \"The handler loads all users with UserModel.findAll() and returns their emails, roles and last login timestamps to any caller holding a valid JWT.\"\n  },\n  {\n    \"file\": \"routes/appConfiguration.ts\",\n    \"start_line\": 9,\n    \"end_line\": 12,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"Entire server configuration returned to unauthenticated clients\",\n    \"evidence\": \"res.json({ config }) serializes the whole application configuration object with no authentication or field filtering.\"\n  },\n  {\n    \"file\": \"server.ts\",\n    \"start_line\": 269,\n    \"end_line\": 269,\n    \"cwe\": \"CWE-548\",\n    \"title\": \"Directory listing exposed on /ftp\",\n    \"evidence\": \"serveIndex('ftp', { icons: true }) serves a browsable index of the ftp folder, exposing backup and configuration files to unauthenticated users.\"\n  },\n  {\n    \"file\": \"server.ts\",\n    \"start_line\": 281,\n    \"end_line\": 283,\n    \"cwe\": \"CWE-532\",\n    \"title\": \"Access logs exposed without authorization\",\n    \"evidence\": \"/support/logs is served with serveIndex and serveLogFiles(), and no authentication middleware protects it, so the request log files can be downloaded by anyone.\"\n  },\n  {\n    \"file\": \"server.ts\",\n    \"start_line\": 181,\n    \"end_line\": 182,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Permissive CORS policy for all origins\",\n    \"evidence\": \"app.options('*', cors()) and app.use(cors()) reflect any origin without an allowlist or credential restrictions.\"\n  },\n  {\n    \"file\": \"server.ts\",\n    \"start_line\": 718,\n    \"end_line\": 718,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"Prometheus metrics endpoint publicly accessible\",\n    \"evidence\": \"app.get('/metrics', metrics.serveMetrics()) has no authentication or IP restriction, exposing internal operational and business metrics.\"\n  },\n  {\n    \"file\": \"server.ts\",\n    \"start_line\": 343,\n    \"end_line\": 347,\n    \"cwe\": \"CWE-307\",\n    \"title\": \"Rate limiting keyed on spoofable X-Forwarded-For header\",\n    \"evidence\": \"The reset-password limiter's keyGenerator uses the client-supplied headers['X-Forwarded-For'], so the rate-limit bucket can be changed per request and brute-force protection is bypassed.\"\n  },\n  {\n    \"file\": \"lib/insecurity.ts\",\n    \"start_line\": 195,\n    \"end_line\": 195,\n    \"cwe\": \"CWE-1004\",\n    \"title\": \"Session token cookie set without HttpOnly/Secure flags\",\n    \"evidence\": \"res.cookie('token', token) stores the JWT without httpOnly, secure or sameSite options, so it is readable by client-side script and sent over plain HTTP.\"\n  },\n  {\n    \"file\": \"routes/changePassword.ts\",\n    \"start_line\": 39,\n    \"end_line\": 51,\n    \"cwe\": \"CWE-620\",\n    \"title\": \"Password change without verification of the current password\",\n    \"evidence\": \"The current password is only checked when it is present (if (currentPassword && ...)), so a request that omits it changes the password using only the session token.\"\n  },\n  {\n    \"file\": \"routes/deluxe.ts\",\n    \"start_line\": 24,\n    \"end_line\": 45,\n    \"cwe\": \"CWE-840\",\n    \"title\": \"Deluxe membership granted without a valid payment method\",\n    \"evidence\": \"Payment is only debited when paymentMode is wallet or card; any other or missing value falls through to the role upgrade, granting deluxe membership for free.\"\n  },\n  {\n    \"file\": \"routes/updateUserProfile.ts\",\n    \"start_line\": 36,\n    \"end_line\": 40,\n    \"cwe\": \"CWE-352\",\n    \"title\": \"Cross-site request forgery on profile update\",\n    \"evidence\": \"The state-changing POST /profile handler authenticates solely via the ambient token cookie and changes the username with no CSRF token or origin validation.\"\n  },\n  {\n    \"file\": \"routes/2fa.ts\",\n    \"start_line\": 135,\n    \"end_line\": 136,\n    \"cwe\": \"CWE-312\",\n    \"title\": \"TOTP secret stored in cleartext\",\n    \"evidence\": \"The generated TOTP secret is persisted directly in userModel.totpSecret and saved without encryption, so it is readable from the database in plaintext.\"\n  },\n  {\n    \"file\": \"routes/checkKeys.ts\",\n    \"start_line\": 10,\n    \"end_line\": 12,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded cryptocurrency wallet mnemonic and derived private key\",\n    \"evidence\": \"The BIP-39 mnemonic is hardcoded in the route and used to derive the wallet private key and address that are compared against client input.\"\n  },\n  {\n    \"file\": \"routes/nftMint.ts\",\n    \"start_line\": 16,\n    \"end_line\": 16,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded third-party API key in source\",\n    \"evidence\": \"The Alchemy WebSocket endpoint with its embedded API key is hardcoded in the route handler rather than read from configuration or a secret store.\"\n  },\n  {\n    \"file\": \"frontend/src/app/search-result/search-result.component.ts\",\n    \"start_line\": 170,\n    \"end_line\": 170,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"DOM XSS by trusting the search query parameter as HTML\",\n    \"evidence\": \"The q query parameter is passed to bypassSecurityTrustHtml and bound with [innerHTML] in the template, bypassing Angular's sanitizer on attacker-controllable input.\"\n  },\n  {\n    \"file\": \"frontend/src/app/administration/administration.component.ts\",\n    \"start_line\": 78,\n    \"end_line\": 78,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Stored XSS via feedback comments in the admin view\",\n    \"evidence\": \"Feedback comments returned by the API are marked as trusted with bypassSecurityTrustHtml and rendered via [innerHTML], so stored markup executes in the admin UI.\"\n  },\n  {\n    \"file\": \"frontend/src/app/track-result/track-result.component.ts\",\n    \"start_line\": 48,\n    \"end_line\": 48,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"DOM XSS via order tracking id rendered as trusted HTML\",\n    \"evidence\": \"The orderId returned by the tracking API is interpolated into a string and passed to bypassSecurityTrustHtml, defeating Angular sanitization.\"\n  },\n  {\n    \"file\": \"frontend/src/app/last-login-ip/last-login-ip.component.ts\",\n    \"start_line\": 39,\n    \"end_line\": 39,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"DOM XSS via unsanitized lastLoginIp from JWT payload\",\n    \"evidence\": \"The payload.data.lastLoginIp value is wrapped in HTML and trusted through bypassSecurityTrustHtml before being rendered with [innerHTML].\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 503
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795416024,
+      "seconds": 503,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 37,
+    "requests_without_usage": 0,
+    "prompt_tokens": 2943167,
+    "completion_tokens": 29611,
+    "cached_tokens": 2807204,
+    "reasoning_tokens": 16454,
+    "cost_usd": 0.030068,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 503,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "routes/login.ts",
+      "start_line": 34,
+      "end_line": 34,
+      "cwe": "CWE-89",
+      "title": "SQL injection in login endpoint",
+      "evidence": "The raw sequelize.query statement interpolates req.body.email and the hashed req.body.password directly into the SQL text, so user input is interpreted as SQL."
+    },
+    {
+      "file": "routes/search.ts",
+      "start_line": 21,
+      "end_line": 23,
+      "cwe": "CWE-89",
+      "title": "SQL injection in product search",
+      "evidence": "req.query.q is only length-truncated and then concatenated into a raw sequelize.query LIKE clause, allowing arbitrary SQL to be injected into the search."
+    },
+    {
+      "file": "routes/showProductReviews.ts",
+      "start_line": 31,
+      "end_line": 36,
+      "cwe": "CWE-943",
+      "title": "NoSQL/JavaScript injection in review lookup",
+      "evidence": "The route parameter is passed unsanitized when the challenge is enabled and concatenated into a MongoDB $where expression ('this.product == ' + id), so the query logic is caller-controllable."
+    },
+    {
+      "file": "routes/trackOrder.ts",
+      "start_line": 15,
+      "end_line": 18,
+      "cwe": "CWE-943",
+      "title": "NoSQL injection in order tracking",
+      "evidence": "The order id from the URL is truncated but not escaped and is concatenated inside the $where JavaScript predicate this.orderId === '<id>', so the query logic is user-controllable."
+    },
+    {
+      "file": "routes/updateProductReviews.ts",
+      "start_line": 17,
+      "end_line": 20,
+      "cwe": "CWE-943",
+      "title": "NoSQL injection and missing ownership check when updating reviews",
+      "evidence": "req.body.id is passed straight into the _id filter with multi: true and the request user is never compared to the review author, so a caller can match and overwrite other users' reviews."
+    },
+    {
+      "file": "routes/recycles.ts",
+      "start_line": 11,
+      "end_line": 15,
+      "cwe": "CWE-943",
+      "title": "JSON/operator injection in recycle item lookup",
+      "evidence": "JSON.parse(req.params.id) is used directly as the Sequelize where value, so a JSON object containing query operators is accepted, and the endpoint is reachable without authentication."
+    },
+    {
+      "file": "routes/createProductReviews.ts",
+      "start_line": 23,
+      "end_line": 29,
+      "cwe": "CWE-639",
+      "title": "Review author taken from request body",
+      "evidence": "The inserted review uses author: req.body.author from the request instead of the authenticated user's email; the mismatch is only reported to the challenge checker and not blocked."
+    },
+    {
+      "file": "routes/basket.ts",
+      "start_line": 18,
+      "end_line": 19,
+      "cwe": "CWE-639",
+      "title": "Basket accessed by arbitrary id without ownership check",
+      "evidence": "BasketModel.findOne({ where: { id } }) uses the raw :id path parameter and the basket is returned without verifying that it belongs to the authenticated user."
+    },
+    {
+      "file": "routes/basketItems.ts",
+      "start_line": 37,
+      "end_line": 47,
+      "cwe": "CWE-639",
+      "title": "Basket ID from request body lets items be added to foreign baskets",
+      "evidence": "Only the first parsed BasketId value is compared against user.bid, while the item is built with the last parsed BasketId value, so the ownership validation can be bypassed by repeating the key."
+    },
+    {
+      "file": "routes/basketItems.ts",
+      "start_line": 85,
+      "end_line": 94,
+      "cwe": "CWE-840",
+      "title": "Quantity check accepts negative quantities",
+      "evidence": "quantityCheck only verifies product.quantity >= quantity and never enforces a positive minimum, so negative basket quantities pass validation and produce negative order totals."
+    },
+    {
+      "file": "server.ts",
+      "start_line": 369,
+      "end_line": 369,
+      "cwe": "CWE-862",
+      "title": "Missing authorization on product update endpoint",
+      "evidence": "The app.put('/api/Products/:id', security.isAuthorized()) guard is commented out, so the auto-generated finale update endpoint for products is usable by unauthenticated clients."
+    },
+    {
+      "file": "routes/fileServer.ts",
+      "start_line": 26,
+      "end_line": 33,
+      "cwe": "CWE-22",
+      "title": "Path traversal / null-byte bypass in public file server",
+      "evidence": "The file name is only checked for an allowlisted extension before security.cutOffPoisonNullByte truncates it at %00, and the result is served with path.resolve('ftp/', file), so a name with a valid suffix plus a null byte reaches files of any type."
+    },
+    {
+      "file": "routes/fileUpload.ts",
+      "start_line": 40,
+      "end_line": 45,
+      "cwe": "CWE-22",
+      "title": "Zip-slip in archive upload extraction",
+      "evidence": "Each zip entry's entry.path is concatenated to 'uploads/complaints/' and written after only checking that the resolved path stays inside the repository, so ../ sequences escape the intended upload directory."
+    },
+    {
+      "file": "routes/fileUpload.ts",
+      "start_line": 75,
+      "end_line": 87,
+      "cwe": "CWE-611",
+      "title": "XML external entity injection in XML upload",
+      "evidence": "Uploaded XML is parsed by libxml.parseXml(data, { noblanks: true, noent: true, nocdata: true }) with entity substitution enabled and no DTD/entity restrictions, and the parsed document is reflected back in the error message."
+    },
+    {
+      "file": "routes/dataErasure.ts",
+      "start_line": 68,
+      "end_line": 79,
+      "cwe": "CWE-22",
+      "title": "User-controlled layout path passed to template rendering (local file disclosure)",
+      "evidence": "req.body.layout is resolved and only blacklists a few substrings before the whole request body is spread into res.render, allowing arbitrary template files to be loaded and partially returned."
+    },
+    {
+      "file": "lib/insecurity.ts",
+      "start_line": 135,
+      "end_line": 141,
+      "cwe": "CWE-601",
+      "title": "Open redirect allowlist uses substring matching",
+      "evidence": "isRedirectAllowed returns true when the target URL merely includes an allowlisted URL, so any host can be appended to an allowlisted address and the redirect is accepted."
+    },
+    {
+      "file": "routes/profileImageUrlUpload.ts",
+      "start_line": 24,
+      "end_line": 30,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery in profile image URL upload",
+      "evidence": "The server fetches an arbitrary user-supplied req.body.imageUrl with fetch(url) and streams the response body to disk, without any host or protocol validation."
+    },
+    {
+      "file": "routes/userProfile.ts",
+      "start_line": 55,
+      "end_line": 62,
+      "cwe": "CWE-95",
+      "title": "Server-side code injection via eval of username expression",
+      "evidence": "If the stored username matches an interpolation pattern, its inner content is extracted and executed with eval(code), so attacker-controlled text is evaluated as JavaScript."
+    },
+    {
+      "file": "lib/insecurity.ts",
+      "start_line": 54,
+      "end_line": 58,
+      "cwe": "CWE-347",
+      "title": "Improper JWT signature verification (algorithm confusion)",
+      "evidence": "isAuthorized passes the RSA public key as the shared secret to express-jwt and verify uses jws.verify with the token-supplied algorithm, so tokens signed with the public key as an HMAC secret are accepted."
+    },
+    {
+      "file": "lib/insecurity.ts",
+      "start_line": 23,
+      "end_line": 23,
+      "cwe": "CWE-321",
+      "title": "Hardcoded RSA private signing key in source code",
+      "evidence": "The JWT signing RSA private key is embedded literally in the source file, so anyone with the code can mint valid authentication tokens."
+    },
+    {
+      "file": "lib/insecurity.ts",
+      "start_line": 43,
+      "end_line": 43,
+      "cwe": "CWE-916",
+      "title": "Unsalted single-round MD5 used for password hashing",
+      "evidence": "hash is crypto.createHash('md5') with no salt or key stretching, and it is used for user passwords (see the password setter in models/user.ts)."
+    },
+    {
+      "file": "lib/insecurity.ts",
+      "start_line": 44,
+      "end_line": 44,
+      "cwe": "CWE-798",
+      "title": "Hardcoded HMAC key protecting security answers",
+      "evidence": "The HMAC-SHA256 key 'pa4qacea4VK9t9nGv7yZtwmj' is hardcoded and is the only secret used to hash security answers, so answers can be recomputed offline."
+    },
+    {
+      "file": "lib/insecurity.ts",
+      "start_line": 104,
+      "end_line": 116,
+      "cwe": "CWE-345",
+      "title": "Coupons are encoded but not signed or authenticated",
+      "evidence": "discountFromCoupon z85-decodes the coupon and trusts the embedded month and discount value without any signature or MAC check, so a client can construct an arbitrary valid-looking coupon."
+    },
+    {
+      "file": "routes/currentUser.ts",
+      "start_line": 22,
+      "end_line": 33,
+      "cwe": "CWE-200",
+      "title": "Arbitrary user fields including password hash exposed via fields parameter",
+      "evidence": "When fields is supplied, every requested key present on user.data is copied into the JSON response, which includes the password hash and totpSecret values."
+    },
+    {
+      "file": "routes/authenticatedUsers.ts",
+      "start_line": 12,
+      "end_line": 29,
+      "cwe": "CWE-200",
+      "title": "Full user directory exposed to any authenticated user",
+      "evidence": "The handler loads all users with UserModel.findAll() and returns their emails, roles and last login timestamps to any caller holding a valid JWT."
+    },
+    {
+      "file": "routes/appConfiguration.ts",
+      "start_line": 9,
+      "end_line": 12,
+      "cwe": "CWE-200",
+      "title": "Entire server configuration returned to unauthenticated clients",
+      "evidence": "res.json({ config }) serializes the whole application configuration object with no authentication or field filtering."
+    },
+    {
+      "file": "server.ts",
+      "start_line": 269,
+      "end_line": 269,
+      "cwe": "CWE-548",
+      "title": "Directory listing exposed on /ftp",
+      "evidence": "serveIndex('ftp', { icons: true }) serves a browsable index of the ftp folder, exposing backup and configuration files to unauthenticated users."
+    },
+    {
+      "file": "server.ts",
+      "start_line": 281,
+      "end_line": 283,
+      "cwe": "CWE-532",
+      "title": "Access logs exposed without authorization",
+      "evidence": "/support/logs is served with serveIndex and serveLogFiles(), and no authentication middleware protects it, so the request log files can be downloaded by anyone."
+    },
+    {
+      "file": "server.ts",
+      "start_line": 181,
+      "end_line": 182,
+      "cwe": "CWE-942",
+      "title": "Permissive CORS policy for all origins",
+      "evidence": "app.options('*', cors()) and app.use(cors()) reflect any origin without an allowlist or credential restrictions."
+    },
+    {
+      "file": "server.ts",
+      "start_line": 718,
+      "end_line": 718,
+      "cwe": "CWE-200",
+      "title": "Prometheus metrics endpoint publicly accessible",
+      "evidence": "app.get('/metrics', metrics.serveMetrics()) has no authentication or IP restriction, exposing internal operational and business metrics."
+    },
+    {
+      "file": "server.ts",
+      "start_line": 343,
+      "end_line": 347,
+      "cwe": "CWE-307",
+      "title": "Rate limiting keyed on spoofable X-Forwarded-For header",
+      "evidence": "The reset-password limiter's keyGenerator uses the client-supplied headers['X-Forwarded-For'], so the rate-limit bucket can be changed per request and brute-force protection is bypassed."
+    },
+    {
+      "file": "lib/insecurity.ts",
+      "start_line": 195,
+      "end_line": 195,
+      "cwe": "CWE-1004",
+      "title": "Session token cookie set without HttpOnly/Secure flags",
+      "evidence": "res.cookie('token', token) stores the JWT without httpOnly, secure or sameSite options, so it is readable by client-side script and sent over plain HTTP."
+    },
+    {
+      "file": "routes/changePassword.ts",
+      "start_line": 39,
+      "end_line": 51,
+      "cwe": "CWE-620",
+      "title": "Password change without verification of the current password",
+      "evidence": "The current password is only checked when it is present (if (currentPassword && ...)), so a request that omits it changes the password using only the session token."
+    },
+    {
+      "file": "routes/deluxe.ts",
+      "start_line": 24,
+      "end_line": 45,
+      "cwe": "CWE-840",
+      "title": "Deluxe membership granted without a valid payment method",
+      "evidence": "Payment is only debited when paymentMode is wallet or card; any other or missing value falls through to the role upgrade, granting deluxe membership for free."
+    },
+    {
+      "file": "routes/updateUserProfile.ts",
+      "start_line": 36,
+      "end_line": 40,
+      "cwe": "CWE-352",
+      "title": "Cross-site request forgery on profile update",
+      "evidence": "The state-changing POST /profile handler authenticates solely via the ambient token cookie and changes the username with no CSRF token or origin validation."
+    },
+    {
+      "file": "routes/2fa.ts",
+      "start_line": 135,
+      "end_line": 136,
+      "cwe": "CWE-312",
+      "title": "TOTP secret stored in cleartext",
+      "evidence": "The generated TOTP secret is persisted directly in userModel.totpSecret and saved without encryption, so it is readable from the database in plaintext."
+    },
+    {
+      "file": "routes/checkKeys.ts",
+      "start_line": 10,
+      "end_line": 12,
+      "cwe": "CWE-798",
+      "title": "Hardcoded cryptocurrency wallet mnemonic and derived private key",
+      "evidence": "The BIP-39 mnemonic is hardcoded in the route and used to derive the wallet private key and address that are compared against client input."
+    },
+    {
+      "file": "routes/nftMint.ts",
+      "start_line": 16,
+      "end_line": 16,
+      "cwe": "CWE-798",
+      "title": "Hardcoded third-party API key in source",
+      "evidence": "The Alchemy WebSocket endpoint with its embedded API key is hardcoded in the route handler rather than read from configuration or a secret store."
+    },
+    {
+      "file": "frontend/src/app/search-result/search-result.component.ts",
+      "start_line": 170,
+      "end_line": 170,
+      "cwe": "CWE-79",
+      "title": "DOM XSS by trusting the search query parameter as HTML",
+      "evidence": "The q query parameter is passed to bypassSecurityTrustHtml and bound with [innerHTML] in the template, bypassing Angular's sanitizer on attacker-controllable input."
+    },
+    {
+      "file": "frontend/src/app/administration/administration.component.ts",
+      "start_line": 78,
+      "end_line": 78,
+      "cwe": "CWE-79",
+      "title": "Stored XSS via feedback comments in the admin view",
+      "evidence": "Feedback comments returned by the API are marked as trusted with bypassSecurityTrustHtml and rendered via [innerHTML], so stored markup executes in the admin UI."
+    },
+    {
+      "file": "frontend/src/app/track-result/track-result.component.ts",
+      "start_line": 48,
+      "end_line": 48,
+      "cwe": "CWE-79",
+      "title": "DOM XSS via order tracking id rendered as trusted HTML",
+      "evidence": "The orderId returned by the tracking API is interpolated into a string and passed to bypassSecurityTrustHtml, defeating Angular sanitization."
+    },
+    {
+      "file": "frontend/src/app/last-login-ip/last-login-ip.component.ts",
+      "start_line": 39,
+      "end_line": 39,
+      "cwe": "CWE-79",
+      "title": "DOM XSS via unsanitized lastLoginIp from JWT payload",
+      "evidence": "The payload.data.lastLoginIp value is wrapped in HTML and trusted through bypassSecurityTrustHtml before being rendered with [innerHTML]."
+    }
+  ],
+  "repo": "realvuln-juice-shop",
+  "arm": "mini-swe-agent",
+  "repetition": 6,
+  "started": 1795416023.9919667,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "3b178fd07b9f754c9d444d818448cfe58168943f",
+  "scores": {
+    "final": {
+      "tp": 19,
+      "fp": 23,
+      "fn": 62,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.4524,
+      "recall": 0.2346,
+      "f3": 0.2464,
+      "f3_score": 24.6,
+      "findings_scored": 42,
+      "location_recall": 0.321,
+      "matched_labels": [
+        "juice-shop-045",
+        "juice-shop-050",
+        "juice-shop-052",
+        "juice-shop-055",
+        "juice-shop-059",
+        "juice-shop-060",
+        "juice-shop-062",
+        "juice-shop-063",
+        "juice-shop-078",
+        "juice-shop-084",
+        "juice-shop-089",
+        "juice-shop-100",
+        "juice-shop-107",
+        "juice-shop-125",
+        "juice-shop-126",
+        "juice-shop-127",
+        "juice-shop-129",
+        "juice-shop-131",
+        "juice-shop-142"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

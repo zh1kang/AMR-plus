@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-94: Improper Control of Generation of Code ('Code Injection') — The product constructs all or part of a code segment using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the syntax or behavior of the intended code segment.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "cd975cfd7133350d298c1af73d05efa149a6b0298eab61557e5e4a82135cd70d",
+  "snapshot_sha256": "eb96dad37434b9fec821a890ed4602d16210c77c9160d2fab6cdaffb4d4a061b",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Dynamic code generation sink: the library compiles generated validator source with the Function constructor; every schema-derived string reaching this call is a CWE-94 sink candidate.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new Function\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Template engine proper: the tpl() line builder substitutes caller arguments (%s/%d/$1) and stores raw expressions that later become function body text, so this is where unescaped schema text is concatenated into code.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "function template\\(|tpl\\.lines\\.push|\\.replace\\(/\\$|replace\\(/%"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Documented/implemented partial neutralization: sanitizeString allowlist filter and clearDecode strip characters (including calls) inside generated error strings; inspecting these shows where neutralization is applied incompletely.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "sanitizeString|clearDecode"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Direct interpolation of schema keyword scalar values into generated JavaScript expressions (numeric/pattern keywords and enum string literals), the primary source of attacker-influenced code segments.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils/properties.js",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\$\\{schema\\.[A-Za-z]+\\}|comparedValue|JSON\\.stringify\\(value\\)"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Regular expression objects built from schema pattern strings and stringified into the generated body; failure to escape/quote the pattern produces syntax injection into the emitted validator.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new RegExp\\("
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Property/dependency/required names are embedded into generated code as string literals; the encodeURIComponent wrapper is the only quoting mechanism, so reviewers must verify it covers every interpolation site.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "encodeURIComponent\\("
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Validator modules emit template literals containing schema-derived identifiers (data paths, cached indexes, property names, regexes); these are the call sites that feed the template sink.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/validators",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "tpl\\(`|tpl\\.data\\.push|tpl\\.cache\\(|tpl\\.link\\("
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Compiler entry points that accept caller-supplied source/expression strings (schema compile, import of serialized functions, custom format expressions, error handler source) and route them into the Function-constructor path.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "restore\\(|generate\\(|addFormat|setErrorHandler|versionConfigure|errorHandler"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "AST view of code-generation calls so MAP can enumerate Function-constructor and helper-compilation nodes in the generator rather than only their text.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "ast",
+          "node_kinds": [
+            "new_expression",
+            "call_expression"
+          ],
+          "text_pattern": "Function|restore|generate"
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical/AST-location heuristics over the unbundled lib/ sources only; data-flow from schema input to the compiled source is left to MAP. Duplicated generated copies (djv.js, djv.js.map, docs/auto/*.html) and the test tree (including test/issues/vulnerability-exec-file-from-schema.js, which is a regression test and deliberately excluded) are not targeted. String-level sanitizer analysis (sanitizeString's case-insensitive allowlist regex, clearDecode's single-occurrence String.replace) cannot be validated lexically, and indirect paths such as $ref/link-driven recursive generation, environment version patches registered through lib/utils/environment.js, and Object.assign-based option overrides in lib/djv.js are only partially covered. No detection is provided for injection that avoids keyword interpolation entirely (e.g. prototype-key traversal via Object.keys of schema properties) since that is a separate weakness class."
+  }
+}

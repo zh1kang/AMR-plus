@@ -1,0 +1,167 @@
+{
+  "status": "stopped_with_saved_findings",
+  "exit_status": "LimitsExceeded",
+  "submitted": false,
+  "findings_source": "saved_file",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "LimitsExceeded",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-3/attempt-0.traj.json",
+      "findings_source": "saved_file",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/resources/application.properties\",\n    \"start_line\": 241,\n    \"end_line\": 241,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"Outbound HTTP client disables TLS certificate and hostname verification by default\",\n    \"evidence\": \"The shipped default resolves FINERACT_INSECURE_HTTP_CLIENT to true, so OkHttp3Config installs a trust-all X509TrustManager and a hostname verifier that always returns true for outbound HTTP calls.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java\",\n    \"start_line\": 48,\n    \"end_line\": 56,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"Template mapper HTTP connections use a trust-all SSL socket factory and hostname verifier\",\n    \"evidence\": \"relaxHostChecking replaces the HTTPS connection socket factory with a trust-all factory and sets TRUSTING_HOSTNAME_VERIFIER, whose verify() always returns true; TemplateMergeServiceImpl calls this unconditionally before fetching mapper URLs.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/api/DatatablesApiResource.java\",\n    \"start_line\": 215,\n    \"end_line\": 226,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Data table deregistration endpoint lacks an authorization check\",\n    \"evidence\": \"deregisterDatatable directly invokes datatableWriteService.deregisterDatatable(datatable) without validateHasPermissionTo/logCommandSource (unlike the other data table write endpoints), allowing any authenticated user to delete registration and permission records.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java\",\n    \"start_line\": 83,\n    \"end_line\": 88,\n    \"cwe\": \"CWE-113\",\n    \"title\": \"Report parameter values are inserted unsanitized into export file names and HTTP headers\",\n    \"evidence\": \"Only reportName is filtered by the character allow-list; entry.getValue() from user-supplied report parameters is concatenated directly into normalizedFileName, which is later used in Content-Disposition headers and S3 object keys, enabling header/filename injection.\"\n  },\n  {\n    \"file\": \"fineract-document/src/main/java/org/apache/fineract/infrastructure/documentmanagement/service/DocumentWritePlatformServiceImpl.java\",\n    \"start_line\": 106,\n    \"end_line\": 122,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Document update loads the document only by ID and ignores the requested entity ownership\",\n    \"evidence\": \"updateDocument fetches the document with documentRepository.findById(request.getId()) and then overwrites its content/location, without verifying that the document belongs to request.getEntityType()/getEntityId(); the read path instead uses findByIdAndParentEntityTypeAndParentEntityId.\"\n  },\n  {\n    \"file\": \"fineract-document/src/main/java/org/apache/fineract/infrastructure/documentmanagement/service/DocumentWritePlatformServiceImpl.java\",\n    \"start_line\": 155,\n    \"end_line\": 160,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Document deletion loads the document only by ID and ignores the requested entity ownership\",\n    \"evidence\": \"deleteDocument deletes by request.getId() after a bare findById, without checking that the document parent entity matches request.getEntityType()/getEntityId(), so a user with document-delete permission can delete another entity's document.\"\n  },\n  {\n    \"file\": \"fineract-document/src/main/java/org/apache/fineract/infrastructure/documentmanagement/api/DocumentApiResource.java\",\n    \"start_line\": 121,\n    \"end_line\": 149,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Document metadata and attachment read endpoints have no READ_DOCUMENT check\",\n    \"evidence\": \"getDocument and downloadFile call the read service without validateHasReadPermission, and the SecurityConfig matchers only cover the '/documents' collection path, so item URLs such as /clients/1/documents/5 require only authentication.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 237,\n    \"end_line\": 248,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"Display-literal report substitution concatenates user parameter values into SQL\",\n    \"evidence\": \"When a report SQL template contains '${param}' AS, the user-supplied entry.getValue() is inserted between single quotes without escaping; the accepted 'integer' format type is not validated by AbstractReportingProcessService, allowing quote breakout into the report query.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/campaigns/email/service/EmailCampaignWritePlatformCommandHandlerImpl.java\",\n    \"start_line\": 385,\n    \"end_line\": 400,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Email campaign preview runs any named report without checking report permission\",\n    \"evidence\": \"previewMessage takes reportName from the user-supplied paramValue JSON and passes it to getRunReportByServiceImpl/retrieveGenericResultSetForSmsEmailCampaign; only READ_EMAIL_CAMPAIGN is checked by the API, not the report-level permission enforced in RunreportsApiResource.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/campaigns/sms/service/SmsCampaignWritePlatformServiceJpaImpl.java\",\n    \"start_line\": 500,\n    \"end_line\": 514,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"SMS campaign preview runs any named report without checking report permission\",\n    \"evidence\": \"previewMessage obtains reportName from the user-supplied SMS campaign parameter JSON and executes it through getRunReportByServiceImpl, without validating that the current user may run that report.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/bulkimport/api/BulkImportApiResource.java\",\n    \"start_line\": 60,\n    \"end_line\": 115,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Bulk import listing and download endpoints perform no permission checks\",\n    \"evidence\": \"The class path is /v1/imports while SecurityConfig only defines READ_IMPORT rules for /api/*/import, and the resource methods themselves never call validateHasReadPermission; any authenticated user can list imports, read template locations, and download generated import files.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/resources/application.properties\",\n    \"start_line\": 30,\n    \"end_line\": 35,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"CORS is enabled with wildcard origins and allow-credentials=true\",\n    \"evidence\": \"The default configuration sets allowed-origin-patterns=* together with allow-credentials=true, causing the server to reflect arbitrary origins while accepting credentialed cross-origin requests.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 2210
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795422203,
+      "seconds": 2210,
+      "exit_status": "LimitsExceeded",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 250,
+    "requests_without_usage": 0,
+    "prompt_tokens": 62176349,
+    "completion_tokens": 92359,
+    "cached_tokens": 61674916,
+    "reasoning_tokens": 59797,
+    "cost_usd": 0.363794,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 2210,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/resources/application.properties",
+      "start_line": 241,
+      "end_line": 241,
+      "cwe": "CWE-295",
+      "title": "Outbound HTTP client disables TLS certificate and hostname verification by default",
+      "evidence": "The shipped default resolves FINERACT_INSECURE_HTTP_CLIENT to true, so OkHttp3Config installs a trust-all X509TrustManager and a hostname verifier that always returns true for outbound HTTP calls."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TrustModifier.java",
+      "start_line": 48,
+      "end_line": 56,
+      "cwe": "CWE-295",
+      "title": "Template mapper HTTP connections use a trust-all SSL socket factory and hostname verifier",
+      "evidence": "relaxHostChecking replaces the HTTPS connection socket factory with a trust-all factory and sets TRUSTING_HOSTNAME_VERIFIER, whose verify() always returns true; TemplateMergeServiceImpl calls this unconditionally before fetching mapper URLs."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/api/DatatablesApiResource.java",
+      "start_line": 215,
+      "end_line": 226,
+      "cwe": "CWE-862",
+      "title": "Data table deregistration endpoint lacks an authorization check",
+      "evidence": "deregisterDatatable directly invokes datatableWriteService.deregisterDatatable(datatable) without validateHasPermissionTo/logCommandSource (unlike the other data table write endpoints), allowing any authenticated user to delete registration and permission records."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java",
+      "start_line": 83,
+      "end_line": 88,
+      "cwe": "CWE-113",
+      "title": "Report parameter values are inserted unsanitized into export file names and HTTP headers",
+      "evidence": "Only reportName is filtered by the character allow-list; entry.getValue() from user-supplied report parameters is concatenated directly into normalizedFileName, which is later used in Content-Disposition headers and S3 object keys, enabling header/filename injection."
+    },
+    {
+      "file": "fineract-document/src/main/java/org/apache/fineract/infrastructure/documentmanagement/service/DocumentWritePlatformServiceImpl.java",
+      "start_line": 106,
+      "end_line": 122,
+      "cwe": "CWE-639",
+      "title": "Document update loads the document only by ID and ignores the requested entity ownership",
+      "evidence": "updateDocument fetches the document with documentRepository.findById(request.getId()) and then overwrites its content/location, without verifying that the document belongs to request.getEntityType()/getEntityId(); the read path instead uses findByIdAndParentEntityTypeAndParentEntityId."
+    },
+    {
+      "file": "fineract-document/src/main/java/org/apache/fineract/infrastructure/documentmanagement/service/DocumentWritePlatformServiceImpl.java",
+      "start_line": 155,
+      "end_line": 160,
+      "cwe": "CWE-639",
+      "title": "Document deletion loads the document only by ID and ignores the requested entity ownership",
+      "evidence": "deleteDocument deletes by request.getId() after a bare findById, without checking that the document parent entity matches request.getEntityType()/getEntityId(), so a user with document-delete permission can delete another entity's document."
+    },
+    {
+      "file": "fineract-document/src/main/java/org/apache/fineract/infrastructure/documentmanagement/api/DocumentApiResource.java",
+      "start_line": 121,
+      "end_line": 149,
+      "cwe": "CWE-862",
+      "title": "Document metadata and attachment read endpoints have no READ_DOCUMENT check",
+      "evidence": "getDocument and downloadFile call the read service without validateHasReadPermission, and the SecurityConfig matchers only cover the '/documents' collection path, so item URLs such as /clients/1/documents/5 require only authentication."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 237,
+      "end_line": 248,
+      "cwe": "CWE-89",
+      "title": "Display-literal report substitution concatenates user parameter values into SQL",
+      "evidence": "When a report SQL template contains '${param}' AS, the user-supplied entry.getValue() is inserted between single quotes without escaping; the accepted 'integer' format type is not validated by AbstractReportingProcessService, allowing quote breakout into the report query."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/campaigns/email/service/EmailCampaignWritePlatformCommandHandlerImpl.java",
+      "start_line": 385,
+      "end_line": 400,
+      "cwe": "CWE-862",
+      "title": "Email campaign preview runs any named report without checking report permission",
+      "evidence": "previewMessage takes reportName from the user-supplied paramValue JSON and passes it to getRunReportByServiceImpl/retrieveGenericResultSetForSmsEmailCampaign; only READ_EMAIL_CAMPAIGN is checked by the API, not the report-level permission enforced in RunreportsApiResource."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/campaigns/sms/service/SmsCampaignWritePlatformServiceJpaImpl.java",
+      "start_line": 500,
+      "end_line": 514,
+      "cwe": "CWE-862",
+      "title": "SMS campaign preview runs any named report without checking report permission",
+      "evidence": "previewMessage obtains reportName from the user-supplied SMS campaign parameter JSON and executes it through getRunReportByServiceImpl, without validating that the current user may run that report."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/bulkimport/api/BulkImportApiResource.java",
+      "start_line": 60,
+      "end_line": 115,
+      "cwe": "CWE-862",
+      "title": "Bulk import listing and download endpoints perform no permission checks",
+      "evidence": "The class path is /v1/imports while SecurityConfig only defines READ_IMPORT rules for /api/*/import, and the resource methods themselves never call validateHasReadPermission; any authenticated user can list imports, read template locations, and download generated import files."
+    },
+    {
+      "file": "fineract-provider/src/main/resources/application.properties",
+      "start_line": 30,
+      "end_line": 35,
+      "cwe": "CWE-942",
+      "title": "CORS is enabled with wildcard origins and allow-credentials=true",
+      "evidence": "The default configuration sets allowed-origin-patterns=* together with allow-credentials=true, causing the server to reflect arbitrary origins while accepting credentialed cross-origin requests."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 3,
+  "started": 1795422202.829831,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 11,
+      "fn": 124,
+      "tn": 0,
+      "ns": 1,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 12,
+      "location_recall": 0.0242,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

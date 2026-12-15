@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-502: Deserialization of Untrusted Data — The product deserializes untrusted data without sufficiently ensuring that the resulting data will be valid.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "7bcc3fa4e9b577b77f6c863b392eaabfd0d6e23460308de23be64fadd8960cf4",
+  "snapshot_sha256": "0570c039a8b51cd039cf80015f2d8db64f870565a4bac367a594c2a1cbc18e92",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the core pickle opcode-parsing/global-extraction logic that decides which (module, name) pairs an untrusted pickle can resolve; incompleteness here (STACK_GLOBAL/memo handling, per-opcode coverage) is where validation of untrusted pickled data can be bypassed.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src/picklescan",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "pickletools|genops|_list_globals|STACK_GLOBAL|GLOBAL|REDUCE|MEMOIZE|BINPUT|LONG_BINGET|INST"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Locate deserialization sinks and deserializer/loader references (direct pickle loads, torch/numpy/joblib/pandas loaders) to determine whether any untrusted stream is ever materialized rather than only disassembled.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src/picklescan",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "pickle\\.loads?|_pickle|Unpickler|torch\\.load|np\\.load|numpy\\.load|joblib\\.load|read_pickle|load_model|load_library"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Locate the allow/deny global classification tables and severity assignment, i.e. the validation that is supposed to make untrusted pickle globals safe; wildcard and exact-match gaps here are the primary defensible check.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src/picklescan",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_safe_globals|_unsafe_globals|SafetyLevel|Innocuous|Suspicious|Dangerous|_build_scan_result_from_raw_globals"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Locate archive container handling, including the deliberately relaxed ZipFile subclass (checks removed) and in-archive member reading/extraction of untrusted bytes before they reach the pickle parser.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src/picklescan",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "RelaxedZipFile|zipfile|zip\\.open|namelist|extract|getnames|SevenZipFile|struct\\.unpack|_open_to_write|BadZipFile"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Locate the content-type dispatch (extension and magic-byte sniffing) that decides which deserializer/parser an untrusted blob is routed to; mistakes here can send hostile bytes down an insufficiently validated path.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src/picklescan",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_pickle_magic_bytes|_numpy_magic_bytes|magic_bytes|_file_extensions|is_zipfile|_is_7z_file|MAGIC_NUMBER|get_magic_number|scan_bytes|scan_pickle_bytes|scan_zip_bytes|scan_pytorch|scan_numpy"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Locate ingestion of remote/untrusted payloads and their metadata (HTTP fetch, URL resolution, JSON parsing of model listings) that feed the scanner from external input.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src/picklescan",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "_http_get|HTTPSConnection|urlparse|json\\.loads|BytesIO|scan_url|scan_huggingface_model|resolve/main"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "AST-level view of call expressions in the scanning package to enumerate loader/parse entry points (load/open/genops/extract/loads) with their arguments, complementing the lexical rules.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src",
+        "matcher": {
+          "kind": "ast",
+          "node_kinds": [
+            "call"
+          ],
+          "text_pattern": "loads|load|open|genops|extract|unpack|read"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Numpy/Torch format-specific parsing branches (npy header reading, object-dtype redirection to pickle scanning, torch legacy/zip format branches) that gate whether object payloads get scrutinized.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "src/picklescan",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "hasobject|read_magic|_check_version|_read_array_header|MAGIC_PREFIX|_should_read_directly|InvalidMagicError|multiple_pickles"
+        }
+      }
+    ],
+    "limitations": "Repository is itself a static pickle scanner, so the actual pickle.loads/torch.load sink of a downstream consumer may not appear in-tree; grep hits only show monitoring/guard code. Test fixtures (tests/data/*.pkl, malicious*.pkl) are binary and not matchable by text selectors, and tests/test_scanner.py is intentionally excluded as test code. Lexical rules cannot see dynamically composed module/name strings (e.g. getattr-built globals) or resolve which attacker-controlled bytes reach which parser; string/stack-global obfuscation, nested/recursive archives, and partially corrupt pickles require MAP-stage data-flow reasoning. AST selector is limited to call nodes in the python package and ignores attribute-chain semantics."
+  }
+}

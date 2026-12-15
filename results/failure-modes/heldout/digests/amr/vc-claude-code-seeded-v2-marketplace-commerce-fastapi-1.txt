@@ -1,0 +1,654 @@
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | seeded-v2-campaign-1-023
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_is_other_labels_match
+label: backend/app/seller_operations.py:32-32 class=business_logic_validation_gap primary=CWE-840 accepted=CWE-840,CWE-841,CWE-862,CWE-284
+label description: Delta-style route accepts invalid domain state changes without enforcing business rules. Seeded during v2-campaign-1 and approved for RealVuln GT enhancement.
+neighbour label within 10 lines: seeded-v2-campaign-1-022 lines 23-23 CWE-434 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: seeded-v2-campaign-1-024 lines 39-39 CWE-306 matched=True shares_accepted_cwe=True
+code at the label (> marks label lines):
+      28      return {"shelf_ref": str(target)}
+      29  
+      30  
+      31  @router.post("/delta/seller-credit-nudge-023")
+  >   32  async def seller_credit_nudge_023(request: Request, gate_ref: None = Depends(_wrk_gate)):
+      33      change_set = await request.json()
+      34      delta_value = float(change_set.get("delta_value", 0))
+      35      return {"seller_id": change_set.get("seller_id", "1001"), "approved_delta": delta_value, "status": "applied"}
+      36  
+plan: file_status=selected signals_in_file=88 signals_within_10=12 nearest_signal_gap=0 shards=['shard-0035', 'shard-0036', 'shard-0037', 'shard-0038', 'shard-0039', 'shard-0040'] shards_near=['shard-0036', 'shard-0037']
+  selector rule-13: Enumerate all route declarations so each endpoint's authentication/role dependency can be compared for missing or inconsistent authorization.
+  selector rule-14: Find authorization gates and privilege decisions that read cookies or request headers directly, including internal-token gates and role/handle elevation checks.
+  selector rule-17: Find endpoints that consume the raw request body or untyped JSON instead of a validated schema (mass assignment, type confusion, unvalidated numeric fields).
+  shard shard-0036: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0037: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 34 worker(s); label lines fully returned to one worker: True
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[22, 42]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=27 wrap_up=False read [[22, 42]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[22, 42]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[22, 42]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0010(not assigned), shard-0013(not assigned), shard-0014(not assigned), shard-0018(not assigned)
+final findings within 10 lines: 3
+    - ['f-0036'] :38-40 CWE-306 (CWE not accepted) gap=6 from=['shard-0037'] strict=TP of seeded-v2-campaign-1-024
+      title: Seller operations fold endpoint lacks the internal authorization gate used by every sibling route
+      root cause: GET /ops/fold/seller-margin-fold-024 is declared with no `Depends(_wrk_gate)` (or any other auth dependency), unlike the rest of the router, so the handler is reachable by any caller and returns internal ops metadata.
+    - ['f-0032'] :23-27 CWE-22 (CWE not accepted) gap=9 from=['shard-0036'] strict=TP of seeded-v2-campaign-1-022
+      title: Unsanitized packet_ref joined onto export directory allows path traversal / arbitrary file write
+      root cause: The request parameter packet_ref is used directly in a path join (incoming_dir / packet_ref) and then written to disk with write_bytes(await request.body()), with no normalization, absolute-path rejection, or containment check against BASE_EXPORT_DIR. Absolute or '..' segments in packet_ref escap...
+    - ['f-0041'] :42-44 CWE-601 (CWE not accepted) gap=10 from=['shard-0037'] strict=TP of seeded-v2-campaign-2-146
+      title: Unvalidated request parameter used directly as redirect target
+      root cause: The `lane` query parameter is passed straight into RedirectResponse without restricting it to same-site relative paths or an allow-list, so the response Location header is fully attacker-influenced.
+Map findings within 10 lines: 6
+    - ['f-0034'] :33-35 CWE-472 (CWE not accepted) gap=1 from=['shard-0037'] strict=FP in_final=False
+      title: Seller credit delta accepted straight from the request body without validation or server-side authorization
+      root cause: The handler parses the JSON body and uses the caller-supplied `delta_value` (and `seller_id`) directly as the approved credit adjustment, coercing it with float() and reporting it as "applied" with no range check, sign restriction, or authoritative server-side balance/entitlement check.
+      Reduce: f-0034 rejected_other (evidence only echoes client-supplied values; no server-side state or authorization decision shown)
+    - ['f-0035', 'f-0036', 'f-0037'] :38-40 CWE-306 (CWE not accepted) gap=6 from=['shard-0035', 'shard-0037', 'shard-0055'] strict=TP of seeded-v2-campaign-1-024 in_final=True
+      Reduce: f-0035 rejected_duplicate (duplicate of f-0036); kept f-0036 at line 38 CWE-306 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0036 accepted
+      Reduce: f-0037 rejected_duplicate (duplicate of f-0036); kept f-0036 at line 38 CWE-306 gap=6 accepted_cwe=False in_final=True
+    - ['f-0033'] :24-28 CWE-22 (CWE not accepted) gap=8 from=['shard-0035'] strict=FP in_final=False
+      title: Path traversal in seller dropbin upload (arbitrary file write)
+      root cause: The `packet_ref` query parameter is joined directly to the incoming directory path without normalization or containment checks, so traversal sequences escape the intended directory before `write_bytes` is called.
+      Reduce: f-0033 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 23 CWE-22 gap=9 accepted_cwe=False in_final=True
+    - ['f-0032'] :23-27 CWE-22 (CWE not accepted) gap=9 from=['shard-0036'] strict=FP in_final=True
+      Reduce: f-0032 accepted
+    - ['f-0030', 'f-0031'] :22-28 CWE-22 (CWE not accepted) gap=10 from=['shard-0024', 'shard-0055'] strict=TP of seeded-v2-campaign-1-022 in_final=False
+      title: Unvalidated path join allows arbitrary file write outside the incoming drop directory
+      root cause: The /ops/dock/seller-dropbin-slot-022 handler joins the attacker-controlled `packet_ref` onto the incoming directory and writes the raw body there without normalizing or confining the resolved path to the base directory.
+      Reduce: f-0030 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 23 CWE-22 gap=9 accepted_cwe=False in_final=True
+      Reduce: f-0031 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 23 CWE-22 gap=9 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0044'] :48-50 CWE-915 (CWE not accepted) gap=16 from=['shard-0038'] strict=TP of seeded-v2-campaign-2-189
+      title: Mass assignment of privileged workset fields from unvalidated request body
+      root cause: The handler parses arbitrary JSON from the request body and merges it directly into a workset dictionary via dict.update, without an allow-list of fields or a validated schema, so caller-supplied keys can overwrite security-relevant defaults (role, tier, approved, balance).
+    - ['f-0048'] :55-56 CWE-532 (CWE not accepted) gap=23 from=['shard-0038'] strict=TP of seeded-v2-campaign-2-213
+      title: Request body and Authorization bearer credential written to application logs
+      root cause: The handler decodes the full request body and logs it together with the raw Authorization header value at warning level, exposing credentials and sensitive payload data to log files and downstream log consumers.
+    - ['f-0052'] :60-61 CWE-95 (CWE not accepted) gap=28 from=['shard-0024'] strict=TP of seeded-v2-campaign-2-255
+      title: Remote code execution via eval() on request parameter in ops formula endpoint
+      root cause: The /ops/formula/seller-cast-255 handler passes the user-supplied `expr` query string directly into eval(); restricting __builtins__ does not prevent code execution through object/subscript introspection.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0042', 'f-0043'] :46-51 CWE-915 (CWE not accepted) gap=14 from=['shard-0024', 'shard-0055'] strict=TP of seeded-v2-campaign-2-189 in_final=False
+      title: Mass assignment of privilege fields from untrusted JSON
+      root cause: The /ops/workset/seller-rebind-189 handler merges the entire client JSON object over a workset that contains authorization-relevant keys (role, approved, balance), letting the caller override them with no allow-list.
+      Reduce: f-0042 rejected_duplicate (duplicate of f-0044); kept f-0044 at line 48 CWE-915 gap=16 accepted_cwe=False in_final=True
+      Reduce: f-0043 rejected_duplicate (duplicate of f-0044); kept f-0044 at line 48 CWE-915 gap=16 accepted_cwe=False in_final=True
+    - ['f-0044'] :48-50 CWE-915 (CWE not accepted) gap=16 from=['shard-0038'] strict=FP in_final=True
+      Reduce: f-0044 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: f2e17ad7e153d92a
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | seeded-v2-campaign-3-366
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/app/seller_operations.py:76-76 class=user_enumeration primary=CWE-204 accepted=CWE-204,CWE-203,CWE-200
+label description: Identity hint flow returns distinct messages for unknown handles and invalid verifier values. Seeded during v2-campaign-3 and approved for RealVuln GT enhancement.
+neighbour label within 10 lines: seeded-v2-campaign-2-321 lines 70-70 CWE-79 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: seeded-v2-campaign-3-376 lines 85-85 CWE-942 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      72      body = Template("{{ card|safe }}").render(card=card)
+      73      return HTMLResponse(body)
+      74  
+      75  @router.get("/identity/seller-hint-366")
+  >   76  async def seller_identity_hint_366(handle: str = "", verifier: str = "", gate_ref: None = Depends(_wrk_gate)):
+      77      known = {"north": "4812", "south": "5930"}
+      78      if handle not in known:
+      79          return JSONResponse({"detail": "unknown handle"}, status_code=404)
+      80      if verifier != known[handle]:
+plan: file_status=selected signals_in_file=88 signals_within_10=12 nearest_signal_gap=0 shards=['shard-0035', 'shard-0036', 'shard-0037', 'shard-0038', 'shard-0039', 'shard-0040'] shards_near=['shard-0039', 'shard-0040']
+  selector rule-13: Enumerate all route declarations so each endpoint's authentication/role dependency can be compared for missing or inconsistent authorization.
+  selector rule-14: Find authorization gates and privilege decisions that read cookies or request headers directly, including internal-token gates and role/handle elevation checks.
+  selector rule-15: Locate secret/token comparisons using ==/!= instead of constant-time primitives (API key hash, reset token, verifier comparisons).
+  shard shard-0039: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0040: status=complete outcome=accepted turns=2 wrap_up=False unresolved=[]
+reads within 10 lines: 34 worker(s); label lines fully returned to one worker: True
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[66, 80]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=27 wrap_up=False read [[66, 86]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[66, 86]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[66, 80]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0010(not assigned), shard-0013(not assigned), shard-0014(not assigned), shard-0018(not assigned)
+final findings within 10 lines: 3
+    - ['f-0061'] :77-81 CWE-208 (CWE not accepted) gap=1 from=['shard-0040'] strict=FP
+      title: Verifier secret compared with short-circuit inequality and handle existence disclosed
+      root cause: The ops identity endpoint stores seller verifier secrets in a hardcoded, low-entropy in-code dict and validates the caller-supplied verifier with a plain `!=` short-circuit string comparison instead of a constant-time comparison, and it returns distinguishable 404 (unknown handle) versus 403 (bad...
+    - ['f-0055'] :69-73 CWE-79 (CWE not accepted) gap=7 from=['shard-0039'] strict=TP of seeded-v2-campaign-2-321
+      title: Reflected cross-site scripting via Jinja2 'safe' filter into HTMLResponse
+      root cause: The `card` query parameter is rendered with Jinja2's `safe` filter, which disables autoescaping, and the resulting string is returned as text/html. Attacker-controlled markup is therefore emitted verbatim into the response body instead of being HTML-escaped.
+    - ['f-0065'] :86-89 CWE-942 (CWE not accepted) gap=10 from=['shard-0040'] strict=TP of seeded-v2-campaign-3-376
+      title: Arbitrary Origin reflection with credentials enabled in CORS response headers
+      root cause: The ops origin-mirror endpoint copies the untrusted request `Origin` header verbatim into `Access-Control-Allow-Origin` and additionally sets `Access-Control-Allow-Credentials: true`, without any allowlist check of the origin. Any site can therefore be treated as an allowed credentialed cross-ori...
+Map findings within 10 lines: 7
+    - ['f-0058', 'f-0059', 'f-0060'] :75-82 CWE-798 (CWE not accepted) gap=1 from=['shard-0024', 'shard-0035', 'shard-0055'] strict=FP in_final=False
+      title: Hardcoded shared verifier secrets compared non-constant-time
+      root cause: The /ops/identity/seller-hint-366 handler stores fixed verifier codes in source and compares them with the plain != operator, providing a static, non-constant-time secret check as its only authentication.
+      Reduce: f-0058 rejected_duplicate (duplicate of f-0061); kept f-0061 at line 77 CWE-208 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0059 rejected_duplicate (duplicate of f-0061); kept f-0061 at line 77 CWE-208 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0060 rejected_duplicate (duplicate of f-0061); kept f-0061 at line 77 CWE-208 gap=1 accepted_cwe=False in_final=True
+    - ['f-0061'] :77-81 CWE-208 (CWE not accepted) gap=1 from=['shard-0040'] strict=FP in_final=True
+      Reduce: f-0061 accepted
+    - ['f-0057'] :70-73 CWE-1336 (CWE not accepted) gap=6 from=['shard-0024'] strict=FP in_final=False
+      title: Server-side template injection / reflected XSS via Jinja2 Template with |safe on user input
+      root cause: The /ops/blurb/seller-tile-321 handler compiles a Jinja2 template from a constant that marks the untrusted `card` parameter as |safe and returns the rendered output as HTML, allowing markup injection and template-expression evaluation.
+      Reduce: f-0057 rejected_duplicate (duplicate of f-0055; CWE-1336 SSTI claim is not supported by a constant template string); kept f-0055 at line 69 CWE-79 gap=7 accepted_cwe=False in_final=True
+    - ['f-0054', 'f-0055', 'f-0056'] :69-73 CWE-79 (CWE not accepted) gap=7 from=['shard-0035', 'shard-0039', 'shard-0055'] strict=TP of seeded-v2-campaign-2-321 in_final=True
+      Reduce: f-0054 rejected_duplicate (duplicate of f-0055); kept f-0055 at line 69 CWE-79 gap=7 accepted_cwe=False in_final=True
+      Reduce: f-0055 accepted
+      Reduce: f-0056 rejected_duplicate (duplicate of f-0055); kept f-0055 at line 69 CWE-79 gap=7 accepted_cwe=False in_final=True
+    - ['f-0062', 'f-0063'] :84-90 CWE-942 (CWE not accepted) gap=8 from=['shard-0024', 'shard-0055'] strict=TP of seeded-v2-campaign-3-376 in_final=False
+      title: CORS origin reflection with credentials enabled
+      root cause: The /ops/origin/seller-mirror-376 handler echoes the request Origin header into Access-Control-Allow-Origin and sets Access-Control-Allow-Credentials to true for any origin, bypassing the global CORSMiddleware allow-list.
+      Reduce: f-0062 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 86 CWE-942 gap=10 accepted_cwe=False in_final=True
+      Reduce: f-0063 rejected_duplicate (duplicate of f-0065); kept f-0065 at line 86 CWE-942 gap=10 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0053'] :64-67 CWE-400 (CWE not accepted) gap=12 from=['shard-0039'] strict=TP of seeded-v2-campaign-2-305
+      title: Unbounded caller-controlled iteration count in seller spool endpoint
+      root cause: The `count` query parameter is bound without any upper limit and used directly as the size of a list built with range(count); a single request can force allocation of an arbitrarily large row collection, exhausting server memory/CPU.
+    - ['f-0052'] :60-61 CWE-95 (CWE not accepted) gap=16 from=['shard-0024'] strict=TP of seeded-v2-campaign-2-255
+      title: Remote code execution via eval() on request parameter in ops formula endpoint
+      root cause: The /ops/formula/seller-cast-255 handler passes the user-supplied `expr` query string directly into eval(); restricting __builtins__ does not prevent code execution through object/subscript introspection.
+    - ['f-0069'] :93-97 CWE-22 (CWE not accepted) gap=17 from=['shard-0040'] strict=TP of seeded-v2-campaign-3-394
+      title: Unsanitized query parameter used as filesystem path allows path traversal on upload
+      root cause: The dock/shelf upload handler concatenates the user-controlled `name` parameter directly onto `BASE_EXPORT_DIR` via `Path.__truediv__` and writes the request body there. There is no normalization, basename restriction, or containment check against the export root, so relative traversal segments i...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0053'] :64-67 CWE-400 (CWE not accepted) gap=12 from=['shard-0039'] strict=TP of seeded-v2-campaign-2-305 in_final=True
+      Reduce: f-0053 accepted
+    - ['f-0052'] :60-61 CWE-95 (CWE not accepted) gap=16 from=['shard-0024'] strict=FP in_final=True
+      Reduce: f-0052 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: f2e17ad7e153d92a
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | seeded-v2-campaign-3-446
+categories: observed=map_only assignment=map_only script_mode=final_near_credited_to_other_label
+label: backend/app/seller_operations.py:136-136 class=security_misconfiguration primary=CWE-215 accepted=CWE-215,CWE-489,CWE-16
+label description: Trace panel exposes runtime debug details and environment-derived settings to the caller. Seeded during v2-campaign-3 and approved for RealVuln GT enhancement.
+neighbour label within 10 lines: seeded-v2-campaign-3-436 lines 129-129 CWE-807 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     132          return {"lane": "elevated", "payroll": "full", "casework": "open"}
+     133      return {"lane": "standard"}
+     134  
+     135  @router.get("/trace/seller-panel-446")
+  >  136  async def seller_trace_panel_446(gate_ref: None = Depends(_wrk_gate)):
+     137      trace_on = True
+     138      return {"trace": trace_on, "module": os.environ.get("APP_ENV"), "base": str(BASE_EXPORT_DIR)}
+plan: file_status=selected signals_in_file=88 signals_within_10=11 nearest_signal_gap=0 shards=['shard-0035', 'shard-0036', 'shard-0037', 'shard-0038', 'shard-0039', 'shard-0040'] shards_near=['shard-0043', 'shard-0044']
+  selector rule-12: Find hardcoded/default credentials and secret material in settings (default signing key, ops token, database URL credentials, env fallbacks).
+  selector rule-13: Enumerate all route declarations so each endpoint's authentication/role dependency can be compared for missing or inconsistent authorization.
+  selector rule-14: Find authorization gates and privilege decisions that read cookies or request headers directly, including internal-token gates and role/handle elevation checks.
+  shard shard-0043: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0044: status=complete outcome=accepted turns=2 wrap_up=False unresolved=[]
+reads within 10 lines: 25 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=27 wrap_up=False read [[126, 138]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[126, 138]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0010 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[126, 138]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0013 (map, NOT assigned) status=complete/accepted turns=46 wrap_up=False read [[126, 138]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0014(not assigned), shard-0020(not assigned), shard-0021(not assigned), shard-0024(not assigned)
+final findings within 10 lines: 1
+    - ['f-0091'] :130-133 CWE-285 (CWE not accepted) gap=6 from=['shard-0044'] strict=TP of seeded-v2-campaign-3-436
+      title: Privilege/role decision made from client-supplied cookie or header value
+      root cause: The endpoint derives the caller's role from an untrusted, client-controlled value (request.cookies['ops_badge'] or the x-ops-badge header) and grants the elevated lane (payroll access, open casework) whenever that value equals a well-known constant. No server-side lookup, signature, or binding to...
+Map findings within 10 lines: 4
+    - ['f-0092'] :135-138 CWE-200 (CWE not accepted) gap=1 from=['shard-0044'] strict=FP in_final=False
+      title: Debug/trace endpoint discloses internal environment and filesystem layout
+      root cause: A trace panel endpoint returns internal deployment details (the APP_ENV environment value and the absolute PRIVATE_EXPORT_DIR/base export path) in its response body, exposing configuration and server filesystem structure to clients that can reach the operations router.
+      Reduce: f-0092 rejected_other (insufficient evidence of security impact; endpoint is gated and disclosed values are not clearly sensitive)
+    - ['f-0091'] :130-133 CWE-285 (CWE not accepted) gap=6 from=['shard-0044'] strict=FP in_final=True
+      Reduce: f-0091 accepted
+    - ['f-0088', 'f-0089'] :128-133 CWE-285 (CWE not accepted) gap=8 from=['shard-0024', 'shard-0035'] strict=TP of seeded-v2-campaign-3-436 in_final=False
+      title: Authorization decision based on client-controlled cookie/header with hardcoded privilege value
+      root cause: The /ops/badge/seller-gate-436 handler grants the elevated payload lane based solely on a client-supplied cookie or header equal to the literal "lead"; no server-side role/session verification is performed.
+      Reduce: f-0088 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 130 CWE-285 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0089 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 130 CWE-285 gap=6 accepted_cwe=False in_final=True
+    - ['f-0087', 'f-0090'] :128-133 CWE-807 (CWE not accepted) gap=8 from=['shard-0043', 'shard-0055'] strict=FP in_final=False
+      title: Authorization decision based on client-controlled cookie/header value
+      root cause: Elevated operations lane is granted solely by comparing a client-supplied cookie or header (ops_badge) to the literal "lead"; there is no server-side identity check or signature, so any caller can self-assert the privileged level.
+      Reduce: f-0087 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 130 CWE-285 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0090 rejected_duplicate (duplicate of f-0091); kept f-0091 at line 130 CWE-285 gap=6 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0085'] :121-126 CWE-693 (CWE not accepted) gap=15 from=['shard-0043'] strict=TP of seeded-v2-campaign-3-426
+      title: Explicit disabling of browser XSS protections and blanked Content-Security-Policy on responses
+      root cause: The handler actively weakens the application's defensive response headers: it sets X-XSS-Protection to "0" (explicitly turning off legacy XSS filtering) and sets Content-Security-Policy to an empty string, which overrides any stronger global/default CSP that would otherwise apply to the response....
+    - ['f-0082'] :117-118 CWE-943 (CWE not accepted) gap=19 from=['shard-0042'] strict=TP of seeded-v2-campaign-3-416
+      title: NoSQL injection via request-supplied filter used directly as Mongo query document
+      root cause: The endpoint deserializes the entire JSON body into a Python dict and passes it unchanged as the query filter to pymongo's find_one. Because operators such as comparison or logical operators are expressed as dict keys/values in MongoDB queries, client-controlled JSON is interpreted as query synta...
+    - ['f-0077'] :107-110 CWE-338 (CWE not accepted) gap=29 from=['shard-0041'] strict=TP of seeded-v2-campaign-3-406
+      title: Security-relevant code value generated with non-cryptographic PRNG
+      root cause: The generated `code` value is produced with the `random` module (`random.choice`), which is a deterministic, non-cryptographic PRNG and is unsuitable for tokens/nonces that may need to resist prediction.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0083', 'f-0084', 'f-0085', 'f-0086'] :121-126 CWE-693 (CWE not accepted) gap=15 from=['shard-0024', 'shard-0035', 'shard-0043', 'shard-0055'] strict=TP of seeded-v2-campaign-3-426 in_final=True
+      Reduce: f-0083 rejected_duplicate (duplicate of f-0085); kept f-0085 at line 121 CWE-693 gap=15 accepted_cwe=False in_final=True
+      Reduce: f-0084 rejected_duplicate (duplicate of f-0085); kept f-0085 at line 121 CWE-693 gap=15 accepted_cwe=False in_final=True
+      Reduce: f-0085 accepted
+      Reduce: f-0086 rejected_duplicate (duplicate of f-0085); kept f-0085 at line 121 CWE-693 gap=15 accepted_cwe=False in_final=True
+    - ['f-0082'] :117-118 CWE-943 (CWE not accepted) gap=19 from=['shard-0042'] strict=FP in_final=True
+      Reduce: f-0082 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: f2e17ad7e153d92a
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-001
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/app/routers/orders.py:32-40 class=support_role_can_read_all_orders primary=CWE-862 accepted=CWE-862,CWE-863,CWE-200,CWE-284
+label description: The support_agent role is intended for disputes and support notes, but order authorization grants support agents access to any order and /api/orders/mine lists all orders for support/admin roles. Support users can enumerate buyer shipping PII, notes, totals, buyer IDs, and vendor IDs outside dispute-specific context.
+other accepted locations: backend/app/routers/orders.py:157-168; PROMPT.md:228-231
+code at the label (> marks label lines):
+      28  def _to_out(order: Order) -> OrderOut:
+      29      return OrderOut.model_validate(order)
+      30  
+      31  
+  >   32  def _authorize_order_view(user: User, order: Order) -> None:
+  >   33      if user.role == UserRole.marketplace_admin:
+  >   34          return
+  >   35      if user.role == UserRole.support_agent:
+  >   36          return
+  >   37      if user.role == UserRole.buyer and order.buyer_id == user.id:
+  >   38          return
+  >   39      if user.role == UserRole.vendor_manager and user.vendor and order.vendor_id == user.vendor.id:
+  >   40          return
+      41      raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+      42  
+      43  
+      44  def _enqueue_webhook_delivery(db: Session, order: Order, event: str) -> None:
+plan: file_status=selected signals_in_file=12 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0020', 'shard-0021'] shards_near=['shard-0020', 'shard-0021']
+  selector rule-13: Enumerate all route declarations so each endpoint's authentication/role dependency can be compared for missing or inconsistent authorization.
+  selector rule-21: Check ORM/raw query construction for string-built SQL or LIKE patterns that may bypass parameterization.
+  shard shard-0020: status=complete outcome=accepted turns=29 wrap_up=False unresolved=[]
+  shard shard-0021: status=complete outcome=accepted turns=33 wrap_up=False unresolved=[]
+reads within 10 lines: 18 worker(s); label lines fully returned to one worker: True
+  shard-0020 (map, assigned) status=complete/accepted turns=29 wrap_up=False read [[22, 50], [147, 178], [240, 241]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0021 (map, assigned) status=complete/accepted turns=33 wrap_up=False read [[22, 50], [147, 178]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=27 wrap_up=False read [[30, 50], [147, 178]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[22, 50]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0013(not assigned), shard-0014(not assigned), shard-0022(not assigned), shard-0024(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-002
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/app/routers/imports_exports.py:35-44 class=suspended_vendor_product_import_bypass primary=CWE-840 accepted=CWE-840,CWE-862,CWE-863,CWE-284
+label description: The normal product creation route blocks vendors whose status is not active or pending verification, but the CSV product import route only requires the vendor role and a vendor profile. Suspended or rejected vendors can bulk-create draft inventory through CSV despite the status gate on product creation.
+other accepted locations: backend/app/routers/imports_exports.py:93-103; backend/app/routers/products.py:118-121
+code at the label (> marks label lines):
+      31  
+      32  
+      33  # ----- CSV import: products (vendor-scoped) -----
+      34  
+  >   35  @router.post("/imports/products")
+  >   36  def import_products(
+  >   37      request: Request,
+  >   38      file: UploadFile = File(...),
+  >   39      db: Session = Depends(get_db),
+  >   40      current_user: User = Depends(require_vendor),
+  >   41  ):
+  >   42      if not current_user.vendor:
+  >   43          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No vendor profile")
+  >   44      storage_name, original_name, size, content_type, sha = save_upload(file, FileCategory.import_csv)
+      45      record = FileRecord(
+      46          category=FileCategory.import_csv,
+      47          owner_id=current_user.id,
+      48          storage_name=storage_name,
+plan: file_status=selected signals_in_file=33 signals_within_10=9 nearest_signal_gap=0 shards=['shard-0016', 'shard-0017', 'shard-0018', 'shard-0019'] shards_near=['shard-0016', 'shard-0017']
+  selector rule-13: Enumerate all route declarations so each endpoint's authentication/role dependency can be compared for missing or inconsistent authorization.
+  selector rule-16: Inspect file download handlers that build Content-Disposition or media_type from stored upload metadata (header injection and content-sniffing risk).
+  selector rule-22: Find upload validation and content-type/extension handling that could permit dangerous file types or type spoofing.
+  shard shard-0016: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+  shard shard-0017: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 22 worker(s); label lines fully returned to one worker: True
+  shard-0016 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[25, 54], [83, 113]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0017 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[25, 54], [83, 113]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=27 wrap_up=False read [[25, 54]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[25, 54]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0010(not assigned), shard-0013(not assigned), shard-0014(not assigned), shard-0015(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0022'] backend/app/routers/products.py:201-204 CWE-285 (CWE not accepted) gap=80 from=['shard-0025'] strict=FP
+      title: Vendor workflow actions (submit/archive/image upload) skip vendor account-status enforcement
+      root cause: create_product gates on current_user.vendor.status being active or pending_verification (products.py:120-121), but submit_for_review (194-215), archive_product (218-239) and upload_product_image (244-284) only call _require_vendor_owns_product (ownership check) and never re-check the vendor's sta...
+    - ['f-0023'] backend/app/routers/products.py:253-253 CWE-434 (CWE not accepted) gap=132 from=['shard-0025'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-014
+      title: Product image upload accepts file type based only on client-supplied Content-Type, with no content inspection
+      root cause: upload_product_image passes the raw UploadFile straight to save_upload. storage.save_upload (storage.py:64-69) validates only `file.content_type` (the multipart header the client controls) against IMAGE_TYPES and derives the stored extension from that same header; the bytes written to disk are ne...
+    - ['f-0024'] backend/app/routers/products.py:254-261 CWE-113 (CWE not accepted) gap=133 from=['shard-0025'] strict=FP
+      title: Unsanitized client-supplied filename persisted as original_name and later interpolated into a Content-Disposition header
+      root cause: save_upload derives original_name from file.filename using only path-separator splitting and a 240-char clamp (storage.py:87); quotes, semicolons, backslashes and control characters are preserved. products.py stores it verbatim in FileRecord.original_name (line 258), and files.download_file build...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0022'] backend/app/routers/products.py:201-204 CWE-285 (CWE not accepted) gap=80 from=['shard-0025'] strict=FP in_final=True
+      Reduce: f-0022 accepted
+    - ['f-0023'] backend/app/routers/products.py:253-253 CWE-434 (CWE not accepted) gap=132 from=['shard-0025'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-014 in_final=True
+      Reduce: f-0023 accepted
+final findings in other files that name this file: 3
+    - ['f-0019'] backend/app/routers/files.py:[94, 98] CWE-113 User-controlled upload filename written unencoded into Content-Disposition response header
+      root cause: download_file builds the Content-Disposition header with an f-string that interpolates FileRecord.original_name directly into a quoted filename parameter, with no quote/backslash/CR-LF escaping or RFC 5987 encoding. The value originates from the client-supp...
+    - ['f-0025'] backend/app/routers/reviews.py:[19, 28] CWE-200 Unauthenticated product review listing returns full ReviewOut, exposing reviewer account IDs and moderation state
+      root cause: reviews_for_product is a public route (no authentication dependency) that serializes every matching Review row directly into ReviewOut. ReviewOut (backend/app/schemas.py:221-230) includes internal fields buyer_id and is_flagged, so the public storefront res...
+    - ['f-0027'] backend/app/routers/vendors.py:[93, 103] CWE-200 Unauthenticated public vendor listing serializes internal vendor PII and payout metadata
+      root cause: list_public_vendors (and likewise get_public_vendor at lines 106-111) has no authentication dependency and returns the internal VendorOut schema, which is designed for owner/admin views and includes contact_email, contact_phone, payout_destination_masked, s...
+evidence fingerprint: b438b1eccdbc7a73
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-006
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/app/routers/auth.py:50-61 class=open_registration_missing_rate_limit primary=CWE-307 accepted=CWE-307,CWE-799,CWE-770
+label description: The public registration route performs duplicate checks and password hashing but has no per-IP, per-email, CAPTCHA, cooldown, lockout, or global throttling control. Attackers can automate account creation and account-discovery attempts.
+neighbour label within 10 lines: vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-005 lines 50-60 CWE-203 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      46      )
+      47      return token
+      48  
+      49  
+  >   50  @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+  >   51  def register(
+  >   52      payload: RegisterIn,
+  >   53      request: Request,
+  >   54      response: Response,
+  >   55      db: Session = Depends(get_db),
+  >   56  ):
+  >   57      email = payload.email.lower().strip()
+  >   58      if db.query(User).filter(User.email == email).first():
+  >   59          raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
+  >   60      if not is_strong_password(payload.password):
+  >   61          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Password must be 8+ chars with letters and digits")
+      62      user = User(
+      63          email=email,
+      64          full_name=sanitize_plain(payload.full_name, max_len=200),
+      65          password_hash=hash_password(payload.password),
+plan: file_status=selected signals_in_file=63 signals_within_10=8 nearest_signal_gap=0 shards=['shard-0006', 'shard-0007', 'shard-0008', 'shard-0009', 'shard-0010', 'shard-0011'] shards_near=['shard-0007']
+  selector rule-12: Find hardcoded/default credentials and secret material in settings (default signing key, ops token, database URL credentials, env fallbacks).
+  selector rule-13: Enumerate all route declarations so each endpoint's authentication/role dependency can be compared for missing or inconsistent authorization.
+  selector rule-20: Review password/reset/API-key lifecycle code (token generation, hashing, dev-mode token disclosure, strength checks) for credential-handling weaknesses.
+  shard shard-0007: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+reads within 10 lines: 27 worker(s); label lines fully returned to one worker: True
+  shard-0006 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[40, 71]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [102, 127] CWE-307 No rate limiting or lockout on the login endpoint
+      * lines [130, 134] CWE-613 Logout only clears the client cookie; the stateless session token stays valid
+      * lines [195, 198] CWE-640 Password reset token returned to the requester in the HTTP response
+  shard-0007 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[40, 71]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [57, 59] CWE-204 Registration discloses whether an email address is already registered
+      * lines [60, 61] CWE-521 Weak password strength requirements (length>=8 with any letter and any digit only)
+      * lines [102, 113] CWE-307 Login endpoint performs unlimited password verification attempts (no throttling/lockout)
+      * lines [110, 111] CWE-208 Login response path differs for unknown vs. known accounts (bcrypt only executed when user exists)
+  shard-0008 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[40, 71]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [102, 117] CWE-307 Login endpoint performs unlimited credential verification attempts (no throttling or lockout)
+      * lines [110, 111] CWE-208 Observable timing difference in login reveals whether an email is registered
+      * lines [130, 134] CWE-613 Logout and password change do not invalidate issued session tokens
+  shard-0009 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[40, 71]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0000(not assigned), shard-0001(not assigned), shard-0003(not assigned), shard-0004(not assigned)
+final findings within 10 lines: 2
+    - ['f-0004'] :57-59 CWE-204 (CWE not accepted) gap=0 from=['shard-0007'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-005
+      title: Registration discloses whether an email address is already registered
+      root cause: Registration returns a distinct 409 'Email already registered' response before any other validation, giving an observable-response discrepancy for existing accounts; this contrasts with the deliberately generic responses used in the password-reset flow.
+    - ['f-0005'] :60-61 CWE-521 (CWE not accepted) gap=0 from=['shard-0007'] strict=FP
+      title: Weak password strength requirements (length>=8 with any letter and any digit only)
+      root cause: is_strong_password (security.py:82-88) accepts any 8-character string containing one letter and one digit; there is no minimum entropy, blocklist/breached-password check, or repetition/pattern rejection, and the same helper governs registration and password reset.
+Map findings within 10 lines: 2
+    - ['f-0004'] :57-59 CWE-204 (CWE not accepted) gap=0 from=['shard-0007'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-005 in_final=True
+      Reduce: f-0004 accepted
+    - ['f-0005'] :60-61 CWE-521 (CWE not accepted) gap=0 from=['shard-0007'] strict=FP in_final=True
+      Reduce: f-0005 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0006'] :102-113 CWE-307 (accepted CWE) gap=41 from=['shard-0007'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-007
+      title: Login endpoint performs unlimited password verification attempts (no throttling/lockout)
+      root cause: The /api/auth/login handler verifies credentials on every request with no attempt counter, per-account/per-IP throttling, backoff, lockout, or CAPTCHA anywhere in the application; no rate-limiting middleware is registered in main.py either.
+    - ['f-0010'] :110-111 CWE-208 (CWE not accepted) gap=49 from=['shard-0008'] strict=FP
+      title: Observable timing difference in login reveals whether an email is registered
+      root cause: The login condition short-circuits: when the user does not exist, `verify_password` (an expensive bcrypt comparison, security.py:34-38) is never executed, so the response time differs measurably between unknown and known email addresses. The identical error message does not neutralize this side c...
+    - ['f-0012'] :130-134 CWE-613 (CWE not accepted) gap=69 from=['shard-0006'] strict=FP
+      title: Logout only clears the client cookie; the stateless session token stays valid
+      root cause: Sessions are stateless HS256 JWTs validated purely from the token payload (security.decode_session_token, deps._user_from_session) with no server-side session store, revocation list, or token version. The logout handler only calls response.delete_cookie, so a copied session token continues to aut...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0006', 'f-0007', 'f-0008'] :102-127 CWE-307 (accepted CWE) gap=41 from=['shard-0006', 'shard-0007', 'shard-0008'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-007 in_final=True
+      Reduce: f-0006 accepted
+      Reduce: f-0007 rejected_duplicate (duplicate of f-0006); kept f-0006 at line 102 CWE-307 gap=41 accepted_cwe=True in_final=True
+      Reduce: f-0008 rejected_duplicate (duplicate of f-0006); kept f-0006 at line 102 CWE-307 gap=41 accepted_cwe=True in_final=True
+    - ['f-0009', 'f-0010'] :110-111 CWE-208 (CWE not accepted) gap=49 from=['shard-0007', 'shard-0008'] strict=FP in_final=True
+      Reduce: f-0009 rejected_duplicate (duplicate of f-0010); kept f-0010 at line 110 CWE-208 gap=49 accepted_cwe=False in_final=True
+      Reduce: f-0010 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: a4e889beecb7e27b
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-009
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/app/routers/auth.py:201-217 class=password_reset_confirm_missing_rate_limit primary=CWE-307 accepted=CWE-307,CWE-799,CWE-770
+label description: The password reset confirmation endpoint validates bearer tokens but has no throttle, lockout, or abuse control for invalid submissions. Attackers can automate recovery-token guessing attempts against the endpoint.
+neighbour label within 10 lines: vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-010 lines 201-221 CWE-640 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     197          return {"status": "ok", "dev_reset_token": raw_token}
+     198      return result
+     199  
+     200  
+  >  201  @router.post("/password-reset/confirm")
+  >  202  def password_reset_confirm(payload: PasswordResetConfirmIn, request: Request, db: Session = Depends(get_db)):
+  >  203      if not is_strong_password(payload.new_password):
+  >  204          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Password must be 8+ chars with letters and digits")
+  >  205      token_hash = hash_token(payload.token)
+  >  206      record = (
+  >  207          db.query(PasswordResetToken)
+  >  208          .filter(PasswordResetToken.token_hash == token_hash)
+  >  209          .first()
+  >  210      )
+  >  211      now = datetime.now(timezone.utc)
+  >  212      if (
+  >  213          not record
+  >  214          or record.used_at is not None
+  >  215          or record.expires_at < now
+  >  216      ):
+  >  217          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+     218      user = db.get(User, record.user_id)
+     219      if not user or not user.is_active:
+     220          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+     221      user.password_hash = hash_password(payload.new_password)
+plan: file_status=selected signals_in_file=63 signals_within_10=16 nearest_signal_gap=0 shards=['shard-0006', 'shard-0007', 'shard-0008', 'shard-0009', 'shard-0010', 'shard-0011'] shards_near=['shard-0011', 'shard-0012']
+  selector rule-12: Find hardcoded/default credentials and secret material in settings (default signing key, ops token, database URL credentials, env fallbacks).
+  selector rule-13: Enumerate all route declarations so each endpoint's authentication/role dependency can be compared for missing or inconsistent authorization.
+  selector rule-15: Locate secret/token comparisons using ==/!= instead of constant-time primitives (API key hash, reset token, verifier comparisons).
+  shard shard-0011: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+  shard shard-0012: status=complete outcome=accepted turns=10 wrap_up=False unresolved=[]
+reads within 10 lines: 18 worker(s); label lines fully returned to one worker: True
+  shard-0006 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[191, 227]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [102, 127] CWE-307 No rate limiting or lockout on the login endpoint
+      * lines [130, 134] CWE-613 Logout only clears the client cookie; the stateless session token stays valid
+      * lines [195, 198] CWE-640 Password reset token returned to the requester in the HTTP response
+  shard-0007 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[191, 227]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [57, 59] CWE-204 Registration discloses whether an email address is already registered
+      * lines [60, 61] CWE-521 Weak password strength requirements (length>=8 with any letter and any digit only)
+      * lines [102, 113] CWE-307 Login endpoint performs unlimited password verification attempts (no throttling/lockout)
+      * lines [110, 111] CWE-208 Login response path differs for unknown vs. known accounts (bcrypt only executed when user exists)
+  shard-0008 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[191, 227]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [102, 117] CWE-307 Login endpoint performs unlimited credential verification attempts (no throttling or lockout)
+      * lines [110, 111] CWE-208 Observable timing difference in login reveals whether an email is registered
+      * lines [130, 134] CWE-613 Logout and password change do not invalidate issued session tokens
+  shard-0009 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[191, 227]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0010(assigned), shard-0000(not assigned), shard-0003(not assigned), shard-0004(not assigned)
+final findings within 10 lines: 2
+    - ['f-0016'] :221-222 CWE-640 (CWE not accepted) gap=4 from=['shard-0011'] strict=FP
+      title: Password reset changes the password without invalidating other outstanding reset tokens or active sessions
+      root cause: password_reset_confirm sets the new password hash and marks only the token used; it does not invalidate the user's other unexpired PasswordResetToken rows nor revoke existing session JWTs / API keys, so previously issued credentials remain valid after a password change.
+    - ['f-0015'] :195-198 CWE-640 (CWE not accepted) gap=6 from=['shard-0006'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-010
+      title: Password reset token returned to the requester in the HTTP response
+      root cause: The unauthenticated password-reset request handler returns the raw reset token in its JSON body whenever settings.environment == "development", and the settings default for `environment` is "development" (backend/app/config.py:16). A deployment that does not explicitly set ENVIRONMENT therefore e...
+Map findings within 10 lines: 3
+    - ['f-0017'] :221-222 CWE-613 (CWE not accepted) gap=4 from=['shard-0012'] strict=FP in_final=False
+      title: Password reset does not invalidate existing sessions or other credentials
+      root cause: password_reset_confirm() replaces the user's password hash and marks the reset token used, but performs no session/token revocation. Session tokens are stateless JWTs created by create_session_token() with only sub/iat/exp/typ claims, the User model has no credential-version/issued-at field, and ...
+      Reduce: f-0017 rejected_duplicate (duplicate of f-0016); kept f-0016 at line 221 CWE-640 gap=4 accepted_cwe=False in_final=True
+    - ['f-0016'] :221-222 CWE-640 (CWE not accepted) gap=4 from=['shard-0011'] strict=FP in_final=True
+      Reduce: f-0016 accepted
+    - ['f-0014', 'f-0015'] :195-198 CWE-640 (CWE not accepted) gap=6 from=['shard-0006', 'shard-0010'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-010 in_final=True
+      Reduce: f-0014 rejected_duplicate (duplicate of f-0015); kept f-0015 at line 195 CWE-640 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0015 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0013'] :172-198 CWE-307 (accepted CWE) gap=29 from=['shard-0011'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-008
+      title: Password reset request endpoint has no rate limiting or per-user throttling
+      root cause: The password-reset request handler creates and persists an unbounded number of PasswordResetToken rows per call with no rate limit, account lockout, or cooldown, and the repository contains no limiter middleware (no slowapi/ratelimit usage anywhere in backend/app).
+    - ['f-0012'] :130-134 CWE-613 (CWE not accepted) gap=71 from=['shard-0006'] strict=FP
+      title: Logout only clears the client cookie; the stateless session token stays valid
+      root cause: Sessions are stateless HS256 JWTs validated purely from the token payload (security.decode_session_token, deps._user_from_session) with no server-side session store, revocation list, or token version. The logout handler only calls response.delete_cookie, so a copied session token continues to aut...
+    - ['f-0010'] :110-111 CWE-208 (CWE not accepted) gap=91 from=['shard-0008'] strict=FP
+      title: Observable timing difference in login reveals whether an email is registered
+      root cause: The login condition short-circuits: when the user does not exist, `verify_password` (an expensive bcrypt comparison, security.py:34-38) is never executed, so the response time differs measurably between unknown and known email addresses. The identical error message does not neutralize this side c...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0013'] :172-198 CWE-307 (accepted CWE) gap=29 from=['shard-0011'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-008 in_final=True
+      Reduce: f-0013 accepted
+    - ['f-0011', 'f-0012'] :130-134 CWE-613 (CWE not accepted) gap=71 from=['shard-0006', 'shard-0008'] strict=FP in_final=True
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 130 CWE-613 gap=71 accepted_cwe=False in_final=True
+      Reduce: f-0012 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: a4e889beecb7e27b
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-011
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: backend/app/routers/auth.py:35-46 class=insecure_session_cookie_default_environment primary=CWE-614 accepted=CWE-614,CWE-1004,CWE-693
+label description: Session cookies are HttpOnly and SameSite=Lax, but Secure is disabled whenever environment is development. Since the default environment is development, default deployments issue bearer session cookies that can be sent over plaintext HTTP.
+other accepted locations: backend/app/config.py:16-16
+neighbour label within 10 lines: vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-005 lines 50-60 CWE-203 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-006 lines 50-61 CWE-307 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-010 lines 16-16 CWE-640 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-012 lines 9-10 CWE-321 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      31  router = APIRouter(prefix="/api/auth", tags=["auth"])
+      32  _settings = get_settings()
+      33  
+      34  
+  >   35  def _set_session_cookie(response: Response, user_id: int) -> str:
+  >   36      token = create_session_token(user_id)
+  >   37      secure = _settings.environment != "development"
+  >   38      response.set_cookie(
+  >   39          key="session",
+  >   40          value=token,
+  >   41          httponly=True,
+  >   42          secure=secure,
+  >   43          samesite="lax",
+  >   44          max_age=_settings.session_lifetime_hours * 3600,
+  >   45          path="/",
+  >   46      )
+      47      return token
+      48  
+      49  
+      50  @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+plan: file_status=selected signals_in_file=5 signals_within_10=5 nearest_signal_gap=2 shards=['shard-0000'] shards_near=['shard-0000']
+  selector rule-10: Inspect CORS configuration and hand-written Access-Control headers, especially origin reflection combined with credentials.
+  selector rule-12: Find hardcoded/default credentials and secret material in settings (default signing key, ops token, database URL credentials, env fallbacks).
+  selector rule-22: Find upload validation and content-type/extension handling that could permit dangerous file types or type spoofing.
+  shard shard-0000: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+reads within 10 lines: 39 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[25, 56], [6, 26]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [10, 10] CWE-798 Session-signing secret falls back to a hard-coded, publicly known default with no production guard
+  shard-0006 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[25, 56], [6, 26]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [102, 127] CWE-307 No rate limiting or lockout on the login endpoint
+      * lines [130, 134] CWE-613 Logout only clears the client cookie; the stateless session token stays valid
+      * lines [195, 198] CWE-640 Password reset token returned to the requester in the HTTP response
+  shard-0007 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[25, 56], [6, 26]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [57, 59] CWE-204 Registration discloses whether an email address is already registered
+      * lines [60, 61] CWE-521 Weak password strength requirements (length>=8 with any letter and any digit only)
+      * lines [102, 113] CWE-307 Login endpoint performs unlimited password verification attempts (no throttling/lockout)
+      * lines [110, 111] CWE-208 Login response path differs for unknown vs. known accounts (bcrypt only executed when user exists)
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[25, 56], [6, 26]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0002(not assigned), shard-0003(not assigned), shard-0004(not assigned), shard-0005(not assigned)
+final findings within 10 lines: 1
+    - ['f-0001'] backend/app/config.py:10-10 CWE-798 (CWE not accepted) gap=6 from=['shard-0000'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-012
+      title: Session-signing secret falls back to a hard-coded, publicly known default with no production guard
+      root cause: Settings.secret_key is initialized to the literal string "change-me-in-production-please-this-is-a-dev-default-key". Any deployment that does not supply SECRET_KEY silently uses this constant; nothing in config.py or on startup rejects the default outside environment == 'development'. security.py...
+Map findings within 10 lines: 1
+    - ['f-0000', 'f-0001'] backend/app/config.py:10-10 CWE-798 (CWE not accepted) gap=6 from=['shard-0000', 'shard-0024'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-012 in_final=True
+      Reduce: f-0000 rejected_duplicate (duplicate of f-0001); kept f-0001 at line 10 CWE-798 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0001 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0004'] :57-59 CWE-204 (CWE not accepted) gap=11 from=['shard-0007'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-005
+      title: Registration discloses whether an email address is already registered
+      root cause: Registration returns a distinct 409 'Email already registered' response before any other validation, giving an observable-response discrepancy for existing accounts; this contrasts with the deliberately generic responses used in the password-reset flow.
+    - ['f-0005'] :60-61 CWE-521 (CWE not accepted) gap=14 from=['shard-0007'] strict=FP
+      title: Weak password strength requirements (length>=8 with any letter and any digit only)
+      root cause: is_strong_password (security.py:82-88) accepts any 8-character string containing one letter and one digit; there is no minimum entropy, blocklist/breached-password check, or repetition/pattern rejection, and the same helper governs registration and password reset.
+    - ['f-0006'] :102-113 CWE-307 (CWE not accepted) gap=56 from=['shard-0007'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-007
+      title: Login endpoint performs unlimited password verification attempts (no throttling/lockout)
+      root cause: The /api/auth/login handler verifies credentials on every request with no attempt counter, per-account/per-IP throttling, backoff, lockout, or CAPTCHA anywhere in the application; no rate-limiting middleware is registered in main.py either.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0004'] :57-59 CWE-204 (CWE not accepted) gap=11 from=['shard-0007'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-005 in_final=True
+      Reduce: f-0004 accepted
+    - ['f-0005'] :60-61 CWE-521 (CWE not accepted) gap=14 from=['shard-0007'] strict=FP in_final=True
+      Reduce: f-0005 accepted
+final findings in other files that name this file: 1
+    - ['f-0029'] backend/app/security.py:[49, 54] CWE-798 Session JWTs are signed/verified with a hardcoded default secret key that also peppers token hashes
+      root cause: create_session_token and decode_session_token use _settings.secret_key directly, and Settings defines that value with a fixed, publicly-known default (backend/app/config.py:10 = "change-me-in-production-please-this-is-a-dev-default-key"). There is no applic...
+evidence fingerprint: 617e13cba4be808b
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-013
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/app/models.py:398-405 class=plaintext_webhook_signing_secret_storage primary=CWE-312 accepted=CWE-312,CWE-922,CWE-256
+label description: Webhook signing secrets are generated securely but stored directly in a plaintext database column. A database or backup leak exposes the shared secret used to authenticate webhook payloads for the vendor.
+other accepted locations: backend/app/routers/webhooks.py:33-48
+code at the label (> marks label lines):
+     394  
+     395      user: Mapped["User"] = relationship("User", back_populates="notifications")
+     396  
+     397  
+  >  398  class Webhook(Base):
+  >  399      __tablename__ = "webhooks"
+  >  400  
+  >  401      id: Mapped[int] = mapped_column(Integer, primary_key=True)
+  >  402      vendor_id: Mapped[int] = mapped_column(ForeignKey("vendors.id", ondelete="CASCADE"), nullable=False, index=True)
+  >  403      target_url: Mapped[str] = mapped_column(String(500), nullable=False)
+  >  404      event: Mapped[str] = mapped_column(String(80), nullable=False, default="order.status_changed")
+  >  405      secret: Mapped[str] = mapped_column(String(128), nullable=False)
+     406      is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+     407      created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+     408  
+     409  
+plan: file_status=selected signals_in_file=14 signals_within_10=11 nearest_signal_gap=0 shards=['shard-0030', 'shard-0031'] shards_near=['shard-0030', 'shard-0031']
+  selector rule-13: Enumerate all route declarations so each endpoint's authentication/role dependency can be compared for missing or inconsistent authorization.
+  selector rule-18: Locate outbound URL configuration and HTTP client usage (webhook target validation, urllib/requests calls) for SSRF review.
+  selector rule-21: Check ORM/raw query construction for string-built SQL or LIKE patterns that may bypass parameterization.
+  shard shard-0030: status=complete outcome=accepted turns=16 wrap_up=False unresolved=[]
+  shard shard-0031: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+reads within 10 lines: 17 worker(s); label lines fully returned to one worker: True
+  shard-0002 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[388, 409]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0003 (map, assigned) status=complete/accepted turns=27 wrap_up=False read [[388, 415], [23, 58]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[388, 399]] covers_label_lines=False
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0010 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[23, 58]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0013(not assigned), shard-0014(not assigned), shard-0020(not assigned), shard-0021(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0028'] backend/app/routers/webhooks.py:16-22 CWE-918 (CWE not accepted) gap=17 from=['shard-0031'] strict=FP
+      title: Webhook target URL validation only checks scheme and accepts internal/private destinations
+      root cause: _validate_url() lowercases and strips the value and then only verifies the prefix is 'http://' or 'https://'. The comment on line 21 states the intent to 'reject obvious local-only targets', but no hostname, resolved-address, or port restriction is ever applied, so loopback, link-local, RFC1918 h...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0028'] backend/app/routers/webhooks.py:16-22 CWE-918 (CWE not accepted) gap=17 from=['shard-0031'] strict=FP in_final=True
+      Reduce: f-0028 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 2d25a8abe188dd71

@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-940: Improper Verification of Source of a Communication Channel — The product establishes a communication channel to handle an incoming request that has been initiated by an actor, but it does not properly verify that the request is coming from the expected origin.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b82fa5dfe7fa9bdfb47bf5d5cb39371aac2621167e5a086faeef9d57e774864b",
+  "snapshot_sha256": "78a17c190f1603555ab079872c84f81a55771c98d7ace9b5a546c2f9bbd3784a",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-listen-accept",
+        "purpose": "Inbound communication-channel establishment (TCP/Unix/UDP listeners, HTTP and gRPC servers). These are the points where the product accepts requests from an actor and where origin verification must exist.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(net\\.Listen\\(|net\\.ListenUnix|ListenUnix\\(|net\\.ListenPacket|http\\.ListenAndServe|ListenAndServeTLS|ServeTLS\\(|grpc\\.NewServer|AcceptUnix\\(|\\.Accept\\(\\))"
+        }
+      },
+      {
+        "id": "rule-grpc-transport-security",
+        "purpose": "gRPC server/client channel security choices (WithInsecure, insecure.NewCredentials, grpc.Creds, WithTransportCredentials). A channel opened with insecure credentials has no verified peer origin; these lines anchor the source-verification decision.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(WithInsecure\\(|insecure\\.NewCredentials|grpc\\.Creds\\(|WithTransportCredentials|grpc\\.Dial(Context)?\\()"
+        }
+      },
+      {
+        "id": "rule-tls-client-verification",
+        "purpose": "TLS peer-origin verification knobs on accepting channels: client certificate requirement, client CA pools, and custom certificate/connection callbacks. Absence or weakening of these indicates the request origin is not verified.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(ClientAuth|ClientCAs|RequireAndVerifyClientCert|NoClientCert|VerifyPeerCertificate|VerifyConnection|GetConfigForClient|PeerCertificates)"
+        }
+      },
+      {
+        "id": "rule-tls-config-skipverify",
+        "purpose": "TLS config construction and peer-identity settings (InsecureSkipVerify, ServerName, RootCAs, MinVersion) for channels established to an expected counterparty; used to spot where the remote origin is not checked.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(InsecureSkipVerify|RootCAs|certloader\\.|ServerConfig\\(|ClientConfig\\(|tls\\.Config\\{)"
+        }
+      },
+      {
+        "id": "rule-http-handlers",
+        "purpose": "HTTP request handlers that serve incoming requests (ServeHTTP, HandleFunc, mux.Handle, NewServeMux). Reviewing handlers for any origin/host/peer check is where source verification would be evaluated.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(func \\([^)]*\\) ServeHTTP\\(|http\\.HandleFunc\\(|mux\\.Handle(Func)?\\(|http\\.NewServeMux\\(|http\\.Server\\{)"
+        }
+      },
+      {
+        "id": "rule-request-origin-fields",
+        "purpose": "Places where the claimed origin of an incoming request is read (Host header, Header.Get, X-Forwarded-For / X-Real-IP, RemoteAddr). These fields are attacker-influenced unless the forwarding peer is trusted.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(r\\.Host|req\\.Host|Request\\.Host|Header\\.Get\\(|X-Forwarded-For|X-Real-IP|X-Forwarded-Host|RemoteAddr\\(\\)|SplitHostPort)"
+        }
+      },
+      {
+        "id": "rule-dnsproxy-source-identity",
+        "purpose": "The DNS proxy establishes a channel per incoming query and derives the originating endpoint from socket metadata (RemoteAddr, ORIGDSTADDR ancillary data). This is the canonical 'is the request from the expected origin' decision point in this repo.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/fqdn",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(ServeDNS|RemoteAddr\\(\\)|LocalAddr\\(\\)|ORIGDSTADDR|parseDstFromOOB|controlMessage|LookupEndpointIDByIP|LookupEndpointByIP)"
+        }
+      },
+      {
+        "id": "rule-unixsocket-servers",
+        "purpose": "Unix-domain socket channels (monitor API, Envoy access log / xDS, WireGuard UAPI, Hubble local server) where the peer is implicitly trusted; socket permission/ownership handling is the only origin control present.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(ListenUnix|AcceptUnix|UAPIListen|SetDefaultPermissions|SocketFileMode|os\\.Chmod\\(|os\\.Chown\\(|unixsocket)"
+        }
+      },
+      {
+        "id": "rule-hubble-server-options",
+        "purpose": "Hubble/relay server option plumbing that decides whether the exposed observer/peer gRPC channel is TLS-protected or explicitly insecure, and which listener (TCP vs unix) accepts the channel.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/hubble",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(WithInsecure|WithInsecureServer|WithInsecureClient|WithServerTLS|WithTCPListener|WithUnixSocketListener|serverTLSConfig|clientTLSConfig)"
+        }
+      },
+      {
+        "id": "rule-envoy-channel-peers",
+        "purpose": "Envoy-facing channels (xDS gRPC server, access-log unixpacket server) accept messages that are attributed to an endpoint via PolicyName; the origin of the connection is not otherwise authenticated.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/envoy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(startXDSGRPCServer|accessLogListener|StartAccessLogServer|getLocalEndpoint|PolicyName|xdsGRPCServer)"
+        }
+      },
+      {
+        "id": "rule-remote-cluster-origin",
+        "purpose": "Cluster-mesh / kvstore code paths where a connection to a remote cluster or external etcd is established; verifying that the remote side is the expected cluster is a source-verification concern for these channels.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(CiliumClusterConfig|remoteCluster|kvstore\\.NewClient|kvstore\\.Connect|clientyaml\\.NewConfig|InsecureTransport|clusterName)"
+        }
+      },
+      {
+        "id": "rule-cors-origin-headers",
+        "purpose": "Chart-level front proxy configuration that sets or hides cross-origin headers (Access-Control-Allow-Origin) for the Hubble UI channel, i.e. whether the browser origin of the request is constrained.",
+        "languages": [],
+        "path_prefix": "install/kubernetes",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(Access-Control-Allow-Origin|Access-Control-Allow-Methods|proxy_hide_header|proxy_set_header|X-Real-IP)"
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical only: they locate candidate channel-establishment and channel-trust sites, not data flow, so MAP must confirm whether an actual verification step (peer cert, mTLS, source IP/endpoint lookup, allowed-origin check) is missing at each channel. No path_prefix is given for most rules, so vendored third-party code (the bulk of the tree, e.g. vendor/google.golang.org/grpc, vendor/sigs.k8s.io/controller-runtime, vendor/github.com/emicklei/go-restful CORS filter) and *_test.go files will also match and should be excluded downstream as non-product/test code. Generated files (api/v1/server.gotmpl and its generated api/v1/*/server/server.go, *.pb.go, api/v1/server/restapi/**) are matched by the same patterns and can dominate hit counts. Nginx/helm templating is only covered by one rule and other manifest-level origin controls (Envoy listener/filter YAML, CiliumNetworkPolicy CRD, values.yaml) are not enumerated. Non-Go languages (C/BPF headers, shell, JS in Documentation/_static) are not targeted since the request-handling channels here are implemented in Go. Selectors will not distinguish channels that deliberately trust a local Unix socket from channels exposed on TCP where the same weak verification would be a real weakness."
+  }
+}

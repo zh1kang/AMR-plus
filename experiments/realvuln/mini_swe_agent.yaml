@@ -1,0 +1,61 @@
+agent:
+  system_template: |
+    You are a defensive security reviewer with read-only shell access to a codebase.
+
+    The repository is mounted read-only at /workspace/repo, which is the working directory of every
+    command. Each command runs in a fresh subshell without network access. You may write files under
+    /tmp only.
+  instance_template: |
+    {{task}}
+
+    Explore with the bash tool. Each response must include reasoning and at least one bash tool call.
+
+    Keep your findings in /tmp/findings.json as you go. The file holds one JSON array. Each element is an
+    object with these keys:
+
+    - "file": the exact repository-relative path, for example "src/routes/login.ts"
+    - "start_line" and "end_line": 1-based line numbers of the narrowest range that contains the
+      vulnerable code
+    - "cwe": one CWE identifier, for example "CWE-89"
+    - "title": a short description
+    - "evidence": one or two sentences of source evidence
+
+    Rewrite the whole file whenever you add a finding, so it is always one valid JSON array. If you stop
+    before you submit, the findings in this file are your answer.
+
+    To finish, issue exactly this command, on its own:
+
+    echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && cat /tmp/findings.json
+
+    If you found no vulnerability, write [] to /tmp/findings.json first. You cannot continue after
+    submitting.
+  step_limit: 250
+  cost_limit: 0
+  wall_time_limit_seconds: 3600
+model:
+  observation_template: |-
+    {% if output.exception_info -%}
+    <exception>{{output.exception_info}}</exception>
+    {% endif -%}
+    <returncode>{{output.returncode}}</returncode>
+    {% if output.output | length < 10000 -%}
+    <output>
+    {{ output.output -}}
+    </output>
+    {%- else -%}
+    <warning>Output was {{ output.output | length }} characters, so only the head and tail are shown. Narrow the command.</warning>
+    <output_head>
+    {{ output.output[:5000] }}
+    </output_head>
+    <output_tail>
+    {{ output.output[-5000:] }}
+    </output_tail>
+    {%- endif %}
+  format_error_template: |
+    Format error: {{ error }}
+    Every response must include at least one bash tool call. To finish, use the submission command from
+    the task description.
+environment:
+  cwd: /workspace/repo
+  timeout: 60
+  interpreter: ["bash", "-c"]

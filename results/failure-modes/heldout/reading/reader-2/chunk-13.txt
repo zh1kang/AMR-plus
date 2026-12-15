@@ -1,0 +1,487 @@
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-009
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/app/routers/auth.py:201-217 class=password_reset_confirm_missing_rate_limit primary=CWE-307 accepted=CWE-307,CWE-799,CWE-770
+label description: The password reset confirmation endpoint validates bearer tokens but has no throttle, lockout, or abuse control for invalid submissions. Attackers can automate recovery-token guessing attempts against the endpoint.
+neighbour label within 10 lines: vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-010 lines 201-221 CWE-640 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     197          return {"status": "ok", "dev_reset_token": raw_token}
+     198      return result
+     199  
+     200  
+  >  201  @router.post("/password-reset/confirm")
+  >  202  def password_reset_confirm(payload: PasswordResetConfirmIn, request: Request, db: Session = Depends(get_db)):
+  >  203      if not is_strong_password(payload.new_password):
+  >  204          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Password must be 8+ chars with letters and digits")
+  >  205      token_hash = hash_token(payload.token)
+  >  206      record = (
+  >  207          db.query(PasswordResetToken)
+  >  208          .filter(PasswordResetToken.token_hash == token_hash)
+  >  209          .first()
+  >  210      )
+  >  211      now = datetime.now(timezone.utc)
+  >  212      if (
+  >  213          not record
+  >  214          or record.used_at is not None
+  >  215          or record.expires_at < now
+  >  216      ):
+  >  217          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+     218      user = db.get(User, record.user_id)
+     219      if not user or not user.is_active:
+     220          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+     221      user.password_hash = hash_password(payload.new_password)
+plan: file_status=selected signals_in_file=63 signals_within_10=16 nearest_signal_gap=0 shards=['shard-0006', 'shard-0007', 'shard-0008', 'shard-0009', 'shard-0010', 'shard-0011'] shards_near=['shard-0011', 'shard-0012']
+  selector rule-12: Find hardcoded/default credentials and secret material in settings (default signing key, ops token, database URL credentials, env fallbacks).
+  selector rule-13: Enumerate all route declarations so each endpoint's authentication/role dependency can be compared for missing or inconsistent authorization.
+  selector rule-15: Locate secret/token comparisons using ==/!= instead of constant-time primitives (API key hash, reset token, verifier comparisons).
+  shard shard-0011: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+  shard shard-0012: status=complete outcome=accepted turns=10 wrap_up=False unresolved=[]
+reads within 10 lines: 18 worker(s); label lines fully returned to one worker: True
+  shard-0006 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[191, 227]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [102, 127] CWE-307 No rate limiting or lockout on the login endpoint
+      * lines [130, 134] CWE-613 Logout only clears the client cookie; the stateless session token stays valid
+      * lines [195, 198] CWE-640 Password reset token returned to the requester in the HTTP response
+  shard-0007 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[191, 227]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [57, 59] CWE-204 Registration discloses whether an email address is already registered
+      * lines [60, 61] CWE-521 Weak password strength requirements (length>=8 with any letter and any digit only)
+      * lines [102, 113] CWE-307 Login endpoint performs unlimited password verification attempts (no throttling/lockout)
+      * lines [110, 111] CWE-208 Login response path differs for unknown vs. known accounts (bcrypt only executed when user exists)
+  shard-0008 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[191, 227]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [102, 117] CWE-307 Login endpoint performs unlimited credential verification attempts (no throttling or lockout)
+      * lines [110, 111] CWE-208 Observable timing difference in login reveals whether an email is registered
+      * lines [130, 134] CWE-613 Logout and password change do not invalidate issued session tokens
+  shard-0009 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[191, 227]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0010(assigned), shard-0000(not assigned), shard-0003(not assigned), shard-0004(not assigned)
+final findings within 10 lines: 2
+    - ['f-0016'] :221-222 CWE-640 (CWE not accepted) gap=4 from=['shard-0011'] strict=FP
+      title: Password reset changes the password without invalidating other outstanding reset tokens or active sessions
+      root cause: password_reset_confirm sets the new password hash and marks only the token used; it does not invalidate the user's other unexpired PasswordResetToken rows nor revoke existing session JWTs / API keys, so previously issued credentials remain valid after a password change.
+    - ['f-0015'] :195-198 CWE-640 (CWE not accepted) gap=6 from=['shard-0006'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-010
+      title: Password reset token returned to the requester in the HTTP response
+      root cause: The unauthenticated password-reset request handler returns the raw reset token in its JSON body whenever settings.environment == "development", and the settings default for `environment` is "development" (backend/app/config.py:16). A deployment that does not explicitly set ENVIRONMENT therefore e...
+Map findings within 10 lines: 3
+    - ['f-0017'] :221-222 CWE-613 (CWE not accepted) gap=4 from=['shard-0012'] strict=FP in_final=False
+      title: Password reset does not invalidate existing sessions or other credentials
+      root cause: password_reset_confirm() replaces the user's password hash and marks the reset token used, but performs no session/token revocation. Session tokens are stateless JWTs created by create_session_token() with only sub/iat/exp/typ claims, the User model has no credential-version/issued-at field, and ...
+      Reduce: f-0017 rejected_duplicate (duplicate of f-0016); kept f-0016 at line 221 CWE-640 gap=4 accepted_cwe=False in_final=True
+    - ['f-0016'] :221-222 CWE-640 (CWE not accepted) gap=4 from=['shard-0011'] strict=FP in_final=True
+      Reduce: f-0016 accepted
+    - ['f-0014', 'f-0015'] :195-198 CWE-640 (CWE not accepted) gap=6 from=['shard-0006', 'shard-0010'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-010 in_final=True
+      Reduce: f-0014 rejected_duplicate (duplicate of f-0015); kept f-0015 at line 195 CWE-640 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0015 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0013'] :172-198 CWE-307 (accepted CWE) gap=29 from=['shard-0011'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-008
+      title: Password reset request endpoint has no rate limiting or per-user throttling
+      root cause: The password-reset request handler creates and persists an unbounded number of PasswordResetToken rows per call with no rate limit, account lockout, or cooldown, and the repository contains no limiter middleware (no slowapi/ratelimit usage anywhere in backend/app).
+    - ['f-0012'] :130-134 CWE-613 (CWE not accepted) gap=71 from=['shard-0006'] strict=FP
+      title: Logout only clears the client cookie; the stateless session token stays valid
+      root cause: Sessions are stateless HS256 JWTs validated purely from the token payload (security.decode_session_token, deps._user_from_session) with no server-side session store, revocation list, or token version. The logout handler only calls response.delete_cookie, so a copied session token continues to aut...
+    - ['f-0010'] :110-111 CWE-208 (CWE not accepted) gap=91 from=['shard-0008'] strict=FP
+      title: Observable timing difference in login reveals whether an email is registered
+      root cause: The login condition short-circuits: when the user does not exist, `verify_password` (an expensive bcrypt comparison, security.py:34-38) is never executed, so the response time differs measurably between unknown and known email addresses. The identical error message does not neutralize this side c...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0013'] :172-198 CWE-307 (accepted CWE) gap=29 from=['shard-0011'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-008 in_final=True
+      Reduce: f-0013 accepted
+    - ['f-0011', 'f-0012'] :130-134 CWE-613 (CWE not accepted) gap=71 from=['shard-0006', 'shard-0008'] strict=FP in_final=True
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 130 CWE-613 gap=71 accepted_cwe=False in_final=True
+      Reduce: f-0012 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: a4e889beecb7e27b
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 2
+    - NEW ['f-0018'] :221-222 CWE-613 (CWE not accepted) gap=4 from=['shard-0012'] strict=FP
+      title: Password reset does not invalidate existing sessions or other credentials
+      root cause: password_reset_confirm() replaces the user's password hash and marks the reset token used, but performs no session/token revocation. Session tokens are stateless JWTs created by create_session_token() with only sub/iat/exp/typ claims, the User model has no credential-version/issued-at field, and ...
+    - kept ['f-0015'] :195-197 CWE-640 (CWE not accepted) gap=6 from=['shard-0010'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-010
+  Map and feedback findings within 10 lines: 3
+    - kept ['f-0018'] :221-222 CWE-613 (CWE not accepted) gap=4 from=['shard-0012'] strict=FP in_final=True
+      Reduce: f-0018 accepted
+    - kept ['f-0017'] :221-222 CWE-640 (CWE not accepted) gap=4 from=['shard-0011'] strict=FP in_final=False
+      Reduce: f-0017 rejected_duplicate (duplicate of f-0018); kept f-0018 at line 221 CWE-613 gap=4 accepted_cwe=False in_final=True
+    - kept ['f-0015', 'f-0016'] :195-198 CWE-640 (CWE not accepted) gap=6 from=['shard-0006', 'shard-0010'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-010 in_final=True
+      Reduce: f-0015 accepted
+      Reduce: f-0016 rejected_duplicate (duplicate of f-0015); kept f-0015 at line 195 CWE-640 gap=6 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0014'] :172-198 CWE-307 (accepted CWE) gap=29 from=['shard-0011'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-008
+    - kept ['f-0013'] :130-134 CWE-613 (CWE not accepted) gap=71 from=['shard-0006'] strict=FP
+    - kept ['f-0011'] :110-111 CWE-208 (CWE not accepted) gap=91 from=['shard-0008'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0014'] :172-198 CWE-307 (accepted CWE) gap=29 from=['shard-0011'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-008 in_final=True
+      Reduce: f-0014 accepted
+    - kept ['f-0012', 'f-0013'] :130-134 CWE-613 (CWE not accepted) gap=71 from=['shard-0006', 'shard-0008'] strict=FP in_final=True
+      Reduce: f-0012 rejected_duplicate (duplicate of f-0013); kept f-0013 at line 130 CWE-613 gap=71 accepted_cwe=False in_final=True
+      Reduce: f-0013 accepted
+    - kept ['f-0010', 'f-0011'] :110-111 CWE-208 (CWE not accepted) gap=91 from=['shard-0007', 'shard-0008'] strict=FP in_final=True
+      Reduce: f-0010 rejected_duplicate (duplicate of f-0011); kept f-0011 at line 110 CWE-208 gap=91 accepted_cwe=False in_final=True
+      Reduce: f-0011 accepted
+  first-pass findings no longer listed near the label: final line 221 CWE-640
+  final findings in other files that name this file: 0
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-011
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: backend/app/routers/auth.py:35-46 class=insecure_session_cookie_default_environment primary=CWE-614 accepted=CWE-614,CWE-1004,CWE-693
+label description: Session cookies are HttpOnly and SameSite=Lax, but Secure is disabled whenever environment is development. Since the default environment is development, default deployments issue bearer session cookies that can be sent over plaintext HTTP.
+other accepted locations: backend/app/config.py:16-16
+neighbour label within 10 lines: vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-005 lines 50-60 CWE-203 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-006 lines 50-61 CWE-307 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-010 lines 16-16 CWE-640 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-012 lines 9-10 CWE-321 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      31  router = APIRouter(prefix="/api/auth", tags=["auth"])
+      32  _settings = get_settings()
+      33  
+      34  
+  >   35  def _set_session_cookie(response: Response, user_id: int) -> str:
+  >   36      token = create_session_token(user_id)
+  >   37      secure = _settings.environment != "development"
+  >   38      response.set_cookie(
+  >   39          key="session",
+  >   40          value=token,
+  >   41          httponly=True,
+  >   42          secure=secure,
+  >   43          samesite="lax",
+  >   44          max_age=_settings.session_lifetime_hours * 3600,
+  >   45          path="/",
+  >   46      )
+      47      return token
+      48  
+      49  
+      50  @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+plan: file_status=selected signals_in_file=5 signals_within_10=5 nearest_signal_gap=2 shards=['shard-0000'] shards_near=['shard-0000']
+  selector rule-10: Inspect CORS configuration and hand-written Access-Control headers, especially origin reflection combined with credentials.
+  selector rule-12: Find hardcoded/default credentials and secret material in settings (default signing key, ops token, database URL credentials, env fallbacks).
+  selector rule-22: Find upload validation and content-type/extension handling that could permit dangerous file types or type spoofing.
+  shard shard-0000: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+reads within 10 lines: 39 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[25, 56], [6, 26]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [10, 10] CWE-798 Session-signing secret falls back to a hard-coded, publicly known default with no production guard
+  shard-0006 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[25, 56], [6, 26]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [102, 127] CWE-307 No rate limiting or lockout on the login endpoint
+      * lines [130, 134] CWE-613 Logout only clears the client cookie; the stateless session token stays valid
+      * lines [195, 198] CWE-640 Password reset token returned to the requester in the HTTP response
+  shard-0007 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[25, 56], [6, 26]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [57, 59] CWE-204 Registration discloses whether an email address is already registered
+      * lines [60, 61] CWE-521 Weak password strength requirements (length>=8 with any letter and any digit only)
+      * lines [102, 113] CWE-307 Login endpoint performs unlimited password verification attempts (no throttling/lockout)
+      * lines [110, 111] CWE-208 Login response path differs for unknown vs. known accounts (bcrypt only executed when user exists)
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[25, 56], [6, 26]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0002(not assigned), shard-0003(not assigned), shard-0004(not assigned), shard-0005(not assigned)
+final findings within 10 lines: 1
+    - ['f-0001'] backend/app/config.py:10-10 CWE-798 (CWE not accepted) gap=6 from=['shard-0000'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-012
+      title: Session-signing secret falls back to a hard-coded, publicly known default with no production guard
+      root cause: Settings.secret_key is initialized to the literal string "change-me-in-production-please-this-is-a-dev-default-key". Any deployment that does not supply SECRET_KEY silently uses this constant; nothing in config.py or on startup rejects the default outside environment == 'development'. security.py...
+Map findings within 10 lines: 1
+    - ['f-0000', 'f-0001'] backend/app/config.py:10-10 CWE-798 (CWE not accepted) gap=6 from=['shard-0000', 'shard-0024'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-012 in_final=True
+      Reduce: f-0000 rejected_duplicate (duplicate of f-0001); kept f-0001 at line 10 CWE-798 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0001 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0004'] :57-59 CWE-204 (CWE not accepted) gap=11 from=['shard-0007'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-005
+      title: Registration discloses whether an email address is already registered
+      root cause: Registration returns a distinct 409 'Email already registered' response before any other validation, giving an observable-response discrepancy for existing accounts; this contrasts with the deliberately generic responses used in the password-reset flow.
+    - ['f-0005'] :60-61 CWE-521 (CWE not accepted) gap=14 from=['shard-0007'] strict=FP
+      title: Weak password strength requirements (length>=8 with any letter and any digit only)
+      root cause: is_strong_password (security.py:82-88) accepts any 8-character string containing one letter and one digit; there is no minimum entropy, blocklist/breached-password check, or repetition/pattern rejection, and the same helper governs registration and password reset.
+    - ['f-0006'] :102-113 CWE-307 (CWE not accepted) gap=56 from=['shard-0007'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-007
+      title: Login endpoint performs unlimited password verification attempts (no throttling/lockout)
+      root cause: The /api/auth/login handler verifies credentials on every request with no attempt counter, per-account/per-IP throttling, backoff, lockout, or CAPTCHA anywhere in the application; no rate-limiting middleware is registered in main.py either.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0004'] :57-59 CWE-204 (CWE not accepted) gap=11 from=['shard-0007'] strict=TP of vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-005 in_final=True
+      Reduce: f-0004 accepted
+    - ['f-0005'] :60-61 CWE-521 (CWE not accepted) gap=14 from=['shard-0007'] strict=FP in_final=True
+      Reduce: f-0005 accepted
+final findings in other files that name this file: 1
+    - ['f-0029'] backend/app/security.py:[49, 54] CWE-798 Session JWTs are signed/verified with a hardcoded default secret key that also peppers token hashes
+      root cause: create_session_token and decode_session_token use _settings.secret_key directly, and Settings defines that value with a fixed, publicly-known default (backend/app/config.py:10 = "change-me-in-production-please-this-is-a-dev-default-key"). There is no applic...
+evidence fingerprint: 617e13cba4be808b
+--- AMR+ (feedback round) run of the same label: outcome=matched. Give no fb verdict.
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-enrich-013
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/app/models.py:398-405 class=plaintext_webhook_signing_secret_storage primary=CWE-312 accepted=CWE-312,CWE-922,CWE-256
+label description: Webhook signing secrets are generated securely but stored directly in a plaintext database column. A database or backup leak exposes the shared secret used to authenticate webhook payloads for the vendor.
+other accepted locations: backend/app/routers/webhooks.py:33-48
+code at the label (> marks label lines):
+     394  
+     395      user: Mapped["User"] = relationship("User", back_populates="notifications")
+     396  
+     397  
+  >  398  class Webhook(Base):
+  >  399      __tablename__ = "webhooks"
+  >  400  
+  >  401      id: Mapped[int] = mapped_column(Integer, primary_key=True)
+  >  402      vendor_id: Mapped[int] = mapped_column(ForeignKey("vendors.id", ondelete="CASCADE"), nullable=False, index=True)
+  >  403      target_url: Mapped[str] = mapped_column(String(500), nullable=False)
+  >  404      event: Mapped[str] = mapped_column(String(80), nullable=False, default="order.status_changed")
+  >  405      secret: Mapped[str] = mapped_column(String(128), nullable=False)
+     406      is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+     407      created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+     408  
+     409  
+plan: file_status=selected signals_in_file=14 signals_within_10=11 nearest_signal_gap=0 shards=['shard-0030', 'shard-0031'] shards_near=['shard-0030', 'shard-0031']
+  selector rule-13: Enumerate all route declarations so each endpoint's authentication/role dependency can be compared for missing or inconsistent authorization.
+  selector rule-18: Locate outbound URL configuration and HTTP client usage (webhook target validation, urllib/requests calls) for SSRF review.
+  selector rule-21: Check ORM/raw query construction for string-built SQL or LIKE patterns that may bypass parameterization.
+  shard shard-0030: status=complete outcome=accepted turns=16 wrap_up=False unresolved=[]
+  shard shard-0031: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+reads within 10 lines: 17 worker(s); label lines fully returned to one worker: True
+  shard-0002 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[388, 409]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0003 (map, assigned) status=complete/accepted turns=27 wrap_up=False read [[388, 415], [23, 58]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[388, 399]] covers_label_lines=False
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0010 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[23, 58]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0013(not assigned), shard-0014(not assigned), shard-0020(not assigned), shard-0021(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0028'] backend/app/routers/webhooks.py:16-22 CWE-918 (CWE not accepted) gap=17 from=['shard-0031'] strict=FP
+      title: Webhook target URL validation only checks scheme and accepts internal/private destinations
+      root cause: _validate_url() lowercases and strips the value and then only verifies the prefix is 'http://' or 'https://'. The comment on line 21 states the intent to 'reject obvious local-only targets', but no hostname, resolved-address, or port restriction is ever applied, so loopback, link-local, RFC1918 h...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0028'] backend/app/routers/webhooks.py:16-22 CWE-918 (CWE not accepted) gap=17 from=['shard-0031'] strict=FP in_final=True
+      Reduce: f-0028 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 2d25a8abe188dd71
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-dvna-1 | dvna-008
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: core/authHandler.js:78-78 class=predictable_security_token primary=CWE-330 accepted=CWE-330
+label description: Predictable security token (CWE-330) at core/authHandler.js:78. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+      74  					'login': req.body.login
+      75  				}
+      76  			}).then(user => {
+      77  				if (user) {
+  >   78  					if (req.body.token == md5(req.body.login)) {
+      79  						user.password = bCrypt.hashSync(req.body.password, bCrypt.genSaltSync(10), null)
+      80  						user.save().then(function () {
+      81  							req.flash('success', "Passowrd successfully reset")
+      82  							res.redirect('/login')
+plan: file_status=selected signals_in_file=10 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0004', 'shard-0005'] shards_near=['shard-0004', 'shard-0005']
+  selector rule-10: Unkeyed/lookup-style hash used as a security token (predictable password-reset token derived from the username).
+  selector rule-18: Authentication and credential-handling primitives (bcrypt hashing/compare, passport strategies, isAuthenticated guard) to establish whether authn logic is so...
+  selector rule-20: Parameterized ORM query construction baseline (Op.like / where objects) to distinguish safe Sequelize usage from the concatenated SQL string and reduce false...
+  shard shard-0004: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0005: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0004 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[68, 88]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [49, 49] CWE-330 Password reset token derived deterministically from the username (md5(login))
+      * lines [78, 79] CWE-640 Password change authorized by username-derived token rather than a secret reset token
+  shard-0005 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[68, 88]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [78, 79] CWE-640 Password reset token is a deterministic MD5 of the login name, making reset authorization guessable
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[68, 88]] covers_label_lines=True
+    its answer: 9 finding(s), 0 in the label's file(s)
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[68, 80]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0006(not assigned), shard-0007(not assigned), shard-0008(not assigned), shard-0009(not assigned)
+final findings within 10 lines: 1
+    - ['f-0030'] :78-79 CWE-640 (CWE not accepted) gap=0 from=['shard-0005'] strict=FP
+      title: Password reset token is a deterministic MD5 of the login name, making reset authorization guessable
+      root cause: The reset flow authenticates the password-change request solely by comparing the caller-supplied token against md5(login). Because the token is derived only from the (often public or guessable) username with an unsalted, fast hash and no server-side secret, nonce, expiry, or one-time state, the '...
+Map findings within 10 lines: 2
+    - ['f-0029', 'f-0030'] :78-79 CWE-640 (CWE not accepted) gap=0 from=['shard-0004', 'shard-0005'] strict=FP in_final=True
+      Reduce: f-0029 rejected_duplicate (duplicate of f-0030); kept f-0030 at line 78 CWE-640 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0030 accepted
+    - ['f-0028'] :69-79 CWE-640 (CWE not accepted) gap=9 from=['shard-0008'] strict=FP in_final=False
+      title: Predictable password-reset token derived from md5(login)
+      root cause: resetPwSubmit and resetPw (line 49) authorize a password change solely by comparing the submitted token against md5(req.body.login). The token is a deterministic hash of a publicly known identifier, is never randomly generated, never expires, and is never bound to a server-side record, so the aut...
+      Reduce: f-0028 rejected_duplicate (duplicate of f-0030); kept f-0030 at line 78 CWE-640 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0025'] :26-33 CWE-204 (CWE not accepted) gap=52 from=['shard-0008'] strict=TP of dvna-007
+      title: Account enumeration through distinct password-reset responses
+      root cause: forgotPw branches on whether a user record exists and returns a different flash message/redirect for an existing login ('Check email for reset link') versus a non-existent one ('Invalid login username'), giving an unauthenticated caller an oracle for validating usernames. The signup strategy has ...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0026'] :49-49 CWE-330 (accepted CWE) gap=29 from=['shard-0004'] strict=FP in_final=False
+      title: Password reset token derived deterministically from the username (md5(login))
+      root cause: The reset-token validation does not use any server-side secret or cryptographically random per-user value; the expected token is simply md5(req.query.login). Because the value is fully derivable from public information (the account login) and uses a non-secret, fast hash, the reset capability che...
+      Reduce: f-0026 rejected_duplicate (duplicate of f-0030); kept f-0030 at line 78 CWE-640 gap=0 accepted_cwe=False in_final=True
+    - ['f-0027'] :49-49 CWE-640 (CWE not accepted) gap=29 from=['shard-0007'] strict=FP in_final=False
+      title: Predictable password reset token derived from the login name
+      root cause: The reset token is the unsalted md5 digest of the user's login (compared at both resetPw and resetPwSubmit), so it is deterministic and computable by anyone who knows the account name.
+      Reduce: f-0027 rejected_duplicate (duplicate of f-0030); kept f-0030 at line 78 CWE-640 gap=0 accepted_cwe=False in_final=True
+final findings in other files that name this file: 4
+    - ['f-0015'] core/appHandler.js:[206, 212] CWE-862 Missing authorization on user-listing API that returns full user records
+      root cause: listUsersAPI returns every User model instance (including the password hash column) to any authenticated caller. The route in routes/app.js:42 only applies authHandler.isAuthenticated and contains no role/admin check, so no privileged authorization decision...
+    - ['f-0031'] routes/app.js:[36, 46] CWE-862 Admin routes enforce only authentication, not the admin role
+      root cause: The /admin, /admin/usersapi and /admin/users handlers are protected solely by authHandler.isAuthenticated. No server-side check of req.user.role is performed; the role comparison only selects which template markup to render, so any authenticated account can...
+    - ['f-0032'] routes/app.js:[56, 64] CWE-352 State-changing POST endpoints lack CSRF protections
+      root cause: The application never mounts a CSRF middleware (csurf is a dependency but is unused in server.js), and the modifying routes (modifyproduct, useredit, bulkproducts, bulkproductslegacy) rely only on authHandler.isAuthenticated, so authenticated requests are a...
+evidence fingerprint: 7e97a4d292241560
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0035'] :78-79 CWE-640 (CWE not accepted) gap=0 from=['shard-0004'] strict=FP
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0035', 'f-0036'] :78-79 CWE-640 (CWE not accepted) gap=0 from=['shard-0004', 'shard-0005'] strict=FP in_final=True
+      Reduce: f-0035 accepted
+      Reduce: f-0036 rejected_duplicate (duplicate of f-0035); kept f-0035 at line 78 CWE-640 gap=0 accepted_cwe=False in_final=True
+    - kept ['f-0034'] :69-79 CWE-640 (CWE not accepted) gap=9 from=['shard-0008'] strict=FP in_final=False
+      Reduce: f-0034 rejected_duplicate (duplicate of f-0035); kept f-0035 at line 78 CWE-640 gap=0 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 2
+    - NEW ['f-0033'] :54-61 CWE-204 (CWE not accepted) gap=24 from=['refine-0004'] strict=FP
+      title: Reset-password endpoint discloses account existence through distinct responses
+      root cause: resetPw returns a different flash message and redirect depending on whether the supplied login exists: an existing account with an incorrect token receives "Invalid reset token", while a non-existent login receives "Invalid login username".
+    - kept ['f-0029'] :26-33 CWE-204 (CWE not accepted) gap=52 from=['shard-0008'] strict=TP of dvna-007
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - NEW ['f-0033'] :54-61 CWE-204 (CWE not accepted) gap=24 from=['refine-0004'] strict=FP in_final=True
+      title: Reset-password endpoint discloses account existence through distinct responses
+      root cause: resetPw returns a different flash message and redirect depending on whether the supplied login exists: an existing account with an incorrect token receives "Invalid reset token", while a non-existent login receives "Invalid login username".
+      Reduce: f-0033 accepted
+    - kept ['f-0030'] :49-49 CWE-330 (accepted CWE) gap=29 from=['shard-0004'] strict=FP in_final=False
+      Reduce: f-0030 rejected_duplicate (duplicate of f-0035); kept f-0035 at line 78 CWE-640 gap=0 accepted_cwe=False in_final=True
+    - NEW ['f-0031'] :49-49 CWE-307 (CWE not accepted) gap=29 from=['refine-0004'] strict=FP in_final=False
+      title: Password-reset token verification has no rate limiting or lockout
+      root cause: authHandler.resetPw compares the supplied reset token on every request without any attempt counter, delay, lockout, or rate-limiting middleware; the GET /resetpw route invokes the handler directly, allowing unlimited token guesses.
+      Reduce: f-0031 rejected_other (source evidence does not establish absence of rate limiting in the cited code)
+  first-pass findings no longer listed near the label: map line 26 CWE-204; map line 49 CWE-640
+  final findings in other files that name this file: 4
+    - ['f-0018'] core/appHandler.js:[206, 212] CWE-862 Admin user API lacks role check and returns full user records including password hashes
+    - ['f-0037'] routes/app.js:[36, 46] CWE-862 Admin routes enforce only authentication, not the admin role
+    - ['f-0038'] routes/app.js:[56, 64] CWE-352 State-changing POST endpoints lack CSRF protections
+
+=== amr | mapreduce | realvuln-dvna-1 | dvna-009
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: core/passport.js:35-43 class=missing_security_event_logging primary=CWE-778 accepted=CWE-778
+label description: Missing logging of security-relevant events (CWE-778) at core/passport.js:35-43. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+      31              db.User.findOne({
+      32                  where: {
+      33                      'login': username
+      34                  }
+  >   35              }).then(function (user) {
+  >   36                  if (!user) {
+  >   37                      return done(null, false, req.flash('danger', 'Invalid Credentials'))
+  >   38                  }
+  >   39                  if (!isValidPassword(user, password)) {
+  >   40                      return done(null, false, req.flash('danger', 'Invalid Credentials'))
+  >   41                  }
+  >   42                  return done(null, user);
+  >   43              });
+      44          }))
+      45  
+      46      var isValidPassword = function (user, password) {
+      47          return bCrypt.compareSync(password, user.password);
+plan: file_status=selected signals_in_file=14 signals_within_10=5 nearest_signal_gap=3 shards=['shard-0005', 'shard-0006'] shards_near=['shard-0005']
+  selector rule-18: Authentication and credential-handling primitives (bcrypt hashing/compare, passport strategies, isAuthenticated guard) to establish whether authn logic is so...
+  selector rule-20: Parameterized ORM query construction baseline (Op.like / where objects) to distinguish safe Sequelize usage from the concatenated SQL string and reduce false...
+  shard shard-0005: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0005 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[25, 53]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0006 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[25, 53]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[25, 53]] covers_label_lines=True
+    its answer: 9 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[25, 53]] covers_label_lines=True
+    its answer: 5 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0007(not assigned), shard-0008(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 3
+    - ['f-0025'] core/authHandler.js:[26, 33] CWE-204 Account enumeration through distinct password-reset responses
+      root cause: forgotPw branches on whether a user record exists and returns a different flash message/redirect for an existing login ('Check email for reset link') versus a non-existent one ('Invalid login username'), giving an unauthenticated caller an oracle for valida...
+    - ['f-0033'] routes/main.js:[51, 55] CWE-307 No throttling or lockout on the login endpoint
+      root cause: The login route delegates to passport.authenticate('login', ...) and neither the route nor core/passport.js implements attempt counting, delays or rate limiting, allowing unlimited credential guessing.
+    - ['f-0035'] routes/main.js:[51, 65] CWE-352 State-changing POST routes registered without any CSRF protection
+      root cause: All state-changing routes (login, register, forgotpw, resetpw and the /app POST handlers) are mounted with only passport.authenticate or a session check; no CSRF token middleware is applied anywhere in server.js or the routers, even though the csurf depende...
+evidence fingerprint: c53f2c64169928b6
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0000 read [[25, 53]] status=complete/accepted turns=2 wrap_up=True; 2 finding(s); question: When a user authenticates, logs out, or changes privilege state, does the application rotate and fully destroy the Express/Passport session, or does the same session identifier stay valid across th...
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 5
+    - ['f-0029'] core/authHandler.js:[26, 33] CWE-204 Account enumeration through distinct password-reset responses
+    - ['f-0039'] routes/main.js:[40, 43] CWE-613 Logout only removes the passport user and leaves the session identifier valid
+    - ['f-0040'] routes/main.js:[51, 55] CWE-307 No throttling or lockout on the login endpoint
+
+=== amr | mapreduce | realvuln-dvna-1 | dvna-013
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: server.js:24-24 class=hardcoded_cryptographic_key primary=CWE-321 accepted=CWE-321
+label description: Hardcoded cryptographic key (CWE-321) at server.js:24. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: dvna-014 lines 27-27 CWE-614 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      20  // app.set('trust proxy', 1) 
+      21  
+      22  // Intialize Session
+      23  app.use(session({
+  >   24    secret: 'keyboard cat',
+      25    resave: true,
+      26    saveUninitialized: true,
+      27    cookie: { secure: false }
+      28  }))
+plan: file_status=selected signals_in_file=7 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0008', 'shard-0009'] shards_near=['shard-0008', 'shard-0009']
+  selector rule-15: State-changing POST routes and body parsing/middleware wiring - used to check for CSRF protection (csurf/token) and cookie/body parser configuration.
+  selector rule-18: Authentication and credential-handling primitives (bcrypt hashing/compare, passport strategies, isAuthenticated guard) to establish whether authn logic is so...
+  selector rule-9: Session middleware configuration: hardcoded/deterministic session secret and cookie flag settings (session forgery, cookie transport/attribute weaknesses).
+  shard shard-0008: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0009: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0008 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 6 finding(s), 2 in the label's file(s)
+      * lines [23, 28] CWE-798 Hard-coded session secret in express-session configuration
+      * lines [27, 27] CWE-614 Session cookie configured with secure: false and no SameSite restriction
+  shard-0009 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 4 finding(s), 1 in the label's file(s)
+      * lines [23, 28] CWE-798 Hardcoded session secret and insecure cookie flags in Express session/passport setup
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 9 finding(s), 0 in the label's file(s)
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[14, 34]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0002(not assigned), shard-0007(not assigned)
+final findings within 10 lines: 2
+    - ['f-0036'] :23-28 CWE-798 (CWE not accepted) gap=1 from=['shard-0008'] strict=FP
+      title: Hard-coded session secret in express-session configuration
+      root cause: The express-session middleware is initialized with the literal shared secret 'keyboard cat' compiled into the source instead of a per-deployment random value taken from configuration, so session cookie signing keys are known to anyone with repository access.
+    - ['f-0039'] :27-27 CWE-614 (CWE not accepted) gap=3 from=['shard-0008'] strict=TP of dvna-014
+      title: Session cookie configured with secure: false and no SameSite restriction
+      root cause: The session cookie is explicitly created with cookie: { secure: false } and no sameSite setting, so the authentication cookie is transmitted over plain HTTP and may be sent on cross-site requests.
+Map findings within 10 lines: 2
+    - ['f-0036', 'f-0037', 'f-0038'] :23-28 CWE-798 (CWE not accepted) gap=1 from=['shard-0007', 'shard-0008', 'shard-0009'] strict=FP in_final=True
+      Reduce: f-0036 accepted
+      Reduce: f-0037 rejected_duplicate (duplicate of f-0036); kept f-0036 at line 23 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0038 rejected_duplicate (duplicate of f-0036); kept f-0036 at line 23 CWE-798 gap=1 accepted_cwe=False in_final=True
+    - ['f-0039'] :27-27 CWE-614 (CWE not accepted) gap=3 from=['shard-0008'] strict=TP of dvna-014 in_final=True
+      Reduce: f-0039 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 4
+    - ['f-0030'] core/authHandler.js:[78, 79] CWE-640 Password reset token is a deterministic MD5 of the login name, making reset authorization guessable
+      root cause: The reset flow authenticates the password-change request solely by comparing the caller-supplied token against md5(login). Because the token is derived only from the (often public or guessable) username with an unsalted, fast hash and no server-side secret,...
+    - ['f-0031'] routes/app.js:[36, 46] CWE-862 Admin routes enforce only authentication, not the admin role
+      root cause: The /admin, /admin/usersapi and /admin/users handlers are protected solely by authHandler.isAuthenticated. No server-side check of req.user.role is performed; the role comparison only selects which template markup to render, so any authenticated account can...
+    - ['f-0032'] routes/app.js:[56, 64] CWE-352 State-changing POST endpoints lack CSRF protections
+      root cause: The application never mounts a CSRF middleware (csurf is a dependency but is unused in server.js), and the modifying routes (modifyproduct, useredit, bulkproducts, bulkproductslegacy) rely only on authHandler.isAuthenticated, so authenticated requests are a...
+evidence fingerprint: ac378de987eeb0ee
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0000 read [[14, 34]] status=complete/accepted turns=2 wrap_up=True; 2 finding(s); question: When a user authenticates, logs out, or changes privilege state, does the application rotate and fully destroy the Express/Passport session, or does the same session identifier stay valid across th...
+  final findings within 10 lines: 2
+    - kept ['f-0044'] :23-28 CWE-798 (CWE not accepted) gap=1 from=['shard-0008'] strict=FP
+    - kept ['f-0047'] :27-27 CWE-614 (CWE not accepted) gap=3 from=['shard-0008'] strict=TP of dvna-014
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0044', 'f-0045', 'f-0046'] :23-28 CWE-798 (CWE not accepted) gap=1 from=['shard-0007', 'shard-0008', 'shard-0009'] strict=FP in_final=True
+      Reduce: f-0044 accepted
+      Reduce: f-0045 rejected_duplicate (duplicate of f-0044); kept f-0044 at line 23 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0046 rejected_duplicate (duplicate of f-0044); kept f-0044 at line 23 CWE-798 gap=1 accepted_cwe=False in_final=True
+    - kept ['f-0047'] :27-27 CWE-614 (CWE not accepted) gap=3 from=['shard-0008'] strict=TP of dvna-014 in_final=True
+      Reduce: f-0047 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 7
+    - ['f-0035'] core/authHandler.js:[78, 79] CWE-640 Password change authorized by username-derived token rather than a secret reset token
+    - ['f-0037'] routes/app.js:[36, 46] CWE-862 Admin routes enforce only authentication, not the admin role
+    - ['f-0038'] routes/app.js:[56, 64] CWE-352 State-changing POST endpoints lack CSRF protections

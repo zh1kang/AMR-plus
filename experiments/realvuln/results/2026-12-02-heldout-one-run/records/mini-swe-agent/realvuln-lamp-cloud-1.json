@@ -1,0 +1,139 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "/HOME/amrpp-runs/heldout/pooled/runs/mini-swe-agent/realvuln-lamp-cloud-1/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"lamp-base/lamp-base-biz/src/main/resources/mapper_base/ext/user/BaseEmployeeMapper.xml\",\n    \"start_line\": 62,\n    \"end_line\": 62,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection: user id concatenated into SQL with ${} instead of #{}\",\n    \"evidence\": \"The listEmployeeByUserId statement uses `where utr.user_id = ${userId}`, which performs raw string substitution of the value into the SQL text instead of using a bound parameter (`#{userId}`) as every other statement in the repository does.\"\n  },\n  {\n    \"file\": \"lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/msg/service/impl/ExtendNoticeServiceImpl.java\",\n    \"start_line\": 60,\n    \"end_line\": 62,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Missing ownership check when deleting notifications (IDOR)\",\n    \"evidence\": \"deleteMyNotice() receives attacker-supplied noticeIds and calls `superManager.removeByIds(noticeIds)` without filtering on the current employee, unlike mark() in the same class which adds `.eq(ExtendNotice::getRecipientId, employeeId)`. Any user can therefore delete other users' notifications.\"\n  },\n  {\n    \"file\": \"lamp-system/lamp-system-biz/src/main/java/top/tangyh/lamp/system/service/tenant/impl/DefUserServiceImpl.java\",\n    \"start_line\": 280,\n    \"end_line\": 289,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Profile update uses id from request body without verifying it belongs to the caller\",\n    \"evidence\": \"updateBaseInfo() loads and updates `data.getId()` from the request body (`getById(data.getId())`, `superManager.updateById(defUser)`) with no comparison against `ContextUtil.getUserId()`, while the sibling methods updatePassword/updateMobile/updateEmail do enforce `ContextUtil.getUserId()`.\"\n  },\n  {\n    \"file\": \"lamp-oauth/lamp-oauth-biz/src/main/java/top/tangyh/lamp/oauth/granter/AbstractTokenGranter.java\",\n    \"start_line\": 461,\n    \"end_line\": 492,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Cross-tenant context switch without membership validation\",\n    \"evidence\": \"switchOrg() takes an arbitrary orgId, resolves it with `baseOrgService.getByIdCache(orgId)` and writes that company/dept into the new token session via updateOrgInfo()/buildResult(); the caller's membership in that org is never checked, so any authenticated user can assume another tenant's company/dept context.\"\n  },\n  {\n    \"file\": \"lamp-base/lamp-base-controller/src/main/java/top/tangyh/lamp/file/controller/FileChunkController.java\",\n    \"start_line\": 73,\n    \"end_line\": 77,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in chunk check: client-controlled name joined to server path\",\n    \"evidence\": \"chunkCheck() builds the target path as `Paths.get(uploadFolder, info.getName(), String.valueOf(info.getChunkIndex()))` where `info.getName()` comes straight from the request body (FileChunkCheckDTO), allowing directory traversal outside the upload directory when checking file existence/size.\"\n  },\n  {\n    \"file\": \"lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/file/strategy/impl/AbstractFileChunkStrategy.java\",\n    \"start_line\": 106,\n    \"end_line\": 113,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal when merging chunks: merge filename/folder derived from unvalidated request fields\",\n    \"evidence\": \"chunksMerge(info, filename) uses `String folder = info.getName()` and `Paths.get(path, folder)` (and the caller builds `info.getName() + \\\".\\\" + info.getExt()` as the output file name), so client-supplied name/ext escape the storage root when the merged file is created.\"\n  },\n  {\n    \"file\": \"lamp-public/lamp-common-config/src/main/java/top/tangyh/lamp/common/config/ActuatorSecurityConfig.java\",\n    \"start_line\": 32,\n    \"end_line\": 35,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded actuator administrator credentials in source code\",\n    \"evidence\": \"An in-memory actuator user is created with the literal password `passwordEncoder.encode(\\\"Secure@2025\\\")` for username \\\"actuator-admin\\\"; because this filter chain guards `/actuator/**` (exposed with `include: '*'`), the well-known credential grants full actuator access.\"\n  },\n  {\n    \"file\": \"lamp-base/lamp-base-controller/src/main/java/top/tangyh/lamp/msg/ws/MsgEndpoint.java\",\n    \"start_line\": 87,\n    \"end_line\": 93,\n    \"cwe\": \"CWE-306\",\n    \"title\": \"Unauthenticated WebSocket endpoint trusts client-supplied principal as identity\",\n    \"evidence\": \"The endpoint is mapped under the token/tenant-exempt path `/anno/myMsg/{principal}` and onMsg() sets `ContextUtil.setEmployeeId(principal)` directly from the URL path before querying notices for that employee id, so anyone can connect anonymously and read another employee's messages.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 505
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1796183841,
+      "seconds": 505,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 96,
+    "requests_without_usage": 0,
+    "prompt_tokens": 11521414,
+    "completion_tokens": 31656,
+    "cached_tokens": 11290784,
+    "reasoning_tokens": 17187,
+    "cost_usd": 0.079562,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 505,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "lamp-base/lamp-base-biz/src/main/resources/mapper_base/ext/user/BaseEmployeeMapper.xml",
+      "start_line": 62,
+      "end_line": 62,
+      "cwe": "CWE-89",
+      "title": "SQL injection: user id concatenated into SQL with ${} instead of #{}",
+      "evidence": "The listEmployeeByUserId statement uses `where utr.user_id = ${userId}`, which performs raw string substitution of the value into the SQL text instead of using a bound parameter (`#{userId}`) as every other statement in the repository does."
+    },
+    {
+      "file": "lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/msg/service/impl/ExtendNoticeServiceImpl.java",
+      "start_line": 60,
+      "end_line": 62,
+      "cwe": "CWE-639",
+      "title": "Missing ownership check when deleting notifications (IDOR)",
+      "evidence": "deleteMyNotice() receives attacker-supplied noticeIds and calls `superManager.removeByIds(noticeIds)` without filtering on the current employee, unlike mark() in the same class which adds `.eq(ExtendNotice::getRecipientId, employeeId)`. Any user can therefore delete other users' notifications."
+    },
+    {
+      "file": "lamp-system/lamp-system-biz/src/main/java/top/tangyh/lamp/system/service/tenant/impl/DefUserServiceImpl.java",
+      "start_line": 280,
+      "end_line": 289,
+      "cwe": "CWE-639",
+      "title": "Profile update uses id from request body without verifying it belongs to the caller",
+      "evidence": "updateBaseInfo() loads and updates `data.getId()` from the request body (`getById(data.getId())`, `superManager.updateById(defUser)`) with no comparison against `ContextUtil.getUserId()`, while the sibling methods updatePassword/updateMobile/updateEmail do enforce `ContextUtil.getUserId()`."
+    },
+    {
+      "file": "lamp-oauth/lamp-oauth-biz/src/main/java/top/tangyh/lamp/oauth/granter/AbstractTokenGranter.java",
+      "start_line": 461,
+      "end_line": 492,
+      "cwe": "CWE-639",
+      "title": "Cross-tenant context switch without membership validation",
+      "evidence": "switchOrg() takes an arbitrary orgId, resolves it with `baseOrgService.getByIdCache(orgId)` and writes that company/dept into the new token session via updateOrgInfo()/buildResult(); the caller's membership in that org is never checked, so any authenticated user can assume another tenant's company/dept context."
+    },
+    {
+      "file": "lamp-base/lamp-base-controller/src/main/java/top/tangyh/lamp/file/controller/FileChunkController.java",
+      "start_line": 73,
+      "end_line": 77,
+      "cwe": "CWE-22",
+      "title": "Path traversal in chunk check: client-controlled name joined to server path",
+      "evidence": "chunkCheck() builds the target path as `Paths.get(uploadFolder, info.getName(), String.valueOf(info.getChunkIndex()))` where `info.getName()` comes straight from the request body (FileChunkCheckDTO), allowing directory traversal outside the upload directory when checking file existence/size."
+    },
+    {
+      "file": "lamp-base/lamp-base-biz/src/main/java/top/tangyh/lamp/file/strategy/impl/AbstractFileChunkStrategy.java",
+      "start_line": 106,
+      "end_line": 113,
+      "cwe": "CWE-22",
+      "title": "Path traversal when merging chunks: merge filename/folder derived from unvalidated request fields",
+      "evidence": "chunksMerge(info, filename) uses `String folder = info.getName()` and `Paths.get(path, folder)` (and the caller builds `info.getName() + \".\" + info.getExt()` as the output file name), so client-supplied name/ext escape the storage root when the merged file is created."
+    },
+    {
+      "file": "lamp-public/lamp-common-config/src/main/java/top/tangyh/lamp/common/config/ActuatorSecurityConfig.java",
+      "start_line": 32,
+      "end_line": 35,
+      "cwe": "CWE-798",
+      "title": "Hardcoded actuator administrator credentials in source code",
+      "evidence": "An in-memory actuator user is created with the literal password `passwordEncoder.encode(\"Secure@2025\")` for username \"actuator-admin\"; because this filter chain guards `/actuator/**` (exposed with `include: '*'`), the well-known credential grants full actuator access."
+    },
+    {
+      "file": "lamp-base/lamp-base-controller/src/main/java/top/tangyh/lamp/msg/ws/MsgEndpoint.java",
+      "start_line": 87,
+      "end_line": 93,
+      "cwe": "CWE-306",
+      "title": "Unauthenticated WebSocket endpoint trusts client-supplied principal as identity",
+      "evidence": "The endpoint is mapped under the token/tenant-exempt path `/anno/myMsg/{principal}` and onMsg() sets `ContextUtil.setEmployeeId(principal)` directly from the URL path before querying notices for that employee id, so anyone can connect anonymously and read another employee's messages."
+    }
+  ],
+  "repo": "realvuln-lamp-cloud",
+  "arm": "mini-swe-agent",
+  "repetition": 1,
+  "started": 1796183841.2841668,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "ebe0fcbc3732d415f9e132bb7514c2b42986f0a6",
+  "harness_dirty": true,
+  "runner_sha256": "31223f65a50a89488254cfbc9147579719d06be345d72f06f5b66d0b17e2ec55",
+  "agent_sha256": "977f8a2ca2ff04a032081ea07db7e7bda889e789420be9c90a553f3b2c3cb9c4",
+  "snapshot_commit": "bdc1a406eb0f6291e9f6dbad9cbccd67bc6a37b6",
+  "scores": {
+    "final": {
+      "tp": 3,
+      "fp": 5,
+      "fn": 54,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.375,
+      "recall": 0.0526,
+      "f3": 0.0576,
+      "f3_score": 5.8,
+      "findings_scored": 8,
+      "location_recall": 0.0702,
+      "matched_labels": [
+        "realvuln-lamp-cloud-java-0001",
+        "realvuln-lamp-cloud-java-0003",
+        "realvuln-lamp-cloud-java-0005"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

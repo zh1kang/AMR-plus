@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "b7facebf9df7c7f6ea81e78cd6dfc40f1fd021e89d7d32a7d833bd4566519b53",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the REST endpoint access-control layer: the allowAuthenticated / allowProjectPermission access handlers and every route registration that declares AccessHandler or AllowUntrusted, so routes that bypass per-project permission checks can be found.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "allowProjectPermission|allowAuthenticated|AccessHandler:|AllowUntrusted"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Locate the RBAC authorization primitives (UserAccess struct, UserIsAdmin, UserHasPermission) that decide whether an actor is admin or holds a given permission on a project.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/rbac",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func UserIsAdmin|func UserHasPermission|type UserAccess|ua\\.Admin|ua\\.Projects|permissions\\["
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Locate where actor identity, protocol and access data (UserAccess) are placed into the request context, including forwarding headers, since missing or wrongly-derived access data widens an actor's sphere of control.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "CtxAccess|CtxUsername|CtxProtocol|CtxForwardedUsername|CtxForwardedProtocol|context\\.WithValue"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Locate authentication and trust decisions (trait-based Authenticate, checkTrustedClient, mutual-TLS certificate checks, client vs server certificate types) where privileged status is granted to an actor.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Authenticate\\(|checkTrustedClient|CheckMutualTLS|CertificateTypeClient|CertificateTypeServer|trustedCerts"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Locate project restriction enforcement points (restricted.* keys and Allow{Instance,Volume,Profile,Project}Update/Creation gates) that limit what a non-admin actor may assign to instances, profiles and projects.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "restricted\\.|checkRestrictions|AllowInstanceCreation|AllowInstanceUpdate|AllowVolumeCreation|AllowVolumeUpdate|AllowProfileUpdate|AllowProjectUpdate"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Locate the accepted values and default fallbacks for restricted.* project config keys, to check whether a missing/invalid restriction silently widens privileges instead of blocking.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/project",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "isEitherAllowOrBlock|isEitherAllowOrBlockOrManaged|\"block\"|\"managed\"|\"unprivileged\"|\"isolated\""
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Locate instance config keys that grant elevated in-instance privilege (privileged containers, raw idmaps, nesting, lowlevel syscall/device access) wherever they are validated or expanded, since these are the privileges a restricted actor must not be able to self-assign.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "security\\.privileged|raw\\.idmap|security\\.idmap\\.isolated|security\\.nesting|security\\.syscalls"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Locate operation-level authorization (operation project/permission checks and listing filters) where long-running operations may be created or read by actors lacking the matching project permission.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/operations",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "UserHasPermission|UserIsAdmin|Project\\(\\)|Permission\\(\\)|Forbidden"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Locate project-scoped visibility filtering (FilterUsedBy and similar used-by trimming) where objects from projects an actor cannot view may leak through other objects' relationships.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "FilterUsedBy|filterUsedBy|usedBy|UsedBy"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Locate cluster-notification and forwarded-request shortcuts that grant cluster-level trust or impersonate an original requestor, a common place where privilege checks are skipped.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "isClusterNotification|HeaderForwardedAddress|HeaderForwardedUsername|HeaderForwardedProtocol|X-LXD-forwarded"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Locate client certificate trust-level / restricted-certificate handling and certificate creation paths, which determine the privileges a newly trusted actor receives.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/certificates.go",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "req\\.Password|CertificateAPITypeToDBType|trust_password|certificateAddToken|CertificateTypeClient|UserIsAdmin"
+        }
+      }
+    ],
+    "limitations": "Lexical Go regex matching only; no dataflow or call-graph reasoning, so permission checks performed indirectly (helper wrappers, interfaces, deferred endpoints) may be missed. Path prefixes cover the lxd daemon (REST API, rbac, project) but not the separate lxd-agent, lxc CLI, test/ or fuidshift/ trees, so agent-side (VSOCK/devLXD) privilege boundaries are out of scope here. Endpoint routes registered outside lxd/*.go (e.g. subpackages or generic handler maps) may not be surfaced by the AccessHandler/AllowUntrusted selector. RBAC semantics threshold logic ('admin' string membership, project resource id mapping) and restriction default tables are located but not interpreted. Non-Go configuration/docs (doc/security.md, doc/projects.md, doc/authentication.md) are not selected. No findings or severity judgements are implied by these selectors."
+  }
+}

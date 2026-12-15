@@ -1,0 +1,472 @@
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0017
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/SysTenantController.java:478-498 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-jeecgboot-java-0047 lines 479-494 CWE-915 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     474       *  编辑（只允许修改自己拥有的租户）【低代码应用专用接口】
+     475       * @param
+     476       * @return
+     477       */
+  >  478      @RequestMapping(value = "/editOwnTenant", method ={RequestMethod.PUT, RequestMethod.POST})
+  >  479      public Result<SysTenant> editOwnTenant(@RequestBody SysTenant tenant,HttpServletRequest req) {
+  >  480          Result<SysTenant> result = new Result();
+  >  481          String tenantId = TokenUtils.getTenantIdByRequest(req);
+  >  482          if(!tenantId.equals(tenant.getId().toString())){
+  >  483              return result.error500("无权修改他人租户！");
+  >  484          }
+  >  485  
+  >  486          SysTenant sysTenant = sysTenantService.getById(tenant.getId());
+  >  487          if(sysTenant==null) {
+  >  488              return result.error500("未找到对应实体");
+  >  489          }
+  >  490          if(oConvertUtils.isEmpty(sysTenant.getHouseNumber())){
+  >  491              tenant.setHouseNumber(RandomUtil.randomStringUpper(6));
+  >  492          }
+  >  493          boolean ok = sysTenantService.updateById(tenant);
+  >  494          if(ok) {
+  >  495              result.success("修改成功!");
+  >  496          }
+  >  497          return result;
+  >  498      }
+     499      
+     500      /**
+     501       * 创建租户并且将用户保存到中间表【低代码应用专用接口】
+     502       * @param sysTenant
+plan: file_status=selected signals_in_file=29 signals_within_10=1 nearest_signal_gap=9 shards=['shard-0266', 'shard-0267', 'shard-0268', 'shard-0269'] shards_near=['shard-0268']
+  selector rule-12: Token/JWT handling (signing key, algorithm choice, claim parsing, redis token cache) where weak verification or hardcoded secrets cause authentication bypass.
+  shard shard-0268: status=complete outcome=accepted turns=29 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0266 (map, assigned) status=complete/accepted turns=42 wrap_up=False read [[468, 508]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [726, 731] CWE-862 Tenant ownership can be reassigned by any authenticated user (missing authorization check)
+      * lines [799, 808] CWE-862 Tenant application status modifiable by any authenticated user
+      * lines [838, 842] CWE-862 Tenant super-admin application can be approved without any authorization check (privilege escalation)
+      * lines [885, 894] CWE-639 Cross-tenant user listing via caller-supplied tenantId
+  shard-0267 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[468, 508]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [726, 731] CWE-862 Tenant ownership transfer endpoint lacks authorization and ownership verification
+      * lines [799, 808] CWE-862 Tenant application-status update endpoint missing authorization check
+  shard-0268 (map, assigned) status=complete/accepted turns=29 wrap_up=False read [[468, 508]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [455, 471] CWE-862 Cross-tenant user removal: leaveTenant tenant-boundary check is dead code behind a disabled constant flag
+      * lines [547, 559] CWE-639 Tenant user roster endpoint derives tenant scope from a client-controlled header and has no authorization check
+      * lines [644, 654] CWE-639 Tenant status-count endpoint trusts tenantId from the request instead of the authenticated user's tenant
+      * lines [726, 731] CWE-862 Tenant ownership transfer endpoint lacks any permission or ownership check
+  shard-0269 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[468, 508]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0372(not assigned), shard-0375(not assigned), shard-0376(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0307'] :455-471 CWE-862 (CWE not accepted) gap=23 from=['shard-0268'] strict=FP
+      title: Cross-tenant user removal: leaveTenant tenant-boundary check is dead code behind a disabled constant flag
+      root cause: leaveTenant() accepts an arbitrary tenantId and userIds. The only tenant-boundary check is wrapped in `if(MybatisPlusSaasConfig.OPEN_SYSTEM_TENANT_CONTROL && ...)`, and that constant is hard-coded to `false` in MybatisPlusSaasConfig, so the comparison of the session tenant with the supplied tenan...
+    - ['f-0308'] :547-559 CWE-639 (CWE not accepted) gap=49 from=['shard-0268'] strict=FP
+      title: Tenant user roster endpoint derives tenant scope from a client-controlled header and has no authorization check
+      root cause: getUserTenantPageList() has its @RequiresPermissions annotation commented out (line 548) and takes the tenant scope from TenantContext/TenantContext.getTenant(), which is populated directly from the X-Tenant-Id request header in JwtFilter (TenantContext.setTenant(httpServletRequest.getHeader(Comm...
+    - ['f-0309'] :644-654 CWE-639 (CWE not accepted) gap=146 from=['shard-0268'] strict=FP
+      title: Tenant status-count endpoint trusts tenantId from the request instead of the authenticated user's tenant
+      root cause: getTenantStatusCount() resolves the tenant id via TokenUtils.getTenantIdByRequest(req), which reads the request parameter 'tenantId' first and the X-Tenant-Id header second, and only checks that it is non-null. The value is then used directly as the query predicate on sys_user_tenant, so counts f...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0307'] :455-471 CWE-862 (CWE not accepted) gap=23 from=['shard-0268'] strict=FP in_final=True
+      Reduce: f-0307 accepted
+    - ['f-0308'] :547-559 CWE-639 (CWE not accepted) gap=49 from=['shard-0268'] strict=FP in_final=True
+      Reduce: f-0308 accepted
+final findings in other files that name this file: 7
+    - ['f-0379'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantPackServiceImpl.java:[269, 282] CWE-639 Tenant pack lookup and member listing not bound to the caller's tenant (cross-tenant IDOR)
+      root cause: getSysTenantPack(tenantId, packCode) builds a LambdaQueryWrapper filtered only by the caller-supplied packCode/tenantId and returns the record without any check that the authenticated principal belongs to that tenant. The only reachable web entry point, Sys...
+    - ['f-0380'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantServiceImpl.java:[361, 381] CWE-862 Tenant ownership transfer (changeOwenUserTenant) performs no caller authorization check
+      root cause: changeOwenUserTenant(userId, tId) takes both the target tenant id and the new owner user id directly from the request, verifies only that the named user is a member of that tenant (userTenantMapper.userTenantIzExist), and then unconditionally rewrites the t...
+    - ['f-0382'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantServiceImpl.java:[466, 493] CWE-639 Tenant authorization info returned for any tenantId without membership check
+      root cause: getTenantDepartAuthInfo loads the tenant by the id supplied in the request and returns the SysTenant record plus per-pack administrator user counts (and the current user's pack codes) without ever verifying that the authenticated principal belongs to that t...
+evidence fingerprint: 43543b9f0023f087
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0005 read [[468, 508]] status=complete/accepted turns=45 wrap_up=False; 2 finding(s); question: How is tenant scope established for database access, and can it be influenced by request-controlled data rather than the authenticated principal? Determine whether the tenant interceptor/parser is ...
+  final findings within 10 lines: 1
+    - NEW ['f-0317'] :478-497 CWE-639 (CWE not accepted) gap=0 from=['refine-0005'] strict=FP
+      title: Tenant-ownership check in editOwnTenant compares two caller-controlled values instead of the caller's tenant membership
+      root cause: editOwnTenant authorizes the write by comparing the tenantId taken from the request (TokenUtils.getTenantIdByRequest, i.e. X-Tenant-Id header or tenantId parameter) with the id inside the request body (tenant.getId()). Both values originate from the same untrusted request, so the ownership decisi...
+  Map and feedback findings within 10 lines: 1
+    - NEW ['f-0317'] :478-497 CWE-639 (CWE not accepted) gap=0 from=['refine-0005'] strict=FP in_final=True
+      title: Tenant-ownership check in editOwnTenant compares two caller-controlled values instead of the caller's tenant membership
+      root cause: editOwnTenant authorizes the write by comparing the tenantId taken from the request (TokenUtils.getTenantIdByRequest, i.e. X-Tenant-Id header or tenantId parameter) with the id inside the request body (tenant.getId()). Both values originate from the same untrusted request, so the ownership decisi...
+      Reduce: f-0317 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0316'] :455-471 CWE-862 (CWE not accepted) gap=23 from=['shard-0268'] strict=FP
+    - kept ['f-0318'] :547-559 CWE-639 (CWE not accepted) gap=49 from=['shard-0268'] strict=FP
+    - kept ['f-0319'] :644-654 CWE-639 (CWE not accepted) gap=146 from=['shard-0268'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0316'] :455-471 CWE-862 (CWE not accepted) gap=23 from=['shard-0268'] strict=FP in_final=True
+      Reduce: f-0316 accepted
+    - kept ['f-0318'] :547-559 CWE-639 (CWE not accepted) gap=49 from=['shard-0268'] strict=FP in_final=True
+      Reduce: f-0318 accepted
+    - kept ['f-0319'] :644-654 CWE-639 (CWE not accepted) gap=146 from=['shard-0268'] strict=FP in_final=True
+      Reduce: f-0319 accepted
+  final findings in other files that name this file: 7
+    - ['f-0391'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantPackServiceImpl.java:[269, 282] CWE-639 Tenant pack lookup and member listing not bound to the caller's tenant (cross-tenant IDOR)
+    - ['f-0392'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantServiceImpl.java:[361, 381] CWE-862 Tenant ownership transfer (changeOwenUserTenant) performs no caller authorization check
+    - ['f-0393'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantServiceImpl.java:[466, 493] CWE-639 Tenant authorization info returned for any tenantId without membership check
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0018
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: jeecg-boot/jeecg-boot-module/jeecg-module-demo/src/main/java/org/jeecg/modules/demo/shop/controller/ShopController.java:213-267 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-jeecgboot-java-0020 lines 213-219 CWE-639 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     209       * @return 扣减结果
+     210       * @author chenrui
+     211       * @date 2025/11/6 14:30
+     212       */
+  >  213      @Operation(summary = "扣减商品库存", description = "根据订单ID扣减对应商品库存")
+  >  214      @PostMapping("/stock/deduct")
+  >  215      public Result<Map<String, Object>> deductStock(
+  >  216              @Parameter(description = "订单ID", required = true) @RequestParam String orderId) {
+  >  217          
+  >  218          log.info("扣减库存 - 订单ID: {}", orderId);
+  >  219          
+  >  220          // 查询订单
+  >  221          Order order = orderStore.get(orderId);
+  >  222          if (order == null) {
+  >  223              return Result.error("订单不存在: " + orderId);
+  >  224          }
+  >  225          
+  >  226          // 检查订单状态
+  >  227          if ("paid".equals(order.getStatus())) {
+  >  228              return Result.error("订单已支付,库存已扣减");
+  >  229          }
+  >  230          
+      ...
+  >  250              
+  >  251              // 更新订单状态
+  >  252              order.setStatus("paid");
+  >  253              
+  >  254              log.info("库存扣减成功 - 商品: {}, 扣减数量: {}, 剩余库存: {}", 
+  >  255                      product.getName(), order.getQuantity(), newStock);
+  >  256          }
+  >  257          
+  >  258          Map<String, Object> result = new HashMap<>();
+  >  259          result.put("orderId", orderId);
+  >  260          result.put("productId", product.getId());
+  >  261          result.put("productName", product.getName());
+  >  262          result.put("deductedQuantity", order.getQuantity());
+  >  263          result.put("remainingStock", product.getStock());
+  >  264          result.put("orderStatus", order.getStatus());
+  >  265          
+  >  266          return Result.OK(result);
+  >  267      }
+     268      
+     269      /**
+     270       * 查询订单详情
+     271       *
+plan: file_status=selected signals_in_file=16 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0192', 'shard-0193', 'shard-0194'] shards_near=['shard-0193']
+  selector rule-13: Cryptographic primitives, password hashing and encryption helpers that may use weak algorithms (MD5/DES/ECB), fixed IVs/keys or predictable randomness.
+  shard shard-0193: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0192 (map, assigned) status=complete/accepted turns=38 wrap_up=False read [[203, 277]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0193 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[203, 277]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [161, 197] CWE-639 Purchase endpoint trusts a client-supplied userId instead of the authenticated principal
+      * lines [213, 256] CWE-862 State-changing stock deduction endpoint performs no caller authorization or ownership check
+      * lines [277, 290] CWE-639 Order detail endpoint exposes any order by client-supplied orderId without ownership check
+      * lines [320, 332] CWE-862 Unauthenticated/unauthorised data-reset endpoint clears all orders and resets stock
+  shard-0194 (map, assigned) status=complete/accepted turns=23 wrap_up=False read [[203, 277]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [320, 332] CWE-862 Destructive test-only data reset endpoint exposed without any authorization check
+final findings within 10 lines: 2
+    - ['f-0200'] :213-256 CWE-862 (CWE not accepted) gap=0 from=['shard-0193'] strict=FP
+      title: State-changing stock deduction endpoint performs no caller authorization or ownership check
+      root cause: deductStock() looks up the order purely by the client-supplied orderId and then mutates shared state (product.setStock, order.setStatus("paid")) without verifying that the caller owns the order or holds any permission; it also marks the order paid without any payment/verification step.
+    - ['f-0201'] :277-290 CWE-639 (CWE not accepted) gap=10 from=['shard-0193'] strict=TP of realvuln-jeecgboot-java-0005
+      title: Order detail endpoint exposes any order by client-supplied orderId without ownership check
+      root cause: getOrder() returns the full Order object (including userId, product, amounts) for an arbitrary orderId taken from the request parameter; access control is limited to being on the route, so any caller can read another user's order.
+Map findings within 10 lines: 2
+    - ['f-0200'] :213-256 CWE-862 (CWE not accepted) gap=0 from=['shard-0193'] strict=FP in_final=True
+      Reduce: f-0200 accepted
+    - ['f-0201'] :277-290 CWE-639 (CWE not accepted) gap=10 from=['shard-0193'] strict=TP of realvuln-jeecgboot-java-0005 in_final=True
+      Reduce: f-0201 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0199'] :161-197 CWE-639 (CWE not accepted) gap=52 from=['shard-0193'] strict=FP
+      title: Purchase endpoint trusts a client-supplied userId instead of the authenticated principal
+      root cause: purchase() accepts an optional userId request parameter and stores it directly on the created order, so order ownership is attacker-controlled rather than derived from the authenticated session/token.
+    - ['f-0202'] :320-332 CWE-862 (CWE not accepted) gap=53 from=['shard-0194'] strict=FP
+      title: Destructive test-only data reset endpoint exposed without any authorization check
+      root cause: ShopController.reset() is published as a normal POST mapping under /demo/shop and performs a global destructive state change (orderStore.clear(), productStore.clear(), re-init of all product stock) while the controller carries no @RequiresPermissions / @PermissionData or role check. The ShiroConf...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0199'] :161-197 CWE-639 (CWE not accepted) gap=52 from=['shard-0193'] strict=FP in_final=True
+      Reduce: f-0199 accepted
+    - ['f-0202', 'f-0203'] :320-332 CWE-862 (CWE not accepted) gap=53 from=['shard-0193', 'shard-0194'] strict=FP in_final=True
+      Reduce: f-0202 accepted
+      Reduce: f-0203 rejected_duplicate (duplicate of f-0202); kept f-0202 at line 320 CWE-862 gap=53 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: 263c7d4a44f3631f
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0019
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/LoginController.java:796-807 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     792  	}
+     793  	/**
+     794  	 * 扫码二维码
+     795  	 */
+  >  796  	@Operation(summary = "扫码登录二维码")
+  >  797  	@PostMapping("/scanLoginQrcode")
+  >  798  	public Result<?> scanLoginQrcode(@RequestParam String qrcodeId, @RequestParam String token) {
+  >  799  		Object check = redisUtil.get(CommonConstant.LOGIN_QRCODE + qrcodeId);
+  >  800  		if (oConvertUtils.isNotEmpty(check)) {
+  >  801  			//存放token给前台读取
+  >  802  			redisUtil.set(CommonConstant.LOGIN_QRCODE_TOKEN+qrcodeId, token, 60);
+  >  803  		} else {
+  >  804  			return Result.error("二维码已过期,请刷新后重试");
+  >  805  		}
+  >  806  		return Result.OK("扫码成功");
+  >  807  	}
+     808  
+     809  
+     810  	/**
+     811  	 * 获取用户扫码后保存的token
+plan: file_status=selected signals_in_file=35 signals_within_10=0 nearest_signal_gap=24 shards=['shard-0237', 'shard-0238', 'shard-0239', 'shard-0240'] shards_near=[]
+  shard shard-0237: status=complete outcome=accepted turns=21 wrap_up=False unresolved=[]
+  shard shard-0238: status=complete outcome=accepted turns=20 wrap_up=False unresolved=[]
+  shard shard-0239: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+  shard shard-0240: status=complete outcome=accepted turns=45 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0237 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[786, 817]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [91, 92] CWE-532 User credentials written to application log in plaintext during login
+      * lines [624, 631] CWE-321 Hard-coded AES key/IV served to unauthenticated callers and used for login password handling
+  shard-0238 (map, assigned) status=complete/accepted turns=20 wrap_up=False read [[786, 817]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [91, 92] CWE-532 Plaintext login password (and decrypted value) written to application logs
+  shard-0239 (map, assigned) status=complete/accepted turns=13 wrap_up=False read [[786, 817]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [624, 631] CWE-321 Login password "encryption" uses a static hard-coded AES key/IV that is published by an anonymous endpoint
+      * lines [645, 645] CWE-338 Authentication CAPTCHA generated with a non-cryptographic PRNG and only four characters
+      * lines [684, 686] CWE-532 Plaintext user password written to application logs during authentication
+      * lines [702, 702] CWE-916 User passwords verified through a legacy PBEWithMD5AndDES scheme with a fixed static salt
+  shard-0240 (map, assigned) status=complete/accepted turns=45 wrap_up=False read [[786, 817]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [949, 953] CWE-307 Unannotated/auth-exempt login helper exposes unthrottled credential verification
+  and 3 more reader(s): shard-0061(not assigned), shard-0093(not assigned), shard-0097(not assigned)
+final findings within 10 lines: 1
+    - ['f-0259'] :814-831 CWE-384 (CWE not accepted) gap=7 from=['shard-0097'] strict=FP
+      title: QR-code login token is returned anonymously for any qrcodeId without binding the QR session to the browser/device that requested it
+      root cause: getLoginQrcode generates a raw qrcodeId and stores it in Redis without any session/CSRF binding, scanLoginQrcode stores whatever token the scanning (logged-in) client submits under that qrcodeId without validating that the scan originates from the same client that created the QR, and getQrcodeTok...
+Map findings within 10 lines: 1
+    - ['f-0259'] :814-831 CWE-384 (CWE not accepted) gap=7 from=['shard-0097'] strict=FP in_final=True
+      Reduce: f-0259 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0258'] :702-702 CWE-916 (CWE not accepted) gap=94 from=['shard-0239'] strict=FP
+      title: User passwords verified through a legacy PBEWithMD5AndDES scheme with a fixed static salt
+      root cause: Verification calls PasswordUtil.encrypt(username, password, salt), which implements PBEWithMD5AndDES with the constant SALT "63293188" and only 1000 iterations, using the username as the PBE key. The stored password secret is therefore a fast, low-entropy, DES/MD5-based digest that is cheap to cr...
+    - ['f-0256'] :684-686 CWE-532 (CWE not accepted) gap=112 from=['shard-0239'] strict=FP
+      title: Plaintext user password written to application logs during authentication
+      root cause: Both login entry points interpolate the raw request password and the decrypted password into log.debug statements instead of logging only non-sensitive metadata; the same pattern also appears at lines 91-92 of the same controller. Anyone with read access to debug logs (or log aggregation/forwardi...
+    - ['f-0260'] :949-953 CWE-307 (CWE not accepted) gap=142 from=['shard-0240'] strict=FP
+      title: Unannotated/auth-exempt login helper exposes unthrottled credential verification
+      root cause: loginGetUserDeparts is marked @IgnoreAuth, so JwtFilter skips authentication (JwtFilter.isAccessAllowed returns true for @IgnoreAuth paths found via InMemoryIgnoreAuth) and the endpoint is reachable anonymously. It forwards the raw request body to SysUserServiceImpl.loginGetUserDeparts, which per...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0258'] :702-702 CWE-916 (CWE not accepted) gap=94 from=['shard-0239'] strict=FP in_final=True
+      Reduce: f-0258 accepted
+    - ['f-0257'] :686-686 CWE-532 (CWE not accepted) gap=110 from=['shard-0094'] strict=FP in_final=False
+      title: Plaintext login password written to application log in mobile login handler
+      root cause: The mLogin handler (exposed anonymously via ShiroConfig line 110 /sys/mLogin) logs both the submitted password ciphertext and the decrypted plaintext password at debug level, so credentials leak into log files that are typically retained, aggregated, or readable by operators and log-shipping infr...
+      Reduce: f-0257 rejected_duplicate (duplicate of f-0256); kept f-0256 at line 684 CWE-532 gap=112 accepted_cwe=False in_final=True
+final findings in other files that name this file: 6
+    - ['f-0045'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/Md5Util.java:[32, 45] CWE-328 Security-relevant digest helper uses MD5 as a general-purpose hash
+      root cause: The shared utility `md5Encode` (and the class itself) performs all hashing with `MessageDigest.getInstance("MD5")`, exposes an unrestricted public API, and is consumed by authentication-related code paths (captcha key derivation in LoginController/SysUserSe...
+    - ['f-0088'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/JeecgBaseConfig.java:[25, 25] CWE-798 Hardcoded default signature secret in JeecgBaseConfig used for request-signature and captcha key derivation
+      root cause: `signatureSecret` is initialized with a literal default (`dd05f1c54d63749eda95f9fa6d49v442a`) instead of an empty value or an externally supplied secret, so the request-signing key used by `SignUtil.getParamsSign`/`verifySign` (and the MD5 key-prefix deriva...
+    - ['f-0340'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/ThirdLoginController.java:[386, 404] CWE-294 Third-party phone binding accepts an SMS verification code without invalidating it after use
+      root cause: bindingThirdPhone() reads the code from the shared `PHONE_REDIS_KEY_PRE + phone` key and compares it, but never deletes the key on success (unlike LoginController.phoneLogin which calls redisUtil.removeAll(redisKey)). The same code therefore stays valid for...
+evidence fingerprint: 08cfbd7b88257686
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0268'] :814-831 CWE-384 (CWE not accepted) gap=7 from=['shard-0097'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0268'] :814-831 CWE-384 (CWE not accepted) gap=7 from=['shard-0097'] strict=FP in_final=True
+      Reduce: f-0268 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0267'] :702-702 CWE-916 (CWE not accepted) gap=94 from=['shard-0239'] strict=FP
+    - NEW ['f-0266'] :686-686 CWE-532 (CWE not accepted) gap=110 from=['shard-0094'] strict=FP
+      title: Plaintext login password written to application log in mobile login handler
+      root cause: The mLogin handler (exposed anonymously via ShiroConfig line 110 /sys/mLogin) logs both the submitted password ciphertext and the decrypted plaintext password at debug level, so credentials leak into log files that are typically retained, aggregated, or readable by operators and log-shipping infr...
+    - kept ['f-0269'] :949-953 CWE-307 (CWE not accepted) gap=142 from=['shard-0240'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0267'] :702-702 CWE-916 (CWE not accepted) gap=94 from=['shard-0239'] strict=FP in_final=True
+      Reduce: f-0267 accepted
+    - kept ['f-0266'] :686-686 CWE-532 (CWE not accepted) gap=110 from=['shard-0094'] strict=FP in_final=True
+      Reduce: f-0266 accepted
+    - kept ['f-0265'] :684-686 CWE-532 (CWE not accepted) gap=112 from=['shard-0239'] strict=FP in_final=False
+      Reduce: f-0265 rejected_duplicate (duplicate of f-0266); kept f-0266 at line 686 CWE-532 gap=110 accepted_cwe=False in_final=True
+  first-pass findings no longer listed near the label: final line 684 CWE-532
+  final findings in other files that name this file: 7
+    - ['f-0046'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/Md5Util.java:[32, 45] CWE-328 Security-relevant digest helper uses MD5 as a general-purpose hash
+    - ['f-0053'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/PasswordUtil.java:[26, 37] CWE-916 User password hashing uses legacy PBEWithMD5AndDES with fixed static salt and only 1000 iterations
+    - ['f-0090'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/config/JeecgBaseConfig.java:[25, 25] CWE-798 Hardcoded default signature secret in JeecgBaseConfig used for request-signature and captcha key derivation
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0020
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: jeecg-boot/jeecg-boot-module/jeecg-module-demo/src/main/java/org/jeecg/modules/demo/shop/controller/ShopController.java:213-219 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-jeecgboot-java-0018 lines 213-267 CWE-840 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     209       * @return 扣减结果
+     210       * @author chenrui
+     211       * @date 2025/11/6 14:30
+     212       */
+  >  213      @Operation(summary = "扣减商品库存", description = "根据订单ID扣减对应商品库存")
+  >  214      @PostMapping("/stock/deduct")
+  >  215      public Result<Map<String, Object>> deductStock(
+  >  216              @Parameter(description = "订单ID", required = true) @RequestParam String orderId) {
+  >  217          
+  >  218          log.info("扣减库存 - 订单ID: {}", orderId);
+  >  219          
+     220          // 查询订单
+     221          Order order = orderStore.get(orderId);
+     222          if (order == null) {
+     223              return Result.error("订单不存在: " + orderId);
+plan: file_status=selected signals_in_file=16 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0192', 'shard-0193', 'shard-0194'] shards_near=['shard-0193']
+  selector rule-13: Cryptographic primitives, password hashing and encryption helpers that may use weak algorithms (MD5/DES/ECB), fixed IVs/keys or predictable randomness.
+  shard shard-0193: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0192 (map, assigned) status=complete/accepted turns=38 wrap_up=False read [[203, 229]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0193 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[203, 229]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [161, 197] CWE-639 Purchase endpoint trusts a client-supplied userId instead of the authenticated principal
+      * lines [213, 256] CWE-862 State-changing stock deduction endpoint performs no caller authorization or ownership check
+      * lines [277, 290] CWE-639 Order detail endpoint exposes any order by client-supplied orderId without ownership check
+      * lines [320, 332] CWE-862 Unauthenticated/unauthorised data-reset endpoint clears all orders and resets stock
+  shard-0194 (map, assigned) status=complete/accepted turns=23 wrap_up=False read [[203, 229]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [320, 332] CWE-862 Destructive test-only data reset endpoint exposed without any authorization check
+final findings within 10 lines: 1
+    - ['f-0200'] :213-256 CWE-862 (CWE not accepted) gap=0 from=['shard-0193'] strict=FP
+      title: State-changing stock deduction endpoint performs no caller authorization or ownership check
+      root cause: deductStock() looks up the order purely by the client-supplied orderId and then mutates shared state (product.setStock, order.setStatus("paid")) without verifying that the caller owns the order or holds any permission; it also marks the order paid without any payment/verification step.
+Map findings within 10 lines: 1
+    - ['f-0200'] :213-256 CWE-862 (CWE not accepted) gap=0 from=['shard-0193'] strict=FP in_final=True
+      Reduce: f-0200 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0199'] :161-197 CWE-639 (accepted CWE) gap=52 from=['shard-0193'] strict=FP
+      title: Purchase endpoint trusts a client-supplied userId instead of the authenticated principal
+      root cause: purchase() accepts an optional userId request parameter and stores it directly on the created order, so order ownership is attacker-controlled rather than derived from the authenticated session/token.
+    - ['f-0201'] :277-290 CWE-639 (accepted CWE) gap=58 from=['shard-0193'] strict=TP of realvuln-jeecgboot-java-0005
+      title: Order detail endpoint exposes any order by client-supplied orderId without ownership check
+      root cause: getOrder() returns the full Order object (including userId, product, amounts) for an arbitrary orderId taken from the request parameter; access control is limited to being on the route, so any caller can read another user's order.
+    - ['f-0202'] :320-332 CWE-862 (CWE not accepted) gap=101 from=['shard-0194'] strict=FP
+      title: Destructive test-only data reset endpoint exposed without any authorization check
+      root cause: ShopController.reset() is published as a normal POST mapping under /demo/shop and performs a global destructive state change (orderStore.clear(), productStore.clear(), re-init of all product stock) while the controller carries no @RequiresPermissions / @PermissionData or role check. The ShiroConf...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0199'] :161-197 CWE-639 (accepted CWE) gap=52 from=['shard-0193'] strict=FP in_final=True
+      Reduce: f-0199 accepted
+    - ['f-0201'] :277-290 CWE-639 (accepted CWE) gap=58 from=['shard-0193'] strict=TP of realvuln-jeecgboot-java-0005 in_final=True
+      Reduce: f-0201 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 263c7d4a44f3631f
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0021
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/service/impl/SysTenantServiceImpl.java:362-394 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     358          }
+     359      }
+     360  
+     361      @Override
+  >  362      public void changeOwenUserTenant(String userId, String tId) {
+  >  363          //查询当前用户是否存在该租户下
+  >  364          // 代码逻辑说明: 租户id应该是传过来的，不应该是当前租户的------------
+  >  365          int tenantId = oConvertUtils.getInt(tId, 0);
+  >  366          SysTenant sysTenant = tenantMapper.selectById(tenantId);
+  >  367          if(null == sysTenant){
+  >  368              throw new JeecgBootException("退出租户失败，不存在此租户");
+  >  369          }
+  >  370          String createBy = sysTenant.getCreateBy();
+  >  371          Integer count = userTenantMapper.userTenantIzExist(userId, tenantId);
+  >  372          if (count == 0) {
+  >  373              throw new JeecgBootException("退出租户失败，此租户下没有该用户");
+  >  374          }
+  >  375          //获取用户信息
+  >  376          SysUser user = userService.getById(userId);
+  >  377          //变更拥有者
+  >  378          SysTenant tenant = new SysTenant();
+  >  379          tenant.setCreateBy(user.getUsername());
+  >  380          tenant.setId(tenantId);
+  >  381          tenantMapper.updateById(tenant);
+  >  382          //删除当前登录用户的租户信息
+  >  383          //update-begin---author:wangshuai ---date:20230705  for：旧拥有者退出后，需要将就拥有者的用户租户关系改成已离职------------
+  >  384          //获取原创建人的用户id
+  >  385          SysUser userByName = userService.getUserByName(createBy);
+  >  386          LambdaQueryWrapper<SysUserTenant> query = new LambdaQueryWrapper<>();
+  >  387          query.eq(SysUserTenant::getUserId,userByName.getId());
+  >  388          query.eq(SysUserTenant::getTenantId,tenantId);
+  >  389          SysUserTenant userTenant = new SysUserTenant();
+  >  390          userTenant.setStatus(CommonConstant.USER_TENANT_QUIT);
+  >  391          userTenantMapper.update(userTenant,query);
+  >  392          //离职流程
+  >  393          this.leveUserProcess(userId, String.valueOf(tenantId));
+  >  394      }
+     395  
+     396      /**
+     397       * 触发离职流程
+     398       *
+plan: file_status=selected signals_in_file=42 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0374', 'shard-0375', 'shard-0376', 'shard-0377', 'shard-0378'] shards_near=['shard-0375']
+  selector rule-14: Dynamic query construction helpers that build wrappers/filters straight from request parameters (QueryGenerator, QueryWrapper.String, DynamicTable), a second...
+  shard shard-0375: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0374 (map, assigned) status=incomplete/invalid_location turns=17 wrap_up=False read [[352, 404]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [361, 394] CWE-862 Tenant ownership transfer lacks authorization check on the calling user
+  shard-0375 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[352, 404]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [361, 381] CWE-862 Tenant ownership transfer (changeOwenUserTenant) performs no caller authorization check
+  shard-0376 (map, assigned) status=complete/accepted turns=13 wrap_up=False read [[352, 404]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [466, 493] CWE-639 Tenant authorization info returned for any tenantId without membership check
+      * lines [521, 538] CWE-862 Tenant pack membership can be granted for arbitrary tenant/user without authorization check
+      * lines [563, 567] CWE-639 Pack-user deletion scoped only by client-supplied userId and packId, no tenant or role check
+      * lines [607, 621] CWE-862 Pack application record created for client-supplied userId/tenantId without binding to the authenticated principal
+  shard-0377 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[400, 404]] covers_label_lines=False
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [607, 621] CWE-639 Admin application record is built from client-controlled userId/tenantId/packCode without binding to the authenticated user
+      * lines [740, 750] CWE-862 Tenant admin application can be approved without verifying the caller is a tenant administrator
+      * lines [761, 768] CWE-862 Pending tenant admin application can be cancelled by any authenticated user (no ownership/role check)
+  and 4 more reader(s): shard-0266(not assigned), shard-0267(not assigned), shard-0268(not assigned), shard-0269(not assigned)
+final findings within 10 lines: 1
+    - ['f-0380'] :361-381 CWE-862 (CWE not accepted) gap=1 from=['shard-0375'] strict=FP
+      title: Tenant ownership transfer (changeOwenUserTenant) performs no caller authorization check
+      root cause: changeOwenUserTenant(userId, tId) takes both the target tenant id and the new owner user id directly from the request, verifies only that the named user is a member of that tenant (userTenantMapper.userTenantIzExist), and then unconditionally rewrites the tenant owner field (tenant.setCreateBy(us...
+Map findings within 10 lines: 1
+    - ['f-0380', 'f-0381'] :361-394 CWE-862 (CWE not accepted) gap=1 from=['shard-0374', 'shard-0375'] strict=FP in_final=True
+      Reduce: f-0380 accepted
+      Reduce: f-0381 rejected_duplicate (duplicate of f-0380); kept f-0380 at line 361 CWE-862 gap=1 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0382'] :466-493 CWE-639 (accepted CWE) gap=72 from=['shard-0376'] strict=FP
+      title: Tenant authorization info returned for any tenantId without membership check
+      root cause: getTenantDepartAuthInfo loads the tenant by the id supplied in the request and returns the SysTenant record plus per-pack administrator user counts (and the current user's pack codes) without ever verifying that the authenticated principal belongs to that tenant. The controller mapping /sys/tenan...
+    - ['f-0383'] :521-538 CWE-862 (CWE not accepted) gap=127 from=['shard-0376'] strict=NS
+      title: Tenant pack membership can be granted for arbitrary tenant/user without authorization check
+      root cause: addBatchTenantPackUser builds and persists SysTenantPackUser rows (tenantId, packId, userId, packName, realname) taken directly from the request-bound entity and never verifies that the caller is an administrator/owner of the referenced tenant, nor that the target users belong to it. The controll...
+    - ['f-0384'] :563-567 CWE-639 (accepted CWE) gap=169 from=['shard-0376'] strict=NS
+      title: Pack-user deletion scoped only by client-supplied userId and packId, no tenant or role check
+      root cause: deleteTenantPackUser deletes sys_tenant_pack_user rows using only the request-body userId and packId; the tenant is never validated and the caller's administrative status in that tenant is never checked. The caller identity is only used afterwards for notification text. The endpoint /sys/tenant/d...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0382'] :466-493 CWE-639 (accepted CWE) gap=72 from=['shard-0376'] strict=FP in_final=True
+      Reduce: f-0382 accepted
+    - ['f-0383'] :521-538 CWE-862 (CWE not accepted) gap=127 from=['shard-0376'] strict=NS in_final=True
+      Reduce: f-0383 accepted
+final findings in other files that name this file: 4
+    - ['f-0307'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/SysTenantController.java:[455, 471] CWE-862 Cross-tenant user removal: leaveTenant tenant-boundary check is dead code behind a disabled constant flag
+      root cause: leaveTenant() accepts an arbitrary tenantId and userIds. The only tenant-boundary check is wrapped in `if(MybatisPlusSaasConfig.OPEN_SYSTEM_TENANT_CONTROL && ...)`, and that constant is hard-coded to `false` in MybatisPlusSaasConfig, so the comparison of th...
+    - ['f-0310'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/SysTenantController.java:[726, 731] CWE-862 Tenant ownership can be reassigned by any authenticated user (missing authorization check)
+      root cause: The /sys/tenant/changeOwenUserTenant endpoint has no permission annotation and performs no caller-identity check; it forwards the attacker-supplied userId/tenantId straight to the service, which only verifies that the tenant exists and that the target user ...
+    - ['f-0314'] jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/SysTenantController.java:[838, 842] CWE-862 Tenant super-admin application can be approved without any authorization check (privilege escalation)
+      root cause: PUT /sys/tenant/passApply takes the tenantId/packId/userId from the request body with no @RequiresPermissions and no verification that the caller is a tenant administrator; the service only re-reads the pending record (status == 0) and calls addTenantPackUs...
+evidence fingerprint: 40ebcf92a2df9393
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.

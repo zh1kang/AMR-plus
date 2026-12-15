@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "196374109d3d975d477592470e3e9c721e247d5b6159858e543deb66c8b7604d",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate RBAC objects (ClusterRole/ClusterRoleBinding/Role/RoleBinding) that define the privilege sphere granted to Calico components and the tigera-operator; improper privilege management in this repo most often manifests as edits to these manifests/chart templates.",
+        "languages": [],
+        "path_prefix": "charts",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "^kind:[[:space:]]*(ClusterRole|ClusterRoleBinding|Role|RoleBinding)[[:space:]]*$"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Same RBAC object-kind scan for the pre-rendered bundle manifests, which are the artifacts actually applied to clusters (manifests/calico*.yaml, manifests/canal*.yaml, manifests/apiserver.yaml, manifests/tigera-operator.yaml, manifests/ocp, manifests/flannel-migration).",
+        "languages": [],
+        "path_prefix": "manifests",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "^kind:[[:space:]]*(ClusterRole|ClusterRoleBinding|Role|RoleBinding|ServiceAccount)[[:space:]]*$"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Find wildcard RBAC grants (apiGroups/resources/verbs/nonResourceURLs set to \"*\" or a list item \"*\"), which create an unintended sphere of control if attached to a component service account.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(apiGroups|resources|verbs|nonResourceURLs):[[:space:]]*\\[?[[:space:]]*\"\\*\"|^[[:space:]]*-[[:space:]]*\"\\*\"[[:space:]]*$"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Trace where a ClusterRole is bound to a service-account/user subject (roleRef/subjects/serviceAccountName), i.e. how much privilege is delegated to each runtime identity in the shipped charts.",
+        "languages": [],
+        "path_prefix": "charts",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "^[[:space:]]*(roleRef|subjects|serviceAccountName|apiGroup:[[:space:]]*rbac\\.authorization\\.k8s\\.io):"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Identify pods/containers running with elevated host access (privileged, hostNetwork, hostPID, hostIPC, hostPath, capability adds) which widens the actor's sphere of control beyond the container boundary.",
+        "languages": [],
+        "path_prefix": "charts",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(privileged:[[:space:]]*true|hostNetwork:[[:space:]]*true|hostPID:[[:space:]]*true|hostIPC:[[:space:]]*true|hostPath:|capabilities:|allowPrivilegeEscalation)"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Inspect the aggregated API server's authentication/authorization wiring, including any configuration path that disables delegated authn/authz or whitelists unauthenticated paths (DisableAuth, AlwaysAllowPaths, anonymous-auth).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(DisableAuth|AlwaysAllowPaths|Authorization\\.ApplyTo|Authentication\\.ApplyTo|AnonymousAuthConfigurableEndpoints|anonymous-auth)"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Locate code that mints or consumes Kubernetes service-account/bearer credentials (token requests, expiration, SA token files), a privilege-granting operation that must be scoped correctly.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(CreateToken\\(|TokenRequest\\{|ExpirationSeconds|serviceAccountToken|ServiceAccountToken|TokenFileReference)"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Examine the unix-domain-socket binder's caller identity assignment and socket permissions; if caller credentials are inferred from the listener/address rather than the verified peer, one workload can assume another workload's identity.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pod2daemon",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(ServerHandshake|ClientHandshake|CallerFromContext|CallerFromAuthInfo|addrEqual|Credentials\\{|os\\.Chmod|net\\.ListenUnix)"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Trace the mapping between Kubernetes ServiceAccounts and Calico Profiles/labels, which is how workload identity (and therefore policy-derived privilege) is derived at the datastore and in Felix's calc graph.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(ServiceAccountToProfile|ProfileNameToServiceAccount|serviceAccountNameToProfileName|ServiceAccountProfileNamePrefix|ServiceAccountLabelPrefix)"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Locate the kube-controllers ServiceAccount controller/converter that reconciles ServiceAccount labels into policy profiles; mis-assignment here modifies actor privileges across the cluster.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "kube-controllers",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)serviceaccount"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Find ownership/permission changes and uid/euid-dependent branching around host paths and sockets that could let a less-privileged actor write or read files consumed by privileged Calico components.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(os\\.Chown|os\\.Chmod|os\\.Geteuid|os\\.Getuid|os\\.Umask|syscall\\.Credential|Setgroups)"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Find credential/kubeconfig/config/socket files created with permissive modes, weakening the boundary around tokens or sockets that grant API privileges.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(WriteFile\\([^)]*,[[:space:]]*0[0-7]{3}[[:space:]]*\\)|0[0-7]?777|0[0-7]?666|MkdirAll\\([^)]*[[:space:]]0[0-7]?777)"
+        }
+      },
+      {
+        "id": "rule-13",
+        "purpose": "Review TLS/mTLS configuration on the Typha sync server and clients, since client-certificate verification (ClientAuth, RequireAndVerifyClientCert, ClientCAs, CN/URI SAN checks) is the authorization gate for datastore-sync privilege.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "typha",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(ClientAuth|RequireAndVerifyClientCert|VerifyPeerCertificate|InsecureSkipVerify|ClientCAs|ClientCN|ClientURISAN)"
+        }
+      },
+      {
+        "id": "rule-14",
+        "purpose": "Spot authorization decisions and subject checks made in Go code paths serving CNI/Felix/node (SubjectAccessReview, IsAuthorized, authenticate/authorize helpers) where a missing or overly broad check widens an actor's control.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "node",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(SubjectAccessReview|IsAuthorized|AuthorizationV1|SelfSubjectAccessReview|CanI\\()"
+        }
+      }
+    ],
+    "limitations": "Lexical matching only; these selectors surface candidate sites and do not verify data flow, effective RBAC union across duplicated bundles, or whether a privilege grant is intentional. YAML/Helm rules carry an empty language list because the schema has no yaml value, so they match any text file whose lines fit the pattern - expected hits include charts/ and manifests/ copies of the same RBAC (manifests/*.yaml, manifests/ocp, manifests/alp, manifests/flannel-migration, node/tests/k8st/infra, app-policy/config) plus non-RBAC YAML that merely mentions these keys. Generated code (api/pkg/openapi/openapi_generated.go, zz_generated.*.go, felixbackend.pb.go, embedded CRD strings) and vendored/e2e fixtures are not excluded and will produce noise, including test-only privilege grants (felix/fv/infrastructure/infra_k8s.go and hack/test scripts binding cluster-admin to system:anonymous, app-policy/config/cluster/k8s-passwd.csv). Rule-10's case-insensitive serviceaccount pattern is intentionally broad and will also hit tests and client-gen code under kube-controllers-adjacent paths. Helm template conditionals and differing indentation can prevent a rule from matching a given render, and shell scripts under hack/, Dockerfiles, and python calicoctl code are only covered where the same ASCII keywords appear. No coverage of runtime policy evaluation (Felix calc graph ordering), of operator/CRD-driven privilege changes (tigera-operator CRDs), or of Kubernetes-side authorization behavior external to this repository."
+  }
+}

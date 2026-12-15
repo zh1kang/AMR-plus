@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-94: Improper Control of Generation of Code ('Code Injection') — The product constructs all or part of a code segment using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the syntax or behavior of the intended code segment.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "cd975cfd7133350d298c1af73d05efa149a6b0298eab61557e5e4a82135cd70d",
+  "snapshot_sha256": "56a57f89f1538576bd319ef35cacd41576351a9272a41773571e66ed98bf80ee",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the dynamic-code evaluation sink where an accumulated source string is materialized into an executable validator (restore -> new Function); this is the concrete CWE-94 hazard surface of this JSON-schema-to-JS compiler.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new Function\\s*\\(|no-new-func"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find every statement-emission point through the templater API (tpl(`...`), tpl('...')) so MAP can see which call sites splice non-literal content into the generated function body.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "tpl\\(\\s*[`'\"]"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Detect direct interpolation of schema-derived values into emitted JavaScript source text (${schema.x} inside template literals) — the primary improper-neutralization pattern in this codebase.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\$\\{\\s*schema\\.[A-Za-z_$]+"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Locate the templater placeholder/argument protocol (%s %d %i, positional $(1)..) and the expression tag that carry pre-formatted code fragments and cached-expression text into the final generated body.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "%[sdi]|\\$\\\\?\\(\\d\\)|expression`|\\.replace\\(/"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Find RegExp construction from schema-supplied pattern / patternProperties key strings that are then stringified into generated code, a second-order source-injection vector.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new RegExp\\s*\\(|schema\\.pattern|patternProperties"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Collect the only sanitization/quoting primitives applied around interpolated keys, values and paths (encodeURIComponent / decodeURIComponent / clearDecode / hasOwnProperty lookups) so MAP can judge which interpolation sites are neutralized and which are raw.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "encodeURIComponent|decodeURIComponent|clearDecode|hasOwnProperty\\(decodeURIComponent"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Enumerate source-composition and function-materialization entry points (body/generate/restore/makeContent/makeHelpers/makeVariables, line accumulation and joining) to trace how fragments become the compiled function and where a mismatched quote or brace escapes its intended context.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "function (body|restore|makeContent|makeHelpers|makeVariables|template|generate)\\b|lines\\.(join|push)|tpl\\.lines"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Locate emitted conditional/error statement templates (if (${...}) ... , ${error}, default error-handler path string building with decodeURIComponent(\"...\") and schemaPath/dataPath literals) where interpolated conditions and paths are spliced into `if (...) return {...}` shapes.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "if \\(\\$\\{|\\$\\{error\\}|dataPath:|schemaPath:|keyword: '"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Surface embedder/extender supplied code strings that are later compiled into generated validators — error-handler string returns, custom format expressions ('%s !== %s.toUpperCase()'), setErrorHandler/addFormat/import/export round-trips — i.e. code-as-data boundaries accepted by the public API.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "addFormat|setErrorHandler|errorHandler|formats\\[name\\]|JSON\\.parse\\(config\\)|\\.fn\\.toString\\(\\)|restore\\("
+        }
+      }
+    ],
+    "limitations": "Read-only lexical localization only: no data-flow or taint tracking, no determination of whether a schema object originates from a developer-authored config, a remote $ref resolution, or an attacker-controlled document, and no judgement on whether the encodeURIComponent/decodeURIComponent/clearDecode wrappers are sufficient at each site. Scope is lib/ (lib/djv.js, lib/utils/*, lib/validators/*); the prebuilt bundles djv.js and djv.js.map, docs/auto/*.html generated sources, test fixtures/resources and webpack/build config were treated as artifacts or tests and are not covered, so a divergence between shipped bundle and lib sources would be missed. The AST selector was dropped entirely, so call-node shapes that lexical scanning cannot see across line breaks or through aliases (e.g. tpl assigned to another identifier, helper functions returning statement strings) may not be matched. Large single-line regex literals in lib/utils/formats.js are matched only by their `expression` tag and are not fully parsed. Extension hooks (addFormat with function formatters, setErrorHandler, environment.use configure functions, djv-draft-04 style plugins) are represented only by their registration sites, so embedder-supplied formatter or error-handler expressions that flow into generated bodies are not enumerated beyond those sites. Dynamic property-path concatenation into tpl.data / tpl.schema arrays (tpl.data.push(`[...]`)) is surfaced indirectly via rule-7/rule-8 and may need manual reads."
+  }
+}

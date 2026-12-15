@@ -1,0 +1,103 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-10/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-core/src/main/java/org/apache/fineract/useradministration/domain/AppUser.java\",\n    \"start_line\": 608,\n    \"end_line\": 618,\n    \"cwe\": \"CWE-863\",\n    \"title\": \"Write/delete permission checks also accept read-only ALL_FUNCTIONS_READ authority\",\n    \"evidence\": \"validateHasPermission() is shared by validateHasCreatePermission/validateHasUpdatePermission/validateHasDeletePermission and returns successfully when the user only holds \\\"ALL_FUNCTIONS_READ\\\", so a read-only back-office user passes create/update/delete checks (e.g. the working-capital breach endpoints) and can perform write operations.\"\n  },\n  {\n    \"file\": \"fineract-document/src/main/java/org/apache/fineract/infrastructure/documentmanagement/service/DocumentWritePlatformServiceImpl.java\",\n    \"start_line\": 106,\n    \"end_line\": 116,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Document update/delete resolves document by id only, ignoring the path entityType/entityId (IDOR)\",\n    \"evidence\": \"updateDocument() (and deleteDocument() at line 155) loads the record with documentRepository.findById(request.getId()) instead of the scoped finder findByIdAndParentEntityTypeAndParentEntityId used by the read path, so the entityType/entityId in the request URL are never checked and a document of another entity/office can be overwritten, moved and its stored file deleted.\"\n  },\n  {\n    \"file\": \"fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/service/FileContentStoreService.java\",\n    \"start_line\": 147,\n    \"end_line\": 168,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Stored content path is resolved against the tenant root without containment validation\",\n    \"evidence\": \"getPath() does getRootPath().resolve(path) after only Path.of(path).normalize() in DefaultContentPathSanitizer.sanitize(); normalized paths that are absolute (or otherwise leave the directory) are resolved outside the tenant content folder and no startsWith(root) check is performed, so download/upload/delete can reach arbitrary filesystem locations.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java\",\n    \"start_line\": 84,\n    \"end_line\": 88,\n    \"cwe\": \"CWE-113\",\n    \"title\": \"Unscreened report parameter values are concatenated into the generated export file name\",\n    \"evidence\": \"Only reportName is passed through the allow-list replaceAll(); each reportParams value is appended verbatim (entry.getKey() + \\\"_\\\" + entry.getValue()) into the file name that CsvDatatableReportExportServiceImpl then writes into the Content-Disposition response header, allowing control/CR-LF characters from request parameters to reach the header value.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 914
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795423075,
+      "seconds": 914,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 122,
+    "requests_without_usage": 0,
+    "prompt_tokens": 16182050,
+    "completion_tokens": 40834,
+    "cached_tokens": 15927204,
+    "reasoning_tokens": 22165,
+    "cost_usd": 0.106459,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 914,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-core/src/main/java/org/apache/fineract/useradministration/domain/AppUser.java",
+      "start_line": 608,
+      "end_line": 618,
+      "cwe": "CWE-863",
+      "title": "Write/delete permission checks also accept read-only ALL_FUNCTIONS_READ authority",
+      "evidence": "validateHasPermission() is shared by validateHasCreatePermission/validateHasUpdatePermission/validateHasDeletePermission and returns successfully when the user only holds \"ALL_FUNCTIONS_READ\", so a read-only back-office user passes create/update/delete checks (e.g. the working-capital breach endpoints) and can perform write operations."
+    },
+    {
+      "file": "fineract-document/src/main/java/org/apache/fineract/infrastructure/documentmanagement/service/DocumentWritePlatformServiceImpl.java",
+      "start_line": 106,
+      "end_line": 116,
+      "cwe": "CWE-639",
+      "title": "Document update/delete resolves document by id only, ignoring the path entityType/entityId (IDOR)",
+      "evidence": "updateDocument() (and deleteDocument() at line 155) loads the record with documentRepository.findById(request.getId()) instead of the scoped finder findByIdAndParentEntityTypeAndParentEntityId used by the read path, so the entityType/entityId in the request URL are never checked and a document of another entity/office can be overwritten, moved and its stored file deleted."
+    },
+    {
+      "file": "fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/service/FileContentStoreService.java",
+      "start_line": 147,
+      "end_line": 168,
+      "cwe": "CWE-22",
+      "title": "Stored content path is resolved against the tenant root without containment validation",
+      "evidence": "getPath() does getRootPath().resolve(path) after only Path.of(path).normalize() in DefaultContentPathSanitizer.sanitize(); normalized paths that are absolute (or otherwise leave the directory) are resolved outside the tenant content folder and no startsWith(root) check is performed, so download/upload/delete can reach arbitrary filesystem locations."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java",
+      "start_line": 84,
+      "end_line": 88,
+      "cwe": "CWE-113",
+      "title": "Unscreened report parameter values are concatenated into the generated export file name",
+      "evidence": "Only reportName is passed through the allow-list replaceAll(); each reportParams value is appended verbatim (entry.getKey() + \"_\" + entry.getValue()) into the file name that CsvDatatableReportExportServiceImpl then writes into the Content-Disposition response header, allowing control/CR-LF characters from request parameters to reach the header value."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 10,
+  "started": 1795423074.8783305,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 124,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 4,
+      "location_recall": 0.0081,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

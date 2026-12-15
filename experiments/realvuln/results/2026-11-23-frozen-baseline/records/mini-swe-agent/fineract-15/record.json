@@ -1,0 +1,111 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-15/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/util/DefaultContentPathSanitizer.java\",\n    \"start_line\": 36,\n    \"end_line\": 45,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal: content path sanitizer only normalizes and never verifies the path stays inside the configured content root\",\n    \"evidence\": \"sanitize() returns `Path.of(path).normalize().toString()` without any check that the result is relative / still below `fineract.content.filesystem.root-folder`; the dedicated `ContentPathSanitizerException` defined in the same package is never thrown anywhere, and the returned string is later resolved against the root in FileContentStoreService.getPath() (`getRootPath().resolve(path)`), so a caller-supplied document/image file name containing separators can escape the tenant content directory.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java\",\n    \"start_line\": 95,\n    \"end_line\": 98,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Cleartext password written into an exception message that is returned to the client and logged\",\n    \"evidence\": \"When only one of the two fields is missing, the thrown IllegalArgumentException message concatenates the raw request body plus `\\\"; username=\\\" + request.username + \\\", password=\\\" + request.password`, so the plaintext credential ends up in the HTTP 400 error payload and in the server log.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/DynamicJwtIssuerAuthenticationManagerResolver.java\",\n    \"start_line\": 102,\n    \"end_line\": 120,\n    \"cwe\": \"CWE-347\",\n    \"title\": \"JWT decoder used for external IdP bearer tokens performs no issuer/audience claim validation\",\n    \"evidence\": \"Both buildFromDbConfig() and buildFromYamlIssuer() build `NimbusJwtDecoder.withJwkSetUri(...).build()` / `withIssuerLocation(...).build()` and hand it straight to `JwtAuthenticationProvider`; no `decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuerUri))` (or audience validator) is applied, so tokens minted for other clients of the same IdP, or with a different `iss`, are accepted as authenticated Fineract users.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 235,\n    \"end_line\": 250,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"Report parameter value concatenated into SQL as a quoted literal in the display-literal path\",\n    \"evidence\": \"`sql = sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\")` inlines the caller-supplied report parameter between single quotes using only regex-replacement escaping (no SQL-literal escaping), and the guard on line 242 also accepts the `integer` format type which no input-validation profile (only `number` and `date`) ever validates, so a crafted parameter value terminates the literal and injects SQL.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java\",\n    \"start_line\": 170,\n    \"end_line\": 177,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS certificate and hostname verification disabled for template merge HTTP connections\",\n    \"evidence\": \"getConnection() opens the URL and then unconditionally calls `TrustModifier.relaxHostChecking(connection)`, which installs an all-trusting X509TrustManager (`checkServerTrusted` no-op) and a HostnameVerifier that always returns true, so every HTTPS call made while merging templates (including mapper URLs assembled from request parameters) is vulnerable to man-in-the-middle.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1070
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795423178,
+      "seconds": 1070,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 138,
+    "requests_without_usage": 0,
+    "prompt_tokens": 16093043,
+    "completion_tokens": 44365,
+    "cached_tokens": 15861668,
+    "reasoning_tokens": 24258,
+    "cost_usd": 0.105265,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1070,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-document/src/main/java/org/apache/fineract/infrastructure/contentstore/util/DefaultContentPathSanitizer.java",
+      "start_line": 36,
+      "end_line": 45,
+      "cwe": "CWE-22",
+      "title": "Path traversal: content path sanitizer only normalizes and never verifies the path stays inside the configured content root",
+      "evidence": "sanitize() returns `Path.of(path).normalize().toString()` without any check that the result is relative / still below `fineract.content.filesystem.root-folder`; the dedicated `ContentPathSanitizerException` defined in the same package is never thrown anywhere, and the returned string is later resolved against the root in FileContentStoreService.getPath() (`getRootPath().resolve(path)`), so a caller-supplied document/image file name containing separators can escape the tenant content directory."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java",
+      "start_line": 95,
+      "end_line": 98,
+      "cwe": "CWE-209",
+      "title": "Cleartext password written into an exception message that is returned to the client and logged",
+      "evidence": "When only one of the two fields is missing, the thrown IllegalArgumentException message concatenates the raw request body plus `\"; username=\" + request.username + \", password=\" + request.password`, so the plaintext credential ends up in the HTTP 400 error payload and in the server log."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/DynamicJwtIssuerAuthenticationManagerResolver.java",
+      "start_line": 102,
+      "end_line": 120,
+      "cwe": "CWE-347",
+      "title": "JWT decoder used for external IdP bearer tokens performs no issuer/audience claim validation",
+      "evidence": "Both buildFromDbConfig() and buildFromYamlIssuer() build `NimbusJwtDecoder.withJwkSetUri(...).build()` / `withIssuerLocation(...).build()` and hand it straight to `JwtAuthenticationProvider`; no `decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuerUri))` (or audience validator) is applied, so tokens minted for other clients of the same IdP, or with a different `iss`, are accepted as authenticated Fineract users."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 235,
+      "end_line": 250,
+      "cwe": "CWE-89",
+      "title": "Report parameter value concatenated into SQL as a quoted literal in the display-literal path",
+      "evidence": "`sql = sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\")` inlines the caller-supplied report parameter between single quotes using only regex-replacement escaping (no SQL-literal escaping), and the guard on line 242 also accepts the `integer` format type which no input-validation profile (only `number` and `date`) ever validates, so a crafted parameter value terminates the literal and injects SQL."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java",
+      "start_line": 170,
+      "end_line": 177,
+      "cwe": "CWE-295",
+      "title": "TLS certificate and hostname verification disabled for template merge HTTP connections",
+      "evidence": "getConnection() opens the URL and then unconditionally calls `TrustModifier.relaxHostChecking(connection)`, which installs an all-trusting X509TrustManager (`checkServerTrusted` no-op) and a HostnameVerifier that always returns true, so every HTTPS call made while merging templates (including mapper URLs assembled from request parameters) is vulnerable to man-in-the-middle."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 15,
+  "started": 1795423177.5286384,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 124,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 5,
+      "location_recall": 0.0081,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

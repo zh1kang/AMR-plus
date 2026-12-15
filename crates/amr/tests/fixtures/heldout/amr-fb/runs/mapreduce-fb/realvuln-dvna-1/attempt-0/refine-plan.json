@@ -1,0 +1,110 @@
+{
+  "investigations": [
+    {
+      "property": "Authentication state transitions must invalidate prior session identifiers (no session fixation, no still-valid session after logout).",
+      "question": "When a user authenticates, logs out, or changes privilege state, does the application rotate and fully destroy the Express/Passport session, or does the same session identifier stay valid across those transitions?",
+      "start_files": [
+        "server.js",
+        "core/passport.js",
+        "routes/main.js",
+        "core/authHandler.js"
+      ],
+      "why_distinct": "The ledger reports only the hardcoded session secret and cookie flags at server.js:23-28 and the missing CSRF protections on POST routes; it never asked whether login rotates the session ID or whether the /logout handler at routes/main.js:40-43 actually terminates the session."
+    },
+    {
+      "property": "Security-sensitive credential changes must require re-authentication of the acting user.",
+      "question": "Does the profile-update handler require the caller to prove knowledge of the current password (or otherwise re-authenticate) before the stored password is replaced, and are the password fields it reads actually validated?",
+      "start_files": [
+        "core/appHandler.js",
+        "views/app/useredit.ejs",
+        "routes/app.js",
+        "core/authHandler.js"
+      ],
+      "why_distinct": "The first pass reported object-level authorization weaknesses in the same handler (user-controlled id, lines 144-153) and the reset-token weakness in authHandler, but never examined whether a password change is authorized by knowledge of the existing credential rather than session possession alone."
+    },
+    {
+      "property": "Runtime configuration must not embed secrets in the repository and services must run with least privilege.",
+      "question": "How do database credentials, session secrets, and service accounts reach the running application, and does any repository configuration hardcode them or run the process with excessive privilege?",
+      "start_files": [
+        "docker-compose.yml",
+        "config/db.js",
+        "entrypoint.sh",
+        "startup.sh",
+        "Dockerfile",
+        "Dockerfile-dev"
+      ],
+      "why_distinct": "The ledger lists docker-compose.yml, entrypoint.sh, startup.sh, and the Dockerfiles as never read, and the only configuration finding is the session secret in server.js; the credentials/privilege path from compose file through entrypoint to config/db.js was never traced."
+    },
+    {
+      "property": "Output encoding and authorization decisions must be enforced server-side, not by template markup or client script.",
+      "question": "Across the shared templates that were never read, is any request- or database-derived value written through an unescaped EJS tag, an innerHTML/HTML-string sink, or a client-side-only authorization gate that the server does not enforce?",
+      "start_files": [
+        "views/common/footer.ejs",
+        "views/common/navigation.ejs",
+        "views/app/admin.ejs",
+        "views/app/bulkproducts.ejs",
+        "views/login.ejs",
+        "views/register.ejs"
+      ],
+      "why_distinct": "The first pass reported XSS in views/app/products.ejs and adminusers.ejs only; the whole views/ and views/common/ dirs are recorded as never read (0/5 and 0/3), so the HTML-conversion sink in footer.ejs and the purely client-side admin gate in admin.ejs are unexamined."
+    },
+    {
+      "property": "Authentication-adjacent endpoints must resist brute force and must not disclose account existence.",
+      "question": "Do the password-reset and account-registration endpoints limit repeated attempts or token guesses, and do they return responses that distinguish existing from non-existing accounts beyond what login already does?",
+      "start_files": [
+        "core/authHandler.js",
+        "routes/main.js",
+        "views/forgotpw.ejs",
+        "views/resetpw.ejs"
+      ],
+      "why_distinct": "The ledger's throttling finding is scoped to the login POST at routes/main.js:51-55, and the reset findings are about token predictability; nobody asked whether /resetpw and /register allow unlimited guesses or leak account state."
+    },
+    {
+      "property": "Uploaded content must be validated against server-side constraints before it is parsed or persisted.",
+      "question": "Does the bulk-upload path validate the uploaded file's real type, size, and structure server-side, or does it trust the client-declared mimetype and unbounded body before parsing the content?",
+      "start_files": [
+        "core/appHandler.js",
+        "routes/app.js",
+        "views/app/bulkproducts.ejs",
+        "server.js"
+      ],
+      "why_distinct": "The ledger reports XXE and node-serialize deserialization at appHandler.js:215-235; it does not cover the surrounding upload handling property - the client-supplied mimetype check, absence of size/type limits, and fileUpload configuration in server.js:17."
+    }
+  ],
+  "planner_key": "834e3ef135cda1aa5fea3c217d7b6cd8d8a8f3f58bdfe16d3b558d48a5ac0dfa",
+  "protocol": 3,
+  "reused_from": null,
+  "status": "accepted",
+  "workers": [
+    {
+      "already_reported": 9,
+      "key": "b180ea863410c0d3ac8c0d560caeb251e80831c34eb7ea0e1f040f23dcc689b2",
+      "shard_id": "refine-0000"
+    },
+    {
+      "already_reported": 27,
+      "key": "14279ca87255800270b748ef08fce389ee41c2ced286ede546c9c3ed96a7ed90",
+      "shard_id": "refine-0001"
+    },
+    {
+      "already_reported": 0,
+      "key": "6331dafe9f87d72f7eed55de0f60c207da5ec1612a5bda4739dbeb84dca1380c",
+      "shard_id": "refine-0002"
+    },
+    {
+      "already_reported": 0,
+      "key": "8a2112cf296183ff1d66511eac6fdebb11899be029dcc7bce98e3e5d054ace75",
+      "shard_id": "refine-0003"
+    },
+    {
+      "already_reported": 7,
+      "key": "43a72847f6bb6f83d704296e54edb5d5a611e504e96b33d3a2a081424b8ec586",
+      "shard_id": "refine-0004"
+    },
+    {
+      "already_reported": 24,
+      "key": "17ee553fc4a9097feae0eba78148f045ef4c4db5b900fa13465baa1f18335248",
+      "shard_id": "refine-0005"
+    }
+  ]
+}

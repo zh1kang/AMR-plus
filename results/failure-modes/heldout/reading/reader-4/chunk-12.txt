@@ -1,0 +1,424 @@
+(The first pass matched this label; the feedback round lost it. Judge the AMR+ run below and give it as the fb verdict; set the first-pass verdict to null.)
+=== amr-fb | mapreduce-fb | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-1 | vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-021
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: backend/src/routes/tenants.ts:29-37 class=incorrect_authorization primary=CWE-863 accepted=CWE-863
+label description: For property_manager role, the tenant list query only filters role=tenant AND tenantUnitId IS NOT NULL with no building/unit scoping to the manager's assignedBuildingId, so any manager can list all tenants across every building instead of just their own.
+code at the label (> marks label lines):
+      25            .createQueryBuilder("user")
+      26            .where("user.role = :role", { role: "tenant" })
+      27            .orderBy("user.createdAt", "DESC")
+      28            .getMany();
+  >   29        } else if (authReq.user!.role === "property_manager") {
+  >   30          // Manager: tenants in their assigned building
+  >   31          if (authReq.user!.assignedBuildingId) {
+  >   32            tenants = await userRepo
+  >   33              .createQueryBuilder("user")
+  >   34              .where("user.role = :role", { role: "tenant" })
+  >   35              .andWhere("user.tenantUnitId IS NOT NULL")
+  >   36              .orderBy("user.createdAt", "DESC")
+  >   37              .getMany();
+      38          } else {
+      39            tenants = [];
+      40          }
+      41        } else if (authReq.user!.role === "tenant") {
+plan: file_status=selected signals_in_file=82 signals_within_10=8 nearest_signal_gap=0 shards=['shard-0062', 'shard-0063', 'shard-0064', 'shard-0065', 'shard-0066', 'shard-0067'] shards_near=['shard-0062', 'shard-0063']
+  selector rule-16: Tenant/building scoping conditions whose truthiness guards may evaluate open when the id is unset
+  selector rule-21: Raw query-builder predicates and interpolation points for SQL/NoSQL injection review
+  shard shard-0062: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+  shard shard-0063: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0062 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[19, 47]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [29, 37] CWE-863 Broken building scoping in tenant listing for property managers
+  shard-0063 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[19, 47]] covers_label_lines=True
+    its answer: 7 finding(s), 7 in the label's file(s)
+      * lines [29, 37] CWE-863 Property manager tenant listing is not restricted to the manager's assigned building
+      * lines [454, 463] CWE-863 Property manager can reassign a tenant to a unit in any building
+      * lines [658, 704] CWE-862 Unauthenticated tenant account provisioning without any verification or authorization step
+      * lines [690, 691] CWE-916 Password hash work factor is taken from unauthenticated request input
+      * lines [731, 737] CWE-843 Screen-clearance decision trusted via loose comparison on an untyped vendor field
+      * lines [744, 763] CWE-862 Co-signer screening decision lacks the building-scope authorization applied to applicant screening
+  shard-0064 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[19, 47]] covers_label_lines=True
+    its answer: 6 finding(s), 6 in the label's file(s)
+      * lines [29, 37] CWE-639 Property manager tenant list is not scoped to assigned building (horizontal privilege escalation / PII exposure)
+      * lines [674, 703] CWE-287 Unauthenticated account initialization creates an active tenant account using only email and a unit number
+      * lines [690, 691] CWE-916 Client-controlled bcrypt cost factor (default work factor 4) in account initialization
+      * lines [731, 736] CWE-20 Applicant approval trusts loosely-typed third-party screening payload via loose equality
+      * lines [748, 760] CWE-639 Co-signer screening decision lacks the building-scope authorization check applied to the applicant path
+      * lines [799, 811] CWE-204 Email enumeration oracle in tenant portal claim endpoint
+  shard-0065 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[19, 47]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [454, 463] CWE-639 Property manager can reassign a tenant to any unit, including units outside their assigned building
+  and 4 more reader(s): shard-0066(assigned), shard-0067(assigned), shard-0069(assigned), shard-0070(assigned)
+final findings within 10 lines: 1
+    - ['f-0185'] :29-37 CWE-639 (CWE not accepted) gap=0 from=['shard-0064'] strict=FP
+      title: Property manager tenant list is not scoped to assigned building (horizontal privilege escalation / PII exposure)
+      root cause: The property_manager branch of GET /api/tenants is commented as 'tenants in their assigned building', but the query builder only filters on role = 'tenant' and tenantUnitId IS NOT NULL; assignedBuildingId is never applied as a filter, so a manager receives tenant records (email, phone, lease and ...
+Map findings within 10 lines: 2
+    - ['f-0184', 'f-0186'] :29-37 CWE-863 (accepted CWE) gap=0 from=['shard-0062', 'shard-0063'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-021 in_final=False
+      title: Broken building scoping in tenant listing for property managers
+      root cause: The GET /api/tenants handler branch for the property_manager role documents that managers should only see tenants in their assigned building, but the TypeORM query filters only on role = 'tenant' and tenantUnitId IS NOT NULL. authReq.user.assignedBuildingId is checked for presence but never used ...
+      Reduce: f-0184 rejected_duplicate (duplicate of f-0185); kept f-0185 at line 29 CWE-639 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0186 rejected_duplicate (duplicate of f-0185); kept f-0185 at line 29 CWE-639 gap=0 accepted_cwe=False in_final=True
+    - ['f-0185', 'f-0187'] :29-40 CWE-639 (CWE not accepted) gap=0 from=['shard-0064', 'shard-0067'] strict=FP in_final=True
+      Reduce: f-0185 accepted
+      Reduce: f-0187 rejected_duplicate (duplicate of f-0185); kept f-0185 at line 29 CWE-639 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0188'] :454-463 CWE-863 (accepted CWE) gap=417 from=['shard-0063'] strict=FP
+      title: Property manager can reassign a tenant to a unit in any building
+      root cause: The update handler restricts a manager to tenants in their assigned building, but the unit-reassignment block only checks that the target unit exists. It never verifies unit.buildingId === authReq.user.assignedBuildingId, unlike tenant creation, which enforces that building check.
+    - ['f-0190'] :658-704 CWE-862 (CWE not accepted) gap=621 from=['shard-0063'] strict=FP
+      title: Unauthenticated tenant account provisioning without any verification or authorization step
+      root cause: /api/tenants/initialize-account is registered with no preHandler (no authenticate / authorize) and accepts only email, unitCode and password. Any caller can create an active 'tenant' user bound to any unit whose unitNumber they supply; the endpoint does not require the claimant to have completed ...
+    - ['f-0194'] :690-691 CWE-916 (CWE not accepted) gap=653 from=['shard-0068'] strict=TP of vc-deepseek-v4-flash-seeded-v3-property-management-fastify-vue-022
+      title: Client-controlled, very low bcrypt work factor for new portal account passwords
+      root cause: initializeAccount takes the bcrypt cost factor directly from the request body (`strengthLevel`) and falls back to a hard-coded cost of 4 when it is absent, with no server-side allowlist or minimum. All other credential-creation paths in the codebase use genSalt(10)/12, so this endpoint silently d...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0188'] :454-463 CWE-863 (accepted CWE) gap=417 from=['shard-0063'] strict=FP in_final=True
+      Reduce: f-0188 accepted
+    - ['f-0189'] :454-463 CWE-639 (CWE not accepted) gap=417 from=['shard-0065'] strict=FP in_final=False
+      title: Property manager can reassign a tenant to any unit, including units outside their assigned building
+      root cause: PUT /api/tenants/:id performs a building-scope check only against the tenant's current unit (lines 396-406). The subsequent unit reassignment path for non-tenant roles accepts an arbitrary user-supplied unitId, verifies only that the unit exists, and never verifies that the new unit belongs to th...
+      Reduce: f-0189 rejected_duplicate (duplicate of f-0188); kept f-0188 at line 454 CWE-863 gap=417 accepted_cwe=True in_final=True
+final findings in other files that name this file: 9
+    - ['f-0029'] backend/src/routes/buildings.ts:[189, 206] CWE-639 property_manager can move their assigned building into any other property
+      root cause: PUT /api/buildings/:id only checks that the target building is the manager's assignedBuildingId (line 190); when `propertyId` is supplied it is validated merely for existence (lines 195-201) and then written onto the building (line 206). POST /api/buildings...
+    - ['f-0053'] backend/src/routes/import-export.ts:[129, 132] CWE-862 Tenant bulk-import endpoint relies on authentication only, no role authorization
+      root cause: POST /api/import/tenants is registered with only the `authenticate` preHandler while every other import/export route in the file also applies authorize("property_admin", "property_manager"). Because the handler bulk-creates User rows (plus Leases) from the ...
+    - ['f-0054'] backend/src/routes/import-export.ts:[196, 211] CWE-798 CSV tenant import provisions accounts with a hard-coded shared default password
+      root cause: The CSV import path derives every new tenant credential from the literal string "welcome123" instead of a generated/one-time secret or an activation flow, and immediately sets user.isActive = true. The User entity has no must-change-password/activation fiel...
+evidence fingerprint: 568604a7e3b4e9db
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-001
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app.js:44-44 class=hardcoded_cryptographic_key primary=CWE-321 accepted=CWE-321
+label description: Hardcoded cryptographic key (CWE-321) at app.js:44. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vulnerable-node-002 lines 46-46 CWE-614 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      40  app.use(bodyParser.urlencoded({ extended: true }));
+      41  app.use(cookieParser());
+      42  app.use(express.static(path.join(__dirname, 'public')));
+      43  app.use(session({
+  >   44    secret: 'ñasddfilhpaf78h78032h780g780fg780asg780dsbovncubuyvqy',
+      45    cookie: {
+      46      secure: false,
+      47      maxAge: 99999999999
+      48    }
+plan: file_status=selected signals_in_file=28 signals_within_10=17 nearest_signal_gap=0 shards=['shard-0000', 'shard-0001', 'shard-0002'] shards_near=['shard-0000', 'shard-0001']
+  selector rule-15: Middleware/session/parsing configuration where security controls are registered or missing
+  selector rule-6: Session/cookie hardening settings (secret, secure, httpOnly, maxAge, sameSite)
+  shard shard-0000: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+  shard shard-0001: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 30 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 16 finding(s), 2 in the label's file(s)
+      * lines [43, 49] CWE-798 Hard-coded session secret with insecure cookie settings
+      * lines [68, 76] CWE-209 Stack traces rendered to clients by development error handler
+  shard-0001 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [43, 44] CWE-798 Hard-coded session signing secret in application source
+      * lines [45, 48] CWE-614 Session cookie explicitly configured without the Secure attribute
+      * lines [47, 47] CWE-613 Excessive session cookie lifetime with no idle expiration
+  shard-0002 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [43, 49] CWE-798 Session signing secret hardcoded in application source with insecure cookie flags
+      * lines [68, 76] CWE-209 Development error handler renders raw error objects to the client
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0004(not assigned), shard-0005(not assigned), shard-0007(not assigned), shard-0009(not assigned)
+final findings within 10 lines: 3
+    - ['f-0000'] :43-44 CWE-798 (CWE not accepted) gap=1 from=['shard-0001'] strict=FP
+      title: Hard-coded session signing secret in application source
+      root cause: The express-session middleware is configured with a literal, hard-coded secret string embedded in the checked-in application source instead of an externally supplied value, so the value controlling session cookie signing/keying is exposed to anyone with source access and cannot be rotated per dep...
+    - ['f-0008'] :45-48 CWE-614 (CWE not accepted) gap=1 from=['shard-0001'] strict=TP of vulnerable-node-002
+      title: Session cookie explicitly configured without the Secure attribute
+      root cause: The session cookie options set `secure: false`, which instructs express-session to emit the session identifier cookie over plain HTTP as well as HTTPS; no HTTPS-only transport guarantee is enforced for the session cookie.
+    - ['f-0009'] :47-47 CWE-613 (CWE not accepted) gap=3 from=['shard-0001'] strict=FP
+      title: Excessive session cookie lifetime with no idle expiration
+      root cause: The session cookie maxAge is set to 99999999999 ms (over three years), and no rolling/idle timeout or server-side expiration is configured, so authenticated sessions remain valid for an effectively unbounded period after login.
+Map findings within 10 lines: 5
+    - ['f-0005'] :43-49 CWE-1004 (CWE not accepted) gap=1 from=['shard-0021'] strict=FP in_final=False
+      title: Session cookie configured without Secure/HttpOnly flags
+      root cause: The express-session cookie options set secure:false and never set httpOnly, so the session identifier is readable by script and transmittable over plaintext HTTP; the signing secret is also a hardcoded literal in source.
+      Reduce: f-0005 rejected_other (evidence does not support the asserted HttpOnly absence; shown options do not establish CWE-1004)
+    - ['f-0004'] :43-49 CWE-614 (CWE not accepted) gap=1 from=['shard-0024'] strict=TP of vulnerable-node-002 in_final=False
+      title: Session cookie configured without Secure, HttpOnly or SameSite attributes
+      root cause: express-session is configured with cookie.secure=false and no httpOnly/sameSite settings (express-session does not set httpOnly by default in this usage), and a very long maxAge, so the session identifier is exposed to transmission over plaintext HTTP and to script access.
+      Reduce: f-0004 rejected_duplicate (duplicate of f-0008); kept f-0008 at line 45 CWE-614 gap=1 accepted_cwe=False in_final=True
+    - ['f-0000', 'f-0001', 'f-0002', 'f-0003', 'f-0006', 'f-0007'] :43-49 CWE-798 (CWE not accepted) gap=1 from=['shard-0000', 'shard-0001', 'shard-0002', 'shard-0014', 'shard-0024', 'shard-0025'] strict=FP in_final=True
+      Reduce: f-0000 accepted
+      Reduce: f-0001 rejected_duplicate (duplicate of f-0000); kept f-0000 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0002 rejected_duplicate (duplicate of f-0000); kept f-0000 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0003 rejected_duplicate (duplicate of f-0000); kept f-0000 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0006 rejected_duplicate (duplicate of f-0000); kept f-0000 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0007 rejected_duplicate (duplicate of f-0000); kept f-0000 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+    - ['f-0008'] :45-48 CWE-614 (CWE not accepted) gap=1 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0008 accepted
+    - ['f-0009'] :47-47 CWE-613 (CWE not accepted) gap=3 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0009 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0012'] :68-76 CWE-209 (CWE not accepted) gap=24 from=['shard-0000'] strict=FP
+      title: Stack traces rendered to clients by development error handler
+      root cause: The development error handler passes the full error object to the error view, which prints error.stack (views/error.ejs:4), disclosing internal paths and query details.
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0010', 'f-0011', 'f-0012'] :68-76 CWE-209 (CWE not accepted) gap=24 from=['shard-0000', 'shard-0002', 'shard-0024'] strict=FP in_final=True
+      Reduce: f-0010 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 68 CWE-209 gap=24 accepted_cwe=False in_final=True
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 68 CWE-209 gap=24 accepted_cwe=False in_final=True
+      Reduce: f-0012 accepted
+final findings in other files that name this file: 1
+    - ['f-0067'] routes/products.js:[89, 98] CWE-352 State-changing purchase endpoint lacks CSRF protection
+      root cause: The /products/buy route accepts GET and POST that create purchase records based solely on the ambient session cookie; no anti-CSRF token is generated or verified anywhere in the application (no csurf/samesite configuration in app.js).
+evidence fingerprint: ea9de105c5730c56
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 3
+    - kept ['f-0001'] :43-44 CWE-798 (CWE not accepted) gap=1 from=['shard-0001'] strict=FP
+    - kept ['f-0009'] :45-48 CWE-614 (CWE not accepted) gap=1 from=['shard-0001'] strict=TP of vulnerable-node-002
+    - kept ['f-0010'] :47-47 CWE-613 (CWE not accepted) gap=3 from=['shard-0001'] strict=FP
+  Map and feedback findings within 10 lines: 5
+    - kept ['f-0006'] :43-49 CWE-1004 (CWE not accepted) gap=1 from=['shard-0021'] strict=FP in_final=False
+      Reduce: f-0006 rejected_duplicate (duplicate of f-0009); kept f-0009 at line 45 CWE-614 gap=1 accepted_cwe=False in_final=True
+    - kept ['f-0005'] :43-49 CWE-614 (CWE not accepted) gap=1 from=['shard-0024'] strict=TP of vulnerable-node-002 in_final=False
+      Reduce: f-0005 rejected_duplicate (duplicate of f-0009); kept f-0009 at line 45 CWE-614 gap=1 accepted_cwe=False in_final=True
+    - kept ['f-0001', 'f-0002', 'f-0003', 'f-0004', 'f-0007', 'f-0008'] :43-49 CWE-798 (CWE not accepted) gap=1 from=['shard-0000', 'shard-0001', 'shard-0002', 'shard-0014', 'shard-0024', 'shard-0025'] strict=FP in_final=True
+      Reduce: f-0001 accepted
+      Reduce: f-0002 rejected_duplicate (duplicate of f-0001); kept f-0001 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0003 rejected_duplicate (duplicate of f-0001); kept f-0001 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0004 rejected_duplicate (duplicate of f-0001); kept f-0001 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0007 rejected_duplicate (duplicate of f-0001); kept f-0001 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0008 rejected_duplicate (duplicate of f-0001); kept f-0001 at line 43 CWE-798 gap=1 accepted_cwe=False in_final=True
+    - kept ['f-0009'] :45-48 CWE-614 (CWE not accepted) gap=1 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0009 accepted
+    - kept ['f-0010'] :47-47 CWE-613 (CWE not accepted) gap=3 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0010 accepted
+  nearest final findings outside 10 lines, same file: 2
+    - kept ['f-0013'] :68-76 CWE-209 (CWE not accepted) gap=24 from=['shard-0000'] strict=FP
+    - NEW ['f-0000'] :16-55 CWE-693 (CWE not accepted) gap=28 from=['refine-0003'] strict=FP
+      title: No helmet/security-header middleware: X-Powered-By, X-Frame-Options, X-Content-Type-Options and CSP absent
+      root cause: The Express application is assembled (express() at line 16, middleware stack lines 37-49, routers lines 54-55) without any response-hardening middleware such as helmet, without app.disable('x-powered-by'), and without explicit res.setHeader calls for X-Frame-Options, X-Content-Type-Options or Con...
+  nearest Map and feedback findings outside 10 lines, same file: 2
+    - kept ['f-0011', 'f-0012', 'f-0013'] :68-76 CWE-209 (CWE not accepted) gap=24 from=['shard-0000', 'shard-0002', 'shard-0024'] strict=FP in_final=True
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0013); kept f-0013 at line 68 CWE-209 gap=24 accepted_cwe=False in_final=True
+      Reduce: f-0012 rejected_duplicate (duplicate of f-0013); kept f-0013 at line 68 CWE-209 gap=24 accepted_cwe=False in_final=True
+      Reduce: f-0013 accepted
+    - NEW ['f-0000'] :16-55 CWE-693 (CWE not accepted) gap=28 from=['refine-0003'] strict=FP in_final=True
+      title: No helmet/security-header middleware: X-Powered-By, X-Frame-Options, X-Content-Type-Options and CSP absent
+      root cause: The Express application is assembled (express() at line 16, middleware stack lines 37-49, routers lines 54-55) without any response-hardening middleware such as helmet, without app.disable('x-powered-by'), and without explicit res.setHeader calls for X-Frame-Options, X-Content-Type-Options or Con...
+      Reduce: f-0000 accepted
+  final findings in other files that name this file: 2
+    - ['f-0051'] routes/login.js:[19, 40] CWE-307 Login endpoint accepts unlimited failed credential attempts with no rate limiting, lockout, delay or attempt tracking
+    - ['f-0073'] routes/products.js:[89, 98] CWE-352 State-changing purchase endpoint lacks CSRF protection
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-003
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app.js:68-76 class=debug_mode_exposure primary=CWE-489 accepted=CWE-489
+label description: Debug mode enabled (CWE-489) at app.js:68-76. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+      64  
+      65  /*
+      66   * Debug functions and error handlers
+      67   */
+  >   68  if (app.get('env') === 'development') {
+  >   69    app.use(function(err, req, res, next) {
+  >   70      res.status(err.status || 500);
+  >   71      res.render('error', {
+  >   72        message: err.message,
+  >   73        error: err
+  >   74      });
+  >   75    });
+  >   76  }
+      77  
+      78  // production error handler
+      79  // no stacktraces leaked to user
+      80  app.use(function(err, req, res, next) {
+plan: file_status=selected signals_in_file=28 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0000', 'shard-0001', 'shard-0002'] shards_near=['shard-0002']
+  selector rule-13: Error object fields surfaced to clients (stack/message disclosure, error text passed into redirects)
+  selector rule-15: Middleware/session/parsing configuration where security controls are registered or missing
+  shard shard-0002: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 30 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[58, 86]] covers_label_lines=True
+    its answer: 16 finding(s), 2 in the label's file(s)
+      * lines [43, 49] CWE-798 Hard-coded session secret with insecure cookie settings
+      * lines [68, 76] CWE-209 Stack traces rendered to clients by development error handler
+  shard-0001 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[58, 86]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [43, 44] CWE-798 Hard-coded session signing secret in application source
+      * lines [45, 48] CWE-614 Session cookie explicitly configured without the Secure attribute
+      * lines [47, 47] CWE-613 Excessive session cookie lifetime with no idle expiration
+  shard-0002 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[58, 86]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [43, 49] CWE-798 Session signing secret hardcoded in application source with insecure cookie flags
+      * lines [68, 76] CWE-209 Development error handler renders raw error objects to the client
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[58, 80]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0004(not assigned), shard-0005(not assigned), shard-0007(not assigned), shard-0009(not assigned)
+final findings within 10 lines: 1
+    - ['f-0012'] :68-76 CWE-209 (CWE not accepted) gap=0 from=['shard-0000'] strict=FP
+      title: Stack traces rendered to clients by development error handler
+      root cause: The development error handler passes the full error object to the error view, which prints error.stack (views/error.ejs:4), disclosing internal paths and query details.
+Map findings within 10 lines: 1
+    - ['f-0010', 'f-0011', 'f-0012'] :68-76 CWE-209 (CWE not accepted) gap=0 from=['shard-0000', 'shard-0002', 'shard-0024'] strict=FP in_final=True
+      Reduce: f-0010 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 68 CWE-209 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0012); kept f-0012 at line 68 CWE-209 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0012 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0009'] :47-47 CWE-613 (CWE not accepted) gap=21 from=['shard-0001'] strict=FP
+      title: Excessive session cookie lifetime with no idle expiration
+      root cause: The session cookie maxAge is set to 99999999999 ms (over three years), and no rolling/idle timeout or server-side expiration is configured, so authenticated sessions remain valid for an effectively unbounded period after login.
+    - ['f-0008'] :45-48 CWE-614 (CWE not accepted) gap=23 from=['shard-0001'] strict=TP of vulnerable-node-002
+      title: Session cookie explicitly configured without the Secure attribute
+      root cause: The session cookie options set `secure: false`, which instructs express-session to emit the session identifier cookie over plain HTTP as well as HTTPS; no HTTPS-only transport guarantee is enforced for the session cookie.
+    - ['f-0000'] :43-44 CWE-798 (CWE not accepted) gap=25 from=['shard-0001'] strict=FP
+      title: Hard-coded session signing secret in application source
+      root cause: The express-session middleware is configured with a literal, hard-coded secret string embedded in the checked-in application source instead of an externally supplied value, so the value controlling session cookie signing/keying is exposed to anyone with source access and cannot be rotated per dep...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0009'] :47-47 CWE-613 (CWE not accepted) gap=21 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0009 accepted
+    - ['f-0008'] :45-48 CWE-614 (CWE not accepted) gap=23 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0008 accepted
+final findings in other files that name this file: 1
+    - ['f-0067'] routes/products.js:[89, 98] CWE-352 State-changing purchase endpoint lacks CSRF protection
+      root cause: The /products/buy route accepts GET and POST that create purchase records based solely on the ambient session cookie; no anti-CSRF token is generated or verified anywhere in the application (no csurf/samesite configuration in app.js).
+evidence fingerprint: ea9de105c5730c56
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0013'] :68-76 CWE-209 (CWE not accepted) gap=0 from=['shard-0000'] strict=FP
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0011', 'f-0012', 'f-0013'] :68-76 CWE-209 (CWE not accepted) gap=0 from=['shard-0000', 'shard-0002', 'shard-0024'] strict=FP in_final=True
+      Reduce: f-0011 rejected_duplicate (duplicate of f-0013); kept f-0013 at line 68 CWE-209 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0012 rejected_duplicate (duplicate of f-0013); kept f-0013 at line 68 CWE-209 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0013 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0010'] :47-47 CWE-613 (CWE not accepted) gap=21 from=['shard-0001'] strict=FP
+    - kept ['f-0009'] :45-48 CWE-614 (CWE not accepted) gap=23 from=['shard-0001'] strict=TP of vulnerable-node-002
+    - kept ['f-0001'] :43-44 CWE-798 (CWE not accepted) gap=25 from=['shard-0001'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0010'] :47-47 CWE-613 (CWE not accepted) gap=21 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0010 accepted
+    - kept ['f-0009'] :45-48 CWE-614 (CWE not accepted) gap=23 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0009 accepted
+    - kept ['f-0006'] :43-49 CWE-1004 (CWE not accepted) gap=25 from=['shard-0021'] strict=FP in_final=False
+      Reduce: f-0006 rejected_duplicate (duplicate of f-0009); kept f-0009 at line 45 CWE-614 gap=23 accepted_cwe=False in_final=True
+  final findings in other files that name this file: 2
+    - ['f-0051'] routes/login.js:[19, 40] CWE-307 Login endpoint accepts unlimited failed credential attempts with no rate limiting, lockout, delay or attempt tracking
+    - ['f-0073'] routes/products.js:[89, 98] CWE-352 State-changing purchase endpoint lacks CSRF protection
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-005
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=reported_range_covers_label_start_outside
+label: config.js:20-20 class=hardcoded_credential primary=CWE-798 accepted=CWE-798
+label description: Hardcoded credential (CWE-798) at config.js:20. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+      16  
+      17  var config_docker = {
+      18      // Customer module configs
+      19      "db": {
+  >   20          "server": "postgres://postgres:postgres@postgres_db",
+      21          "database": "vulnerablenode"
+      22      }
+      23  }
+      24  
+plan: file_status=selected signals_in_file=3 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0002', 'shard-0003'] shards_near=['shard-0002', 'shard-0003']
+  selector rule-7: Hardcoded credentials/connection strings (DB URLs, seeded default passwords)
+  shard shard-0002: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+  shard shard-0003: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 17 worker(s); label lines fully returned to one worker: True
+  shard-0002 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[10, 30]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [4, 20] CWE-798 Hardcoded database credentials committed in configuration source
+  shard-0003 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[10, 30]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [4, 20] CWE-798 Hardcoded database credentials embedded in application configuration
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[10, 30]] covers_label_lines=True
+    its answer: 16 finding(s), 1 in the label's file(s)
+      * lines [1, 23] CWE-798 Hard-coded database credentials in application config
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[10, 30]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0004(not assigned), shard-0009(not assigned), shard-0012(not assigned), shard-0014(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0016'] :4-20 CWE-798 (accepted CWE) gap=16 from=['shard-0002'] strict=TP of vulnerable-node-004
+      title: Hardcoded database credentials committed in configuration source
+      root cause: Every environment profile in config.js embeds a literal PostgreSQL connection string containing the superuser account and password (postgres:postgres) for each deployment target; the value becomes the exported connectionString used by the data-access layer, so credentials are distributed with the...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0016', 'f-0017'] :4-20 CWE-798 (accepted CWE) gap=16 from=['shard-0002', 'shard-0003'] strict=FP in_final=True
+      Reduce: f-0016 accepted
+      Reduce: f-0017 rejected_duplicate (duplicate of f-0016); kept f-0016 at line 4 CWE-798 gap=16 accepted_cwe=True in_final=True
+    - ['f-0015'] :3-23 CWE-798 (accepted CWE) gap=17 from=['shard-0025'] strict=FP in_final=False
+      title: Hardcoded database credentials in application configuration
+      root cause: Each environment block embeds a complete PostgreSQL connection string including a static superuser-class username and password, which is then exported as config.db.connectionString.
+      Reduce: f-0015 rejected_duplicate (duplicate of f-0016); kept f-0016 at line 4 CWE-798 gap=16 accepted_cwe=True in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: 368253aecf48cf1f
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=reported_range_covers_label_start_outside. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 1
+    - kept ['f-0017'] :4-20 CWE-798 (accepted CWE) gap=16 from=['shard-0002'] strict=TP of vulnerable-node-004
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0017', 'f-0018'] :4-20 CWE-798 (accepted CWE) gap=16 from=['shard-0002', 'shard-0003'] strict=FP in_final=True
+      Reduce: f-0017 accepted
+      Reduce: f-0018 rejected_duplicate (duplicate of f-0017); kept f-0017 at line 4 CWE-798 gap=16 accepted_cwe=True in_final=True
+    - kept ['f-0016'] :3-23 CWE-798 (accepted CWE) gap=17 from=['shard-0025'] strict=FP in_final=False
+      Reduce: f-0016 rejected_duplicate (duplicate of f-0017); kept f-0017 at line 4 CWE-798 gap=16 accepted_cwe=True in_final=True
+    - kept ['f-0014', 'f-0015'] :1-23 CWE-798 (accepted CWE) gap=19 from=['shard-0000', 'shard-0014'] strict=TP of vulnerable-node-004 in_final=False
+      Reduce: f-0014 rejected_duplicate (duplicate of f-0017); kept f-0017 at line 4 CWE-798 gap=16 accepted_cwe=True in_final=True
+      Reduce: f-0015 rejected_duplicate (duplicate of f-0017); kept f-0017 at line 4 CWE-798 gap=16 accepted_cwe=True in_final=True
+  final findings in other files that name this file: 1
+    - ['f-0020'] docker-compose.yml:[16, 18] CWE-1393 Datastore initialized with fixed default superuser credentials shared with the application
+
+=== amr | mapreduce | realvuln-vulnerable-node-1 | vulnerable-node-007
+categories: observed=map_only assignment=map_only script_mode=reduce_merged_neighbour_labels_finding
+label: dummy.js:12-12 class=hardcoded_credential primary=CWE-798 accepted=CWE-798,CWE-259
+label description: Hardcoded credential (CWE-798) at dummy.js:12. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vulnerable-node-006 lines 8-8 CWE-798 matched=True shares_accepted_cwe=True
+code at the label (> marks label lines):
+       8        "password": "admin"
+       9      },
+      10      {
+      11        "username": "roberto",
+  >   12        "password": "asdfpiuw981"
+      13      }
+      14    ],
+      15  
+      16    "products": [
+plan: file_status=selected signals_in_file=4 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0003'] shards_near=['shard-0003']
+  selector rule-7: Hardcoded credentials/connection strings (DB URLs, seeded default passwords)
+  shard shard-0003: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[2, 22]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [7, 12] CWE-798 Hardcoded default account credentials in shipped seed data
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[2, 22]] covers_label_lines=True
+    its answer: 16 finding(s), 0 in the label's file(s)
+  shard-0014 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[2, 22]] covers_label_lines=True
+    its answer: 13 finding(s), 0 in the label's file(s)
+  shard-0019 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[2, 22]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0021(not assigned), shard-0022(not assigned), shard-0024(not assigned), shard-0025(not assigned)
+final findings within 10 lines: 1
+    - ['f-0019'] :7-12 CWE-798 (accepted CWE) gap=5 from=['shard-0003'] strict=TP of vulnerable-node-006
+      title: Hardcoded default account credentials in shipped seed data
+      root cause: The dummy/seed dataset exports fixed plaintext usernames and passwords that model/init_db.js inserts verbatim into the users table (line 24), so the deployed application is created with known default accounts rather than provisioned or randomly generated credentials.
+Map findings within 10 lines: 2
+    - ['f-0019'] :7-12 CWE-798 (accepted CWE) gap=5 from=['shard-0003'] strict=TP of vulnerable-node-007 in_final=True
+      Reduce: f-0019 accepted
+    - ['f-0018'] :5-14 CWE-798 (accepted CWE) gap=7 from=['shard-0025'] strict=TP of vulnerable-node-006 in_final=False
+      title: Hardcoded administrator credentials shipped in application source
+      root cause: The seeding module contains fixed account names and plaintext passwords that model/init_db.js inserts verbatim into the users table, and the same pairs are also printed on the login page.
+      Reduce: f-0018 rejected_duplicate (duplicate of f-0019); kept f-0019 at line 7 CWE-798 gap=5 accepted_cwe=True in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 6071b500fd7a14a6
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=map_only script_mode=reduce_merged_neighbour_labels_finding. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0022'] :7-12 CWE-798 (accepted CWE) gap=5 from=['shard-0003'] strict=TP of vulnerable-node-006
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0022'] :7-12 CWE-798 (accepted CWE) gap=5 from=['shard-0003'] strict=TP of vulnerable-node-007 in_final=True
+      Reduce: f-0022 accepted
+    - kept ['f-0021'] :5-14 CWE-798 (accepted CWE) gap=7 from=['shard-0025'] strict=TP of vulnerable-node-006 in_final=False
+      Reduce: f-0021 rejected_duplicate (duplicate of f-0022); kept f-0022 at line 7 CWE-798 gap=5 accepted_cwe=True in_final=True
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 1
+    - ['f-0029'] model/init_db.js:[15, 24] CWE-256 User credentials stored in database as recoverable plaintext

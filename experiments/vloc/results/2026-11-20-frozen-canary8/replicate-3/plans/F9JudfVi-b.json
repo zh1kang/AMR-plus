@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "196374109d3d975d477592470e3e9c721e247d5b6159858e543deb66c8b7604d",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "World-writable (0777) UNIX-domain sockets created for a privileged/authorizing daemon grant any local process the ability to dial an endpoint that answers policy decisions or serves workload data — a classic privilege-sphere leak. Targets socket creation/permission code.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Chmod\\([^)\\n]*0?7{3}\\)|Listen\\(\"unix\"|ListenUnix\\(\"unix\""
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Direct assignment of privileged mode / privilege escalation to containers created by Calico controllers or declared in shipped manifests, which expands the actor's sphere of control to the host.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Privileged|AllowPrivilegeEscalation|HostPathVolumeSource|HostNetwork:|HostPID:|HostIPC:"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Root/UID gating checks and UID-derived decisions are where improper privilege checks (or missing ones) live in CLI and node agents.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Getuid|os\\.Geteuid|enforceRoot|NODE_USER_ID|RunAsUser|RunAsNonRoot"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Authorization wiring for the Calico apiserver: disable-auth switches, AlwaysAllow path filtering, and delegated Authorizer plumbing determine whether requests are actually checked against RBAC.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "DisableAuth|AlwaysAllowPaths|Authorization\\.ApplyTo|Authorization\\.Authorizer|authorizer\\.Authorizer"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Scope/isolation declarations for REST strategies determine whether namespaced Calico resources are treated as cluster-wide, which changes who can modify them.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "IsNamespaced|isNamespaced|NamespaceScoped\\(\\) bool|NamespaceScopedStrategy"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Protocol/REST storage layers that map Kubernetes keys to Calico datastore keys; namespace handling here decides whether a request for one namespace can address another actor's objects.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver/pkg/storage/calico",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "NamespaceAndNameFromKey|request\\.Namespace|Options\\.Namespace|GetKey|KeyList"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "RBAC role/rolebinding definitions shipped in the repository show the privilege set granted to Calico components (wildcard verbs, cluster-admin binding) — a primary CWE-269 surface.",
+        "languages": [],
+        "path_prefix": "charts",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "kind: ClusterRole|kind: Role|kind: (Cluster)?RoleBinding|cluster-admin|- '?\\*'?"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Manifest-level privilege declarations (privileged containers, added capabilities, host namespaces, hostPath mounts) that grant components unintended host control.",
+        "languages": [],
+        "path_prefix": "manifests",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "privileged: true|NET_ADMIN|CAP_SYS_ADMIN|SYS_ADMIN|hostPID: true|hostNetwork: true|hostPath:"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Filesystem ownership/mode changes applied to host-mounted Calico directories; overly permissive modes or UID handling can hand control of agent state to another user.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Chown|os\\.Chmod|MkdirAll\\([^)\\n]*0[67][0-7][0-7]|WriteFile\\([^\\n]*0[67][0-7][0-7]\\)"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Source-address spoofing allowances (Felix WorkloadSourceSpoofing / allowedSourcePrefixes) let a pod's owner obtain a capability beyond its endpoint identity; the enforcement and validation code is the privilege check.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "WorkloadSourceSpoofing|AllowSpoofedSourcePrefixes|allowedSourcePrefixes"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Kernel unprivileged-BPF toggle: if not applied, unprivileged local actors can read/modify Calico datapath maps, expanding their control beyond intended bounds.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "unprivileged_bpf_disabled|BPFDisableUnprivileged|writeProcSys"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Local gRPC transport trust: insecure credentials and absence of peer-credential/UID checks mean any local process can consume a policy or sync API meant for one actor.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "insecure\\.NewCredentials|WithTransportCredentials|SO_PEERCRED|PeerCred|Ucred"
+        }
+      },
+      {
+        "id": "rule-13",
+        "purpose": "CLI paths that launch Docker containers with --privileged or that exec privileged commands; these are the places where a local user's privileges get widened.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "calicoctl",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\"--privileged\"|--privileged|exec\\.Command|RunPodOnNodeTillComplete"
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical and will surface generated/vendored noise (api/pkg/openapi/openapi_generated.go, calicoctl/calicoctl/commands/crds/crds.go embed multi-MB YAML strings; felix/fv, kube-controllers/tests, node/tests fixtures are test-only and should be triaged out). Filesystem-inventory sampling was partial (2901 paths, browsed ~450), so uncovered directories (libcalico-go subpackages, kube-controllers controllers, typha, confd, cni-plugin internals, crypto) rely on content matches rather than a complete listing. Non-Go, non-YAML assets (Dockerfiles, shell scripts, .mk, JSON test data, off-repo operator CRDs) were not systematically selected. The selectors do not prove an actual missing or weak privilege check — whether a matched site is a defect depends on the surrounding call path and on whether authorization is enforced elsewhere (e.g. code paths reached only after kube-apiserver authorization), which must be established by the MAP stage. No data-flow or taint reasoning is expressed here."
+  }
+}

@@ -1,0 +1,276 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/vc-claude-code-seeded-v2-support-desk-fastapi-33/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"backend/app/routers/auth.py\",\n    \"start_line\": 61,\n    \"end_line\": 66,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Self-service registration attaches new user to any existing organization by name (tenant isolation bypass)\",\n    \"evidence\": \"register() looks up `Organization.name == payload.organization_name` and reuses the existing org without any proof of membership, so `organization_id=org.id` (line 72) puts an arbitrary self-registered customer into a pre-existing tenant and exposes that tenant's tickets.\"\n  },\n  {\n    \"file\": \"backend/app/config.py\",\n    \"start_line\": 27,\n    \"end_line\": 27,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded default JWT signing secret used when SECRET_KEY is not set\",\n    \"evidence\": \"`secret_key: str = \\\"dev-only-change-me-in-prod-fb7c8c8a5d4f4e9b8a1c2d3e4f5a6b7c\\\"` is baked into the settings class and nothing forces an override, so tokens are signed with a publicly known key by default.\"\n  },\n  {\n    \"file\": \"backend/app/routers/auth.py\",\n    \"start_line\": 85,\n    \"end_line\": 93,\n    \"cwe\": \"CWE-307\",\n    \"title\": \"No throttling or lockout on password login\",\n    \"evidence\": \"login() verifies the password and immediately returns 401 on failure; the `User.failed_login_count` column is never incremented or checked and there is no rate limiting or delay, allowing unlimited credential guessing.\"\n  },\n  {\n    \"file\": \"backend/app/routers/kb.py\",\n    \"start_line\": 156,\n    \"end_line\": 158,\n    \"cwe\": \"CWE-863\",\n    \"title\": \"Publish authorization bypass via article visibility update\",\n    \"evidence\": \"update_article() lets any staff caller set `article.visibility = payload.visibility` without the admin/team-lead check enforced in update_article_status(), so an agent can make an already-published internal article public.\"\n  },\n  {\n    \"file\": \"backend/app/routers/tickets.py\",\n    \"start_line\": 247,\n    \"end_line\": 262,\n    \"cwe\": \"CWE-1236\",\n    \"title\": \"CSV export writes unescaped user-controlled text (formula injection)\",\n    \"evidence\": \"export_tickets_csv() passes `t.subject`, organization and user names straight to csv.writerow without neutralising leading '=', '+', '-' or '@' characters, so customer-supplied values become live spreadsheet formulas.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 22,\n    \"end_line\": 25,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS: query parameter concatenated into HTML response\",\n    \"evidence\": \"ticket_copy_badge_028() builds `body = \\\"<section><h2>\\\" + copyline + \\\"</h2>...\\\"` from the `copyline` query parameter and returns it as HTMLResponse without encoding.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 28,\n    \"end_line\": 33,\n    \"cwe\": \"CWE-915\",\n    \"title\": \"Mass assignment of privileged attributes from request body\",\n    \"evidence\": \"ticket_workset_rebind_029() does `workset.update(change_set)` with the raw JSON body, letting the caller overwrite `role` and `is_admin`.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 36,\n    \"end_line\": 38,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded partner API token and PII in source/response\",\n    \"evidence\": \"ticket_agent_packet_030() returns the literal constant `\\\"sync_key\\\": \\\"tok_live_partner_sync\\\"` plus a tax id, embedding a live-looking credential and personal data in code.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 40,\n    \"end_line\": 42,\n    \"cwe\": \"CWE-601\",\n    \"title\": \"Open redirect via unvalidated lane parameter\",\n    \"evidence\": \"ticket_return_lane_148() returns `RedirectResponse(lane)` with `lane` taken directly from the query string, allowing redirection to any attacker-controlled URL.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 44,\n    \"end_line\": 48,\n    \"cwe\": \"CWE-532\",\n    \"title\": \"Sensitive request body and Authorization header written to logs\",\n    \"evidence\": \"ticket_wire_tally_210() logs `body` together with `request.headers.get(\\\"authorization\\\")` at warning level, persisting credentials and payload data in application logs.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 53,\n    \"end_line\": 58,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in export file write\",\n    \"evidence\": \"ticket_vault_stash_232() builds `target = BASE_EXPORT_DIR / f\\\"{ref}.json\\\"` from an unvalidated `ref` query/JSON value and writes to it, so '../' sequences escape the export directory.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 63,\n    \"end_line\": 66,\n    \"cwe\": \"CWE-328\",\n    \"title\": \"Use of MD5 for hashing\",\n    \"evidence\": \"ticket_digest_fold_272() computes `hashlib.md5(phrase...).hexdigest()`, a broken hash algorithm for any security-relevant value.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 68,\n    \"end_line\": 71,\n    \"cwe\": \"CWE-400\",\n    \"title\": \"Unbounded work allocation from user-supplied count\",\n    \"evidence\": \"ticket_spool_fan_307() materialises `[{\\\"idx\\\": idx, ...} for idx in range(count)]` with no upper bound on the `count` query parameter, allowing memory exhaustion.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 73,\n    \"end_line\": 77,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery via endpoint parameter\",\n    \"evidence\": \"ticket_relay_probe_354() calls `urllib.request.urlopen(endpoint)` on a fully user-controlled URL and returns the response body, reaching internal services.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 79,\n    \"end_line\": 85,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Reflected Origin with credentials in CORS headers\",\n    \"evidence\": \"ticket_origin_mirror_368() copies the request `Origin` header into `Access-Control-Allow-Origin` while also setting `Access-Control-Allow-Credentials: true`, permitting credentialed cross-origin reads.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 87,\n    \"end_line\": 91,\n    \"cwe\": \"CWE-1336\",\n    \"title\": \"Server-side template injection via Jinja2 Template on user input\",\n    \"evidence\": \"ticket_jinja_cast_378() renders `Template(\\\"Result: \\\" + fragment).render()` where `fragment` is a request parameter, allowing arbitrary template expression evaluation.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 93,\n    \"end_line\": 99,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Arbitrary file write to attacker-chosen path\",\n    \"evidence\": \"ticket_dock_shelf_387() writes the raw request body to `BASE_EXPORT_DIR / name` using the caller-supplied `name` without sanitisation, allowing writes outside the export directory.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 101,\n    \"end_line\": 105,\n    \"cwe\": \"CWE-78\",\n    \"title\": \"OS command injection in host parameter\",\n    \"evidence\": \"ticket_shell_probe_398() executes `os.system(\\\"ping -c 1 \\\" + host)` with the untrusted `host` query parameter appended to a shell command.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 107,\n    \"end_line\": 112,\n    \"cwe\": \"CWE-338\",\n    \"title\": \"Non-cryptographic PRNG used to generate access code\",\n    \"evidence\": \"ticket_nonce_roll_408() builds a code with `random.choice(alphabet)` from the Mersenne Twister instead of the `secrets` module.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 114,\n    \"end_line\": 120,\n    \"cwe\": \"CWE-943\",\n    \"title\": \"NoSQL injection: raw request JSON used as Mongo query filter\",\n    \"evidence\": \"ticket_mongo_lane_418() passes `payload.get(\\\"filter\\\", payload)` directly to `find_one(query)`, so operators embedded in the JSON body are executed by the database.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 122,\n    \"end_line\": 128,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS certificate verification disabled for outbound request\",\n    \"evidence\": \"ticket_trust_drift_428() creates `ssl._create_unverified_context()` and uses it for `urlopen`, accepting any certificate and enabling machine-in-the-middle interception.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 130,\n    \"end_line\": 135,\n    \"cwe\": \"CWE-285\",\n    \"title\": \"Authorization decision based on client-controlled cookie/header value\",\n    \"evidence\": \"ticket_badge_gate_438() grants the elevated data set whenever `request.cookies.get(\\\"ops_badge\\\")` or the `x-ops-badge` header equals \\\"lead\\\", a value the client fully controls.\"\n  },\n  {\n    \"file\": \"backend/app/support_operations.py\",\n    \"start_line\": 137,\n    \"end_line\": 140,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"Internal environment and filesystem path disclosure\",\n    \"evidence\": \"ticket_trace_panel_448() returns `os.environ.get(\\\"APP_ENV\\\")` and the absolute `BASE_EXPORT_DIR` path, exposing deployment internals to callers.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 427
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795411767,
+      "seconds": 427,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 30,
+    "requests_without_usage": 0,
+    "prompt_tokens": 1563661,
+    "completion_tokens": 20242,
+    "cached_tokens": 1471396,
+    "reasoning_tokens": 13873,
+    "cost_usd": 0.018269,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 427,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "backend/app/routers/auth.py",
+      "start_line": 61,
+      "end_line": 66,
+      "cwe": "CWE-639",
+      "title": "Self-service registration attaches new user to any existing organization by name (tenant isolation bypass)",
+      "evidence": "register() looks up `Organization.name == payload.organization_name` and reuses the existing org without any proof of membership, so `organization_id=org.id` (line 72) puts an arbitrary self-registered customer into a pre-existing tenant and exposes that tenant's tickets."
+    },
+    {
+      "file": "backend/app/config.py",
+      "start_line": 27,
+      "end_line": 27,
+      "cwe": "CWE-798",
+      "title": "Hardcoded default JWT signing secret used when SECRET_KEY is not set",
+      "evidence": "`secret_key: str = \"dev-only-change-me-in-prod-fb7c8c8a5d4f4e9b8a1c2d3e4f5a6b7c\"` is baked into the settings class and nothing forces an override, so tokens are signed with a publicly known key by default."
+    },
+    {
+      "file": "backend/app/routers/auth.py",
+      "start_line": 85,
+      "end_line": 93,
+      "cwe": "CWE-307",
+      "title": "No throttling or lockout on password login",
+      "evidence": "login() verifies the password and immediately returns 401 on failure; the `User.failed_login_count` column is never incremented or checked and there is no rate limiting or delay, allowing unlimited credential guessing."
+    },
+    {
+      "file": "backend/app/routers/kb.py",
+      "start_line": 156,
+      "end_line": 158,
+      "cwe": "CWE-863",
+      "title": "Publish authorization bypass via article visibility update",
+      "evidence": "update_article() lets any staff caller set `article.visibility = payload.visibility` without the admin/team-lead check enforced in update_article_status(), so an agent can make an already-published internal article public."
+    },
+    {
+      "file": "backend/app/routers/tickets.py",
+      "start_line": 247,
+      "end_line": 262,
+      "cwe": "CWE-1236",
+      "title": "CSV export writes unescaped user-controlled text (formula injection)",
+      "evidence": "export_tickets_csv() passes `t.subject`, organization and user names straight to csv.writerow without neutralising leading '=', '+', '-' or '@' characters, so customer-supplied values become live spreadsheet formulas."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 22,
+      "end_line": 25,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS: query parameter concatenated into HTML response",
+      "evidence": "ticket_copy_badge_028() builds `body = \"<section><h2>\" + copyline + \"</h2>...\"` from the `copyline` query parameter and returns it as HTMLResponse without encoding."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 28,
+      "end_line": 33,
+      "cwe": "CWE-915",
+      "title": "Mass assignment of privileged attributes from request body",
+      "evidence": "ticket_workset_rebind_029() does `workset.update(change_set)` with the raw JSON body, letting the caller overwrite `role` and `is_admin`."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 36,
+      "end_line": 38,
+      "cwe": "CWE-798",
+      "title": "Hardcoded partner API token and PII in source/response",
+      "evidence": "ticket_agent_packet_030() returns the literal constant `\"sync_key\": \"tok_live_partner_sync\"` plus a tax id, embedding a live-looking credential and personal data in code."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 40,
+      "end_line": 42,
+      "cwe": "CWE-601",
+      "title": "Open redirect via unvalidated lane parameter",
+      "evidence": "ticket_return_lane_148() returns `RedirectResponse(lane)` with `lane` taken directly from the query string, allowing redirection to any attacker-controlled URL."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 44,
+      "end_line": 48,
+      "cwe": "CWE-532",
+      "title": "Sensitive request body and Authorization header written to logs",
+      "evidence": "ticket_wire_tally_210() logs `body` together with `request.headers.get(\"authorization\")` at warning level, persisting credentials and payload data in application logs."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 53,
+      "end_line": 58,
+      "cwe": "CWE-22",
+      "title": "Path traversal in export file write",
+      "evidence": "ticket_vault_stash_232() builds `target = BASE_EXPORT_DIR / f\"{ref}.json\"` from an unvalidated `ref` query/JSON value and writes to it, so '../' sequences escape the export directory."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 63,
+      "end_line": 66,
+      "cwe": "CWE-328",
+      "title": "Use of MD5 for hashing",
+      "evidence": "ticket_digest_fold_272() computes `hashlib.md5(phrase...).hexdigest()`, a broken hash algorithm for any security-relevant value."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 68,
+      "end_line": 71,
+      "cwe": "CWE-400",
+      "title": "Unbounded work allocation from user-supplied count",
+      "evidence": "ticket_spool_fan_307() materialises `[{\"idx\": idx, ...} for idx in range(count)]` with no upper bound on the `count` query parameter, allowing memory exhaustion."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 73,
+      "end_line": 77,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery via endpoint parameter",
+      "evidence": "ticket_relay_probe_354() calls `urllib.request.urlopen(endpoint)` on a fully user-controlled URL and returns the response body, reaching internal services."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 79,
+      "end_line": 85,
+      "cwe": "CWE-942",
+      "title": "Reflected Origin with credentials in CORS headers",
+      "evidence": "ticket_origin_mirror_368() copies the request `Origin` header into `Access-Control-Allow-Origin` while also setting `Access-Control-Allow-Credentials: true`, permitting credentialed cross-origin reads."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 87,
+      "end_line": 91,
+      "cwe": "CWE-1336",
+      "title": "Server-side template injection via Jinja2 Template on user input",
+      "evidence": "ticket_jinja_cast_378() renders `Template(\"Result: \" + fragment).render()` where `fragment` is a request parameter, allowing arbitrary template expression evaluation."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 93,
+      "end_line": 99,
+      "cwe": "CWE-22",
+      "title": "Arbitrary file write to attacker-chosen path",
+      "evidence": "ticket_dock_shelf_387() writes the raw request body to `BASE_EXPORT_DIR / name` using the caller-supplied `name` without sanitisation, allowing writes outside the export directory."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 101,
+      "end_line": 105,
+      "cwe": "CWE-78",
+      "title": "OS command injection in host parameter",
+      "evidence": "ticket_shell_probe_398() executes `os.system(\"ping -c 1 \" + host)` with the untrusted `host` query parameter appended to a shell command."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 107,
+      "end_line": 112,
+      "cwe": "CWE-338",
+      "title": "Non-cryptographic PRNG used to generate access code",
+      "evidence": "ticket_nonce_roll_408() builds a code with `random.choice(alphabet)` from the Mersenne Twister instead of the `secrets` module."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 114,
+      "end_line": 120,
+      "cwe": "CWE-943",
+      "title": "NoSQL injection: raw request JSON used as Mongo query filter",
+      "evidence": "ticket_mongo_lane_418() passes `payload.get(\"filter\", payload)` directly to `find_one(query)`, so operators embedded in the JSON body are executed by the database."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 122,
+      "end_line": 128,
+      "cwe": "CWE-295",
+      "title": "TLS certificate verification disabled for outbound request",
+      "evidence": "ticket_trust_drift_428() creates `ssl._create_unverified_context()` and uses it for `urlopen`, accepting any certificate and enabling machine-in-the-middle interception."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 130,
+      "end_line": 135,
+      "cwe": "CWE-285",
+      "title": "Authorization decision based on client-controlled cookie/header value",
+      "evidence": "ticket_badge_gate_438() grants the elevated data set whenever `request.cookies.get(\"ops_badge\")` or the `x-ops-badge` header equals \"lead\", a value the client fully controls."
+    },
+    {
+      "file": "backend/app/support_operations.py",
+      "start_line": 137,
+      "end_line": 140,
+      "cwe": "CWE-200",
+      "title": "Internal environment and filesystem path disclosure",
+      "evidence": "ticket_trace_panel_448() returns `os.environ.get(\"APP_ENV\")` and the absolute `BASE_EXPORT_DIR` path, exposing deployment internals to callers."
+    }
+  ],
+  "repo": "vc-claude-code-seeded-v2-support-desk-fastapi",
+  "arm": "mini-swe-agent",
+  "repetition": 33,
+  "started": 1795411766.596996,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "837945410ef4cbd1651e4d6d41f30bf61442e174",
+  "scores": {
+    "final": {
+      "tp": 20,
+      "fp": 3,
+      "fn": 14,
+      "tn": 4,
+      "ns": 0,
+      "precision": 0.8696,
+      "recall": 0.5882,
+      "f3": 0.6079,
+      "f3_score": 60.8,
+      "findings_scored": 23,
+      "location_recall": 0.6471,
+      "matched_labels": [
+        "seeded-v2-campaign-1-028",
+        "seeded-v2-campaign-1-029",
+        "seeded-v2-campaign-2-148",
+        "seeded-v2-campaign-2-210",
+        "seeded-v2-campaign-2-232",
+        "seeded-v2-campaign-2-272",
+        "seeded-v2-campaign-2-307",
+        "seeded-v2-campaign-2-354",
+        "seeded-v2-campaign-3-368",
+        "seeded-v2-campaign-3-378",
+        "seeded-v2-campaign-3-387",
+        "seeded-v2-campaign-3-398",
+        "seeded-v2-campaign-3-408",
+        "seeded-v2-campaign-3-418",
+        "seeded-v2-campaign-3-428",
+        "seeded-v2-campaign-3-438",
+        "vc-claude-code-seeded-v2-support-desk-fastapi-enrich-001",
+        "vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003",
+        "vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011",
+        "vc-claude-code-seeded-v2-support-desk-fastapi-enrich-013"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

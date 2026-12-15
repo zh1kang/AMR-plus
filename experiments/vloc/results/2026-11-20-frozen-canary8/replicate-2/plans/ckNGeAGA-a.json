@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-330: Use of Insufficiently Random Values — The product uses insufficiently random numbers or values in a security context that depends on unpredictable numbers.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "837790e2e13d79406dea790edb11939080651409be9f4e474054a77fe654521f",
+  "snapshot_sha256": "1e95c3473c4c02531853ee4008d62e6445e4b5c8db48d81a4803c4e86b82a76b",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate every point where OS/kernel entropy is drawn or consumed for seeding (getrandom, from_entropy, OsRng), so MAP can verify the security-relevant construction path actually reaches a real entropy source and that failures are not silently converted into predictable output.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "getrandom|from_entropy|OsRng|try_fill_bytes"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find the seeding APIs that take low-entropy or caller-supplied material (seed_from_u64, from_seed with literal/zero arrays, Seed::default) which are documented as unsuitable for cryptography; these are the primary weak-randomness entry points if reached in a security context.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "seed_from_u64|from_seed\\s*\\(|Seed::default\\s*\\(|from_rng\\s*\\("
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Identify the explicitly non-cryptographic generators (SmallRng / Xoshiro / StepRng / mock) whose construction and use must be checked for placement in unpredictable-value contexts, including zero-seed and constant-sequence handling.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SmallRng|Xoshiro|StepRng|rngs::mock|wrapping_add\\(PHI\\)|0xBAD5EED"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Reseeding adapter logic: thresholds, byte counters, and reseed trigger conditions determine whether a long-running generator is periodically refreshed from fresh entropy; failures here degrade to insufficiently random output.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ReseedingRng|ReseedingCore|bytes_until_reseed|THREAD_RNG_RESEED_THRESHOLD|reseed_and_generate"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Failure and error-handling paths around entropy acquisition (warn-and-continue, unwrap_or_else, ignored Result) can leave a generator running on stale or attacker-known state instead of failing closed.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Reseeding RNG failed|from_entropy failed|could not initialize|warn!|unwrap_or_else|panic!\\("
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Fork/duplication detection is a classic insufficient-randomness vector: child processes inheriting identical PRNG state. Capture fork counter bookkeeping and at-fork hooks for verification.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "fork_counter|is_forked|pthread_atfork|fork_handler|register_fork_handler|get_fork_counter"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Adapters that treat an arbitrary byte stream or reader as randomness (ReadRng, read_exact, /dev/urandom references) can supply non-random or truncated data while still being presented as an RNG source.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ReadRng|read_exact|dev/urandom|dev/random|io::Read"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Distinguish generators that advertise cryptographic unpredictability (impl CryptoRng) from pure seeds/algorithms; misplacement of a CryptoRng boundary is where CWE-330 typically manifests in this crate.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "impl(<[^>]*>)?\\s+CryptoRng\\s+for|CryptoRng \\+"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Time-, pid-, or clock-derived material used as a seed source is a canonical insufficient-randomness origin; check whether any seeding path mixes such low-entropy values.",
+        "languages": [
+          "rust"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SystemTime|UNIX_EPOCH|as_secs|subsec_nanos|getpid|clock_gettime"
+        }
+      }
+    ],
+    "limitations": "Selectors are path-agnostic, so hits also appear in benches/, examples/, rand_distr/benches/, and */tests/ (e.g. seed_from_u64(0) in rand_pcg tests, benches/generators.rs buffers); those are noise to be discarded by MAP. Lexical matching cannot distinguish documentation/comment mentions of OsRng, from_entropy, and seed_from_u64 from executable uses, and cannot resolve whether a CryptoRng-typed value actually reaches a security context — data-flow confirmation is left to MAP. Blind spots: entropy quality inside the external getrandom crate and the ppv_lite86 SIMD backend are out of repository scope; statistical-bias issues in rand_distr samplers (rejection loops, ziggurat tables, weighted alias selection) are only weakly covered by rule-3 and may need separate coverage; serde deserialization paths that can inject RNG state (serde1 feature) and the utils/ziggurat_tables.py generator script are not targeted."
+  }
+}

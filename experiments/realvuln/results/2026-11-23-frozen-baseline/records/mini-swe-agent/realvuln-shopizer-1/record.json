@@ -1,0 +1,181 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-shopizer-1/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java\",\n    \"start_line\": 53,\n    \"end_line\": 61,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"CORS policy reflects any request Origin together with Allow-Credentials\",\n    \"evidence\": \"The filter takes the attacker-controlled 'origin' header and echoes it verbatim into Access-Control-Allow-Origin while also setting Access-Control-Allow-Credentials to true, so any third-party site gets credentialed cross-origin access to the API.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java\",\n    \"start_line\": 140,\n    \"end_line\": 151,\n    \"cwe\": \"CWE-613\",\n    \"title\": \"JWT refresh validation always returns true (token invalidation bypassed)\",\n    \"evidence\": \"canTokenBeRefreshedWithGrace() computes the expiry and last-password-reset checks but then executes an unconditional 'return true;' while the real condition is commented out, so tokens issued before a password reset are still accepted by /private/refresh.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/admin/security/UserServicesImpl.java\",\n    \"start_line\": 120,\n    \"end_line\": 125,\n    \"cwe\": \"CWE-1392\",\n    \"title\": \"Automatic superadmin account created with a hard-coded default password\",\n    \"evidence\": \"createDefaultAdmin() encodes the constant DEFAULT_INITIAL_PASSWORD (\\\"password\\\", line 42) and persists a user 'admin@shopizer.com' in the SUPERADMIN/ADMIN groups; InitializationLoader invokes it automatically on an empty database (db.init.data defaults to true).\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/repositories/user/UserRepositoryImpl.java\",\n    \"start_line\": 45,\n    \"end_line\": 48,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"HQL injection through unvalidated order-by criteria field\",\n    \"evidence\": \"criteria.getCriteriaOrderByField() is concatenated directly into the JPQL statement passed to em.createQuery (\\\"order by u.\\\" + field + \\\" \\\" + criteria.getOrderBy()...), so a caller-controlled sort field can alter the query.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java\",\n    \"start_line\": 272,\n    \"end_line\": 278,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in static content file deletion\",\n    \"evidence\": \"The caller-supplied fileName is appended to the CMS root path with no normalization or containment check before Paths.get(...) and Files.deleteIfExists(path), so '../' sequences delete files outside the store content directory.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java\",\n    \"start_line\": 128,\n    \"end_line\": 137,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in static content file upload\",\n    \"evidence\": \"inputStaticContentData.getFileName() (the client-supplied upload name) is appended to the content path and written with Files.copy(..., REPLACE_EXISTING) without sanitizing separators or '..', allowing writes outside the store directory.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java\",\n    \"start_line\": 149,\n    \"end_line\": 162,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Missing ownership check when deleting a product image (IDOR)\",\n    \"evidence\": \"deleteImage(Long id) loads the image by primary key only (productImageService.getById(id)) and deletes it; the image's product and merchant store are never verified, and the endpoint is exposed to authenticated customers under /auth/product/images/{id}.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductReviewApi.java\",\n    \"start_line\": 216,\n    \"end_line\": 228,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Missing review-author check when deleting a product review (IDOR)\",\n    \"evidence\": \"delete() fetches the review by id and only verifies that it belongs to the product in the URL; it never checks that the authenticated customer wrote the review, so any authenticated customer can delete other customers' reviews.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/configurations/CacheApi.java\",\n    \"start_line\": 37,\n    \"end_line\": 49,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Any authenticated customer can clear the cache of any store\",\n    \"evidence\": \"clearCache() is reachable through the /api/v1/auth/** (customer role) security chain, resolves the store purely from the {storeId} path variable and then calls cache.removeAllFromCache(merchantStore) without ever checking that the caller belongs to that store.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/utils/TokenizeTool.java\",\n    \"start_line\": 12,\n    \"end_line\": 25,\n    \"cwe\": \"CWE-327\",\n    \"title\": \"Broken cryptography: DES key with AES/ECB cipher for tokenization\",\n    \"evidence\": \"The class encrypts with \\\"AES/ECB/PKCS5Padding\\\" (deterministic ECB mode) using a key generated with KeyGenerator.getInstance(\\\"DES\\\") that is regenerated at every startup and never persisted, so it is neither secure nor usable for protecting data.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/utils/EncryptionImpl.java\",\n    \"start_line\": 30,\n    \"end_line\": 34,\n    \"cwe\": \"CWE-329\",\n    \"title\": \"Hard-coded static IV used for AES/CBC encryption\",\n    \"evidence\": \"encrypt() initializes the AES/CBC/PKCS5Padding cipher with the constant IV (IV_P = \\\"fedcba9876543210\\\"), so identical plaintexts always produce identical ciphertext and IV reuse breaks CBC confidentiality.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/resources/shopizer-core.properties\",\n    \"start_line\": 2,\n    \"end_line\": 2,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hard-coded AES encryption key committed in the packaged configuration\",\n    \"evidence\": \"secretKey=7070200000000007 is stored in the properties file and injected into EncryptionImpl.secretKey (shopizer-core-config.xml / shopizer-core-modules.xml), so the key used to encrypt stored values ships with the application.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/controller/error/ShopErrorController.java\",\n    \"start_line\": 40,\n    \"end_line\": 42,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Full stack trace and exception message rendered to the client\",\n    \"evidence\": \"The generic exception handlers add ExceptionUtils.getStackTrace(ex) and ex.getMessage() to the model used by the error view, disclosing internal class names, SQL statements and filesystem paths to remote users.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 850
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795414583,
+      "seconds": 850,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 158,
+    "requests_without_usage": 0,
+    "prompt_tokens": 16486746,
+    "completion_tokens": 37842,
+    "cached_tokens": 16277156,
+    "reasoning_tokens": 19476,
+    "cost_usd": 0.104382,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 850,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java",
+      "start_line": 53,
+      "end_line": 61,
+      "cwe": "CWE-942",
+      "title": "CORS policy reflects any request Origin together with Allow-Credentials",
+      "evidence": "The filter takes the attacker-controlled 'origin' header and echoes it verbatim into Access-Control-Allow-Origin while also setting Access-Control-Allow-Credentials to true, so any third-party site gets credentialed cross-origin access to the API."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java",
+      "start_line": 140,
+      "end_line": 151,
+      "cwe": "CWE-613",
+      "title": "JWT refresh validation always returns true (token invalidation bypassed)",
+      "evidence": "canTokenBeRefreshedWithGrace() computes the expiry and last-password-reset checks but then executes an unconditional 'return true;' while the real condition is commented out, so tokens issued before a password reset are still accepted by /private/refresh."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/admin/security/UserServicesImpl.java",
+      "start_line": 120,
+      "end_line": 125,
+      "cwe": "CWE-1392",
+      "title": "Automatic superadmin account created with a hard-coded default password",
+      "evidence": "createDefaultAdmin() encodes the constant DEFAULT_INITIAL_PASSWORD (\"password\", line 42) and persists a user 'admin@shopizer.com' in the SUPERADMIN/ADMIN groups; InitializationLoader invokes it automatically on an empty database (db.init.data defaults to true)."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/repositories/user/UserRepositoryImpl.java",
+      "start_line": 45,
+      "end_line": 48,
+      "cwe": "CWE-89",
+      "title": "HQL injection through unvalidated order-by criteria field",
+      "evidence": "criteria.getCriteriaOrderByField() is concatenated directly into the JPQL statement passed to em.createQuery (\"order by u.\" + field + \" \" + criteria.getOrderBy()...), so a caller-controlled sort field can alter the query."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java",
+      "start_line": 272,
+      "end_line": 278,
+      "cwe": "CWE-22",
+      "title": "Path traversal in static content file deletion",
+      "evidence": "The caller-supplied fileName is appended to the CMS root path with no normalization or containment check before Paths.get(...) and Files.deleteIfExists(path), so '../' sequences delete files outside the store content directory."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java",
+      "start_line": 128,
+      "end_line": 137,
+      "cwe": "CWE-22",
+      "title": "Path traversal in static content file upload",
+      "evidence": "inputStaticContentData.getFileName() (the client-supplied upload name) is appended to the content path and written with Files.copy(..., REPLACE_EXISTING) without sanitizing separators or '..', allowing writes outside the store directory."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java",
+      "start_line": 149,
+      "end_line": 162,
+      "cwe": "CWE-639",
+      "title": "Missing ownership check when deleting a product image (IDOR)",
+      "evidence": "deleteImage(Long id) loads the image by primary key only (productImageService.getById(id)) and deletes it; the image's product and merchant store are never verified, and the endpoint is exposed to authenticated customers under /auth/product/images/{id}."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductReviewApi.java",
+      "start_line": 216,
+      "end_line": 228,
+      "cwe": "CWE-639",
+      "title": "Missing review-author check when deleting a product review (IDOR)",
+      "evidence": "delete() fetches the review by id and only verifies that it belongs to the product in the URL; it never checks that the authenticated customer wrote the review, so any authenticated customer can delete other customers' reviews."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/configurations/CacheApi.java",
+      "start_line": 37,
+      "end_line": 49,
+      "cwe": "CWE-862",
+      "title": "Any authenticated customer can clear the cache of any store",
+      "evidence": "clearCache() is reachable through the /api/v1/auth/** (customer role) security chain, resolves the store purely from the {storeId} path variable and then calls cache.removeAllFromCache(merchantStore) without ever checking that the caller belongs to that store."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/utils/TokenizeTool.java",
+      "start_line": 12,
+      "end_line": 25,
+      "cwe": "CWE-327",
+      "title": "Broken cryptography: DES key with AES/ECB cipher for tokenization",
+      "evidence": "The class encrypts with \"AES/ECB/PKCS5Padding\" (deterministic ECB mode) using a key generated with KeyGenerator.getInstance(\"DES\") that is regenerated at every startup and never persisted, so it is neither secure nor usable for protecting data."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/utils/EncryptionImpl.java",
+      "start_line": 30,
+      "end_line": 34,
+      "cwe": "CWE-329",
+      "title": "Hard-coded static IV used for AES/CBC encryption",
+      "evidence": "encrypt() initializes the AES/CBC/PKCS5Padding cipher with the constant IV (IV_P = \"fedcba9876543210\"), so identical plaintexts always produce identical ciphertext and IV reuse breaks CBC confidentiality."
+    },
+    {
+      "file": "sm-core/src/main/resources/shopizer-core.properties",
+      "start_line": 2,
+      "end_line": 2,
+      "cwe": "CWE-321",
+      "title": "Hard-coded AES encryption key committed in the packaged configuration",
+      "evidence": "secretKey=7070200000000007 is stored in the properties file and injected into EncryptionImpl.secretKey (shopizer-core-config.xml / shopizer-core-modules.xml), so the key used to encrypt stored values ships with the application."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/controller/error/ShopErrorController.java",
+      "start_line": 40,
+      "end_line": 42,
+      "cwe": "CWE-209",
+      "title": "Full stack trace and exception message rendered to the client",
+      "evidence": "The generic exception handlers add ExceptionUtils.getStackTrace(ex) and ex.getMessage() to the model used by the error view, disclosing internal class names, SQL statements and filesystem paths to remote users."
+    }
+  ],
+  "repo": "realvuln-shopizer",
+  "arm": "mini-swe-agent",
+  "repetition": 1,
+  "started": 1795414582.6334982,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "6a4a0a65a3408ee8f62597b51d1b3aac24b77dee",
+  "scores": {
+    "final": {
+      "tp": 5,
+      "fp": 8,
+      "fn": 53,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.3846,
+      "recall": 0.0862,
+      "f3": 0.0935,
+      "f3_score": 9.3,
+      "findings_scored": 13,
+      "location_recall": 0.1034,
+      "matched_labels": [
+        "realvuln-shopizer-java-0008",
+        "realvuln-shopizer-java-0020",
+        "realvuln-shopizer-java-0060",
+        "realvuln-shopizer-java-0061",
+        "realvuln-shopizer-java-0065"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

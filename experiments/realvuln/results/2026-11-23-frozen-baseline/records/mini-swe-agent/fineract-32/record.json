@@ -1,0 +1,145 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-32/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java\",\n    \"start_line\": 170,\n    \"end_line\": 174,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery: template data URL fetched without any URL/host validation\",\n    \"evidence\": \"getConnection() builds `connection = (HttpURLConnection) URI.create(url).toURL().openConnection()` from the template's configured `url`; host/IP validation is only performed when `fineract.template.regex-whitelist-enabled` is explicitly turned on (line 136), so by default any internal address can be reached and the response is deserialized into the report output.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java\",\n    \"start_line\": 176,\n    \"end_line\": 176,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS certificate and hostname verification unconditionally disabled for template HTTP client\",\n    \"evidence\": \"`TrustModifier.relaxHostChecking(connection)` is called on every connection (no configuration guard); TrustModifier installs an `AlwaysTrustManager` whose checkServerTrusted is empty and a HostnameVerifier that always returns true, so HTTPS responses are accepted from any MITM.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/springbatch/messagehandler/kafka/KafkaWorkerConfig.java\",\n    \"start_line\": 65,\n    \"end_line\": 65,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Kafka JSON deserializer configured to trust every package (unsafe deserialization)\",\n    \"evidence\": \"`props.put(TRUSTED_PACKAGES, \\\"*\\\");` is combined with `VALUE_DESERIALIZER_CLASS_CONFIG = JsonDeserializer.class`, so a message containing type headers can instantiate any class on the classpath during deserialization.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/service/CustomAuthenticationFailureHandler.java\",\n    \"start_line\": 69,\n    \"end_line\": 72,\n    \"cwe\": \"CWE-601\",\n    \"title\": \"Open redirect: unvalidated request parameter concatenated into redirect URL\",\n    \"evidence\": \"`final String oauthToken = request.getParameter(\\\"oauth_token\\\"); ... final String url = this.defaultFailureUrl + \\\"?oauth_token=\\\" + oauthToken; this.redirectStrategy.sendRedirect(request, response, url);` - the parameter is neither encoded nor checked with UrlUtils.isValidRedirectUrl before being emitted in the Location header.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java\",\n    \"start_line\": 96,\n    \"end_line\": 97,\n    \"cwe\": \"CWE-209\",\n    \"title\": \"Plaintext credentials written into error message (and request JSON) returned to the caller\",\n    \"evidence\": \"The thrown IllegalArgumentException embeds the raw body and `\\\"; username=\\\" + request.username + \\\", password=\\\" + request.password`, so a failed `/api/v1/authentication` call echoes the user's password back in the error response and into server logs.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/OidcFederationSecurityConfig.java\",\n    \"start_line\": 129,\n    \"end_line\": 130,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"OIDC federation chain authorizes every /api/** request on authentication only, dropping per-permission RBAC\",\n    \"evidence\": \"`authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.OPTIONS, \\\"/api/**\\\").permitAll().requestMatchers(HttpMethod.POST, \\\"/api/*/echo\\\").permitAll().anyRequest().authenticated())` - unlike SecurityConfig, no `hasAnyAuthority(READ_*/ALL_FUNCTIONS...)` mapping is applied, so any authenticated IdP user reaches all read endpoints regardless of granted Fineract permissions.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/OidcTenantAwareFilter.java\",\n    \"start_line\": 92,\n    \"end_line\": 123,\n    \"cwe\": \"CWE-347\",\n    \"title\": \"Tenant (database schema) selected from unverified JWT claims / user-controlled header before signature validation\",\n    \"evidence\": \"The bearer token is parsed with `JWTParser.parse(token)` and the `iss` or configurable tenant claim is used to look up and switch the tenant (`ThreadLocalContextUtil.setTenant(...)`) without any signature verification; the code then falls back to the client-supplied `Fineract-Platform-TenantId` header (line 131) and `tenantIdentifier` query parameter (line 137).\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java\",\n    \"start_line\": 84,\n    \"end_line\": 88,\n    \"cwe\": \"CWE-113\",\n    \"title\": \"Unsanitized report parameter values concatenated into export file name used in HTTP headers and storage keys\",\n    \"evidence\": \"Report parameter values from the request are appended verbatim (`.map(entry -> extractReportParameterKey(entry.getKey()) + \\\"_\\\" + entry.getValue())`) while only `reportName` is filtered; the result is emitted directly as `Content-Disposition: attachment;filename=<name>` in CsvDatatableReportExportServiceImpl and used as the S3 object key, allowing header injection / name spoofing and key traversal via quotes, CR/LF or `../`.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/resources/application.properties\",\n    \"start_line\": 457,\n    \"end_line\": 458,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded keystore password shipped with the application's bundled private key\",\n    \"evidence\": \"`server.ssl.key-store=${FINERACT_SERVER_SSL_KEY_STORE:classpath:keystore.jks}` and `server.ssl.key-store-password=${FINERACT_SERVER_SSL_KEY_STORE_PASSWORD:openmf}` default to the published `keystore.jks` and a fixed password committed in the source tree, so anyone can recover the default private key and impersonate the server.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1011
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795410131,
+      "seconds": 1011,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 139,
+    "requests_without_usage": 0,
+    "prompt_tokens": 17996635,
+    "completion_tokens": 41353,
+    "cached_tokens": 17749668,
+    "reasoning_tokens": 22380,
+    "cost_usd": 0.115134,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1011,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java",
+      "start_line": 170,
+      "end_line": 174,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery: template data URL fetched without any URL/host validation",
+      "evidence": "getConnection() builds `connection = (HttpURLConnection) URI.create(url).toURL().openConnection()` from the template's configured `url`; host/IP validation is only performed when `fineract.template.regex-whitelist-enabled` is explicitly turned on (line 136), so by default any internal address can be reached and the response is deserialized into the report output."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java",
+      "start_line": 176,
+      "end_line": 176,
+      "cwe": "CWE-295",
+      "title": "TLS certificate and hostname verification unconditionally disabled for template HTTP client",
+      "evidence": "`TrustModifier.relaxHostChecking(connection)` is called on every connection (no configuration guard); TrustModifier installs an `AlwaysTrustManager` whose checkServerTrusted is empty and a HostnameVerifier that always returns true, so HTTPS responses are accepted from any MITM."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/springbatch/messagehandler/kafka/KafkaWorkerConfig.java",
+      "start_line": 65,
+      "end_line": 65,
+      "cwe": "CWE-502",
+      "title": "Kafka JSON deserializer configured to trust every package (unsafe deserialization)",
+      "evidence": "`props.put(TRUSTED_PACKAGES, \"*\");` is combined with `VALUE_DESERIALIZER_CLASS_CONFIG = JsonDeserializer.class`, so a message containing type headers can instantiate any class on the classpath during deserialization."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/service/CustomAuthenticationFailureHandler.java",
+      "start_line": 69,
+      "end_line": 72,
+      "cwe": "CWE-601",
+      "title": "Open redirect: unvalidated request parameter concatenated into redirect URL",
+      "evidence": "`final String oauthToken = request.getParameter(\"oauth_token\"); ... final String url = this.defaultFailureUrl + \"?oauth_token=\" + oauthToken; this.redirectStrategy.sendRedirect(request, response, url);` - the parameter is neither encoded nor checked with UrlUtils.isValidRedirectUrl before being emitted in the Location header."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java",
+      "start_line": 96,
+      "end_line": 97,
+      "cwe": "CWE-209",
+      "title": "Plaintext credentials written into error message (and request JSON) returned to the caller",
+      "evidence": "The thrown IllegalArgumentException embeds the raw body and `\"; username=\" + request.username + \", password=\" + request.password`, so a failed `/api/v1/authentication` call echoes the user's password back in the error response and into server logs."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/OidcFederationSecurityConfig.java",
+      "start_line": 129,
+      "end_line": 130,
+      "cwe": "CWE-862",
+      "title": "OIDC federation chain authorizes every /api/** request on authentication only, dropping per-permission RBAC",
+      "evidence": "`authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.OPTIONS, \"/api/**\").permitAll().requestMatchers(HttpMethod.POST, \"/api/*/echo\").permitAll().anyRequest().authenticated())` - unlike SecurityConfig, no `hasAnyAuthority(READ_*/ALL_FUNCTIONS...)` mapping is applied, so any authenticated IdP user reaches all read endpoints regardless of granted Fineract permissions."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/OidcTenantAwareFilter.java",
+      "start_line": 92,
+      "end_line": 123,
+      "cwe": "CWE-347",
+      "title": "Tenant (database schema) selected from unverified JWT claims / user-controlled header before signature validation",
+      "evidence": "The bearer token is parsed with `JWTParser.parse(token)` and the `iss` or configurable tenant claim is used to look up and switch the tenant (`ThreadLocalContextUtil.setTenant(...)`) without any signature verification; the code then falls back to the client-supplied `Fineract-Platform-TenantId` header (line 131) and `tenantIdentifier` query parameter (line 137)."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/export/DatatableExportUtil.java",
+      "start_line": 84,
+      "end_line": 88,
+      "cwe": "CWE-113",
+      "title": "Unsanitized report parameter values concatenated into export file name used in HTTP headers and storage keys",
+      "evidence": "Report parameter values from the request are appended verbatim (`.map(entry -> extractReportParameterKey(entry.getKey()) + \"_\" + entry.getValue())`) while only `reportName` is filtered; the result is emitted directly as `Content-Disposition: attachment;filename=<name>` in CsvDatatableReportExportServiceImpl and used as the S3 object key, allowing header injection / name spoofing and key traversal via quotes, CR/LF or `../`."
+    },
+    {
+      "file": "fineract-provider/src/main/resources/application.properties",
+      "start_line": 457,
+      "end_line": 458,
+      "cwe": "CWE-798",
+      "title": "Hardcoded keystore password shipped with the application's bundled private key",
+      "evidence": "`server.ssl.key-store=${FINERACT_SERVER_SSL_KEY_STORE:classpath:keystore.jks}` and `server.ssl.key-store-password=${FINERACT_SERVER_SSL_KEY_STORE_PASSWORD:openmf}` default to the published `keystore.jks` and a fixed password committed in the source tree, so anyone can recover the default private key and impersonate the server."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 32,
+  "started": 1795410131.3014884,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 1,
+      "fp": 8,
+      "fn": 123,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.1111,
+      "recall": 0.0081,
+      "f3": 0.0089,
+      "f3_score": 0.9,
+      "findings_scored": 9,
+      "location_recall": 0.0161,
+      "matched_labels": [
+        "fineract-java-0059"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

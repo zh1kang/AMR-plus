@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-94: Improper Control of Generation of Code ('Code Injection') — The product constructs all or part of a code segment using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the syntax or behavior of the intended code segment.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "cd975cfd7133350d298c1af73d05efa149a6b0298eab61557e5e4a82135cd70d",
+  "snapshot_sha256": "56a57f89f1538576bd319ef35cacd41576351a9272a41773571e66ed98bf80ee",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the dynamic code-generation sinks: `new Function` in the template restore helper (compiles generated source text into a live validator) and every call site that feeds it (`restore` from generate() and from the environment's import path), which is where externally-influenced schema text becomes executable JavaScript.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new Function|\\brestore\\(|Function\\(\\s*'schema'"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find every templater push (`tpl(`...`)`) in the validator modules, i.e. the places where short code fragments for the generated function body are assembled by string template literals.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "tpl\\(`"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Find direct interpolation of schema-controlled values (pattern, enum, minimum/maximum, exclusive bounds, multipleOf, required, dependencies, property names, $ref, format, const) into generated-code strings, the core CWE-94 data path from upstream schema input to code segment content.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\$\\{schema\\.[A-Za-z$]+"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Find construction of regular expressions from schema-supplied pattern strings (`new RegExp(schema.pattern[..])` in utils/properties.js and `new RegExp(propertyKey)` in validators/patternProperties.js); the result is stringified into the generated body, so both the regex value and its source text cross the code-generation boundary.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new RegExp\\("
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Inspect the templater's placeholder substitution machinery (`%i`, `$1`), the default error handler that builds a `return {...}` statement, and `clearDecode`, which strips only a fixed set of characters — the partial/incorrect neutralization surface for values embedded into generated statements.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "errorHandler|defaultErrorHandler|clearDecode|%\\(?[sd]\\)?|\\$\\d"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Locate encoding/escaping steps that appear to be the intended neutralizers for schema-derived identifiers and literals (`encodeURIComponent`, `decodeURIComponent`, `JSON.stringify`, `unescape`/`escape`), so MAP can judge whether each interposed string is actually escaped before reaching the code sink.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "encodeURIComponent|decodeURIComponent|JSON\\.stringify|unescape\\(|escape\\("
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Cover user-supplied code fragments that bypass templating entirely: `addFormat` accepting raw expression strings, the formats module of pre-baked expression strings, and the environment `import` path that re-compiles a serialized `fn` source with `restore`.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "addFormat|expression`|formats\\[name\\]|Object\\.assign\\(formats|\\.fn\\.toString\\(\\)|JSON\\.parse\\(config\\)"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Assemble the final function text from accumulated lines (`lines.join`, `makeContent`, `makeHelpers`, `makeVariables`) — the composition step that concatenates trusted scaffolding with untrusted interpolated schema fragments prior to compilation.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "lines\\.join|function (makeContent|makeHelpers|makeVariables|body)\\("
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Secondary AST net: match constructor/new expressions so `new Function(...)` and `new RegExp(...)` sinks are found even if formatting or aliasing of the surrounding text changes.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "ast",
+          "node_kinds": [
+            "new_expression"
+          ],
+          "text_pattern": "Function|RegExp"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Secondary AST net for calls that pass generated text onward (`restore(...)`, formatter invocation `formatter({ data, schema })`, `tpl(...)`), catching tpl call sites written with single quotes or concatenation instead of template literals.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "ast",
+          "node_kinds": [
+            "call_expression"
+          ],
+          "text_pattern": "restore|formatter|tpl"
+        }
+      }
+    ],
+    "limitations": "Only the unbundled sources under lib/ are selected; the minified build artefact djv.js and the mirror copies in docs/auto/*.js.html embed the same sinks (including `new Function(\"schema\", source)` and `new RegExp(...)`) and are intentionally out of scope for localization, as are test/ files. Selectors find syntactic interpolation and compilation sites only; they cannot tell whether a specific schema property is attacker-controlled, reachable from an untrusted API consumer, or neutralized by an interposed encode/parse step — that data-flow judgment is left to MAP. Schema text arriving through non-string channels (e.g. getters, prototype pollution of formats/keywords/types tables, or refactored helper names such as renamed templater functions) is not matched. The `escaped`/`unescape` aliases in the bundled code differ from lib/ (`decodeURIComponent` vs `unescape`), so bundle-only variants of rules 5-6 will be missed. Some patterns intentionally match many innocuous hits (format strings, doc comments) and require MAP triage."
+  }
+}

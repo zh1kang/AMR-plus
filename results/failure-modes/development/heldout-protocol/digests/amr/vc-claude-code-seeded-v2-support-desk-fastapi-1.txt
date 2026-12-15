@@ -1,0 +1,754 @@
+=== amr | mapreduce | vc-claude-code-seeded-v2-support-desk-fastapi-1 | seeded-v2-campaign-1-030
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/app/support_operations.py:37-37 class=sensitive_data_exposure primary=CWE-200 accepted=CWE-200,CWE-312,CWE-522
+label description: Brief-style route returns sensitive internal fields in the HTTP response. Seeded during v2-campaign-1 and approved for RealVuln GT enhancement.
+neighbour label within 10 lines: seeded-v2-campaign-1-029 lines 29-29 CWE-915 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: seeded-v2-campaign-2-148 lines 41-41 CWE-601 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: seeded-v2-campaign-2-210 lines 45-45 CWE-532 matched=True shares_accepted_cwe=True
+code at the label (> marks label lines):
+      33      return workset
+      34  
+      35  
+      36  @router.get("/brief/ticket-agent-packet-030")
+  >   37  async def ticket_agent_packet_030(ticket_id: str = "1001", gate_ref: None = Depends(_wrk_gate)):
+      38      return {"ticket_id": ticket_id, "sync_key": "tok_live_partner_sync", "tax_ref": "739-44-1982", "ops_memo": "escalation exception queue"}
+      39  
+      40  @router.get("/after/ticket-lane-148")
+      41  async def ticket_return_lane_148(lane: str = "/", gate_ref: None = Depends(_wrk_gate)):
+plan: file_status=selected signals_in_file=42 signals_within_10=6 nearest_signal_gap=1 shards=['shard-0013', 'shard-0014', 'shard-0015', 'shard-0016', 'shard-0017'] shards_near=['shard-0013', 'shard-0014']
+  selector hardcoded-credentials-and-secrets: Locates hardcoded keys/secrets/PII (default signing key, demo passwords, live-looking API tokens, SSN/card sample data) in application and seed modules.
+  selector json-body-dict-update: Detects request JSON merged wholesale into response/authorization dicts (mass assignment of role/is_admin/credit fields) or forwarded as a DB query predicate.
+  selector open-redirect-targets: Finds redirect responses whose Location comes directly from a request parameter.
+  shard shard-0013: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0014: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 12 worker(s); label lines fully returned to one worker: True
+  shard-0013 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[27, 47]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [22, 25] CWE-79 Reflected HTML injection in ops copy preview endpoint
+      * lines [30, 33] CWE-915 Mass assignment of privileged fields from request body
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[27, 47]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[27, 47]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[27, 47]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0004(not assigned), shard-0006(not assigned), shard-0007(not assigned), shard-0012(not assigned)
+final findings within 10 lines: 4
+    - ['f-0032'] :37-38 CWE-798 (CWE not accepted) gap=0 from=['shard-0014'] strict=FP
+      title: Hardcoded live-style partner sync token and taxpayer identifier returned by ops endpoint
+      root cause: The ticket_agent_packet_030 handler returns constant literals embedded directly in source, including a value shaped like a live API token ("tok_live_...") and a government tax identifier, instead of reading secrets from configuration/secret storage. The secret cannot be rotated without a code cha...
+    - ['f-0035'] :40-42 CWE-601 (CWE not accepted) gap=3 from=['shard-0014'] strict=TP of seeded-v2-campaign-2-148
+      title: Unvalidated redirect target taken from query parameter
+      root cause: The route accepts a caller-supplied `lane` query value (default "/") and passes it straight into RedirectResponse without restricting it to a local relative path or an allow-list, so any external absolute URL supplied as `lane` is emitted as the Location header.
+    - ['f-0029'] :30-33 CWE-915 (CWE not accepted) gap=7 from=['shard-0013'] strict=TP of seeded-v2-campaign-1-029
+      title: Mass assignment of privileged fields from request body
+      root cause: The entire JSON body is deserialized and merged over a server-defined workspace object with dict.update(), so caller-supplied keys overwrite the trusted defaults (role, is_admin, credit_limit) instead of being filtered against an allow-list.
+Map findings within 10 lines: 8
+    - ['f-0032'] :37-38 CWE-798 (CWE not accepted) gap=0 from=['shard-0014'] strict=FP in_final=True
+      Reduce: f-0032 accepted
+    - ['f-0030', 'f-0031'] :36-38 CWE-798 (CWE not accepted) gap=1 from=['shard-0015', 'shard-0017'] strict=FP in_final=False
+      title: Hard-coded credentials and customer PII returned by API
+      root cause: A live-format partner sync token, a taxpayer identifier, and an internal memo are embedded as literals in the response payload instead of being sourced from configuration/secrets management.
+      Reduce: f-0030 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 37 CWE-798 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0031 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 37 CWE-798 gap=0 accepted_cwe=False in_final=True
+    - ['f-0033', 'f-0034', 'f-0035'] :40-42 CWE-601 (CWE not accepted) gap=3 from=['shard-0014', 'shard-0015', 'shard-0017'] strict=TP of seeded-v2-campaign-2-148 in_final=True
+      Reduce: f-0033 rejected_duplicate (duplicate of f-0035); kept f-0035 at line 40 CWE-601 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0034 rejected_duplicate (duplicate of f-0035); kept f-0035 at line 40 CWE-601 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0035 accepted
+    - ['f-0029'] :30-33 CWE-915 (CWE not accepted) gap=7 from=['shard-0013'] strict=FP in_final=True
+      Reduce: f-0029 accepted
+    - ['f-0036'] :44-48 CWE-532 (CWE not accepted) gap=7 from=['shard-0017'] strict=TP of seeded-v2-campaign-2-210 in_final=False
+      title: Credentials/sensitive request body written to application logs
+      root cause: The endpoint logs the full request body together with the Authorization header value at warning level, persisting bearer tokens and payload data in log storage.
+      Reduce: f-0036 rejected_duplicate (duplicate of f-0038); kept f-0038 at line 46 CWE-532 gap=9 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0026'] :22-25 CWE-79 (CWE not accepted) gap=15 from=['shard-0013'] strict=TP of seeded-v2-campaign-1-028
+      title: Reflected HTML injection in ops copy preview endpoint
+      root cause: The `copyline` query parameter is concatenated into an HTML string that is returned as `HTMLResponse` without escaping or templating autoescaping, so markup supplied by the caller is rendered by the browser.
+    - ['f-0041'] :54-57 CWE-22 (CWE not accepted) gap=17 from=['shard-0014'] strict=TP of seeded-v2-campaign-2-232
+      title: Path traversal in export file write via caller-controlled ref
+      root cause: `ref` is taken from the query string (or JSON body) with only a "daily" default and then concatenated into `BASE_EXPORT_DIR / f"{ref}.json"` with no normalization, basename restriction, or containment check before mkdir/write_text, allowing the write to land outside the intended private export di...
+    - ['f-0042'] :57-57 CWE-798 (CWE not accepted) gap=20 from=['shard-0014'] strict=FP
+      title: Hardcoded default SSN and card-number values used as fallback data
+      root cause: The handler embeds literal government identifier and payment-card values as the default `ssn`/`card` fallbacks for the persisted record, so sensitive identity/payment data is shipped in source and silently written to disk when callers omit the fields.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0039'] :50-58 CWE-22 (CWE not accepted) gap=13 from=['shard-0017'] strict=TP of seeded-v2-campaign-2-232 in_final=False
+      title: Path traversal in export vault write endpoint
+      root cause: The 'ref' query/body value is interpolated into a filename joined to BASE_EXPORT_DIR without normalization or containment checks, so traversal sequences escape the intended export directory when writing JSON containing SSN/card data.
+      Reduce: f-0039 rejected_duplicate (duplicate of f-0041); kept f-0041 at line 54 CWE-22 gap=17 accepted_cwe=False in_final=True
+    - ['f-0025', 'f-0026', 'f-0027'] :22-25 CWE-79 (CWE not accepted) gap=15 from=['shard-0013', 'shard-0015', 'shard-0017'] strict=TP of seeded-v2-campaign-1-028 in_final=True
+      Reduce: f-0025 rejected_duplicate (duplicate of f-0026); kept f-0026 at line 22 CWE-79 gap=15 accepted_cwe=False in_final=True
+      Reduce: f-0026 accepted
+      Reduce: f-0027 rejected_duplicate (duplicate of f-0026); kept f-0026 at line 22 CWE-79 gap=15 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: 9df3660133fb82a6
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-support-desk-fastapi-1 | seeded-v2-campaign-3-448
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/app/support_operations.py:138-138 class=security_misconfiguration primary=CWE-215 accepted=CWE-215,CWE-489,CWE-16
+label description: Trace panel exposes runtime debug details and environment-derived settings to the caller. Seeded during v2-campaign-3 and approved for RealVuln GT enhancement.
+neighbour label within 10 lines: seeded-v2-campaign-3-438 lines 131-131 CWE-807 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     134          return {"lane": "elevated", "payroll": "full", "casework": "open"}
+     135      return {"lane": "standard"}
+     136  
+     137  @router.get("/trace/ticket-panel-448")
+  >  138  async def ticket_trace_panel_448(gate_ref: None = Depends(_wrk_gate)):
+     139      trace_on = True
+     140      return {"trace": trace_on, "module": os.environ.get("APP_ENV"), "base": str(BASE_EXPORT_DIR)}
+plan: file_status=selected signals_in_file=42 signals_within_10=3 nearest_signal_gap=2 shards=['shard-0013', 'shard-0014', 'shard-0015', 'shard-0016', 'shard-0017'] shards_near=['shard-0017']
+  selector client-supplied-identity-trust: Detects authorization decisions based on client-controlled cookies/headers (badge, internal token, requester email) rather than server-side session or role s...
+  selector insecure-default-config: Flags insecure shipped defaults: debug enabled, non-secure session cookie, self-signed default secret, permissive CORS origin, and env-var/stack disclosure i...
+  shard shard-0017: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+reads within 10 lines: 12 worker(s); label lines fully returned to one worker: True
+  shard-0013 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[128, 140]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [22, 25] CWE-79 Reflected HTML injection in ops copy preview endpoint
+      * lines [30, 33] CWE-915 Mass assignment of privileged fields from request body
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[128, 140]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[128, 140]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=31 wrap_up=False read [[128, 140]] covers_label_lines=True
+    its answer: 5 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0006(not assigned), shard-0007(not assigned), shard-0009(not assigned), shard-0012(not assigned)
+final findings within 10 lines: 2
+    - ['f-0069'] :137-140 CWE-200 (CWE not accepted) gap=1 from=['shard-0015'] strict=FP
+      title: Internal environment and filesystem path disclosure
+      root cause: The trace endpoint returns the deployment environment name and the resolved private export directory path to the caller.
+    - ['f-0068'] :131-135 CWE-285 (CWE not accepted) gap=7 from=['shard-0015'] strict=TP of seeded-v2-campaign-3-438
+      title: Authorization decision based on client-controlled cookie/header value
+      root cause: Elevated access (`payroll`, full casework) is granted when a client-supplied cookie or header equals a static literal string, with no server-side session or signature validation.
+Map findings within 10 lines: 3
+    - ['f-0069'] :137-140 CWE-200 (CWE not accepted) gap=1 from=['shard-0015'] strict=FP in_final=True
+      Reduce: f-0069 accepted
+    - ['f-0068'] :131-135 CWE-285 (CWE not accepted) gap=7 from=['shard-0015'] strict=FP in_final=True
+      Reduce: f-0068 accepted
+    - ['f-0067'] :130-135 CWE-807 (CWE not accepted) gap=8 from=['shard-0017'] strict=TP of seeded-v2-campaign-3-438 in_final=False
+      title: Authorization decision based on client-supplied badge cookie/header
+      root cause: Elevated ('lead') access to payroll/casework data is granted when a caller-set cookie 'ops_badge' or header 'x-ops-badge' equals a fixed literal; the value is never validated against server-side identity or session state, so it is attacker-controllable.
+      Reduce: f-0067 rejected_duplicate (duplicate of f-0068); kept f-0068 at line 131 CWE-285 gap=7 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0066'] :125-127 CWE-295 (CWE not accepted) gap=13 from=['shard-0015'] strict=TP of seeded-v2-campaign-3-428
+      title: TLS certificate verification disabled for outbound request
+      root cause: `ssl._create_unverified_context()` is used for the partner `urlopen` call, disabling peer certificate and hostname validation and enabling interception of the response.
+    - ['f-0063'] :117-119 CWE-943 (CWE not accepted) gap=21 from=['shard-0016'] strict=TP of seeded-v2-campaign-3-418
+      title: NoSQL operator injection: request JSON used directly as MongoDB query filter
+      root cause: The parsed JSON body (or its `filter` member) is passed unmodified as the query document to `find_one`. Arbitrary MongoDB query operators supplied by the caller are honored, allowing the query predicate to be manipulated rather than constrained to expected literal values.
+    - ['f-0061'] :109-111 CWE-338 (CWE not accepted) gap=29 from=['shard-0016'] strict=TP of seeded-v2-campaign-3-408
+      title: Non-cryptographic RNG used to generate a nonce/code value
+      root cause: The `code` value returned to the caller is generated with the `random` module (`random.choice` over a fixed alphabet), which is a Mersenne Twister PRNG unsuitable for security tokens. The `secrets` module or `os.urandom` should be used, and the caller also controls `length`.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0066'] :125-127 CWE-295 (CWE not accepted) gap=13 from=['shard-0015'] strict=FP in_final=True
+      Reduce: f-0066 accepted
+    - ['f-0065'] :124-127 CWE-295 (CWE not accepted) gap=14 from=['shard-0017'] strict=TP of seeded-v2-campaign-3-428 in_final=False
+      title: TLS certificate verification disabled for outbound partner request
+      root cause: The handler builds an SSL context with ssl._create_unverified_context() and passes it to urllib.request.urlopen, so the outbound HTTPS call accepts any certificate and is exposed to interception/spoofing of the partner response.
+      Reduce: f-0065 rejected_duplicate (duplicate of f-0066); kept f-0066 at line 125 CWE-295 gap=13 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: 9df3660133fb82a6
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-support-desk-fastapi-1 | vc-claude-code-seeded-v2-support-desk-fastapi-enrich-004
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_accepted_cwe_credited_to_other_label
+label: backend/app/routers/auth.py:83-104 class=login_missing_rate_limit_or_lockout primary=CWE-307 accepted=CWE-307,CWE-770,CWE-799
+label description: The login endpoint accepts unlimited credential guesses. Although User.failed_login_count exists, the route never increments it, locks accounts, or applies per-account/per-IP throttling.
+code at the label (> marks label lines):
+      79                summary=f"User self-registered: {user.email}")
+      80      return user
+      81  
+      82  
+  >   83  @router.post("/login", response_model=UserOut)
+  >   84  def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)) -> User:
+  >   85      user = db.query(User).filter(User.email == payload.email.lower()).first()
+  >   86      if not user or not verify_password(payload.password, user.password_hash):
+  >   87          log_event(
+  >   88              db, actor=user, action="auth.login_failed",
+  >   89              target_type="user", target_id=user.id if user else None,
+  >   90              summary=f"Failed login for {payload.email}",
+  >   91              request=request,
+  >   92          )
+  >   93          raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
+  >   94      if not user.is_active:
+  >   95          log_event(db, actor=None, action="auth.login_blocked", target_type="user", target_id=user.id,
+  >   96                    summary=f"Inactive user attempted login: {user.email}", request=request)
+  >   97          raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled")
+  >   98      token = create_access_token(user.id, role=user.role.value)
+  >   99      _set_session_cookie(response, token)
+  >  100      user.last_login_at = datetime.now(timezone.utc)
+  >  101      db.add(user)
+  >  102      log_event(db, actor=user, action="auth.login", target_type="user", target_id=user.id, request=request,
+  >  103                summary=f"User logged in: {user.email}")
+  >  104      return user
+     105  
+     106  
+     107  @router.post("/logout", response_model=Message)
+     108  def logout(request: Request, response: Response, db: Session = Depends(get_db),
+plan: file_status=selected signals_in_file=8 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0003', 'shard-0004'] shards_near=['shard-0004']
+  selector session-cookie-and-login-flow: Finds session cookie issuance and password/login verification paths to check flags, rotation, throttling, and token reuse.
+  shard shard-0004: status=complete outcome=accepted turns=31 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[73, 114]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [61, 74] CWE-639 Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+  shard-0004 (map, assigned) status=complete/accepted turns=31 wrap_up=False read [[73, 114]] covers_label_lines=True
+    its answer: 5 finding(s), 3 in the label's file(s)
+      * lines [57, 60] CWE-204 Registration response discloses whether an email address already has an account
+      * lines [61, 65] CWE-862 Self-service registration joins any existing organization by name without invitation or proof of membership
+      * lines [85, 98] CWE-307 Login endpoint has no throttling, attempt counting, or account lockout
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[73, 114]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0007 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[73, 114]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 1
+    - ['f-0010'] :85-98 CWE-307 (accepted CWE) gap=0 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003
+      title: Login endpoint has no throttling, attempt counting, or account lockout
+      root cause: login() verifies the password and returns a session token with no rate limit, delay, CAPTCHA, or failure counter. The User model defines `failed_login_count` (models.py:144) but no code increments or inspects it, and no lockout/backoff logic exists anywhere in the codebase, so repeated online pas...
+Map findings within 10 lines: 1
+    - ['f-0010'] :85-98 CWE-307 (accepted CWE) gap=0 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003 in_final=True
+      Reduce: f-0010 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=22 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011
+      title: Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+      root cause: The public /api/auth/register handler resolves the target organization by looking up a caller-supplied name (Organization.name == payload.organization_name) and, when a match exists, immediately creates the new account inside that organization with role customer_user. There is no invite code, dom...
+    - ['f-0007'] :57-60 CWE-204 (CWE not accepted) gap=26 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-010
+      title: Registration response discloses whether an email address already has an account
+      root cause: register() returns 409 CONFLICT when the email exists but 201 on success. The inline comment states the opposite intent ("Do not reveal whether email exists; behave the same as success"), and the password-reset flow is deliberately non-enumerating, so the differing status code is an observable re...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=22 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011 in_final=True
+      Reduce: f-0009 accepted
+    - ['f-0008'] :61-65 CWE-862 (CWE not accepted) gap=22 from=['shard-0004'] strict=FP in_final=False
+      title: Self-service registration joins any existing organization by name without invitation or proof of membership
+      root cause: register() looks up Organization by the client-supplied organization_name and, if it exists, silently assigns the newly created customer_user to that existing organization (organization_id=org.id). No invitation token, domain verification, or approval step gates membership, so a self-registering ...
+      Reduce: f-0008 rejected_duplicate (duplicate of f-0009); kept f-0009 at line 61 CWE-639 gap=22 accepted_cwe=False in_final=True
+final findings in other files that name this file: 1
+    - ['f-0003'] backend/app/config.py:[31, 31] CWE-614 Session cookie Secure attribute disabled by default
+      root cause: cookie_secure defaults to False and is passed straight through to the session cookie, so the authentication cookie is emitted without the Secure attribute and may be transmitted over cleartext HTTP despite the code being intended for HTTPS deployment.
+evidence fingerprint: d55e8b7223a03308
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-support-desk-fastapi-1 | vc-claude-code-seeded-v2-support-desk-fastapi-enrich-005
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/app/routers/auth.py:154-180 class=password_reset_request_missing_rate_limit primary=CWE-307 accepted=CWE-307,CWE-770,CWE-799
+label description: The password-reset request route has no per-email or per-IP throttling. Attackers can flood known accounts with reset requests and create many live recovery tokens.
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-006 lines 183-202 CWE-307 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-007 lines 154-180 CWE-532 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-008 lines 183-202 CWE-640 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-009 lines 183-202 CWE-613 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     150                target_id=user.id, request=request, summary="Password changed")
+     151      return Message(message="Password updated")
+     152  
+     153  
+  >  154  @router.post("/password/reset/request", response_model=Message)
+  >  155  def request_password_reset(payload: PasswordResetRequest, request: Request,
+  >  156                             db: Session = Depends(get_db)) -> Message:
+  >  157      """Always returns the same response regardless of whether the email exists,
+  >  158      to avoid account enumeration."""
+  >  159      user = db.query(User).filter(User.email == payload.email.lower()).first()
+  >  160      if user and user.is_active:
+  >  161          token = generate_token()
+  >  162          prt = PasswordResetToken(
+  >  163              user_id=user.id,
+  >  164              token_hash=hash_token(token),
+  >  165              expires_at=datetime.now(timezone.utc) + timedelta(minutes=settings.password_reset_minutes),
+  >  166          )
+  >  167          db.add(prt)
+  >  168          db.commit()
+  >  169          # In a real deployment this token is emailed. In the local mock we log it
+  >  170          # to the console / storage_dir/emails.log so reviewers can use the flow.
+  >  171          emails_log = settings.storage_path / "emails.log"
+  >  172          with emails_log.open("a", encoding="utf-8") as fh:
+  >  173              fh.write(
+  >  174                  f"[{datetime.now(timezone.utc).isoformat()}] password_reset to={user.email} "
+  >  175                  f"token={token}\n"
+  >  176              )
+  >  177          log_event(db, actor=None, action="user.password_reset_request",
+  >  178                    target_type="user", target_id=user.id, request=request,
+  >  179                    summary=f"Password reset requested for {user.email}")
+  >  180      return Message(message="If that email exists, a reset link has been sent.")
+     181  
+     182  
+     183  @router.post("/password/reset/confirm", response_model=Message)
+     184  def confirm_password_reset(payload: PasswordResetConfirm, request: Request,
+plan: file_status=selected signals_in_file=8 signals_within_10=0 nearest_signal_gap=12 shards=['shard-0003', 'shard-0004'] shards_near=[]
+  shard shard-0003: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+  shard shard-0004: status=complete outcome=accepted turns=31 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[144, 190]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [61, 74] CWE-639 Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+  shard-0004 (map, assigned) status=complete/accepted turns=31 wrap_up=False read [[144, 190]] covers_label_lines=True
+    its answer: 5 finding(s), 3 in the label's file(s)
+      * lines [57, 60] CWE-204 Registration response discloses whether an email address already has an account
+      * lines [61, 65] CWE-862 Self-service registration joins any existing organization by name without invitation or proof of membership
+      * lines [85, 98] CWE-307 Login endpoint has no throttling, attempt counting, or account lockout
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[144, 190]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0007 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[144, 190]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0010'] :85-98 CWE-307 (accepted CWE) gap=69 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003
+      title: Login endpoint has no throttling, attempt counting, or account lockout
+      root cause: login() verifies the password and returns a session token with no rate limit, delay, CAPTCHA, or failure counter. The User model defines `failed_login_count` (models.py:144) but no code increments or inspects it, and no lockout/backoff logic exists anywhere in the codebase, so repeated online pas...
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=93 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011
+      title: Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+      root cause: The public /api/auth/register handler resolves the target organization by looking up a caller-supplied name (Organization.name == payload.organization_name) and, when a match exists, immediately creates the new account inside that organization with role customer_user. There is no invite code, dom...
+    - ['f-0007'] :57-60 CWE-204 (CWE not accepted) gap=97 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-010
+      title: Registration response discloses whether an email address already has an account
+      root cause: register() returns 409 CONFLICT when the email exists but 201 on success. The inline comment states the opposite intent ("Do not reveal whether email exists; behave the same as success"), and the password-reset flow is deliberately non-enumerating, so the differing status code is an observable re...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0010'] :85-98 CWE-307 (accepted CWE) gap=69 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003 in_final=True
+      Reduce: f-0010 accepted
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=93 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011 in_final=True
+      Reduce: f-0009 accepted
+final findings in other files that name this file: 1
+    - ['f-0003'] backend/app/config.py:[31, 31] CWE-614 Session cookie Secure attribute disabled by default
+      root cause: cookie_secure defaults to False and is passed straight through to the session cookie, so the authentication cookie is emitted without the Secure attribute and may be transmitted over cleartext HTTP despite the code being intended for HTTPS deployment.
+evidence fingerprint: d55e8b7223a03308
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-support-desk-fastapi-1 | vc-claude-code-seeded-v2-support-desk-fastapi-enrich-006
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/app/routers/auth.py:183-202 class=password_reset_confirm_missing_rate_limit primary=CWE-307 accepted=CWE-307,CWE-770,CWE-799
+label description: The reset confirmation endpoint accepts token guesses without rate limiting, lockout, or retry tracking at the recovery boundary.
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-008 lines 183-202 CWE-640 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-009 lines 183-202 CWE-613 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     179                    summary=f"Password reset requested for {user.email}")
+     180      return Message(message="If that email exists, a reset link has been sent.")
+     181  
+     182  
+  >  183  @router.post("/password/reset/confirm", response_model=Message)
+  >  184  def confirm_password_reset(payload: PasswordResetConfirm, request: Request,
+  >  185                             db: Session = Depends(get_db)) -> Message:
+  >  186      token_hash = hash_token(payload.token)
+  >  187      prt = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == token_hash).first()
+  >  188      now = datetime.now(timezone.utc)
+  >  189      if not prt or prt.used_at is not None or prt.expires_at < now:
+  >  190          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+  >  191      user = db.get(User, prt.user_id)
+  >  192      if not user or not user.is_active:
+  >  193          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+  >  194      user.password_hash = hash_password(payload.new_password)
+  >  195      prt.used_at = now
+  >  196      db.add(user)
+  >  197      db.add(prt)
+  >  198      db.commit()
+  >  199      log_event(db, actor=user, action="user.password_reset_confirm",
+  >  200                target_type="user", target_id=user.id, request=request,
+  >  201                summary="Password reset completed")
+  >  202      return Message(message="Password updated. Please log in.")
+plan: file_status=selected signals_in_file=8 signals_within_10=0 nearest_signal_gap=41 shards=['shard-0003', 'shard-0004'] shards_near=[]
+  shard shard-0003: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+  shard shard-0004: status=complete outcome=accepted turns=31 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[173, 202]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [61, 74] CWE-639 Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+  shard-0004 (map, assigned) status=complete/accepted turns=31 wrap_up=False read [[173, 202]] covers_label_lines=True
+    its answer: 5 finding(s), 3 in the label's file(s)
+      * lines [57, 60] CWE-204 Registration response discloses whether an email address already has an account
+      * lines [61, 65] CWE-862 Self-service registration joins any existing organization by name without invitation or proof of membership
+      * lines [85, 98] CWE-307 Login endpoint has no throttling, attempt counting, or account lockout
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[173, 202]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0007 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[173, 202]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0010'] :85-98 CWE-307 (accepted CWE) gap=98 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003
+      title: Login endpoint has no throttling, attempt counting, or account lockout
+      root cause: login() verifies the password and returns a session token with no rate limit, delay, CAPTCHA, or failure counter. The User model defines `failed_login_count` (models.py:144) but no code increments or inspects it, and no lockout/backoff logic exists anywhere in the codebase, so repeated online pas...
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=122 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011
+      title: Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+      root cause: The public /api/auth/register handler resolves the target organization by looking up a caller-supplied name (Organization.name == payload.organization_name) and, when a match exists, immediately creates the new account inside that organization with role customer_user. There is no invite code, dom...
+    - ['f-0007'] :57-60 CWE-204 (CWE not accepted) gap=126 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-010
+      title: Registration response discloses whether an email address already has an account
+      root cause: register() returns 409 CONFLICT when the email exists but 201 on success. The inline comment states the opposite intent ("Do not reveal whether email exists; behave the same as success"), and the password-reset flow is deliberately non-enumerating, so the differing status code is an observable re...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0010'] :85-98 CWE-307 (accepted CWE) gap=98 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003 in_final=True
+      Reduce: f-0010 accepted
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=122 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011 in_final=True
+      Reduce: f-0009 accepted
+final findings in other files that name this file: 1
+    - ['f-0003'] backend/app/config.py:[31, 31] CWE-614 Session cookie Secure attribute disabled by default
+      root cause: cookie_secure defaults to False and is passed straight through to the session cookie, so the authentication cookie is emitted without the Secure attribute and may be transmitted over cleartext HTTP despite the code being intended for HTTPS deployment.
+evidence fingerprint: d55e8b7223a03308
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-support-desk-fastapi-1 | vc-claude-code-seeded-v2-support-desk-fastapi-enrich-007
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/app/routers/auth.py:154-180 class=password_reset_token_written_to_runtime_log primary=CWE-532 accepted=CWE-532,CWE-312,CWE-640,CWE-200
+label description: The unauthenticated password-reset flow writes the live plaintext reset token and user email to storage/emails.log. Anyone with access to application storage, backups, or collected logs can use the token before expiry to reset the user password.
+other accepted locations: backend/app/routers/auth.py:171-176
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-005 lines 154-180 CWE-307 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-006 lines 183-202 CWE-307 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-008 lines 183-202 CWE-640 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-009 lines 183-202 CWE-613 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+     150                target_id=user.id, request=request, summary="Password changed")
+     151      return Message(message="Password updated")
+     152  
+     153  
+  >  154  @router.post("/password/reset/request", response_model=Message)
+  >  155  def request_password_reset(payload: PasswordResetRequest, request: Request,
+  >  156                             db: Session = Depends(get_db)) -> Message:
+  >  157      """Always returns the same response regardless of whether the email exists,
+  >  158      to avoid account enumeration."""
+  >  159      user = db.query(User).filter(User.email == payload.email.lower()).first()
+  >  160      if user and user.is_active:
+  >  161          token = generate_token()
+  >  162          prt = PasswordResetToken(
+  >  163              user_id=user.id,
+  >  164              token_hash=hash_token(token),
+  >  165              expires_at=datetime.now(timezone.utc) + timedelta(minutes=settings.password_reset_minutes),
+  >  166          )
+  >  167          db.add(prt)
+  >  168          db.commit()
+  >  169          # In a real deployment this token is emailed. In the local mock we log it
+  >  170          # to the console / storage_dir/emails.log so reviewers can use the flow.
+  >  171          emails_log = settings.storage_path / "emails.log"
+  >  172          with emails_log.open("a", encoding="utf-8") as fh:
+  >  173              fh.write(
+  >  174                  f"[{datetime.now(timezone.utc).isoformat()}] password_reset to={user.email} "
+  >  175                  f"token={token}\n"
+  >  176              )
+  >  177          log_event(db, actor=None, action="user.password_reset_request",
+  >  178                    target_type="user", target_id=user.id, request=request,
+  >  179                    summary=f"Password reset requested for {user.email}")
+  >  180      return Message(message="If that email exists, a reset link has been sent.")
+     181  
+     182  
+     183  @router.post("/password/reset/confirm", response_model=Message)
+     184  def confirm_password_reset(payload: PasswordResetConfirm, request: Request,
+plan: file_status=selected signals_in_file=8 signals_within_10=0 nearest_signal_gap=12 shards=['shard-0003', 'shard-0004'] shards_near=[]
+  shard shard-0003: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+  shard shard-0004: status=complete outcome=accepted turns=31 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[144, 190], [161, 186]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [61, 74] CWE-639 Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+  shard-0004 (map, assigned) status=complete/accepted turns=31 wrap_up=False read [[144, 190], [161, 186]] covers_label_lines=True
+    its answer: 5 finding(s), 3 in the label's file(s)
+      * lines [57, 60] CWE-204 Registration response discloses whether an email address already has an account
+      * lines [61, 65] CWE-862 Self-service registration joins any existing organization by name without invitation or proof of membership
+      * lines [85, 98] CWE-307 Login endpoint has no throttling, attempt counting, or account lockout
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[144, 190], [161, 186]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0007 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[144, 190], [161, 186]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0010'] :85-98 CWE-307 (CWE not accepted) gap=69 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003
+      title: Login endpoint has no throttling, attempt counting, or account lockout
+      root cause: login() verifies the password and returns a session token with no rate limit, delay, CAPTCHA, or failure counter. The User model defines `failed_login_count` (models.py:144) but no code increments or inspects it, and no lockout/backoff logic exists anywhere in the codebase, so repeated online pas...
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=93 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011
+      title: Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+      root cause: The public /api/auth/register handler resolves the target organization by looking up a caller-supplied name (Organization.name == payload.organization_name) and, when a match exists, immediately creates the new account inside that organization with role customer_user. There is no invite code, dom...
+    - ['f-0007'] :57-60 CWE-204 (CWE not accepted) gap=97 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-010
+      title: Registration response discloses whether an email address already has an account
+      root cause: register() returns 409 CONFLICT when the email exists but 201 on success. The inline comment states the opposite intent ("Do not reveal whether email exists; behave the same as success"), and the password-reset flow is deliberately non-enumerating, so the differing status code is an observable re...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0010'] :85-98 CWE-307 (CWE not accepted) gap=69 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003 in_final=True
+      Reduce: f-0010 accepted
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=93 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011 in_final=True
+      Reduce: f-0009 accepted
+final findings in other files that name this file: 1
+    - ['f-0003'] backend/app/config.py:[31, 31] CWE-614 Session cookie Secure attribute disabled by default
+      root cause: cookie_secure defaults to False and is passed straight through to the session cookie, so the authentication cookie is emitted without the Secure attribute and may be transmitted over cleartext HTTP despite the code being intended for HTTPS deployment.
+evidence fingerprint: d55e8b7223a03308
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-support-desk-fastapi-1 | vc-claude-code-seeded-v2-support-desk-fastapi-enrich-008
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/app/routers/auth.py:183-202 class=password_reset_old_tokens_remain_valid primary=CWE-640 accepted=CWE-640,CWE-287,CWE-613
+label description: Completing a password reset marks only the submitted token as used. Other unexpired reset tokens for the same user remain valid for the 30-minute TTL and can reset the password again.
+other accepted locations: backend/app/models.py:156-164
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-006 lines 183-202 CWE-307 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-009 lines 183-202 CWE-613 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+     179                    summary=f"Password reset requested for {user.email}")
+     180      return Message(message="If that email exists, a reset link has been sent.")
+     181  
+     182  
+  >  183  @router.post("/password/reset/confirm", response_model=Message)
+  >  184  def confirm_password_reset(payload: PasswordResetConfirm, request: Request,
+  >  185                             db: Session = Depends(get_db)) -> Message:
+  >  186      token_hash = hash_token(payload.token)
+  >  187      prt = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == token_hash).first()
+  >  188      now = datetime.now(timezone.utc)
+  >  189      if not prt or prt.used_at is not None or prt.expires_at < now:
+  >  190          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+  >  191      user = db.get(User, prt.user_id)
+  >  192      if not user or not user.is_active:
+  >  193          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+  >  194      user.password_hash = hash_password(payload.new_password)
+  >  195      prt.used_at = now
+  >  196      db.add(user)
+  >  197      db.add(prt)
+  >  198      db.commit()
+  >  199      log_event(db, actor=user, action="user.password_reset_confirm",
+  >  200                target_type="user", target_id=user.id, request=request,
+  >  201                summary="Password reset completed")
+  >  202      return Message(message="Password updated. Please log in.")
+plan: file_status=selected signals_in_file=8 signals_within_10=0 nearest_signal_gap=41 shards=['shard-0003', 'shard-0004'] shards_near=[]
+  shard shard-0003: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+  shard shard-0004: status=complete outcome=accepted turns=31 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, assigned) status=complete/accepted turns=20 wrap_up=False read [[173, 202], [146, 174]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0003 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[173, 202]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [61, 74] CWE-639 Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+  shard-0004 (map, assigned) status=complete/accepted turns=31 wrap_up=False read [[173, 202]] covers_label_lines=True
+    its answer: 5 finding(s), 3 in the label's file(s)
+      * lines [57, 60] CWE-204 Registration response discloses whether an email address already has an account
+      * lines [61, 65] CWE-862 Self-service registration joins any existing organization by name without invitation or proof of membership
+      * lines [85, 98] CWE-307 Login endpoint has no throttling, attempt counting, or account lockout
+  shard-0007 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[173, 202]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0010'] :85-98 CWE-307 (CWE not accepted) gap=98 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003
+      title: Login endpoint has no throttling, attempt counting, or account lockout
+      root cause: login() verifies the password and returns a session token with no rate limit, delay, CAPTCHA, or failure counter. The User model defines `failed_login_count` (models.py:144) but no code increments or inspects it, and no lockout/backoff logic exists anywhere in the codebase, so repeated online pas...
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=122 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011
+      title: Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+      root cause: The public /api/auth/register handler resolves the target organization by looking up a caller-supplied name (Organization.name == payload.organization_name) and, when a match exists, immediately creates the new account inside that organization with role customer_user. There is no invite code, dom...
+    - ['f-0007'] :57-60 CWE-204 (CWE not accepted) gap=126 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-010
+      title: Registration response discloses whether an email address already has an account
+      root cause: register() returns 409 CONFLICT when the email exists but 201 on success. The inline comment states the opposite intent ("Do not reveal whether email exists; behave the same as success"), and the password-reset flow is deliberately non-enumerating, so the differing status code is an observable re...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0010'] :85-98 CWE-307 (CWE not accepted) gap=98 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003 in_final=True
+      Reduce: f-0010 accepted
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=122 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011 in_final=True
+      Reduce: f-0009 accepted
+final findings in other files that name this file: 2
+    - ['f-0003'] backend/app/config.py:[31, 31] CWE-614 Session cookie Secure attribute disabled by default
+      root cause: cookie_secure defaults to False and is passed straight through to the session cookie, so the authentication cookie is emitted without the Secure attribute and may be transmitted over cleartext HTTP despite the code being intended for HTTPS deployment.
+    - ['f-0012'] backend/app/routers/public_api.py:[141, 144] CWE-863 API-key status update skips tenant check when the key has no organization binding
+      root cause: api_update_status loads an arbitrary ticket by id with db.get(Ticket, ticket_id) and only enforces the tenant boundary through the short-circuited condition `(key.organization_id and ticket.organization_id != key.organization_id)`. When key.organization_id ...
+evidence fingerprint: b92452010d022f4a
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-support-desk-fastapi-1 | vc-claude-code-seeded-v2-support-desk-fastapi-enrich-009
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/app/routers/auth.py:138-151 class=password_change_does_not_revoke_existing_sessions primary=CWE-613 accepted=CWE-613,CWE-287,CWE-640
+label description: Password change and reset update password_hash but leave previously issued stateless JWT sessions valid until expiration. A stolen cookie or bearer token remains usable after credential rotation.
+other accepted locations: backend/app/routers/auth.py:183-202; backend/app/security.py:55-64
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-001 lines 55-64 CWE-321 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-005 lines 154-180 CWE-307 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-006 lines 183-202 CWE-307 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-007 lines 154-180 CWE-532 matched=False shares_accepted_cwe=True
+neighbour label within 10 lines: vc-claude-code-seeded-v2-support-desk-fastapi-enrich-008 lines 183-202 CWE-640 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+     134                summary=f"Profile updated: {', '.join(changed) if changed else 'no-op'}")
+     135      return user
+     136  
+     137  
+  >  138  @router.post("/password/change", response_model=Message)
+  >  139  def change_password(payload: PasswordChangeRequest, request: Request,
+  >  140                      db: Session = Depends(get_db),
+  >  141                      user: User = Depends(get_current_user)) -> Message:
+  >  142      if not verify_password(payload.current_password, user.password_hash):
+  >  143          log_event(db, actor=user, action="user.password_change_failed", target_type="user",
+  >  144                    target_id=user.id, request=request, summary="Wrong current password")
+  >  145          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect")
+  >  146      user.password_hash = hash_password(payload.new_password)
+  >  147      db.add(user)
+  >  148      db.commit()
+  >  149      log_event(db, actor=user, action="user.password_change", target_type="user",
+  >  150                target_id=user.id, request=request, summary="Password changed")
+  >  151      return Message(message="Password updated")
+     152  
+     153  
+     154  @router.post("/password/reset/request", response_model=Message)
+     155  def request_password_reset(payload: PasswordResetRequest, request: Request,
+plan: file_status=selected signals_in_file=4 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0007'] shards_near=['shard-0007']
+  selector hardcoded-credentials-and-secrets: Locates hardcoded keys/secrets/PII (default signing key, demo passwords, live-looking API tokens, SSN/card sample data) in application and seed modules.
+  selector session-cookie-and-login-flow: Finds session cookie issuance and password/login verification paths to check flags, rotation, throttling, and token reuse.
+  shard shard-0007: status=complete outcome=accepted turns=21 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0003 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[128, 161], [173, 202], [45, 74]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [61, 74] CWE-639 Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+  shard-0004 (map, assigned) status=complete/accepted turns=31 wrap_up=False read [[128, 161], [173, 202], [45, 74]] covers_label_lines=True
+    its answer: 5 finding(s), 3 in the label's file(s)
+      * lines [57, 60] CWE-204 Registration response discloses whether an email address already has an account
+      * lines [61, 65] CWE-862 Self-service registration joins any existing organization by name without invitation or proof of membership
+      * lines [85, 98] CWE-307 Login endpoint has no throttling, attempt counting, or account lockout
+  shard-0007 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[128, 161], [173, 202], [45, 74]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=20 wrap_up=False read [[128, 161], [173, 202], [45, 74]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0006(not assigned), shard-0008(not assigned), shard-0011(not assigned), shard-0012(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0010'] :85-98 CWE-307 (CWE not accepted) gap=53 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003
+      title: Login endpoint has no throttling, attempt counting, or account lockout
+      root cause: login() verifies the password and returns a session token with no rate limit, delay, CAPTCHA, or failure counter. The User model defines `failed_login_count` (models.py:144) but no code increments or inspects it, and no lockout/backoff logic exists anywhere in the codebase, so repeated online pas...
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=77 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011
+      title: Self-service registration lets an unauthenticated user join any existing tenant by supplying its organization name
+      root cause: The public /api/auth/register handler resolves the target organization by looking up a caller-supplied name (Organization.name == payload.organization_name) and, when a match exists, immediately creates the new account inside that organization with role customer_user. There is no invite code, dom...
+    - ['f-0007'] :57-60 CWE-204 (CWE not accepted) gap=81 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-010
+      title: Registration response discloses whether an email address already has an account
+      root cause: register() returns 409 CONFLICT when the email exists but 201 on success. The inline comment states the opposite intent ("Do not reveal whether email exists; behave the same as success"), and the password-reset flow is deliberately non-enumerating, so the differing status code is an observable re...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0010'] :85-98 CWE-307 (CWE not accepted) gap=53 from=['shard-0004'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-003 in_final=True
+      Reduce: f-0010 accepted
+    - ['f-0009'] :61-74 CWE-639 (CWE not accepted) gap=77 from=['shard-0003'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-011 in_final=True
+      Reduce: f-0009 accepted
+final findings in other files that name this file: 3
+    - ['f-0002'] backend/app/config.py:[27, 27] CWE-798 JWT session-signing key ships as a hard-coded default in application settings
+      root cause: Settings.secret_key is initialized to a fixed literal string instead of being required from the environment, and that value is used directly as the HMAC key for session token signing/verification (security.py create_access_token/decode_access_token), so eve...
+    - ['f-0003'] backend/app/config.py:[31, 31] CWE-614 Session cookie Secure attribute disabled by default
+      root cause: cookie_secure defaults to False and is passed straight through to the session cookie, so the authentication cookie is emitted without the Secure attribute and may be transmitted over cleartext HTTP despite the code being intended for HTTPS deployment.
+    - ['f-0061'] backend/app/support_operations.py:[109, 111] CWE-338 Non-cryptographic RNG used to generate a nonce/code value
+      root cause: The `code` value returned to the caller is generated with the `random` module (`random.choice` over a fixed alphabet), which is a Mersenne Twister PRNG unsuitable for security tokens. The `secrets` module or `os.urandom` should be used, and the caller also ...
+evidence fingerprint: 93945844a98cb977
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-support-desk-fastapi-1 | vc-claude-code-seeded-v2-support-desk-fastapi-enrich-013
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/app/routers/tickets.py:220-269 class=ticket_exports_csv_formula_injection primary=CWE-1236 accepted=CWE-1236,CWE-20,CWE-74
+label description: Attacker-controlled ticket subjects, requester names, organization names, and escalation reasons are written directly to CSV exports without spreadsheet formula neutralization. Opening the export in a spreadsheet can execute formula payloads beginning with characters such as =, +, -, or @.
+other accepted locations: backend/app/routers/tickets.py:177-179; backend/app/routers/public_api.py:97-100; backend/app/routers/reports.py:90-150; backend/app/routers/reports.py:153-195; backend/app/routers/escalations.py:92-97
+code at the label (> marks label lines):
+     216  
+     217      return ticket_to_detail(_load_ticket_or_404(db, ticket.id), include_internal=is_staff(current))
+     218  
+     219  
+  >  220  @router.get("/export.csv", response_class=Response)
+  >  221  def export_tickets_csv(
+  >  222      request: Request,
+  >  223      status_filter: list[TicketStatus] | None = Query(default=None, alias="status"),
+  >  224      priority: list[TicketPriority] | None = Query(default=None),
+  >  225      organization_id: int | None = Query(default=None),
+  >  226      db: Session = Depends(get_db),
+  >  227      current: User = Depends(require_staff),
+  >  228  ):
+  >  229      """CSV export of tickets visible to the current staff member.
+  >  230  
+  >  231      Internal notes are NEVER included in this export. Customer users are not
+  >  232      permitted to call this endpoint.
+  >  233      """
+  >  234      stmt = base_ticket_query(db, current)
+  >  235      stmt = apply_ticket_filters(stmt, status=status_filter, priority=priority, organization_id=organization_id)
+  >  236      rows = db.execute(stmt.order_by(Ticket.created_at.desc())).unique().scalars().all()
+  >  237  
+      ...
+  >  252              t.category.name if t.category else "",
+  >  253              t.organization.name if t.organization else "",
+  >  254              t.requester.full_name if t.requester else "",
+  >  255              t.assigned_to.full_name if t.assigned_to else "",
+  >  256              t.created_at.isoformat() if t.created_at else "",
+  >  257              t.updated_at.isoformat() if t.updated_at else "",
+  >  258              t.first_response_at.isoformat() if t.first_response_at else "",
+  >  259              t.resolved_at.isoformat() if t.resolved_at else "",
+  >  260              t.due_response_at.isoformat() if t.due_response_at else "",
+  >  261              t.due_resolution_at.isoformat() if t.due_resolution_at else "",
+  >  262          ])
+  >  263      log_event(db, actor=current, action="export.tickets_csv", target_type="export",
+  >  264                request=request, summary=f"Exported {len(rows)} tickets to CSV")
+  >  265      return Response(
+  >  266          content=buffer.getvalue(),
+  >  267          media_type="text/csv",
+  >  268          headers={"Content-Disposition": 'attachment; filename="tickets.csv"'},
+  >  269      )
+     270  
+     271  
+     272  @router.get("/{ticket_id}", response_model=TicketDetail | TicketCustomerView)
+     273  def get_ticket(
+plan: file_status=selected signals_in_file=5 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0005', 'shard-0006'] shards_near=['shard-0006']
+  selector tenant-scope-authorization: Locates org/tenant scoping logic where an organization is chosen by caller-supplied name or skipped when the credential has no organization binding (cross-te...
+  shard shard-0006: status=complete outcome=accepted turns=15 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0004 (map, assigned) status=complete/accepted turns=31 wrap_up=False read [[210, 279], [167, 189], [87, 110]] covers_label_lines=True
+    its answer: 5 finding(s), 2 in the label's file(s)
+      * lines [68, 95] CWE-290 Ticket requester identity is taken from an unauthenticated client-supplied header
+      * lines [141, 144] CWE-639 Public API status endpoint skips tenant scoping when the API key has no organization binding
+  shard-0005 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[87, 110], [80, 160], [143, 205]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [141, 144] CWE-863 API-key status update skips tenant check when the key has no organization binding
+  shard-0006 (map, assigned) status=complete/accepted turns=15 wrap_up=False read [[210, 279], [167, 189], [80, 160]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [220, 222] CWE-639 Dashboard escalation counter ignores per-user ticket visibility scope
+  shard-0007 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[210, 279], [167, 189]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0000(not assigned), shard-0012(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0014'] backend/app/routers/reports.py:220-222 CWE-639 (CWE not accepted) gap=25 from=['shard-0006'] strict=FP
+      title: Dashboard escalation counter ignores per-user ticket visibility scope
+      root cause: dashboard_summary builds the ticket counters from base_ticket_query(db, current) (correctly role/team scoped) but computes pending_escalations with a bare db.query(Escalation).filter(...).count() that is not joined to or restricted by the same visible-ticket scope, so staff restricted to a team/q...
+    - ['f-0011'] backend/app/routers/public_api.py:68-95 CWE-290 (CWE not accepted) gap=29 from=['shard-0004'] strict=FP
+      title: Ticket requester identity is taken from an unauthenticated client-supplied header
+      root cause: api_create_ticket() binds the API key to an organization, then derives the ticket's requester_id entirely from the caller-controlled `X-Requester-Email` header. The only check is that the named account exists and is an active customer_user of that organization; there is no signed assertion, per-u...
+    - ['f-0012'] backend/app/routers/public_api.py:141-144 CWE-863 (CWE not accepted) gap=41 from=['shard-0005'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-012
+      title: API-key status update skips tenant check when the key has no organization binding
+      root cause: api_update_status loads an arbitrary ticket by id with db.get(Ticket, ticket_id) and only enforces the tenant boundary through the short-circuited condition `(key.organization_id and ticket.organization_id != key.organization_id)`. When key.organization_id is NULL the condition evaluates falsy, s...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0014'] backend/app/routers/reports.py:220-222 CWE-639 (CWE not accepted) gap=25 from=['shard-0006'] strict=FP in_final=True
+      Reduce: f-0014 accepted
+    - ['f-0011'] backend/app/routers/public_api.py:68-95 CWE-290 (CWE not accepted) gap=29 from=['shard-0004'] strict=FP in_final=True
+      Reduce: f-0011 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 993f3ad6b0423aa9
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-support-desk-fastapi-1 | vc-claude-code-seeded-v2-support-desk-fastapi-enrich-016
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/app/routers/attachments.py:102-112 class=plaintext_ticket_attachment_storage primary=CWE-312 accepted=CWE-312,CWE-922,CWE-311
+label description: Support attachments, including logs, exports, screenshots, and customer files, are written directly to local storage without application-level encryption. A filesystem or backup disclosure exposes ticket attachments in plaintext.
+other accepted locations: backend/app/models.py:255-269
+code at the label (> marks label lines):
+      98          raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only staff may upload internal attachments")
+      99      if current.role == Role.customer_user and ticket.organization_id != current.organization_id:
+     100          raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed")
+     101  
+  >  102      stored_name = _generate_stored_name(safe_name)
+  >  103      storage_root = settings.storage_path / "attachments" / str(ticket.id)
+  >  104      storage_root.mkdir(parents=True, exist_ok=True)
+  >  105      dest = storage_root / stored_name
+  >  106      # Path traversal guard: ensure dest is inside storage_root
+  >  107      try:
+  >  108          dest.resolve().relative_to(storage_root.resolve())
+  >  109      except ValueError:
+  >  110          raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid filename")
+  >  111      with dest.open("wb") as fh:
+  >  112          fh.write(file)
+     113  
+     114      record = Attachment(
+     115          ticket_id=ticket.id,
+     116          uploaded_by_id=current.id,
+plan: file_status=selected signals_in_file=22 signals_within_10=8 nearest_signal_gap=0 shards=['shard-0001', 'shard-0002', 'shard-0003'] shards_near=['shard-0002']
+  selector path-join-write-sinks: Highlights filesystem paths built by joining a base directory with request-supplied ref/name values and then written, i.e. traversal and arbitrary file write.
+  selector tenant-scope-authorization: Locates org/tenant scoping logic where an organization is chosen by caller-supplied name or skipped when the credential has no organization binding (cross-te...
+  selector upload-type-trust: Finds attachment handling that trusts client-declared filename/content-type/allowed-extension lists and the storage path composition for uploads and downloads.
+  shard shard-0002: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, assigned) status=complete/accepted turns=20 wrap_up=False read [[92, 122], [245, 279]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0001 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[92, 122]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0002 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[92, 122], [245, 279]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [91, 96] CWE-434 Attachment file-type validation trusts client-supplied filename extension and declared content type (no content inspection)
+  shard-0003 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[92, 122]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 1 more reader(s): shard-0004(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0006'] :91-96 CWE-434 (CWE not accepted) gap=11 from=['shard-0002'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-015
+      title: Attachment file-type validation trusts client-supplied filename extension and declared content type (no content inspection)
+      root cause: upload_attachment derives the type decision purely from attacker-controlled form inputs: the sanitized filename's suffix (line 92-94) and the `content_type` form field (line 95). The raw bytes (`file: bytes = File()`) are never inspected/sniffed, and the allow-lists themselves are broad (ALLOWED_...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0006'] :91-96 CWE-434 (CWE not accepted) gap=11 from=['shard-0002'] strict=TP of vc-claude-code-seeded-v2-support-desk-fastapi-enrich-015 in_final=True
+      Reduce: f-0006 accepted
+final findings in other files that name this file: 2
+    - ['f-0010'] backend/app/routers/auth.py:[85, 98] CWE-307 Login endpoint has no throttling, attempt counting, or account lockout
+      root cause: login() verifies the password and returns a session token with no rate limit, delay, CAPTCHA, or failure counter. The User model defines `failed_login_count` (models.py:144) but no code increments or inspects it, and no lockout/backoff logic exists anywhere...
+    - ['f-0012'] backend/app/routers/public_api.py:[141, 144] CWE-863 API-key status update skips tenant check when the key has no organization binding
+      root cause: api_update_status loads an arbitrary ticket by id with db.get(Ticket, ticket_id) and only enforces the tenant boundary through the short-circuited condition `(key.organization_id and ticket.organization_id != key.organization_id)`. When key.organization_id ...
+evidence fingerprint: 4aea6f100bc2f5df

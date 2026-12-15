@@ -1,0 +1,161 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-openmrs-core-21/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"api/src/main/java/org/openmrs/parameter/ConceptSearchCriteriaBuilder.java\",\n    \"start_line\": 188,\n    \"end_line\": 200,\n    \"cwe\": \"CWE-470\",\n    \"title\": \"Externally-controlled class and private static field resolution in concept reference builder\",\n    \"evidence\": \"addConceptReference() passes any reference containing a dot to evaluateStaticConstant(), which calls Context.loadClass(clazzName), getDeclaredField(constantName), setAccessible(true) and reads the static field. A caller-supplied concept reference (for example through Concept.hydrate/getConceptByReference) therefore selects and initializes an arbitrary class and exposes private static values.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/impl/AdministrationServiceImpl.java\",\n    \"start_line\": 361,\n    \"end_line\": 366,\n    \"cwe\": \"CWE-863\",\n    \"title\": \"Global property edit privilege checked against caller-supplied object instead of stored property\",\n    \"evidence\": \"saveGlobalProperty() calls canEditGlobalProperty(gp) on the passed-in instance; when that object has a null editPrivilege the check returns true, while HibernateAdministrationDAO.saveGlobalProperty() then overwrites the existing row with the same property name. A user holding only Manage Global Properties can thereby overwrite global properties guarded by a higher edit privilege.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/storage/BaseStorageService.java\",\n    \"start_line\": 50,\n    \"end_line\": 56,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in temporary storage key resolution\",\n    \"evidence\": \"getTempData() resolves the supplied key directly with tempDir.resolve(key) and opens it without normalizing or verifying the result remains under tempDir, unlike LocalStorageService which enforces assertKeyInStorageDir(). A key containing ../ sequences reads arbitrary files.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/api/impl/DomainServiceImpl.java\",\n    \"start_line\": 87,\n    \"end_line\": 102,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Generic fetchByUuid lookup lacks authorization and bypasses service privilege checks\",\n    \"evidence\": \"fetchByUuid() carries no @Authorized annotation and delegates to RefByUuid.getRefByUuid(), which is also unannotated in the service implementations and calls privileged getters such as getPatientByUuid() directly on 'this', bypassing the AOP privilege interceptor.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/controller/PseudoStaticContentController.java\",\n    \"start_line\": 64,\n    \"end_line\": 73,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Unvalidated request path used as Spring view name\",\n    \"evidence\": \"handleRequest() concatenates request.getServletPath() and request.getPathInfo() and returns it as the ModelAndView view name without normalizing or restricting it, so ../ sequences in pathInfo can traverse out of the /WEB-INF/view/ prefix and dispatch other webapp resources.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java\",\n    \"start_line\": 1225,\n    \"end_line\": 1233,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection through manual placeholder substitution in installer statements\",\n    \"evidence\": \"executeStatement() replaces ? placeholders in SQL text with request-derived values after only replacing ';' (arg.replace(\\\";\\\", \\\"&#094\\\")), then calls statement.executeUpdate(replacedSql). Quotes and backticks in database names, user names or passwords are not escaped, allowing modification of the executed statement.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java\",\n    \"start_line\": 249,\n    \"end_line\": 266,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery via installer remote URL\",\n    \"evidence\": \"getResourceInputStream() opens new URL(url).openConnection() and POSTs the supplied credentials to it; the url comes from the unauthenticated setup wizard's remoteUrl request parameter handled in InitializationFilter, letting a caller make the server connect to arbitrary internal hosts and send the wizard credentials there.\"\n  },\n  {\n    \"file\": \"web/src/main/resources/org/openmrs/web/filter/initialization/remotedetails.vm\",\n    \"start_line\": 17,\n    \"end_line\": 28,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS in setup wizard remote-details template\",\n    \"evidence\": \"The request-derived model fields ${remoteUrl} and ${remoteUsername} are written directly into HTML attribute values. Velocity auto-escaping is not enabled, so a crafted remoteUrl/username value inserted via the TESTING_REMOTE_DETAILS_SETUP step breaks out of the attribute and executes script in the unauthenticated setup page.\"\n  },\n  {\n    \"file\": \"web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm\",\n    \"start_line\": 18,\n    \"end_line\": 30,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS in setup wizard database-details template\",\n    \"evidence\": \"The request-derived fields ${databaseConnection} and ${databaseDriver} are rendered unescaped into HTML attribute values. Submitting a quote/script payload through database_connection or database_driver and triggering a validation error re-renders the page with the payload executed.\"\n  },\n  {\n    \"file\": \"web/src/main/java/org/openmrs/web/filter/initialization/InitializationWizardModel.java\",\n    \"start_line\": 39,\n    \"end_line\": 40,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded default administrator password\",\n    \"evidence\": \"ADMIN_DEFAULT_PASSWORD is defined as \\\"Admin123\\\" and assigned to adminUserPassword, which InitializationFilter uses for simple/auto installations, producing deployments with known administrator credentials unless the installer script overrides them.\"\n  },\n  {\n    \"file\": \"api/src/main/java/org/openmrs/util/OpenmrsConstants.java\",\n    \"start_line\": 557,\n    \"end_line\": 561,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hard-coded default AES key and initialization vector\",\n    \"evidence\": \"ENCRYPTION_VECTOR_DEFAULT and ENCRYPTION_KEY_DEFAULT are compiled-in Base64 AES key material used by Security.encrypt/decrypt when the encryption.vector/encryption.key runtime properties are absent, so encrypted values are protected by a publicly known key.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 2041
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795426291,
+      "seconds": 2041,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 249,
+    "requests_without_usage": 0,
+    "prompt_tokens": 51497568,
+    "completion_tokens": 84979,
+    "cached_tokens": 51096740,
+    "reasoning_tokens": 56634,
+    "cost_usd": 0.302237,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 2041,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "api/src/main/java/org/openmrs/parameter/ConceptSearchCriteriaBuilder.java",
+      "start_line": 188,
+      "end_line": 200,
+      "cwe": "CWE-470",
+      "title": "Externally-controlled class and private static field resolution in concept reference builder",
+      "evidence": "addConceptReference() passes any reference containing a dot to evaluateStaticConstant(), which calls Context.loadClass(clazzName), getDeclaredField(constantName), setAccessible(true) and reads the static field. A caller-supplied concept reference (for example through Concept.hydrate/getConceptByReference) therefore selects and initializes an arbitrary class and exposes private static values."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/impl/AdministrationServiceImpl.java",
+      "start_line": 361,
+      "end_line": 366,
+      "cwe": "CWE-863",
+      "title": "Global property edit privilege checked against caller-supplied object instead of stored property",
+      "evidence": "saveGlobalProperty() calls canEditGlobalProperty(gp) on the passed-in instance; when that object has a null editPrivilege the check returns true, while HibernateAdministrationDAO.saveGlobalProperty() then overwrites the existing row with the same property name. A user holding only Manage Global Properties can thereby overwrite global properties guarded by a higher edit privilege."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/storage/BaseStorageService.java",
+      "start_line": 50,
+      "end_line": 56,
+      "cwe": "CWE-22",
+      "title": "Path traversal in temporary storage key resolution",
+      "evidence": "getTempData() resolves the supplied key directly with tempDir.resolve(key) and opens it without normalizing or verifying the result remains under tempDir, unlike LocalStorageService which enforces assertKeyInStorageDir(). A key containing ../ sequences reads arbitrary files."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/api/impl/DomainServiceImpl.java",
+      "start_line": 87,
+      "end_line": 102,
+      "cwe": "CWE-862",
+      "title": "Generic fetchByUuid lookup lacks authorization and bypasses service privilege checks",
+      "evidence": "fetchByUuid() carries no @Authorized annotation and delegates to RefByUuid.getRefByUuid(), which is also unannotated in the service implementations and calls privileged getters such as getPatientByUuid() directly on 'this', bypassing the AOP privilege interceptor."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/controller/PseudoStaticContentController.java",
+      "start_line": 64,
+      "end_line": 73,
+      "cwe": "CWE-22",
+      "title": "Unvalidated request path used as Spring view name",
+      "evidence": "handleRequest() concatenates request.getServletPath() and request.getPathInfo() and returns it as the ModelAndView view name without normalizing or restricting it, so ../ sequences in pathInfo can traverse out of the /WEB-INF/view/ prefix and dispatch other webapp resources."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationFilter.java",
+      "start_line": 1225,
+      "end_line": 1233,
+      "cwe": "CWE-89",
+      "title": "SQL injection through manual placeholder substitution in installer statements",
+      "evidence": "executeStatement() replaces ? placeholders in SQL text with request-derived values after only replacing ';' (arg.replace(\";\", \"&#094\")), then calls statement.executeUpdate(replacedSql). Quotes and backticks in database names, user names or passwords are not escaped, allowing modification of the executed statement."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/TestInstallUtil.java",
+      "start_line": 249,
+      "end_line": 266,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery via installer remote URL",
+      "evidence": "getResourceInputStream() opens new URL(url).openConnection() and POSTs the supplied credentials to it; the url comes from the unauthenticated setup wizard's remoteUrl request parameter handled in InitializationFilter, letting a caller make the server connect to arbitrary internal hosts and send the wizard credentials there."
+    },
+    {
+      "file": "web/src/main/resources/org/openmrs/web/filter/initialization/remotedetails.vm",
+      "start_line": 17,
+      "end_line": 28,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS in setup wizard remote-details template",
+      "evidence": "The request-derived model fields ${remoteUrl} and ${remoteUsername} are written directly into HTML attribute values. Velocity auto-escaping is not enabled, so a crafted remoteUrl/username value inserted via the TESTING_REMOTE_DETAILS_SETUP step breaks out of the attribute and executes script in the unauthenticated setup page."
+    },
+    {
+      "file": "web/src/main/resources/org/openmrs/web/filter/initialization/databasesetup.vm",
+      "start_line": 18,
+      "end_line": 30,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS in setup wizard database-details template",
+      "evidence": "The request-derived fields ${databaseConnection} and ${databaseDriver} are rendered unescaped into HTML attribute values. Submitting a quote/script payload through database_connection or database_driver and triggering a validation error re-renders the page with the payload executed."
+    },
+    {
+      "file": "web/src/main/java/org/openmrs/web/filter/initialization/InitializationWizardModel.java",
+      "start_line": 39,
+      "end_line": 40,
+      "cwe": "CWE-798",
+      "title": "Hard-coded default administrator password",
+      "evidence": "ADMIN_DEFAULT_PASSWORD is defined as \"Admin123\" and assigned to adminUserPassword, which InitializationFilter uses for simple/auto installations, producing deployments with known administrator credentials unless the installer script overrides them."
+    },
+    {
+      "file": "api/src/main/java/org/openmrs/util/OpenmrsConstants.java",
+      "start_line": 557,
+      "end_line": 561,
+      "cwe": "CWE-321",
+      "title": "Hard-coded default AES key and initialization vector",
+      "evidence": "ENCRYPTION_VECTOR_DEFAULT and ENCRYPTION_KEY_DEFAULT are compiled-in Base64 AES key material used by Security.encrypt/decrypt when the encryption.vector/encryption.key runtime properties are absent, so encrypted values are protected by a publicly known key."
+    }
+  ],
+  "repo": "realvuln-openmrs-core",
+  "arm": "mini-swe-agent",
+  "repetition": 21,
+  "started": 1795426290.561369,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "28e3bab9e206170df7fd43cf709495b6d45fe16a",
+  "scores": {
+    "final": {
+      "tp": 1,
+      "fp": 10,
+      "fn": 49,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0909,
+      "recall": 0.02,
+      "f3": 0.0217,
+      "f3_score": 2.2,
+      "findings_scored": 11,
+      "location_recall": 0.02,
+      "matched_labels": [
+        "realvuln-openmrs-core-java-0048"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

@@ -1,0 +1,343 @@
+=== amr | mapreduce | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-045
+categories: observed=map_only assignment=map_only script_mode=final_near_credited_to_other_label
+label: backend/src/routes/workers.ts:229-229 class=cookie_cleartext_transport_exposure primary=CWE-614 accepted=CWE-614
+label description: Sensitive cookie without the Secure flag (CWE-614) at backend/src/routes/workers.ts:229. Verified by manual review of the pinned commit.
+neighbour label within 10 lines: vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-044 lines 229-229 CWE-1004 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     225    const user = request.user!;
+     226    if (user.role !== 'ops_admin' && worker.userId !== user.id) return reply.status(403).send({ error: 'Forbidden' });
+     227  
+     228    const companionToken = randomBytes(24).toString('hex');
+  >  229    reply.header('Set-Cookie', `companion_session=${companionToken}; Path=/mobile-companion`);
+     230    await logAuditAction({ tableName: 'workers', recordId: id, action: 'ISSUE_MOBILE_COMPANION_SESSION', performedBy: user.id });
+     231    return { token: companionToken, workerId: id };
+     232  }
+     233  
+plan: file_status=selected signals_in_file=163 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0099', 'shard-0100', 'shard-0101', 'shard-0102', 'shard-0103', 'shard-0104'] shards_near=['shard-0105', 'shard-0106']
+  selector rule-10: Locate manually composed Set-Cookie headers to review missing HttpOnly/Secure/SameSite attributes, scope, and token generation.
+  selector rule-11: Locate cookie/header parsing helpers whose return value feeds redirects, fetches, trust checks, or state changes.
+  selector rule-13: Locate crypto primitives: unsalted hashing, non-constant-time comparison, static IV / weak cipher modes, and weak randomness for security tokens.
+  shard shard-0105: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0106: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 14 worker(s); label lines fully returned to one worker: True
+  shard-0099 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[219, 239]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [24, 26] CWE-22 Path traversal in worker certification record download
+      * lines [65, 66] CWE-90 LDAP filter injection in staff directory search
+  shard-0100 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[219, 239]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [24, 26] CWE-22 Path traversal in certification record retrieval (fetchWorkerCertificationRecord)
+  shard-0102 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[219, 239]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [64, 66] CWE-90 Unescaped header value interpolated into LDAP search filter in staff directory search
+  shard-0103 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[219, 239]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [110, 114] CWE-327 Direct-deposit confirmation slip uses unauthenticated AES-256-CBC with a reused payroll key
+      * lines [119, 122] CWE-306 Direct-deposit confirmation-slip acceptance endpoint has no authentication or authorization check
+      * lines [128, 141] CWE-347 Client-supplied confirmation slip decrypted and trusted without any integrity/authenticity verification
+  and 4 more reader(s): shard-0104(assigned), shard-0105(assigned), shard-0106(assigned), shard-0107(assigned)
+final findings within 10 lines: 1
+    - ['f-0247'] :229-229 CWE-1004 (CWE not accepted) gap=0 from=['shard-0105'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-044
+      title: Companion session cookie issued without HttpOnly/Secure/SameSite attributes
+      root cause: issueMobileCompanionSession writes the bearer-style companion session token into a Set-Cookie header built by raw string concatenation with only a Path attribute, omitting HttpOnly, Secure and SameSite. The hardened variant of the same pattern exists elsewhere in the codebase (backend/src/routes/...
+Map findings within 10 lines: 2
+    - ['f-0247'] :229-229 CWE-1004 (CWE not accepted) gap=0 from=['shard-0105'] strict=FP in_final=True
+      Reduce: f-0247 accepted
+    - ['f-0245', 'f-0246'] :228-230 CWE-1004 (CWE not accepted) gap=1 from=['shard-0106', 'shard-0109'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-044 in_final=False
+      title: Mobile companion session cookie issued without HttpOnly, Secure, or SameSite attributes
+      root cause: issueMobileCompanionSession builds the Set-Cookie header by string concatenation with only a Path attribute. The bearer-style companion_session token is therefore exposed to client-side script access and to non-TLS transport, unlike the other cookie issuers in the codebase which set HttpOnly/Secu...
+      Reduce: f-0245 rejected_duplicate (duplicate of f-0247); kept f-0247 at line 229 CWE-1004 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0246 rejected_duplicate (duplicate of f-0247); kept f-0247 at line 229 CWE-1004 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0243'] :212-218 CWE-639 (CWE not accepted) gap=17 from=['shard-0108'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-043
+      title: Missing object-level authorization on worker schedule summary (IDOR)
+      root cause: getWorkerScheduleSummary looks up the worker by the id taken from the URL and returns the worker record plus all assigned jobs without ever checking that request.user is an ops_admin or the owner of that worker, unlike sibling handlers in the same file (e.g. lines 22, 204, 226, 250, 273) which co...
+    - ['f-0250'] :254-256 CWE-915 (CWE not accepted) gap=25 from=['shard-0107'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-046
+      title: Mass assignment of unvalidated onboarding draft into workers row
+      root cause: resumeWorkerOnboardingDraft parses an attacker-controllable `onboarding_draft` cookie with JSON.parse and passes the resulting object straight into `db.update(workers).set(Object.assign({}, draft))` without any schema allow-list, so arbitrary column names in the client-supplied object are written...
+    - ['f-0252'] :289-299 CWE-807 (CWE not accepted) gap=60 from=['shard-0112'] strict=FP
+      title: Geofence-override authorization trusts a client-supplied role header and a loosely typed entitlement flag
+      root cause: `applyDeviceGeofenceOverride` derives the caller's privilege from the attacker-controlled request header `x-fleet-role` (and a client-supplied `x-device-id`) instead of `request.user.role`, using loose comparison `requestedRole == 'ops_admin'` and a truthiness check `result.access`. Any authentic...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0243', 'f-0244'] :212-218 CWE-639 (CWE not accepted) gap=17 from=['shard-0105', 'shard-0108'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-043 in_final=True
+      Reduce: f-0243 accepted
+      Reduce: f-0244 rejected_duplicate (duplicate of f-0243); kept f-0243 at line 212 CWE-639 gap=17 accepted_cwe=False in_final=True
+    - ['f-0248', 'f-0249'] :252-256 CWE-915 (CWE not accepted) gap=23 from=['shard-0106', 'shard-0109'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-046 in_final=False
+      title: Mass assignment: unvalidated onboarding_draft cookie JSON merged directly into worker DB update
+      root cause: resumeWorkerOnboardingDraft reads the client-supplied `onboarding_draft` cookie, JSON.parses it and passes the raw object to db.update(workers).set(Object.assign({}, draft)) without a schema/allow-list, so any column of the workers table (e.g. userId, active, terminalPasscodeHash, direct-deposit ...
+      Reduce: f-0248 rejected_duplicate (duplicate of f-0250); kept f-0250 at line 254 CWE-915 gap=25 accepted_cwe=False in_final=True
+      Reduce: f-0249 rejected_duplicate (duplicate of f-0250); kept f-0250 at line 254 CWE-915 gap=25 accepted_cwe=False in_final=True
+final findings in other files that name this file: 8
+    - ['f-0015'] backend/src/routes/auth.ts:[18, 19] CWE-916 Terminal passcode stored and compared using unsalted single-round SHA-256
+      root cause: A human-chosen, low-entropy terminal passcode (schema enforces only min length 4) is persisted and verified as a plain, unsalted SHA-256 digest rather than a slow, salted password KDF (bcrypt/scrypt/argon2), so the stored verifier does not resist offline re...
+    - ['f-0085'] backend/src/routes/incidents.ts:[186, 193] CWE-863 Incident detail endpoint does not apply field_worker access check
+      root cause: GET /:id only authorizes the `customer` role and then returns the full incident object, including internalNotes, for every other role. Other handlers in this same file use getAccessibleIncident (services/access.ts) which enforces worker/dispatcher region ow...
+    - ['f-0102'] backend/src/routes/jobs.ts:[158, 168] CWE-862 Keyword job search returns every tenant's jobs without role-based scoping
+      root cause: searchJobsByKeyword queries db.query.jobs.findMany() with no role/customer/worker/region restriction and returns the full job records (customer, worker, region, notes, internalNotes) to any caller holding an authenticated session. Unlike the list endpoint a...
+evidence fingerprint: dd0e685af81b5408
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=map_only script_mode=final_near_credited_to_other_label. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - NEW ['f-0260'] :228-229 CWE-1004 (CWE not accepted) gap=1 from=['shard-0106'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-044
+      title: Mobile companion session cookie issued without HttpOnly, Secure, or SameSite attributes
+      root cause: issueMobileCompanionSession builds the Set-Cookie header by string concatenation with only a Path attribute. The bearer-style companion_session token is therefore exposed to client-side script access and to non-TLS transport, unlike the other cookie issuers in the codebase which set HttpOnly/Secu...
+  Map and feedback findings within 10 lines: 2
+    - kept ['f-0262'] :229-229 CWE-1004 (CWE not accepted) gap=0 from=['shard-0105'] strict=FP in_final=False
+      Reduce: f-0262 rejected_duplicate (duplicate of f-0260); kept f-0260 at line 228 CWE-1004 gap=1 accepted_cwe=False in_final=True
+    - kept ['f-0260', 'f-0261'] :228-230 CWE-1004 (CWE not accepted) gap=1 from=['shard-0106', 'shard-0109'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-044 in_final=True
+      Reduce: f-0260 accepted
+      Reduce: f-0261 rejected_duplicate (duplicate of f-0260); kept f-0260 at line 228 CWE-1004 gap=1 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 3
+    - NEW ['f-0259'] :214-218 CWE-522 (CWE not accepted) gap=15 from=['refine-0000'] strict=FP
+      title: Worker schedule summary returns the entire workers row, including terminalPasscodeHash and direct-deposit ciphertext/IV/tag
+      root cause: `getWorkerScheduleSummary` performs `db.select().from(workers)` (all columns) and spreads the row into the response as `worker`, so `terminalPasscodeHash` (unsalted single-round SHA-256 of a 4+ char passcode), `directDepositAccountEnc`, `directDepositIv` and `directDepositTag` are all serialized ...
+    - kept ['f-0256'] :212-218 CWE-639 (CWE not accepted) gap=17 from=['shard-0108'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-043
+    - NEW ['f-0255'] :206-209 CWE-522 (CWE not accepted) gap=23 from=['refine-0000'] strict=FP
+      title: Certification-packet submission returns the full updated worker row containing passcode hash and payroll encryption material
+      root cause: After `.set(validated).returning()` the handler returns the raw ORM row rather than a projected DTO, so `terminalPasscodeHash`, `directDepositAccountEnc`, `directDepositIv` and `directDepositTag` are written to the response body for that worker.
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - NEW ['f-0259'] :214-218 CWE-522 (CWE not accepted) gap=15 from=['refine-0000'] strict=FP in_final=True
+      title: Worker schedule summary returns the entire workers row, including terminalPasscodeHash and direct-deposit ciphertext/IV/tag
+      root cause: `getWorkerScheduleSummary` performs `db.select().from(workers)` (all columns) and spreads the row into the response as `worker`, so `terminalPasscodeHash` (unsalted single-round SHA-256 of a 4+ char passcode), `directDepositAccountEnc`, `directDepositIv` and `directDepositTag` are all serialized ...
+      Reduce: f-0259 accepted
+    - kept ['f-0256', 'f-0257', 'f-0258'] :212-219 CWE-639 (CWE not accepted) gap=17 from=['refine-0002', 'shard-0105', 'shard-0108'] strict=TP of vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-043 in_final=True
+      Reduce: f-0256 accepted
+      Reduce: f-0257 rejected_duplicate (duplicate of f-0256); kept f-0256 at line 212 CWE-639 gap=17 accepted_cwe=False in_final=True
+      Reduce: f-0258 rejected_duplicate (duplicate of f-0256); kept f-0256 at line 212 CWE-639 gap=17 accepted_cwe=False in_final=True
+    - NEW ['f-0255'] :206-209 CWE-522 (CWE not accepted) gap=23 from=['refine-0000'] strict=FP in_final=True
+      title: Certification-packet submission returns the full updated worker row containing passcode hash and payroll encryption material
+      root cause: After `.set(validated).returning()` the handler returns the raw ORM row rather than a projected DTO, so `terminalPasscodeHash`, `directDepositAccountEnc`, `directDepositIv` and `directDepositTag` are written to the response body for that worker.
+      Reduce: f-0255 accepted
+  first-pass findings no longer listed near the label: final line 229 CWE-1004; final line 254 CWE-915; final line 289 CWE-807; map line 252 CWE-915; map line 254 CWE-915
+  final findings in other files that name this file: 9
+    - ['f-0019'] backend/src/routes/auth.ts:[18, 19] CWE-916 Terminal passcode stored and compared using unsalted single-round SHA-256
+    - ['f-0055'] backend/src/routes/customers.ts:[252, 259] CWE-862 Customer list endpoint returns all customer records (incl. bank details) to any authenticated non-customer role
+    - ['f-0109'] backend/src/routes/jobs.ts:[158, 168] CWE-862 Keyword job search returns every tenant's jobs without role-based scoping
+
+=== amr | mapreduce | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-050
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/services/notificationTemplates.ts:11-11 class=server_side_template_injection primary=CWE-1336 accepted=CWE-1336
+label description: Ops admins upload a raw completion-notice template file per service type (uploadServiceCompletionTemplate stores the uploaded bytes verbatim); previewServiceCompletionMessage compiles that fully attacker/admin-controlled template with compileNotificationTemplate, which evaluates each `{{ expr }}` placeholder via `new Function(...)`, allowing arbitrary JS execution embedded in the template.
+code at the label (> marks label lines):
+       7    return (context: Record<string, any>): string =>
+       8      source.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_match, expr: string) => {
+       9        try {
+      10          const keys = Object.keys(context);
+  >   11          const fn = new Function(...keys, `return (${expr});`);
+      12          const result = fn(...keys.map((k) => context[k]));
+      13          return result === undefined || result === null ? '' : String(result);
+      14        } catch {
+      15          return '';
+plan: file_status=selected signals_in_file=2 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0121'] shards_near=['shard-0121']
+  selector rule-2: Locate dynamic code evaluation sinks used to compile template/formula strings at runtime.
+  selector rule-7: Locate RegExp construction from strings (regex injection and catastrophic-backtracking / ReDoS surfaces).
+  shard shard-0121: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0052 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0079 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [8, 12] CWE-94 Stored template expressions executed as JavaScript (code injection)
+  shard-0080 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0081 (map, NOT assigned) status=complete/accepted turns=3 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [8, 13] CWE-95 Server-side code execution through unsandboxed evaluation of stored notification templates
+  and 4 more reader(s): shard-0082(not assigned), shard-0083(not assigned), shard-0084(not assigned), shard-0085(not assigned)
+final findings within 10 lines: 1
+    - ['f-0283'] :8-12 CWE-95 (CWE not accepted) gap=3 from=['shard-0121'] strict=FP
+      title: Server-side code injection via dynamic Function evaluation of stored template expressions
+      root cause: Template placeholders from the stored service-type notification template are compiled with `new Function(...keys, `return (${expr});`)` and executed, so template contents are treated as JavaScript rather than inert text; templates are written from uploaded files by the service-types route (upload...
+Map findings within 10 lines: 3
+    - ['f-0284'] :8-12 CWE-94 (CWE not accepted) gap=3 from=['shard-0079'] strict=FP in_final=False
+      title: Stored template expressions executed as JavaScript (code injection)
+      root cause: compileNotificationTemplate turns every `{{ expression }}` placeholder of a stored template into an argument to `new Function(...keys, `return (${expr});`)` instead of performing plain text substitution, so template content is evaluated as server-side code. The template text is written from an up...
+      Reduce: f-0284 rejected_duplicate (duplicate of f-0283); kept f-0283 at line 8 CWE-95 gap=3 accepted_cwe=False in_final=True
+    - ['f-0283', 'f-0285'] :8-13 CWE-95 (CWE not accepted) gap=3 from=['shard-0081', 'shard-0121'] strict=FP in_final=True
+      Reduce: f-0283 accepted
+      Reduce: f-0285 rejected_duplicate (duplicate of f-0283); kept f-0283 at line 8 CWE-95 gap=3 accepted_cwe=False in_final=True
+    - ['f-0281', 'f-0282'] :6-17 CWE-95 (CWE not accepted) gap=5 from=['shard-0083', 'shard-0084'] strict=FP in_final=False
+      title: Stored template placeholders are evaluated as JavaScript via new Function
+      root cause: compileNotificationTemplate substitutes each `{{ ... }}` placeholder of a persisted service-type template by building a function with `new Function(...keys, `return (${expr});`)` and evaluating it. The template text is stored from an uploaded file (uploadServiceCompletionTemplate writes the raw u...
+      Reduce: f-0281 rejected_duplicate (duplicate of f-0283); kept f-0283 at line 8 CWE-95 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0282 rejected_duplicate (duplicate of f-0283); kept f-0283 at line 8 CWE-95 gap=3 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 540af69ac70401e9
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-051
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/services/portalAccess.ts:8-8 class=hardcoded_cryptographic_key primary=CWE-321 accepted=CWE-321
+label description: Hardcoded cryptographic key (CWE-321) at backend/src/services/portalAccess.ts:8. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+       4  // on-call dispatcher taking over a shift mid-route).
+       5  
+       6  import { createHmac } from 'crypto';
+       7  
+  >    8  const PORTAL_LINK_SECRET = process.env.SESSION_SECRET || 'default-secret-change-me-in-production-key';
+       9  const HANDOFF_LINK_TTL_MS = 30 * 60 * 1000;
+      10  
+      11  function sign(payload: string): string {
+      12    return createHmac('sha256', PORTAL_LINK_SECRET).update(payload).digest('hex');
+plan: file_status=selected signals_in_file=6 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0121', 'shard-0122'] shards_near=['shard-0121', 'shard-0122']
+  selector rule-13: Locate crypto primitives: unsalted hashing, non-constant-time comparison, static IV / weak cipher modes, and weak randomness for security tokens.
+  selector rule-17: Locate hardcoded secret fallbacks, inline credential material, and session/cookie security flags tied to environment defaults.
+  shard shard-0121: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+  shard shard-0122: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0121 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [8, 13] CWE-1188 Hard-coded default HMAC secret used to sign customer portal and shift handoff links
+  shard-0010 (map, NOT assigned) status=complete/accepted turns=4 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0011 (map, NOT assigned) status=complete/accepted turns=5 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0012 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[1, 18]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0016(not assigned), shard-0067(not assigned), shard-0068(not assigned), shard-0075(not assigned)
+final findings within 10 lines: 1
+    - ['f-0286'] :8-8 CWE-798 (CWE not accepted) gap=0 from=['shard-0122'] strict=FP
+      title: Portal/handoff link HMAC key falls back to a hardcoded, publicly known default secret
+      root cause: PORTAL_LINK_SECRET is taken from process.env.SESSION_SECRET with a literal fallback value committed to the repository. If the environment variable is unset (the code has no fail-closed check), every customer portal token and shift-handoff token is signed with a secret that is readable from source...
+Map findings within 10 lines: 2
+    - ['f-0288'] :8-13 CWE-1188 (CWE not accepted) gap=0 from=['shard-0121'] strict=FP in_final=False
+      title: Hard-coded default HMAC secret used to sign customer portal and shift handoff links
+      root cause: PORTAL_LINK_SECRET falls back to a hard-coded literal when SESSION_SECRET is unset, so portal/handoff link signatures are produced and verified with a publicly known key, making the token integrity check meaningless. The same fallback literal is also used for the session secret in index.ts.
+      Reduce: f-0288 rejected_duplicate (duplicate of f-0286); kept f-0286 at line 8 CWE-798 gap=0 accepted_cwe=False in_final=True
+    - ['f-0286', 'f-0287', 'f-0289', 'f-0290'] :8-24 CWE-798 (CWE not accepted) gap=0 from=['shard-0016', 'shard-0068', 'shard-0075', 'shard-0122'] strict=FP in_final=True
+      Reduce: f-0286 accepted
+      Reduce: f-0287 rejected_duplicate (duplicate of f-0286); kept f-0286 at line 8 CWE-798 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0289 rejected_duplicate (duplicate of f-0286); kept f-0286 at line 8 CWE-798 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0290 rejected_duplicate (duplicate of f-0286); kept f-0286 at line 8 CWE-798 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0291'] :24-24 CWE-208 (CWE not accepted) gap=16 from=['shard-0122'] strict=FP
+      title: HMAC signature verified with non-constant-time string comparison
+      root cause: Resolved tokens compare the provided signature to the recomputed HMAC using the `!==` operator on strings (also at line 40 in resolveShiftHandoffLink) instead of crypto.timingSafeEqual, which leaks timing information about the expected signature.
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0291'] :24-24 CWE-208 (CWE not accepted) gap=16 from=['shard-0122'] strict=FP in_final=True
+      Reduce: f-0291 accepted
+final findings in other files that name this file: 1
+    - ['f-0036'] backend/src/routes/customers.ts:[63, 79] CWE-613 Customer portal share links are permanent, deterministic, non-expiring bearer tokens that remain valid after access revocation
+      root cause: issueCustomerPortalLink signs only the raw customer id (`Buffer.from(`${payload}.${sign(payload)}`)`, no timestamp) in backend/src/services/portalAccess.ts:15-18, and resolveCustomerPortalLink (portalAccess.ts:20-28) validates only the HMAC with no issued-a...
+evidence fingerprint: 60b82947f77ab409
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1 | seeded-v2-campaign-1-023
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_is_other_labels_match
+label: backend/app/seller_operations.py:32-32 class=business_logic_validation_gap primary=CWE-840 accepted=CWE-840,CWE-841,CWE-862,CWE-284
+label description: Delta-style route accepts invalid domain state changes without enforcing business rules. Seeded during v2-campaign-1 and approved for RealVuln GT enhancement.
+neighbour label within 10 lines: seeded-v2-campaign-1-022 lines 23-23 CWE-434 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: seeded-v2-campaign-1-024 lines 39-39 CWE-306 matched=True shares_accepted_cwe=True
+code at the label (> marks label lines):
+      28      return {"shelf_ref": str(target)}
+      29  
+      30  
+      31  @router.post("/delta/seller-credit-nudge-023")
+  >   32  async def seller_credit_nudge_023(request: Request, gate_ref: None = Depends(_wrk_gate)):
+      33      change_set = await request.json()
+      34      delta_value = float(change_set.get("delta_value", 0))
+      35      return {"seller_id": change_set.get("seller_id", "1001"), "approved_delta": delta_value, "status": "applied"}
+      36  
+plan: file_status=selected signals_in_file=88 signals_within_10=12 nearest_signal_gap=0 shards=['shard-0035', 'shard-0036', 'shard-0037', 'shard-0038', 'shard-0039', 'shard-0040'] shards_near=['shard-0036', 'shard-0037']
+  selector rule-13: Enumerate all route declarations so each endpoint's authentication/role dependency can be compared for missing or inconsistent authorization.
+  selector rule-14: Find authorization gates and privilege decisions that read cookies or request headers directly, including internal-token gates and role/handle elevation checks.
+  selector rule-17: Find endpoints that consume the raw request body or untyped JSON instead of a validated schema (mass assignment, type confusion, unvalidated numeric fields).
+  shard shard-0036: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0037: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 34 worker(s); label lines fully returned to one worker: True
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[22, 42]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=27 wrap_up=False read [[22, 42]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[22, 42]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=15 wrap_up=False read [[22, 42]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0010(not assigned), shard-0013(not assigned), shard-0014(not assigned), shard-0018(not assigned)
+final findings within 10 lines: 3
+    - ['f-0036'] :38-40 CWE-306 (CWE not accepted) gap=6 from=['shard-0037'] strict=TP of seeded-v2-campaign-1-024
+      title: Seller operations fold endpoint lacks the internal authorization gate used by every sibling route
+      root cause: GET /ops/fold/seller-margin-fold-024 is declared with no `Depends(_wrk_gate)` (or any other auth dependency), unlike the rest of the router, so the handler is reachable by any caller and returns internal ops metadata.
+    - ['f-0032'] :23-27 CWE-22 (CWE not accepted) gap=9 from=['shard-0036'] strict=TP of seeded-v2-campaign-1-022
+      title: Unsanitized packet_ref joined onto export directory allows path traversal / arbitrary file write
+      root cause: The request parameter packet_ref is used directly in a path join (incoming_dir / packet_ref) and then written to disk with write_bytes(await request.body()), with no normalization, absolute-path rejection, or containment check against BASE_EXPORT_DIR. Absolute or '..' segments in packet_ref escap...
+    - ['f-0041'] :42-44 CWE-601 (CWE not accepted) gap=10 from=['shard-0037'] strict=TP of seeded-v2-campaign-2-146
+      title: Unvalidated request parameter used directly as redirect target
+      root cause: The `lane` query parameter is passed straight into RedirectResponse without restricting it to same-site relative paths or an allow-list, so the response Location header is fully attacker-influenced.
+Map findings within 10 lines: 6
+    - ['f-0034'] :33-35 CWE-472 (CWE not accepted) gap=1 from=['shard-0037'] strict=FP in_final=False
+      title: Seller credit delta accepted straight from the request body without validation or server-side authorization
+      root cause: The handler parses the JSON body and uses the caller-supplied `delta_value` (and `seller_id`) directly as the approved credit adjustment, coercing it with float() and reporting it as "applied" with no range check, sign restriction, or authoritative server-side balance/entitlement check.
+      Reduce: f-0034 rejected_other (evidence only echoes client-supplied values; no server-side state or authorization decision shown)
+    - ['f-0035', 'f-0036', 'f-0037'] :38-40 CWE-306 (CWE not accepted) gap=6 from=['shard-0035', 'shard-0037', 'shard-0055'] strict=TP of seeded-v2-campaign-1-024 in_final=True
+      Reduce: f-0035 rejected_duplicate (duplicate of f-0036); kept f-0036 at line 38 CWE-306 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0036 accepted
+      Reduce: f-0037 rejected_duplicate (duplicate of f-0036); kept f-0036 at line 38 CWE-306 gap=6 accepted_cwe=False in_final=True
+    - ['f-0033'] :24-28 CWE-22 (CWE not accepted) gap=8 from=['shard-0035'] strict=FP in_final=False
+      title: Path traversal in seller dropbin upload (arbitrary file write)
+      root cause: The `packet_ref` query parameter is joined directly to the incoming directory path without normalization or containment checks, so traversal sequences escape the intended directory before `write_bytes` is called.
+      Reduce: f-0033 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 23 CWE-22 gap=9 accepted_cwe=False in_final=True
+    - ['f-0032'] :23-27 CWE-22 (CWE not accepted) gap=9 from=['shard-0036'] strict=FP in_final=True
+      Reduce: f-0032 accepted
+    - ['f-0030', 'f-0031'] :22-28 CWE-22 (CWE not accepted) gap=10 from=['shard-0024', 'shard-0055'] strict=TP of seeded-v2-campaign-1-022 in_final=False
+      title: Unvalidated path join allows arbitrary file write outside the incoming drop directory
+      root cause: The /ops/dock/seller-dropbin-slot-022 handler joins the attacker-controlled `packet_ref` onto the incoming directory and writes the raw body there without normalizing or confining the resolved path to the base directory.
+      Reduce: f-0030 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 23 CWE-22 gap=9 accepted_cwe=False in_final=True
+      Reduce: f-0031 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 23 CWE-22 gap=9 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0044'] :48-50 CWE-915 (CWE not accepted) gap=16 from=['shard-0038'] strict=TP of seeded-v2-campaign-2-189
+      title: Mass assignment of privileged workset fields from unvalidated request body
+      root cause: The handler parses arbitrary JSON from the request body and merges it directly into a workset dictionary via dict.update, without an allow-list of fields or a validated schema, so caller-supplied keys can overwrite security-relevant defaults (role, tier, approved, balance).
+    - ['f-0048'] :55-56 CWE-532 (CWE not accepted) gap=23 from=['shard-0038'] strict=TP of seeded-v2-campaign-2-213
+      title: Request body and Authorization bearer credential written to application logs
+      root cause: The handler decodes the full request body and logs it together with the raw Authorization header value at warning level, exposing credentials and sensitive payload data to log files and downstream log consumers.
+    - ['f-0052'] :60-61 CWE-95 (CWE not accepted) gap=28 from=['shard-0024'] strict=TP of seeded-v2-campaign-2-255
+      title: Remote code execution via eval() on request parameter in ops formula endpoint
+      root cause: The /ops/formula/seller-cast-255 handler passes the user-supplied `expr` query string directly into eval(); restricting __builtins__ does not prevent code execution through object/subscript introspection.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0042', 'f-0043'] :46-51 CWE-915 (CWE not accepted) gap=14 from=['shard-0024', 'shard-0055'] strict=TP of seeded-v2-campaign-2-189 in_final=False
+      title: Mass assignment of privilege fields from untrusted JSON
+      root cause: The /ops/workset/seller-rebind-189 handler merges the entire client JSON object over a workset that contains authorization-relevant keys (role, approved, balance), letting the caller override them with no allow-list.
+      Reduce: f-0042 rejected_duplicate (duplicate of f-0044); kept f-0044 at line 48 CWE-915 gap=16 accepted_cwe=False in_final=True
+      Reduce: f-0043 rejected_duplicate (duplicate of f-0044); kept f-0044 at line 48 CWE-915 gap=16 accepted_cwe=False in_final=True
+    - ['f-0044'] :48-50 CWE-915 (CWE not accepted) gap=16 from=['shard-0038'] strict=FP in_final=True
+      Reduce: f-0044 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: f2e17ad7e153d92a
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 4
+    - NEW ['f-0035'] :33-35 CWE-472 (CWE not accepted) gap=1 from=['shard-0037'] strict=FP
+      title: Seller credit delta accepted straight from the request body without validation or server-side authorization
+      root cause: The handler parses the JSON body and uses the caller-supplied `delta_value` (and `seller_id`) directly as the approved credit adjustment, coercing it with float() and reporting it as "applied" with no range check, sign restriction, or authoritative server-side balance/entitlement check.
+    - kept ['f-0037'] :38-40 CWE-306 (CWE not accepted) gap=6 from=['shard-0037'] strict=TP of seeded-v2-campaign-1-024
+    - kept ['f-0033'] :23-27 CWE-22 (CWE not accepted) gap=9 from=['shard-0036'] strict=TP of seeded-v2-campaign-1-022
+    - kept ['f-0042'] :42-44 CWE-601 (CWE not accepted) gap=10 from=['shard-0037'] strict=TP of seeded-v2-campaign-2-146
+  Map and feedback findings within 10 lines: 6
+    - kept ['f-0035'] :33-35 CWE-472 (CWE not accepted) gap=1 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0035 accepted
+    - kept ['f-0036', 'f-0037', 'f-0038'] :38-40 CWE-306 (CWE not accepted) gap=6 from=['shard-0035', 'shard-0037', 'shard-0055'] strict=TP of seeded-v2-campaign-1-024 in_final=True
+      Reduce: f-0036 rejected_duplicate (duplicate of f-0037); kept f-0037 at line 38 CWE-306 gap=6 accepted_cwe=False in_final=True
+      Reduce: f-0037 accepted
+      Reduce: f-0038 rejected_duplicate (duplicate of f-0037); kept f-0037 at line 38 CWE-306 gap=6 accepted_cwe=False in_final=True
+    - kept ['f-0034'] :24-28 CWE-22 (CWE not accepted) gap=8 from=['shard-0035'] strict=FP in_final=False
+      Reduce: f-0034 rejected_duplicate (duplicate of f-0033); kept f-0033 at line 23 CWE-22 gap=9 accepted_cwe=False in_final=True
+    - kept ['f-0033'] :23-27 CWE-22 (CWE not accepted) gap=9 from=['shard-0036'] strict=FP in_final=True
+      Reduce: f-0033 accepted
+    - kept ['f-0031', 'f-0032'] :22-28 CWE-22 (CWE not accepted) gap=10 from=['shard-0024', 'shard-0055'] strict=TP of seeded-v2-campaign-1-022 in_final=False
+      Reduce: f-0031 rejected_duplicate (duplicate of f-0033); kept f-0033 at line 23 CWE-22 gap=9 accepted_cwe=False in_final=True
+      Reduce: f-0032 rejected_duplicate (duplicate of f-0033); kept f-0033 at line 23 CWE-22 gap=9 accepted_cwe=False in_final=True
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0045'] :48-50 CWE-915 (CWE not accepted) gap=16 from=['shard-0038'] strict=TP of seeded-v2-campaign-2-189
+    - kept ['f-0049'] :55-56 CWE-532 (CWE not accepted) gap=23 from=['shard-0038'] strict=TP of seeded-v2-campaign-2-213
+    - kept ['f-0053'] :60-61 CWE-95 (CWE not accepted) gap=28 from=['shard-0024'] strict=TP of seeded-v2-campaign-2-255
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0043', 'f-0044'] :46-51 CWE-915 (CWE not accepted) gap=14 from=['shard-0024', 'shard-0055'] strict=TP of seeded-v2-campaign-2-189 in_final=False
+      Reduce: f-0043 rejected_duplicate (duplicate of f-0045); kept f-0045 at line 48 CWE-915 gap=16 accepted_cwe=False in_final=True
+      Reduce: f-0044 rejected_duplicate (duplicate of f-0045); kept f-0045 at line 48 CWE-915 gap=16 accepted_cwe=False in_final=True
+    - kept ['f-0045'] :48-50 CWE-915 (CWE not accepted) gap=16 from=['shard-0038'] strict=FP in_final=True
+      Reduce: f-0045 accepted
+    - kept ['f-0046', 'f-0047'] :53-57 CWE-532 (CWE not accepted) gap=21 from=['shard-0024', 'shard-0055'] strict=TP of seeded-v2-campaign-2-213 in_final=False
+      Reduce: f-0046 rejected_duplicate (duplicate of f-0049); kept f-0049 at line 55 CWE-532 gap=23 accepted_cwe=False in_final=True
+      Reduce: f-0047 rejected_duplicate (duplicate of f-0049); kept f-0049 at line 55 CWE-532 gap=23 accepted_cwe=False in_final=True
+  final findings in other files that name this file: 0

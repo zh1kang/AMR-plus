@@ -1,0 +1,1638 @@
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-013
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app/views/users/work_info/views.py:12-16 class=sensitive_data_exposure primary=CWE-200 accepted=CWE-200,CWE-312,CWE-359
+label description: IDOR leading to sensitive data exposure. The user_id URL parameter is used directly to fetch user data (User.objects.get(id=user_id)) without verifying it matches the authenticated user. Any authenticated user can view another user's work info including SSN and salary by changing the user_id in the URL.
+code at the label (> marks label lines):
+       8  
+       9  @require_http_methods(["GET", "POST"])
+      10  @user_is_authenticated
+      11  def user_work_info_index(request, user_id):
+  >   12      user = User.objects.get(id=user_id)
+  >   13      work_info = user.work_info.first()
+  >   14      context = {'current_user': user,
+  >   15                 'work_info': work_info}
+  >   16      return render(request, "users/work_info/index.html", context=context)
+plan: file_status=selected signals_in_file=3 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0036'] shards_near=['shard-0036']
+  selector rule-11: Authorization decision points: cookie-token authentication decorator and admin-only views that rely on it, to locate missing function-level access control (C...
+  shard shard-0036: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0036 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[2, 16]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [12, 12] CWE-639 Insecure direct object reference on user work info view (missing object-level authorization)
+  shard-0008 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[2, 16]] covers_label_lines=True
+    its answer: 5 finding(s), 0 in the label's file(s)
+  shard-0009 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[2, 16]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0010 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[2, 16]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0018(not assigned), shard-0019(not assigned)
+final findings within 10 lines: 1
+    - ['f-0107'] :12-12 CWE-639 (CWE not accepted) gap=0 from=['shard-0036'] strict=FP
+      title: Insecure direct object reference on user work info view (missing object-level authorization)
+      root cause: user_work_info_index resolves the target record straight from the URL-supplied user_id (`User.objects.get(id=user_id)`) and never compares it against the identity derived from the auth_token cookie used by the @user_is_authenticated decorator, so any authenticated principal can render another use...
+Map findings within 10 lines: 3
+    - ['f-0107'] :12-12 CWE-639 (CWE not accepted) gap=0 from=['shard-0036'] strict=FP in_final=True
+      Reduce: f-0107 accepted
+    - ['f-0106'] :11-15 CWE-639 (CWE not accepted) gap=1 from=['shard-0018'] strict=FP in_final=False
+      title: Insecure direct object reference: work info record fetched by URL user_id without ownership check
+      root cause: user_work_info_index loads User.objects.get(id=user_id) using the identifier taken straight from the URL and renders that user's work_info (income, SSN) without verifying that the authenticated cookie token belongs to that user id.
+      Reduce: f-0106 rejected_duplicate (duplicate of f-0107); kept f-0107 at line 12 CWE-639 gap=0 accepted_cwe=False in_final=True
+    - ['f-0105'] :9-15 CWE-639 (CWE not accepted) gap=3 from=['shard-0019'] strict=FP in_final=False
+      title: Work info view fetches any user's record by path id without ownership check
+      root cause: `user_work_info_index` only verifies that a cookie maps to some authenticated user; it then loads `User.objects.get(id=user_id)` from the URL parameter and renders that user's work_info (SSN, DoB, income) with no comparison against the authenticated user, enabling horizontal access to other emplo...
+      Reduce: f-0105 rejected_duplicate (duplicate of f-0107); kept f-0107 at line 12 CWE-639 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 6
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: b405af9b782e58f7
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-014
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app/models/User/user.py:131-134 class=sensitive_data_exposure primary=CWE-312 accepted=CWE-312,CWE-256,CWE-200
+label description: Weak password hashing using MD5. Passwords are hashed with hashlib.md5() which is cryptographically broken for password storage. MD5 is fast and susceptible to rainbow table and brute force attacks. Should use bcrypt, scrypt, or argon2.
+neighbour label within 10 lines: djangoat-032 lines 136-141 CWE-328 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     127              self.user_id = user.user_id + 1
+     128          else:
+     129              self.user_id = 1
+     130  
+  >  131      def hash_password(self):
+  >  132          if self.password is not None:
+  >  133              hash_obj = hashlib.md5(self.password.encode())
+  >  134              self.password = hash_obj.hexdigest()
+     135  
+     136      def generate_token(self):
+     137          """
+     138          Generates and sets an auth token for a user.
+plan: file_status=selected signals_in_file=27 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0006', 'shard-0007', 'shard-0008'] shards_near=['shard-0007', 'shard-0008']
+  selector rule-11: Authorization decision points: cookie-token authentication decorator and admin-only views that rely on it, to locate missing function-level access control (C...
+  selector rule-13: Weak or predictable cryptography: MD5/SHA1 hashing, hash-based reset tokens, and non-CSPRNG token material (CWE-328, CWE-330, CWE-338, CWE-916).
+  shard shard-0007: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0008: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 22 worker(s); label lines fully returned to one worker: True
+  shard-0006 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[121, 144]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [131, 134] CWE-328 Password stored using unsalted, single-round MD5
+      * lines [136, 141] CWE-330 Authentication token generated from email plus low-entropy non-cryptographic PRNG
+      * lines [155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+  shard-0007 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[121, 144]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [72, 80] CWE-312 Social Security Number and other PII persisted in cleartext when provisioning work info
+      * lines [82, 92] CWE-798 Privileged reviewer account provisioned with hardcoded credentials and a static auth token
+      * lines [131, 134] CWE-916 Passwords stored as unsalted MD5 digests
+      * lines [136, 141] CWE-330 Authentication tokens generated from e-mail plus non-cryptographic PRNG
+  shard-0008 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[121, 144]] covers_label_lines=True
+    its answer: 5 finding(s), 3 in the label's file(s)
+      * lines [131, 134] CWE-328 Passwords stored with unsalted, fast MD5 hash
+      * lines [136, 141] CWE-330 Authentication token derived from non-cryptographic PRNG and MD5
+      * lines [152, 156] CWE-79 mark_safe() disables output escaping on user-controlled first name
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[121, 144]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0001(not assigned), shard-0003(not assigned), shard-0013(not assigned), shard-0014(not assigned)
+final findings within 10 lines: 2
+    - ['f-0023'] :131-134 CWE-916 (CWE not accepted) gap=0 from=['shard-0007'] strict=FP
+      title: Passwords stored as unsalted MD5 digests
+      root cause: hash_password() (invoked on every save via app/signals.py) and the credential check in authenticate() use bare hashlib.md5() with no salt, no work factor, and no KDF, so stored password digests are fast to brute force and reusable across identical passwords.
+    - ['f-0027'] :136-141 CWE-330 (CWE not accepted) gap=2 from=['shard-0008'] strict=FP
+      title: Authentication token derived from non-cryptographic PRNG and MD5
+      root cause: generate_token() builds the bearer auth_token as md5(email + random.randint(1,1000000)). The `random` module is a Mersenne Twister PRNG unsuitable for security use, the entropy space is only ~10^6 values, the e-mail is attacker-known, and MD5 provides no keyed protection - so the token is predict...
+Map findings within 10 lines: 3
+    - ['f-0022', 'f-0025'] :131-134 CWE-328 (CWE not accepted) gap=0 from=['shard-0006', 'shard-0008'] strict=TP of djangoat-032 in_final=False
+      title: Password stored using unsalted, single-round MD5
+      root cause: User.hash_password() derives the stored password with one iteration of MD5 and no per-user salt (invoked for every save from app/signals.py), and User.authenticate() compares the same unsalted MD5 digest. A fast, unsalted legacy hash provides effectively no protection for the credential store if ...
+      Reduce: f-0022 rejected_duplicate (duplicate of f-0023); kept f-0023 at line 131 CWE-916 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0025 rejected_duplicate (duplicate of f-0023); kept f-0023 at line 131 CWE-916 gap=0 accepted_cwe=False in_final=True
+    - ['f-0023', 'f-0024', 'f-0026'] :131-141 CWE-916 (CWE not accepted) gap=0 from=['shard-0007', 'shard-0015', 'shard-0016'] strict=FP in_final=True
+      Reduce: f-0023 accepted
+      Reduce: f-0024 rejected_duplicate (duplicate of f-0023); kept f-0023 at line 131 CWE-916 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0026 rejected_duplicate (duplicate of f-0023); kept f-0023 at line 131 CWE-916 gap=0 accepted_cwe=False in_final=True
+    - ['f-0027', 'f-0028', 'f-0029', 'f-0030'] :136-141 CWE-330 (CWE not accepted) gap=2 from=['shard-0006', 'shard-0007', 'shard-0008', 'shard-0016'] strict=FP in_final=True
+      Reduce: f-0027 accepted
+      Reduce: f-0028 rejected_duplicate (duplicate of f-0027); kept f-0027 at line 136 CWE-330 gap=2 accepted_cwe=False in_final=True
+      Reduce: f-0029 rejected_duplicate (duplicate of f-0027); kept f-0027 at line 136 CWE-330 gap=2 accepted_cwe=False in_final=True
+      Reduce: f-0030 rejected_duplicate (duplicate of f-0027); kept f-0027 at line 136 CWE-330 gap=2 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0032'] :155-156 CWE-79 (CWE not accepted) gap=21 from=['shard-0006'] strict=TP of djangoat-027
+      title: Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views.py sets first_name from request.POST) a...
+    - ['f-0019'] :82-92 CWE-798 (CWE not accepted) gap=49 from=['shard-0007'] strict=FP
+      title: Privileged reviewer account provisioned with hardcoded credentials and a static auth token
+      root cause: Every user built via build_benefits_data() also creates a second User object directly from the module-level reviewer_data tuple, including is_admin=True, the fixed password "12321", and the literal auth token "auth_token", bypassing form validation and the token-generation path.
+    - ['f-0018'] :72-80 CWE-312 (accepted CWE) gap=59 from=['shard-0007'] strict=FP
+      title: Social Security Number and other PII persisted in cleartext when provisioning work info
+      root cause: build_benefits_data() creates a WorkInfo row with the raw SSN value from user_data.work_info_data and never invokes the model's encrypt_ssn()/encrypted_ssn path, so the sensitive identifier is written to the database and exposed through __str__ in plaintext.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0031'] :152-156 CWE-79 (CWE not accepted) gap=18 from=['shard-0008'] strict=TP of djangoat-027 in_final=False
+      title: mark_safe() disables output escaping on user-controlled first name
+      root cause: safe_name() wraps the user-supplied first_name field in django.utils.safestring.mark_safe, marking it as trusted HTML and bypassing Django template autoescaping. first_name is attacker-controlled input (set from the signup/update forms) and the value is rendered unescaped via {{ current_user.safe...
+      Reduce: f-0031 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 155 CWE-79 gap=21 accepted_cwe=False in_final=True
+    - ['f-0032'] :155-156 CWE-79 (CWE not accepted) gap=21 from=['shard-0006'] strict=FP in_final=True
+      Reduce: f-0032 accepted
+final findings in other files that name this file: 4
+    - ['f-0033'] app/models/User/user_data.py:[41, 42] CWE-798 Hardcoded reviewer account with fixed password and admin flag
+      root cause: reviewer_data hardcodes a full user record (user_id 112, e-mail, password "12321", is_admin=True, fixed auth_token). It is consumed by User.build_benefits_data() (app/models/User/user.py lines 82-92) with User.objects.create(), which stores the fixed plaint...
+    - ['f-0055'] app/views/api/users/views.py:[19, 22] CWE-200 Full User model serialized to the API response, exposing password and auth_token fields
+      root cause: The API endpoints serialize whole model instances with django.core.serializers.serialize("json", User.objects.all()) / User.objects.filter(user_id=user_id). Django model serialization emits every concrete field of app.models.User (app/models/User/user.py li...
+    - ['f-0073'] app/views/sessions/views.py:[16, 19] CWE-613 Logout only removes the client cookie; the server-side auth token stays valid
+      root cause: logout() merely calls delete_cookie('auth_token') on the redirect response. The user's auth_token value is not cleared or rotated in the database, and User.authenticate_by_token() (app/models/User/user.py:116-118) accepts any stored token, so the token rema...
+evidence fingerprint: 7436fc08d913ea83
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-019
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: app/views/admin/views.py:53-66 class=missing_access_control primary=CWE-862 accepted=CWE-862,CWE-306,CWE-287,CWE-284
+label description: Missing admin authorization on user update endpoint. Any authenticated user can update any user's data including setting is_admin flag via POST to /admin/<id>/update/. The User.objects.filter().update(**data) on line 66 directly applies all POST parameters, allowing privilege escalation.
+neighbour label within 10 lines: djangoat-022 lines 66-66 CWE-915 matched=True shares_accepted_cwe=True
+code at the label (> marks label lines):
+      49  
+      50  
+      51  @require_http_methods(["POST", "PATCH"])
+      52  @user_is_authenticated
+  >   53  def admin_update_user(request, selected_id):
+  >   54      success = True
+  >   55      try:
+  >   56          user = User.objects.get(user_id=int(selected_id))
+  >   57          data = request.POST.dict().copy()
+  >   58          if data:
+  >   59              password = data['password']
+  >   60              data.pop('password')
+  >   61              data.pop('password_confirmation')
+  >   62              data['updated_at'] = pytz.utc.localize(datetime.datetime.now())
+  >   63              if password != '':
+  >   64                  user.password = password
+  >   65                  user.save()
+  >   66          User.objects.filter(user_id=int(selected_id)).update(**data)
+      67      except User.DoesNotExist:
+      68          success = False
+      69  
+      70      msg = "success" if success else "failure"
+plan: file_status=selected signals_in_file=18 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0020', 'shard-0021', 'shard-0022'] shards_near=['shard-0021', 'shard-0022']
+  selector rule-11: Authorization decision points: cookie-token authentication decorator and admin-only views that rely on it, to locate missing function-level access control (C...
+  selector rule-17: Mass-assignment / attribute-injection sinks where request data is splatted into ORM updates or model __dict__ (CWE-915, privilege escalation via is_admin).
+  shard shard-0021: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+  shard shard-0022: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0020 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[43, 76]] covers_label_lines=True
+    its answer: 4 finding(s), 3 in the label's file(s)
+      * lines [12, 105] CWE-862 Missing function-level authorization on all admin endpoints
+      * lines [56, 66] CWE-915 Mass assignment of arbitrary model fields via admin_update_user
+      * lines [88, 98] CWE-89 SQL injection through analytics column and IP parameters
+  shard-0021 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[43, 76]] covers_label_lines=True
+    its answer: 6 finding(s), 6 in the label's file(s)
+      * lines [19, 34] CWE-639 Insecure direct object reference exposes arbitrary user records in admin modal
+      * lines [37, 48] CWE-862 Admin account-deletion endpoint requires only authentication, not admin role
+      * lines [51, 56] CWE-862 Admin account-update endpoint lacks admin-role authorization
+      * lines [57, 66] CWE-915 Mass assignment of arbitrary User model fields from request POST data
+      * lines [74, 81] CWE-862 Full user listing endpoint available to any authenticated user
+      * lines [88, 98] CWE-89 Request-controlled column names interpolated into raw SQL in admin analytics view
+  shard-0022 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[43, 76]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [74, 77] CWE-862 Admin views enforce authentication but never verify the admin role
+      * lines [88, 98] CWE-89 SQL injection through analytics column list and IP filter parameters
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[43, 76]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 1 more reader(s): shard-0014(not assigned)
+final findings within 10 lines: 1
+    - ['f-0043'] :57-66 CWE-915 (CWE not accepted) gap=0 from=['shard-0021'] strict=TP of djangoat-022
+      title: Mass assignment of arbitrary User model fields from request POST data
+      root cause: admin_update_user copies the entire POST dictionary into `data` and passes it unfiltered to QuerySet.update(**data). Only 'password'/'password_confirmation' are removed; every other attacker-supplied key (e.g. is_admin, auth_token, user_id, email) is written straight into the User row, bypassing ...
+Map findings within 10 lines: 4
+    - ['f-0042'] :56-66 CWE-915 (CWE not accepted) gap=0 from=['shard-0020'] strict=TP of djangoat-022 in_final=False
+      title: Mass assignment of arbitrary model fields via admin_update_user
+      root cause: The handler copies the entire POST dictionary into `data`, removes only 'password' and 'password_confirmation', and passes the remaining keys straight into `User.objects.filter(...).update(**data)`. No allow-list of updatable fields is enforced, so request-controlled keys (e.g. is_admin, auth_tok...
+      Reduce: f-0042 rejected_duplicate (duplicate of f-0043); kept f-0043 at line 57 CWE-915 gap=0 accepted_cwe=False in_final=True
+    - ['f-0043'] :57-66 CWE-915 (CWE not accepted) gap=0 from=['shard-0021'] strict=FP in_final=True
+      Reduce: f-0043 accepted
+    - ['f-0041'] :51-56 CWE-862 (accepted CWE) gap=2 from=['shard-0021'] strict=TP of djangoat-019 in_final=False
+      title: Admin account-update endpoint lacks admin-role authorization
+      root cause: admin_update_user is guarded only by @user_is_authenticated (authentication of any user via cookie token), not by any is_admin/permission check, while the target account is chosen by the URL parameter selected_id. Any authenticated user can therefore rewrite other users' records.
+      Reduce: f-0041 rejected_duplicate (duplicate of f-0038); kept f-0038 at line 12 CWE-862 gap=41 accepted_cwe=True in_final=True
+    - ['f-0044', 'f-0045'] :74-81 CWE-862 (accepted CWE) gap=8 from=['shard-0021', 'shard-0022'] strict=FP in_final=False
+      title: Admin views enforce authentication but never verify the admin role
+      root cause: All /admin/... views (admin_get_all_users, admin_get_user, admin_delete_user, admin_update_user, admin_analytics) are guarded only by @user_is_authenticated, which merely confirms an auth_token exists; no check of User.is_admin or the selected_id/current_user relationship is performed, so any log...
+      Reduce: f-0044 rejected_duplicate (duplicate of f-0038); kept f-0038 at line 12 CWE-862 gap=41 accepted_cwe=True in_final=True
+      Reduce: f-0045 rejected_duplicate (duplicate of f-0038); kept f-0038 at line 12 CWE-862 gap=41 accepted_cwe=True in_final=True
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0046'] :88-98 CWE-89 (CWE not accepted) gap=22 from=['shard-0021'] strict=FP
+      title: Request-controlled column names interpolated into raw SQL in admin analytics view
+      root cause: admin_analytics builds a column list from the keys of request.GET and passes it, together with the ip parameter, into Analytics.hits_by_ip, which formats them directly into a raw SQL string executed via connection.cursor().execute. No column allowlist (the model only ships an unused parse_field h...
+    - ['f-0038'] :12-105 CWE-862 (accepted CWE) gap=41 from=['shard-0020'] strict=TP of djangoat-018
+      title: Missing function-level authorization on all admin endpoints
+      root cause: Every admin view (admin_dashboard, admin_get_user, admin_delete_user, admin_update_user, admin_get_all_users, admin_analytics) is protected only by @user_is_authenticated, which merely checks that a cookie-supplied auth_token matches some User row. No is_admin check, role check, or permission_req...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0040'] :37-48 CWE-862 (accepted CWE) gap=16 from=['shard-0021'] strict=TP of djangoat-020 in_final=False
+      title: Admin account-deletion endpoint requires only authentication, not admin role
+      root cause: admin_delete_user is protected solely by @user_is_authenticated (app/decorators.py:5-19), which only verifies that a valid auth_token cookie maps to some user record. It never checks the authenticated user's is_admin flag, and the target user is taken from the URL (selected_id), so any signed-in ...
+      Reduce: f-0040 rejected_duplicate (duplicate of f-0038); kept f-0038 at line 12 CWE-862 gap=41 accepted_cwe=True in_final=True
+    - ['f-0046', 'f-0047', 'f-0048'] :88-98 CWE-89 (CWE not accepted) gap=22 from=['shard-0020', 'shard-0021', 'shard-0022'] strict=FP in_final=True
+      Reduce: f-0046 accepted
+      Reduce: f-0047 rejected_duplicate (duplicate of f-0046); kept f-0046 at line 88 CWE-89 gap=22 accepted_cwe=False in_final=True
+      Reduce: f-0048 rejected_duplicate (duplicate of f-0046); kept f-0046 at line 88 CWE-89 gap=22 accepted_cwe=False in_final=True
+final findings in other files that name this file: 4
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: db8ed2a77a634292
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-020
+categories: observed=map_only assignment=map_only script_mode=reduce_dropped_strict_match_as_duplicate
+label: app/views/admin/views.py:39-48 class=missing_access_control primary=CWE-862 accepted=CWE-862,CWE-306,CWE-287,CWE-284
+label description: Missing admin authorization on user deletion. Any authenticated user can delete any user by sending a DELETE request to /admin/<id>/delete/. The decorator only checks authentication, not admin role.
+neighbour label within 10 lines: djangoat-019 lines 53-66 CWE-862 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+      35  
+      36  
+      37  @require_http_methods(["DELETE"])
+      38  @user_is_authenticated
+  >   39  def admin_delete_user(request, selected_id):  # pylint: disable=unused-argument
+  >   40      success = True
+  >   41      try:
+  >   42          user = User.objects.get(user_id=int(selected_id))
+  >   43          user.delete()
+  >   44      except User.DoesNotExist:
+  >   45          success = False
+  >   46  
+  >   47      msg = "success" if success else "failure"
+  >   48      return JsonResponse({'msg': msg})
+      49  
+      50  
+      51  @require_http_methods(["POST", "PATCH"])
+      52  @user_is_authenticated
+plan: file_status=selected signals_in_file=18 signals_within_10=9 nearest_signal_gap=0 shards=['shard-0020', 'shard-0021', 'shard-0022'] shards_near=['shard-0021']
+  selector rule-11: Authorization decision points: cookie-token authentication decorator and admin-only views that rely on it, to locate missing function-level access control (C...
+  selector rule-17: Mass-assignment / attribute-injection sinks where request data is splatted into ORM updates or model __dict__ (CWE-915, privilege escalation via is_admin).
+  shard shard-0021: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0020 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[29, 58]] covers_label_lines=True
+    its answer: 4 finding(s), 3 in the label's file(s)
+      * lines [12, 105] CWE-862 Missing function-level authorization on all admin endpoints
+      * lines [56, 66] CWE-915 Mass assignment of arbitrary model fields via admin_update_user
+      * lines [88, 98] CWE-89 SQL injection through analytics column and IP parameters
+  shard-0021 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[29, 58]] covers_label_lines=True
+    its answer: 6 finding(s), 6 in the label's file(s)
+      * lines [19, 34] CWE-639 Insecure direct object reference exposes arbitrary user records in admin modal
+      * lines [37, 48] CWE-862 Admin account-deletion endpoint requires only authentication, not admin role
+      * lines [51, 56] CWE-862 Admin account-update endpoint lacks admin-role authorization
+      * lines [57, 66] CWE-915 Mass assignment of arbitrary User model fields from request POST data
+      * lines [74, 81] CWE-862 Full user listing endpoint available to any authenticated user
+      * lines [88, 98] CWE-89 Request-controlled column names interpolated into raw SQL in admin analytics view
+  shard-0022 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[29, 58]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [74, 77] CWE-862 Admin views enforce authentication but never verify the admin role
+      * lines [88, 98] CWE-89 SQL injection through analytics column list and IP filter parameters
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[29, 40]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0006(not assigned), shard-0014(not assigned)
+final findings within 10 lines: 1
+    - ['f-0043'] :57-66 CWE-915 (CWE not accepted) gap=9 from=['shard-0021'] strict=TP of djangoat-022
+      title: Mass assignment of arbitrary User model fields from request POST data
+      root cause: admin_update_user copies the entire POST dictionary into `data` and passes it unfiltered to QuerySet.update(**data). Only 'password'/'password_confirmation' are removed; every other attacker-supplied key (e.g. is_admin, auth_token, user_id, email) is written straight into the User row, bypassing ...
+Map findings within 10 lines: 4
+    - ['f-0040'] :37-48 CWE-862 (accepted CWE) gap=2 from=['shard-0021'] strict=TP of djangoat-020 in_final=False
+      title: Admin account-deletion endpoint requires only authentication, not admin role
+      root cause: admin_delete_user is protected solely by @user_is_authenticated (app/decorators.py:5-19), which only verifies that a valid auth_token cookie maps to some user record. It never checks the authenticated user's is_admin flag, and the target user is taken from the URL (selected_id), so any signed-in ...
+      Reduce: f-0040 rejected_duplicate (duplicate of f-0038); kept f-0038 at line 12 CWE-862 gap=27 accepted_cwe=True in_final=True
+    - ['f-0041'] :51-56 CWE-862 (accepted CWE) gap=3 from=['shard-0021'] strict=TP of djangoat-019 in_final=False
+      title: Admin account-update endpoint lacks admin-role authorization
+      root cause: admin_update_user is guarded only by @user_is_authenticated (authentication of any user via cookie token), not by any is_admin/permission check, while the target account is chosen by the URL parameter selected_id. Any authenticated user can therefore rewrite other users' records.
+      Reduce: f-0041 rejected_duplicate (duplicate of f-0038); kept f-0038 at line 12 CWE-862 gap=27 accepted_cwe=True in_final=True
+    - ['f-0042'] :56-66 CWE-915 (CWE not accepted) gap=8 from=['shard-0020'] strict=TP of djangoat-022 in_final=False
+      title: Mass assignment of arbitrary model fields via admin_update_user
+      root cause: The handler copies the entire POST dictionary into `data`, removes only 'password' and 'password_confirmation', and passes the remaining keys straight into `User.objects.filter(...).update(**data)`. No allow-list of updatable fields is enforced, so request-controlled keys (e.g. is_admin, auth_tok...
+      Reduce: f-0042 rejected_duplicate (duplicate of f-0043); kept f-0043 at line 57 CWE-915 gap=9 accepted_cwe=False in_final=True
+    - ['f-0043'] :57-66 CWE-915 (CWE not accepted) gap=9 from=['shard-0021'] strict=FP in_final=True
+      Reduce: f-0043 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0038'] :12-105 CWE-862 (accepted CWE) gap=27 from=['shard-0020'] strict=TP of djangoat-018
+      title: Missing function-level authorization on all admin endpoints
+      root cause: Every admin view (admin_dashboard, admin_get_user, admin_delete_user, admin_update_user, admin_get_all_users, admin_analytics) is protected only by @user_is_authenticated, which merely checks that a cookie-supplied auth_token matches some User row. No is_admin check, role check, or permission_req...
+    - ['f-0046'] :88-98 CWE-89 (CWE not accepted) gap=40 from=['shard-0021'] strict=FP
+      title: Request-controlled column names interpolated into raw SQL in admin analytics view
+      root cause: admin_analytics builds a column list from the keys of request.GET and passes it, together with the ip parameter, into Analytics.hits_by_ip, which formats them directly into a raw SQL string executed via connection.cursor().execute. No column allowlist (the model only ships an unused parse_field h...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0039'] :19-34 CWE-639 (CWE not accepted) gap=20 from=['shard-0021'] strict=FP in_final=False
+      title: Insecure direct object reference exposes arbitrary user records in admin modal
+      root cause: admin_get_user loads a User purely from the URL-supplied selected_id and renders that record (email, first/last name, is_admin) without verifying that the authenticated requester is an administrator or the owner of the record, so object references are not bound to the caller's authority.
+      Reduce: f-0039 rejected_duplicate (duplicate of f-0038); kept f-0038 at line 12 CWE-862 gap=27 accepted_cwe=True in_final=True
+    - ['f-0044', 'f-0045'] :74-81 CWE-862 (accepted CWE) gap=26 from=['shard-0021', 'shard-0022'] strict=FP in_final=False
+      title: Admin views enforce authentication but never verify the admin role
+      root cause: All /admin/... views (admin_get_all_users, admin_get_user, admin_delete_user, admin_update_user, admin_analytics) are guarded only by @user_is_authenticated, which merely confirms an auth_token exists; no check of User.is_admin or the selected_id/current_user relationship is performed, so any log...
+      Reduce: f-0044 rejected_duplicate (duplicate of f-0038); kept f-0038 at line 12 CWE-862 gap=27 accepted_cwe=True in_final=True
+      Reduce: f-0045 rejected_duplicate (duplicate of f-0038); kept f-0038 at line 12 CWE-862 gap=27 accepted_cwe=True in_final=True
+final findings in other files that name this file: 4
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: db8ed2a77a634292
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-023
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: pygoat/settings.py:25-25 class=sensitive_data_exposure primary=CWE-209 accepted=CWE-209,CWE-200
+label description: Django DEBUG mode is enabled (DEBUG = True). In production, this exposes detailed stack traces, settings, SQL queries, and local variables to any user who triggers an error, leaking sensitive information about the application internals.
+neighbour label within 10 lines: djangoat-009 lines 22-22 CWE-798 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: djangoat-024 lines 27-27 CWE-16 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      21  # SECURITY WARNING: keep the secret key used in production secret!
+      22  SECRET_KEY = '+f0x#go-9e-qd(mq0pdn9ma*ls!h+4uy2hcofnep!o0=ow=ewn'
+      23  
+      24  # SECURITY WARNING: don't run with debug turned on in production!
+  >   25  DEBUG = True
+      26  
+      27  ALLOWED_HOSTS = ['*']
+      28  
+      29  # Application definition
+plan: file_status=selected signals_in_file=4 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0037'] shards_near=['shard-0037']
+  selector rule-15: Hardcoded secrets and insecure deployment configuration in project settings (CWE-798, CWE-321, CWE-489): SECRET_KEY, AES key, salts, DB root password, DEBUG,...
+  shard shard-0037: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0037 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[15, 35]] covers_label_lines=True
+    its answer: 8 finding(s), 5 in the label's file(s)
+      * lines [21, 22] CWE-798 Hard-coded Django SECRET_KEY in source-controlled settings
+      * lines [24, 25] CWE-489 Django DEBUG mode enabled in the shipped configuration
+      * lines [27, 27] CWE-183 Host header validation disabled via wildcard ALLOWED_HOSTS
+      * lines [125, 125] CWE-321 Hard-coded AES encryption key for sensitive-value encryption
+      * lines [135, 135] CWE-798 Hard-coded ACCESS_TOKEN_SALT used to derive API authentication tokens
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[30, 35]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0022 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[30, 35]] covers_label_lines=False
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0028 (map, NOT assigned) status=complete/accepted turns=4 wrap_up=False read [[15, 35]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 1 more reader(s): shard-0034(not assigned)
+final findings within 10 lines: 3
+    - ['f-0110'] :24-25 CWE-489 (CWE not accepted) gap=1 from=['shard-0037'] strict=FP
+      title: Django DEBUG mode enabled in the shipped configuration
+      root cause: DEBUG is hard-coded to True in the default settings module, so detailed exception pages with configuration and source detail are produced whenever an error occurs rather than generic error responses.
+    - ['f-0111'] :27-27 CWE-183 (CWE not accepted) gap=2 from=['shard-0037'] strict=FP
+      title: Host header validation disabled via wildcard ALLOWED_HOSTS
+      root cause: ALLOWED_HOSTS is set to the '*' wildcard, so Django performs no validation of the request Host header, removing the framework's defense against host-header-driven URL generation.
+    - ['f-0109'] :21-22 CWE-798 (CWE not accepted) gap=4 from=['shard-0037'] strict=TP of djangoat-009
+      title: Hard-coded Django SECRET_KEY in source-controlled settings
+      root cause: The project ships a fixed SECRET_KEY literal in settings.py instead of loading it from an environment variable or secret store, so the same signing key is present in every deployment and in the repository.
+Map findings within 10 lines: 3
+    - ['f-0110'] :24-25 CWE-489 (CWE not accepted) gap=1 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0110 accepted
+    - ['f-0111'] :27-27 CWE-183 (CWE not accepted) gap=2 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0111 accepted
+    - ['f-0109'] :21-22 CWE-798 (CWE not accepted) gap=4 from=['shard-0037'] strict=TP of djangoat-009 in_final=True
+      Reduce: f-0109 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0113'] :125-125 CWE-321 (CWE not accepted) gap=100 from=['shard-0010'] strict=TP of djangoat-010
+      title: Hard-coded AES key used to protect SSNs and bank account numbers
+      root cause: The symmetric key used by Encryption.get_key() for all sensitive-value encryption is a constant literal in the settings module rather than a secret sourced from the environment or a key store. Anyone with source access (or the deployed settings) obtains the key that protects SSNs and bank account...
+    - ['f-0114'] :135-135 CWE-798 (CWE not accepted) gap=110 from=['shard-0037'] strict=TP of djangoat-011
+      title: Hard-coded ACCESS_TOKEN_SALT used to derive API authentication tokens
+      root cause: The salt that feeds the API token digest is a static literal in settings.py; app/views/api/users/views.py imports it directly (line 5) and hashes it with the group id (line 60), so the token secret is public in the repository.
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0112', 'f-0113'] :125-125 CWE-321 (CWE not accepted) gap=100 from=['shard-0010', 'shard-0037'] strict=TP of djangoat-010 in_final=True
+      Reduce: f-0112 rejected_duplicate (duplicate of f-0113); kept f-0113 at line 125 CWE-321 gap=100 accepted_cwe=False in_final=True
+      Reduce: f-0113 accepted
+    - ['f-0114'] :135-135 CWE-798 (CWE not accepted) gap=110 from=['shard-0037'] strict=TP of djangoat-011 in_final=True
+      Reduce: f-0114 accepted
+final findings in other files that name this file: 4
+    - ['f-0008'] app/models/Benefits/benefits.py:[32, 37] CWE-22 Path traversal / unrestricted file write in Benefits.save_data using uploaded file name
+      root cause: save_data joins settings.MEDIA_ROOT/"data" with uploaded_file.name without normalizing or validating the basename, then writes the uploaded content there via default_storage.save, allowing the destination path to escape the intended directory. The source co...
+    - ['f-0017'] app/models/Pay/pay.py:[42, 52] CWE-321 Bank account numbers encrypted/decrypted with a hard-coded application-wide key
+      root cause: Pay.encrypt_bank_num / Pay.decrypt_bank_num delegate to Encryption.encrypt_sensitive_value / decrypt_sensitive_value, which obtain their AES key from Encryption.get_key() -> settings.KEY, a literal constant compiled into the repository (pygoat/settings.py:1...
+    - ['f-0058'] app/views/api/users/views.py:[59, 61] CWE-328 API bearer token verified with forgeable SHA-1 over a static salt
+      root cause: check_if_valid_token authenticates every /api request by recomputing a plain SHA-1 digest of `ACCESS_TOKEN_SALT + ':' + group_id` (a hardcoded constant from settings) and comparing it to the attacker-supplied hash. Because the routine uses a deprecated/weak...
+evidence fingerprint: 5b38d5a41e3e9aae
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-024
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: pygoat/settings.py:27-27 class=security_misconfiguration primary=CWE-16 accepted=CWE-16,CWE-1032
+label description: ALLOWED_HOSTS set to ['*'] which accepts requests with any Host header. This can enable host header injection attacks, cache poisoning, and password reset poisoning.
+neighbour label within 10 lines: djangoat-009 lines 22-22 CWE-798 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: djangoat-023 lines 25-25 CWE-209 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      23  
+      24  # SECURITY WARNING: don't run with debug turned on in production!
+      25  DEBUG = True
+      26  
+  >   27  ALLOWED_HOSTS = ['*']
+      28  
+      29  # Application definition
+      30  
+      31  INSTALLED_APPS = [
+plan: file_status=selected signals_in_file=4 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0037'] shards_near=['shard-0037']
+  selector rule-15: Hardcoded secrets and insecure deployment configuration in project settings (CWE-798, CWE-321, CWE-489): SECRET_KEY, AES key, salts, DB root password, DEBUG,...
+  shard shard-0037: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0037 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[17, 37]] covers_label_lines=True
+    its answer: 8 finding(s), 5 in the label's file(s)
+      * lines [21, 22] CWE-798 Hard-coded Django SECRET_KEY in source-controlled settings
+      * lines [24, 25] CWE-489 Django DEBUG mode enabled in the shipped configuration
+      * lines [27, 27] CWE-183 Host header validation disabled via wildcard ALLOWED_HOSTS
+      * lines [125, 125] CWE-321 Hard-coded AES encryption key for sensitive-value encryption
+      * lines [135, 135] CWE-798 Hard-coded ACCESS_TOKEN_SALT used to derive API authentication tokens
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[30, 37]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0022 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[30, 37]] covers_label_lines=False
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0028 (map, NOT assigned) status=complete/accepted turns=4 wrap_up=False read [[17, 37]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 1 more reader(s): shard-0034(not assigned)
+final findings within 10 lines: 3
+    - ['f-0111'] :27-27 CWE-183 (CWE not accepted) gap=0 from=['shard-0037'] strict=FP
+      title: Host header validation disabled via wildcard ALLOWED_HOSTS
+      root cause: ALLOWED_HOSTS is set to the '*' wildcard, so Django performs no validation of the request Host header, removing the framework's defense against host-header-driven URL generation.
+    - ['f-0110'] :24-25 CWE-489 (CWE not accepted) gap=3 from=['shard-0037'] strict=FP
+      title: Django DEBUG mode enabled in the shipped configuration
+      root cause: DEBUG is hard-coded to True in the default settings module, so detailed exception pages with configuration and source detail are produced whenever an error occurs rather than generic error responses.
+    - ['f-0109'] :21-22 CWE-798 (CWE not accepted) gap=6 from=['shard-0037'] strict=TP of djangoat-009
+      title: Hard-coded Django SECRET_KEY in source-controlled settings
+      root cause: The project ships a fixed SECRET_KEY literal in settings.py instead of loading it from an environment variable or secret store, so the same signing key is present in every deployment and in the repository.
+Map findings within 10 lines: 3
+    - ['f-0111'] :27-27 CWE-183 (CWE not accepted) gap=0 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0111 accepted
+    - ['f-0110'] :24-25 CWE-489 (CWE not accepted) gap=3 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0110 accepted
+    - ['f-0109'] :21-22 CWE-798 (CWE not accepted) gap=6 from=['shard-0037'] strict=TP of djangoat-009 in_final=True
+      Reduce: f-0109 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0113'] :125-125 CWE-321 (CWE not accepted) gap=98 from=['shard-0010'] strict=TP of djangoat-010
+      title: Hard-coded AES key used to protect SSNs and bank account numbers
+      root cause: The symmetric key used by Encryption.get_key() for all sensitive-value encryption is a constant literal in the settings module rather than a secret sourced from the environment or a key store. Anyone with source access (or the deployed settings) obtains the key that protects SSNs and bank account...
+    - ['f-0114'] :135-135 CWE-798 (CWE not accepted) gap=108 from=['shard-0037'] strict=TP of djangoat-011
+      title: Hard-coded ACCESS_TOKEN_SALT used to derive API authentication tokens
+      root cause: The salt that feeds the API token digest is a static literal in settings.py; app/views/api/users/views.py imports it directly (line 5) and hashes it with the group id (line 60), so the token secret is public in the repository.
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0112', 'f-0113'] :125-125 CWE-321 (CWE not accepted) gap=98 from=['shard-0010', 'shard-0037'] strict=TP of djangoat-010 in_final=True
+      Reduce: f-0112 rejected_duplicate (duplicate of f-0113); kept f-0113 at line 125 CWE-321 gap=98 accepted_cwe=False in_final=True
+      Reduce: f-0113 accepted
+    - ['f-0114'] :135-135 CWE-798 (CWE not accepted) gap=108 from=['shard-0037'] strict=TP of djangoat-011 in_final=True
+      Reduce: f-0114 accepted
+final findings in other files that name this file: 4
+    - ['f-0008'] app/models/Benefits/benefits.py:[32, 37] CWE-22 Path traversal / unrestricted file write in Benefits.save_data using uploaded file name
+      root cause: save_data joins settings.MEDIA_ROOT/"data" with uploaded_file.name without normalizing or validating the basename, then writes the uploaded content there via default_storage.save, allowing the destination path to escape the intended directory. The source co...
+    - ['f-0017'] app/models/Pay/pay.py:[42, 52] CWE-321 Bank account numbers encrypted/decrypted with a hard-coded application-wide key
+      root cause: Pay.encrypt_bank_num / Pay.decrypt_bank_num delegate to Encryption.encrypt_sensitive_value / decrypt_sensitive_value, which obtain their AES key from Encryption.get_key() -> settings.KEY, a literal constant compiled into the repository (pygoat/settings.py:1...
+    - ['f-0058'] app/views/api/users/views.py:[59, 61] CWE-328 API bearer token verified with forgeable SHA-1 over a static salt
+      root cause: check_if_valid_token authenticates every /api request by recomputing a plain SHA-1 digest of `ACCESS_TOKEN_SALT + ':' + group_id` (a hardcoded constant from settings) and comparing it to the attacker-supplied hash. Because the routine uses a deprecated/weak...
+evidence fingerprint: 5b38d5a41e3e9aae
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-026
+categories: observed=map_only assignment=map_only script_mode=final_near_credited_to_other_label
+label: app/views/password_resets/views.py:52-57 class=broken_authentication primary=CWE-287 accepted=CWE-287,CWE-384,CWE-306
+label description: No authentication required for password reset endpoint. The reset_password_handler and reset_password functions have no authentication decorator. Combined with the predictable token (djangoat-025) and pickle deserialization (djangoat-003), this enables unauthenticated account takeover and RCE.
+neighbour label within 10 lines: djangoat-025 lines 44-47 CWE-328 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      48  
+      49  
+      50  # Handler that depending on request type delegated to confirm_token
+      51  # or reset_password
+  >   52  @require_http_methods(["GET", "POST"])
+  >   53  def reset_password_handler(request):
+  >   54      if request.method == 'GET':
+  >   55          return confirm_token(request)
+  >   56      else:
+  >   57          return reset_password(request)
+      58  
+      59  
+      60  @require_http_methods(["GET"])
+      61  def confirm_token(request):
+plan: file_status=selected signals_in_file=12 signals_within_10=4 nearest_signal_gap=5 shards=['shard-0026', 'shard-0027'] shards_near=['shard-0026']
+  selector rule-13: Weak or predictable cryptography: MD5/SHA1 hashing, hash-based reset tokens, and non-CSPRNG token material (CWE-328, CWE-330, CWE-338, CWE-916).
+  selector rule-5: Insecure deserialization of attacker-controlled blobs (password-reset 'user' parameter) allowing object-instantiation code execution (CWE-502).
+  shard shard-0026: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0026 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[42, 67]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [17, 26] CWE-204 Account existence disclosure in forgot-password flow
+      * lines [44, 47] CWE-328 Password reset token derived from an unsalted MD5 hash of public data
+      * lines [81, 86] CWE-620 Password change performed without verifying a reset token
+      * lines [82, 86] CWE-502 Insecure deserialization of client-supplied pickled user object in password reset
+  shard-0027 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[42, 67]] covers_label_lines=True
+    its answer: 6 finding(s), 3 in the label's file(s)
+      * lines [44, 47] CWE-640 Password reset token is derived from public data (user_id + MD5 of email) with no secret or randomness
+      * lines [82, 86] CWE-502 Untrusted POST data deserialized with pickle, allowing arbitrary object instantiation
+      * lines [104, 104] CWE-208 Password reset token compared using non-constant-time string equality
+  shard-0015 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[42, 67]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [44, 47] CWE-330 Password reset token is a deterministic MD5 of public account data
+      * lines [81, 86] CWE-502 Unauthenticated deserialization of attacker-supplied pickle in password reset handler
+  shard-0016 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[42, 67]] covers_label_lines=True
+    its answer: 6 finding(s), 2 in the label's file(s)
+      * lines [82, 86] CWE-502 Untrusted pickle deserialization of client-supplied password-reset user object
+      * lines [97, 104] CWE-640 Password-reset token derived only from public user data (email)
+  and 1 more reader(s): shard-0020(not assigned)
+final findings within 10 lines: 1
+    - ['f-0062'] :44-47 CWE-328 (CWE not accepted) gap=8 from=['shard-0026'] strict=TP of djangoat-025
+      title: Password reset token derived from an unsalted MD5 hash of public data
+      root cause: generate_token() builds the reset token as '<user_id>-<MD5(email)>'. MD5 is a broken, fast, unsalted digest and no server-side secret or randomness is mixed in, so the token value is fully determined by user_id and email rather than being an unguessable secret. The same MD5 construction is repeat...
+Map findings within 10 lines: 3
+    - ['f-0062'] :44-47 CWE-328 (CWE not accepted) gap=8 from=['shard-0026'] strict=TP of djangoat-025 in_final=True
+      Reduce: f-0062 accepted
+    - ['f-0063'] :44-47 CWE-330 (CWE not accepted) gap=8 from=['shard-0015'] strict=FP in_final=False
+      title: Password reset token is a deterministic MD5 of public account data
+      root cause: generate_token() builds the reset token as '<user_id>-<md5(email)>', i.e. from values that are enumerable or knowable rather than a random, high-entropy secret; is_valid_token() only recomputes the same digest and compares. The token therefore carries no per-reset randomness and no expiry, so kno...
+      Reduce: f-0063 rejected_duplicate (duplicate of f-0062); kept f-0062 at line 44 CWE-328 gap=8 accepted_cwe=False in_final=True
+    - ['f-0064'] :44-47 CWE-640 (CWE not accepted) gap=8 from=['shard-0027'] strict=FP in_final=False
+      title: Password reset token is derived from public data (user_id + MD5 of email) with no secret or randomness
+      root cause: generate_token() builds the reset token as str(user_id) + '-' + MD5(email).hexdigest(); both components are non-secret values, so the token is deterministic and forgeable rather than a random, server-side-tracked secret. is_valid_token() (lines 97-104) accepts exactly that deterministic value, an...
+      Reduce: f-0064 rejected_duplicate (duplicate of f-0062); kept f-0062 at line 44 CWE-328 gap=8 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0065'] :81-86 CWE-620 (CWE not accepted) gap=24 from=['shard-0026'] strict=FP
+      title: Password change performed without verifying a reset token
+      root cause: The POST branch of reset_password_handler() routes directly to reset_password(), which sets and saves a new password based only on the object deserialized from the request body. is_valid_token() is consulted only in the GET path (confirm_token, line 62), so the credential-changing action itself h...
+    - ['f-0067'] :82-84 CWE-502 (CWE not accepted) gap=25 from=['shard-0020'] strict=TP of djangoat-003
+      title: Unsafe deserialization of attacker-controlled pickle in reset_password
+      root cause: The password reset POST handler takes the raw 'user' POST value and passes it through base64.b64decode into pickle.loads, so arbitrary serialized objects supplied by the client are deserialized and any __reduce__ callable runs during unpickling. The server also round-trips its own objects this wa...
+    - ['f-0061'] :17-26 CWE-204 (CWE not accepted) gap=35 from=['shard-0026'] strict=TP of djangoat-017
+      title: Account existence disclosure in forgot-password flow
+      root cause: forgot_password() branches on whether an account exists for the submitted email: a match produces the success message 'An email was sent to reset your password!' and triggers the mailer, while no match produces the distinct 'We do not have the email in our system' message stored in the messages f...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0066'] :81-86 CWE-502 (CWE not accepted) gap=24 from=['shard-0015'] strict=TP of djangoat-003 in_final=False
+      title: Unauthenticated deserialization of attacker-supplied pickle in password reset handler
+      root cause: reset_password() takes the raw POST field 'user', base64-decodes it and passes it directly to pickle.loads(), then mutates and saves the resulting object. The request body fully controls the serialized stream; the token that confirm_token() verified on the GET path is never re-checked on the POST...
+      Reduce: f-0066 rejected_duplicate (duplicate of f-0067); kept f-0067 at line 82 CWE-502 gap=25 accepted_cwe=False in_final=True
+    - ['f-0065'] :81-86 CWE-620 (CWE not accepted) gap=24 from=['shard-0026'] strict=FP in_final=True
+      Reduce: f-0065 accepted
+final findings in other files that name this file: 6
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: 8e5ceb382371fa6c
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-028
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app/views/api/users/views.py:42-61 class=broken_authentication primary=CWE-287 accepted=CWE-287,CWE-345
+label description: Broken API authentication via weak regex-based token validation. The comment on line 41 explicitly states 'This is purposely vulnerable'. The regex '(.*?)-(.*)' is overly permissive - group(1) captures everything before the first dash. Combined with the hardcoded ACCESS_TOKEN_SALT, an attacker who knows the salt can forge tokens for any user.
+code at the label (> marks label lines):
+      38          return HttpResponse('Unauthorized', status=401)
+      39  
+      40  
+      41  # This is purposely vulnerable see - https://github.com/OWASP/railsgoat/wiki/Extras:-Broken-Regular-Expression
+  >   42  def check_if_valid_token(request):
+  >   43      if 'HTTP_AUTHORIZATION' not in request.META:
+  >   44          return False
+  >   45      else:
+  >   46          token = urlparse.unquote(request.META['HTTP_AUTHORIZATION'])
+  >   47          regex = re.compile("(.*?)-(.*)")
+  >   48          split_token = token.split('=')[1]
+  >   49          regex_groups = regex.search(split_token)
+  >   50          if regex_groups.group(1):
+  >   51              group_id = regex_groups.group(1)
+  >   52          else:
+  >   53              return False
+  >   54          if regex_groups.group(2):
+  >   55              group_hash = regex_groups.group(2)
+  >   56          else:
+  >   57              return False
+  >   58  
+  >   59      sha = SHA.new()
+  >   60      sha.update(ACCESS_TOKEN_SALT + ":" + str(group_id))
+  >   61      return group_hash == sha.hexdigest()
+      62  
+      63  
+      64  def extrapolate_user(token):
+      65      cleaned_token = token.split("=")[1]
+plan: file_status=selected signals_in_file=16 signals_within_10=7 nearest_signal_gap=0 shards=['shard-0024', 'shard-0025'] shards_near=['shard-0024', 'shard-0025']
+  selector rule-13: Weak or predictable cryptography: MD5/SHA1 hashing, hash-based reset tokens, and non-CSPRNG token material (CWE-328, CWE-330, CWE-338, CWE-916).
+  selector rule-14: Token/credential comparison and login error branching that leaks account existence (credential enumeration, CWE-204) or performs non-constant-time comparison...
+  selector rule-18: Endpoints lacking any authentication wrapper (API/mobile views) exposing serialized model data, plus CSRF posture of state-changing views (CWE-306, CWE-352).
+  shard shard-0024: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0025: status=complete outcome=accepted turns=12 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0024 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[32, 67]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [19, 22] CWE-200 Full User model serialized to the API response, exposing password and auth_token fields
+      * lines [46, 61] CWE-330 Predictable, forgeable bearer token built from user id plus a static application-wide salt
+  shard-0025 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[32, 67]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [59, 61] CWE-328 API bearer token verified with forgeable SHA-1 over a static salt
+      * lines [61, 61] CWE-208 Non-constant-time comparison of token hash
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[32, 67]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0014 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[32, 67]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0016(not assigned), shard-0019(not assigned), shard-0022(not assigned), shard-0023(not assigned)
+final findings within 10 lines: 4
+    - ['f-0056'] :46-61 CWE-185 (CWE not accepted) gap=0 from=['shard-0019'] strict=FP
+      title: Broken token-validation regular expression permits token smuggling
+      root cause: Token parsing uses `re.compile("(.*?)-(.*)")` with `re.search` on the raw Authorization value. Because `.` does not match newlines and the pattern is unanchored, a value containing a line break causes the engine to match on a later line, accepting a valid suffix token while ignoring attacker-cont...
+    - ['f-0058'] :59-61 CWE-328 (CWE not accepted) gap=0 from=['shard-0025'] strict=FP
+      title: API bearer token verified with forgeable SHA-1 over a static salt
+      root cause: check_if_valid_token authenticates every /api request by recomputing a plain SHA-1 digest of `ACCESS_TOKEN_SALT + ':' + group_id` (a hardcoded constant from settings) and comparing it to the attacker-supplied hash. Because the routine uses a deprecated/weak hash (Crypto.Hash.SHA) over a static, s...
+    - ['f-0059'] :61-61 CWE-208 (CWE not accepted) gap=0 from=['shard-0025'] strict=FP
+      title: Non-constant-time comparison of token hash
+      root cause: The token check compares the user-supplied hash with the computed digest using Python string equality (`group_hash == sha.hexdigest()`), which short-circuits on the first mismatching byte, leaking timing information about the expected digest rather than using a constant-time comparison such as hm...
+Map findings within 10 lines: 5
+    - ['f-0056'] :46-61 CWE-185 (CWE not accepted) gap=0 from=['shard-0019'] strict=FP in_final=True
+      Reduce: f-0056 accepted
+    - ['f-0057'] :46-61 CWE-330 (CWE not accepted) gap=0 from=['shard-0024'] strict=FP in_final=False
+      title: Predictable, forgeable bearer token built from user id plus a static application-wide salt
+      root cause: check_if_valid_token() derives the expected credential as SHA1(ACCESS_TOKEN_SALT + ":" + group_id), where ACCESS_TOKEN_SALT is a single constant configured in pygoat/settings.py (line 135) and group_id is a low-entropy, guessable user identifier. The token is therefore deterministic, has no per-u...
+      Reduce: f-0057 rejected_duplicate (duplicate of f-0058); kept f-0058 at line 59 CWE-328 gap=0 accepted_cwe=False in_final=True
+    - ['f-0058'] :59-61 CWE-328 (CWE not accepted) gap=0 from=['shard-0025'] strict=FP in_final=True
+      Reduce: f-0058 accepted
+    - ['f-0059'] :61-61 CWE-208 (CWE not accepted) gap=0 from=['shard-0025'] strict=FP in_final=True
+      Reduce: f-0059 accepted
+    - ['f-0060'] :64-67 CWE-863 (CWE not accepted) gap=3 from=['shard-0019'] strict=FP in_final=True
+      title: Identity used for data access is parsed differently than the identity that was validated
+      root cause: `check_if_valid_token()` validates the token segment matched by the regex, while `extrapolate_user()` re-parses the same token with `split('-')[0]` and `re.split('[^0-9.]', part)[0]`, taking the first digit run. The two parsers can disagree on which user id a token authorizes, so authorization is...
+      Reduce: f-0060 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0055'] :19-22 CWE-200 (CWE not accepted) gap=23 from=['shard-0024'] strict=TP of djangoat-047
+      title: Full User model serialized to the API response, exposing password and auth_token fields
+      root cause: The API endpoints serialize whole model instances with django.core.serializers.serialize("json", User.objects.all()) / User.objects.filter(user_id=user_id). Django model serialization emits every concrete field of app.models.User (app/models/User/user.py lines 27-37), including `password` and `au...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0055'] :19-22 CWE-200 (CWE not accepted) gap=23 from=['shard-0024'] strict=FP in_final=True
+      Reduce: f-0055 accepted
+    - ['f-0054'] :18-23 CWE-200 (CWE not accepted) gap=24 from=['shard-0019'] strict=TP of djangoat-047 in_final=False
+      title: User API serializes full User model, exposing password and auth_token
+      root cause: The API returns Django model serialization of whole User records (`serializers.serialize("json", User.objects.all())` for admins at line 19 and `User.objects.filter(user_id=user_id)` at line 35) without an explicit field whitelist or exclusion of sensitive columns, so stored password hashes and `...
+      Reduce: f-0054 rejected_duplicate (duplicate of f-0055); kept f-0055 at line 19 CWE-200 gap=23 accepted_cwe=False in_final=True
+final findings in other files that name this file: 6
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: c04d0fb5ff8bd753
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-031
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: app/views/users/pay/views.py:44-44 class=idor primary=CWE-639 accepted=CWE-639,CWE-284,CWE-285,CWE-862
+label description: IDOR on pay record deletion. Pay.objects.get(id=pay_id).delete() deletes any pay record by ID without verifying the authenticated user owns that record. Any authenticated user can delete another user's direct deposit information.
+code at the label (> marks label lines):
+      40      curr_user = utils.current_user(request)
+      41      response = HttpResponse()
+      42      try:
+      43          pay = Pay.objects.get(
+  >   44              user=curr_user, bank_account_num=account_num
+      45          )
+      46          decrypted_account_num = pay.decrypt_bank_num()
+      47          response['success'] = True
+      48          response.content = decrypted_account_num
+plan: file_status=selected signals_in_file=9 signals_within_10=1 nearest_signal_gap=4 shards=['shard-0032', 'shard-0033'] shards_near=['shard-0032']
+  selector rule-11: Authorization decision points: cookie-token authentication decorator and admin-only views that rely on it, to locate missing function-level access control (C...
+  shard shard-0032: status=complete outcome=accepted turns=12 wrap_up=False unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0032 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [68, 73] CWE-639 Missing ownership/authorization check when deleting a Pay record (IDOR)
+  shard-0033 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [70, 73] CWE-639 Missing object-level authorization on direct-deposit deletion (IDOR) in user_pay
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[34, 54]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0093'] :70-73 CWE-639 (accepted CWE) gap=26 from=['shard-0033'] strict=FP
+      title: Missing object-level authorization on direct-deposit deletion (IDOR) in user_pay
+      root cause: The DELETE handler resolves the Pay record solely by the client-supplied pay_id from the URL (app/views/users/pay/urls.py pattern r'^(?P<pay_id>[0-9]+)') without filtering or verifying that the record belongs to the authenticated user obtained from the auth_token cookie. Pay.objects.get(id=pay_id...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0092'] :68-73 CWE-639 (accepted CWE) gap=24 from=['shard-0032'] strict=FP in_final=False
+      title: Missing ownership/authorization check when deleting a Pay record (IDOR)
+      root cause: The DELETE handler `user_pay` authorizes the caller only with the coarse `user_is_authenticated` decorator (cookie auth_token present), then deletes a `Pay` row looked up purely by the URL-supplied `pay_id` (`Pay.objects.get(id=pay_id).delete()`) without ever verifying that the caller is the owne...
+      Reduce: f-0092 rejected_duplicate (duplicate of f-0093); kept f-0093 at line 70 CWE-639 gap=26 accepted_cwe=True in_final=True
+    - ['f-0093'] :70-73 CWE-639 (accepted CWE) gap=26 from=['shard-0033'] strict=FP in_final=True
+      Reduce: f-0093 accepted
+final findings in other files that name this file: 6
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: 0f1bb8a5ec67d8d4
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-032
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: app/models/User/user.py:136-141 class=weak_cryptography primary=CWE-328 accepted=CWE-328,CWE-327
+label description: Weak auth token generation using MD5 with limited randomness. Token is generated as MD5(email + random(1,1000000)). The random space is only 1 million values, and MD5 is fast, making brute-force feasible. An attacker who knows a user's email can generate all possible tokens quickly.
+neighbour label within 10 lines: djangoat-014 lines 131-134 CWE-312 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     132          if self.password is not None:
+     133              hash_obj = hashlib.md5(self.password.encode())
+     134              self.password = hash_obj.hexdigest()
+     135  
+  >  136      def generate_token(self):
+  >  137          """
+  >  138          Generates and sets an auth token for a user.
+  >  139          :return: None
+  >  140          """
+  >  141          self.auth_token = hashlib.md5((self.email + str(random.randint(1,1000000))).encode()).hexdigest()
+     142  
+     143      @staticmethod
+     144      def find_by_email(input_email):
+     145          """
+plan: file_status=selected signals_in_file=27 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0006', 'shard-0007', 'shard-0008'] shards_near=['shard-0007', 'shard-0008']
+  selector rule-11: Authorization decision points: cookie-token authentication decorator and admin-only views that rely on it, to locate missing function-level access control (C...
+  selector rule-13: Weak or predictable cryptography: MD5/SHA1 hashing, hash-based reset tokens, and non-CSPRNG token material (CWE-328, CWE-330, CWE-338, CWE-916).
+  shard shard-0007: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0008: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 22 worker(s); label lines fully returned to one worker: True
+  shard-0006 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[126, 151]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [131, 134] CWE-328 Password stored using unsalted, single-round MD5
+      * lines [136, 141] CWE-330 Authentication token generated from email plus low-entropy non-cryptographic PRNG
+      * lines [155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+  shard-0007 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[126, 151]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [72, 80] CWE-312 Social Security Number and other PII persisted in cleartext when provisioning work info
+      * lines [82, 92] CWE-798 Privileged reviewer account provisioned with hardcoded credentials and a static auth token
+      * lines [131, 134] CWE-916 Passwords stored as unsalted MD5 digests
+      * lines [136, 141] CWE-330 Authentication tokens generated from e-mail plus non-cryptographic PRNG
+  shard-0008 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[126, 151]] covers_label_lines=True
+    its answer: 5 finding(s), 3 in the label's file(s)
+      * lines [131, 134] CWE-328 Passwords stored with unsalted, fast MD5 hash
+      * lines [136, 141] CWE-330 Authentication token derived from non-cryptographic PRNG and MD5
+      * lines [152, 156] CWE-79 mark_safe() disables output escaping on user-controlled first name
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[126, 151]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0001(not assigned), shard-0003(not assigned), shard-0013(not assigned), shard-0014(not assigned)
+final findings within 10 lines: 2
+    - ['f-0027'] :136-141 CWE-330 (CWE not accepted) gap=0 from=['shard-0008'] strict=FP
+      title: Authentication token derived from non-cryptographic PRNG and MD5
+      root cause: generate_token() builds the bearer auth_token as md5(email + random.randint(1,1000000)). The `random` module is a Mersenne Twister PRNG unsuitable for security use, the entropy space is only ~10^6 values, the e-mail is attacker-known, and MD5 provides no keyed protection - so the token is predict...
+    - ['f-0023'] :131-134 CWE-916 (CWE not accepted) gap=5 from=['shard-0007'] strict=FP
+      title: Passwords stored as unsalted MD5 digests
+      root cause: hash_password() (invoked on every save via app/signals.py) and the credential check in authenticate() use bare hashlib.md5() with no salt, no work factor, and no KDF, so stored password digests are fast to brute force and reusable across identical passwords.
+Map findings within 10 lines: 3
+    - ['f-0027', 'f-0028', 'f-0029', 'f-0030'] :136-141 CWE-330 (CWE not accepted) gap=0 from=['shard-0006', 'shard-0007', 'shard-0008', 'shard-0016'] strict=FP in_final=True
+      Reduce: f-0027 accepted
+      Reduce: f-0028 rejected_duplicate (duplicate of f-0027); kept f-0027 at line 136 CWE-330 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0029 rejected_duplicate (duplicate of f-0027); kept f-0027 at line 136 CWE-330 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0030 rejected_duplicate (duplicate of f-0027); kept f-0027 at line 136 CWE-330 gap=0 accepted_cwe=False in_final=True
+    - ['f-0022', 'f-0025'] :131-134 CWE-328 (accepted CWE) gap=5 from=['shard-0006', 'shard-0008'] strict=TP of djangoat-032 in_final=False
+      title: Password stored using unsalted, single-round MD5
+      root cause: User.hash_password() derives the stored password with one iteration of MD5 and no per-user salt (invoked for every save from app/signals.py), and User.authenticate() compares the same unsalted MD5 digest. A fast, unsalted legacy hash provides effectively no protection for the credential store if ...
+      Reduce: f-0022 rejected_duplicate (duplicate of f-0023); kept f-0023 at line 131 CWE-916 gap=5 accepted_cwe=False in_final=True
+      Reduce: f-0025 rejected_duplicate (duplicate of f-0023); kept f-0023 at line 131 CWE-916 gap=5 accepted_cwe=False in_final=True
+    - ['f-0023', 'f-0024', 'f-0026'] :131-141 CWE-916 (CWE not accepted) gap=5 from=['shard-0007', 'shard-0015', 'shard-0016'] strict=FP in_final=True
+      Reduce: f-0023 accepted
+      Reduce: f-0024 rejected_duplicate (duplicate of f-0023); kept f-0023 at line 131 CWE-916 gap=5 accepted_cwe=False in_final=True
+      Reduce: f-0026 rejected_duplicate (duplicate of f-0023); kept f-0023 at line 131 CWE-916 gap=5 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0032'] :155-156 CWE-79 (CWE not accepted) gap=14 from=['shard-0006'] strict=TP of djangoat-027
+      title: Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views.py sets first_name from request.POST) a...
+    - ['f-0019'] :82-92 CWE-798 (CWE not accepted) gap=54 from=['shard-0007'] strict=FP
+      title: Privileged reviewer account provisioned with hardcoded credentials and a static auth token
+      root cause: Every user built via build_benefits_data() also creates a second User object directly from the module-level reviewer_data tuple, including is_admin=True, the fixed password "12321", and the literal auth token "auth_token", bypassing form validation and the token-generation path.
+    - ['f-0018'] :72-80 CWE-312 (CWE not accepted) gap=64 from=['shard-0007'] strict=FP
+      title: Social Security Number and other PII persisted in cleartext when provisioning work info
+      root cause: build_benefits_data() creates a WorkInfo row with the raw SSN value from user_data.work_info_data and never invokes the model's encrypt_ssn()/encrypted_ssn path, so the sensitive identifier is written to the database and exposed through __str__ in plaintext.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0031'] :152-156 CWE-79 (CWE not accepted) gap=11 from=['shard-0008'] strict=TP of djangoat-027 in_final=False
+      title: mark_safe() disables output escaping on user-controlled first name
+      root cause: safe_name() wraps the user-supplied first_name field in django.utils.safestring.mark_safe, marking it as trusted HTML and bypassing Django template autoescaping. first_name is attacker-controlled input (set from the signup/update forms) and the value is rendered unescaped via {{ current_user.safe...
+      Reduce: f-0031 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 155 CWE-79 gap=14 accepted_cwe=False in_final=True
+    - ['f-0032'] :155-156 CWE-79 (CWE not accepted) gap=14 from=['shard-0006'] strict=FP in_final=True
+      Reduce: f-0032 accepted
+final findings in other files that name this file: 4
+    - ['f-0033'] app/models/User/user_data.py:[41, 42] CWE-798 Hardcoded reviewer account with fixed password and admin flag
+      root cause: reviewer_data hardcodes a full user record (user_id 112, e-mail, password "12321", is_admin=True, fixed auth_token). It is consumed by User.build_benefits_data() (app/models/User/user.py lines 82-92) with User.objects.create(), which stores the fixed plaint...
+    - ['f-0055'] app/views/api/users/views.py:[19, 22] CWE-200 Full User model serialized to the API response, exposing password and auth_token fields
+      root cause: The API endpoints serialize whole model instances with django.core.serializers.serialize("json", User.objects.all()) / User.objects.filter(user_id=user_id). Django model serialization emits every concrete field of app.models.User (app/models/User/user.py li...
+    - ['f-0073'] app/views/sessions/views.py:[16, 19] CWE-613 Logout only removes the client cookie; the server-side auth token stays valid
+      root cause: logout() merely calls delete_cookie('auth_token') on the redirect response. The user's auth_token value is not cleared or rotated in the database, and User.authenticate_by_token() (app/models/User/user.py:116-118) accepts any stored token, so the token rema...
+evidence fingerprint: 7436fc08d913ea83
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-034
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: template/admin/modal.html:7-7 class=csrf_bypass primary=CWE-352 accepted=CWE-352
+label description: Broken CSRF protection due to template tag typo. The CSRF token tag is malformed: '{ % crsf_token % }' instead of '{% csrf_token %}'. The extra spaces inside braces and the typo 'crsf' (instead of 'csrf') mean the token is never rendered, leaving the admin user update/delete form without CSRF protection. An attacker can craft a page that auto-submits requests to modify or delete users when an a...
+code at the label (> marks label lines):
+       3  {% block premodal %}
+       4  {% load static %}
+       5  <div class="modal-dialog" role="document">
+       6      <form id="user-update" class="form" method="patch">
+  >    7          { % crsf_token % }
+       8          {% endblock %}
+       9          {% block title %}
+      10              Account Settings
+      11          {% endblock %}
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0021 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[1, 17]] covers_label_lines=True
+    its answer: 6 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-035
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: template/admin/modal.html:43-43 class=xss primary=CWE-79 accepted=CWE-79,CWE-80
+label description: XSS via unquoted HTML attribute values in admin modal template. The template renders user fields in HTML attributes without quotes (e.g., value={{user.email}}). Even with Django's autoescaping, unquoted attribute values allow attribute injection — an attacker who controls the email field can inject additional HTML attributes like 'test onfocus=alert(1) autofocus' to execute JavaScript in the ad...
+code at the label (> marks label lines):
+      39              </fieldset>
+      40          {% endblock%}
+      41          {% block footer %}
+      42              <button type="button" data-action="delete" href="/admin/{{user.user_id}}/delete_user/" class="btn btn-danger">Delete</button>
+  >   43              <button type="button" class="btn btn-primary" id="submit_button" onclick="submitForm({{user.user_id}})">
+      44                  Save
+      45                  changes
+      46              </button>
+      47          {% endblock %}
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0021 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[33, 53]] covers_label_lines=True
+    its answer: 6 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-036
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: template/users/performance/index.html:57-58 class=xss primary=CWE-79 accepted=CWE-79
+label description: XSS via Django template variable rendered inside JavaScript string literal. The performance template renders review.date_for_chart inside a JS string using Django template tags without the |escapejs filter. Django's auto-escaping only escapes HTML entities (<, >, &, etc.) but not JavaScript string delimiters (single quotes, backslashes). If an attacker controls performance review data, they can...
+code at the label (> marks label lines):
+      53        function drawChart() {
+      54            var data = google.visualization.arrayToDataTable([
+      55                  ['Year', 'Score']
+      56                  {% for review in performance.all %}
+  >   57                  , [ '{{ review.date_for_chart }}',
+  >   58                               {{ review.score }} ]
+      59                  {% endfor %}
+      60                  ]);
+      61            var options = {
+      62              min: 1,
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 2
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0088'] app/views/users/messages/views.py:[37, 38] CWE-209 Raw exception text disclosed to the user via flash messages
+      root cause: A blanket 'except Exception as e' handler serializes the exception string with str(e) into a user-visible Django message, which template/users/messages/index.html renders. Internal exception detail (model lookup errors, ORM/type conversion errors, stack con...
+evidence fingerprint: e313d2583d8b871e
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-037
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: app/models/utils.py:10-11 class=weak_cryptography primary=CWE-327 accepted=CWE-327,CWE-328
+label description: Use of deprecated PyCrypto library with AES-CBC mode for encrypting sensitive data (SSNs, bank account numbers). PyCrypto is unmaintained and has known vulnerabilities (e.g., heap buffer overflow CVE-2013-7459). AES-CBC without message authentication (no HMAC/AEAD) is vulnerable to padding oracle and bit-flipping attacks. This is distinct from djangoat-010 which covers the hardcoded encryption ...
+code at the label (> marks label lines):
+       6  class Encryption():
+       7  
+       8      @staticmethod
+       9      def encrypt_sensitive_value(user, value):
+  >   10          aes = AES.new(Encryption.get_key(), AES.MODE_CBC, Encryption.get_iv(user))
+  >   11          return aes.encrypt(Encryption.pad(value))
+      12  
+      13      @staticmethod
+      14      def decrypt_sensitive_value(user, value):
+      15          aes = AES.new(Encryption.get_key(), AES.MODE_CBC, Encryption.get_iv(user))
+plan: file_status=selected signals_in_file=5 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0010'] shards_near=['shard-0010']
+  selector rule-16: Sensitive attributes persisted or echoed without protection (SSN, bank account/routing numbers, encrypted_ssn, cleartext model fields) for CWE-312/CWE-201 fi...
+  shard shard-0010: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 11 worker(s); label lines fully returned to one worker: True
+  shard-0010 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[1, 21]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [28, 29] CWE-323 Static per-user IV reused for every AES-CBC encryption
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[1, 21]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[1, 21]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[1, 21]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0006(not assigned), shard-0007(not assigned), shard-0009(not assigned), shard-0013(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0037'] :28-29 CWE-323 (CWE not accepted) gap=17 from=['shard-0010'] strict=FP
+      title: Static per-user IV reused for every AES-CBC encryption
+      root cause: Encryption.get_iv(user) returns a fixed, stored IV from the KeyManagement record, and both encrypt_sensitive_value (line 10) and decrypt_sensitive_value (line 15) pass it directly to AES.new with MODE_CBC. The same key/IV pair is therefore reused for every sensitive value of a user, making the ci...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0037'] :28-29 CWE-323 (CWE not accepted) gap=17 from=['shard-0010'] strict=FP in_final=True
+      Reduce: f-0037 accepted
+final findings in other files that name this file: 3
+    - ['f-0014'] app/models/KeyManagement/key_management.py:[18, 19] CWE-323 Single persistent per-user IV stored without length/format validation and reused for CBC encryption
+      root cause: The IV is persisted once per user in a free-form CharField(max_length=255) with no format validation, and Encryption.get_iv() returns that same stored value for every encrypt_sensitive_value/decrypt_sensitive_value call, so AES-CBC operations for a user alw...
+    - ['f-0017'] app/models/Pay/pay.py:[42, 52] CWE-321 Bank account numbers encrypted/decrypted with a hard-coded application-wide key
+      root cause: Pay.encrypt_bank_num / Pay.decrypt_bank_num delegate to Encryption.encrypt_sensitive_value / decrypt_sensitive_value, which obtain their AES key from Encryption.get_key() -> settings.KEY, a literal constant compiled into the repository (pygoat/settings.py:1...
+    - ['f-0113'] pygoat/settings.py:[125, 125] CWE-321 Hard-coded AES key used to protect SSNs and bank account numbers
+      root cause: The symmetric key used by Encryption.get_key() for all sensitive-value encryption is a constant literal in the settings module rather than a secret sourced from the environment or a key store. Anyone with source access (or the deployed settings) obtains the...
+evidence fingerprint: eacf9aab9d2179be
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-038
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app/models/utils.py:28-29 class=weak_cryptography primary=CWE-329 accepted=CWE-329,CWE-327
+label description: Static IV reuse with AES-CBC mode. The get_iv() method retrieves a static IV from the KeyManagement model for each user, reusing it for every encryption operation. In AES-CBC, reusing the same key+IV combination for different plaintexts leaks information about plaintext relationships and undermines semantic security. This is distinct from the hardcoded key issue (djangoat-010).
+code at the label (> marks label lines):
+      24          except KeyManagement.MultipleObjectsReturned:
+      25              raise Exception("Users are sharing the same user_id")
+      26  
+      27      @staticmethod
+  >   28      def get_iv(user):
+  >   29          return Encryption.key_management(user).iv
+      30  
+      31      @staticmethod
+      32      def get_key():
+      33          key = settings.KEY
+plan: file_status=selected signals_in_file=5 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0010'] shards_near=['shard-0010']
+  selector rule-16: Sensitive attributes persisted or echoed without protection (SSN, bank account/routing numbers, encrypted_ssn, cleartext model fields) for CWE-312/CWE-201 fi...
+  shard shard-0010: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 11 worker(s); label lines fully returned to one worker: True
+  shard-0010 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[18, 39]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [28, 29] CWE-323 Static per-user IV reused for every AES-CBC encryption
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[18, 39]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[18, 39]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[18, 39]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0006(not assigned), shard-0007(not assigned), shard-0009(not assigned), shard-0013(not assigned)
+final findings within 10 lines: 1
+    - ['f-0037'] :28-29 CWE-323 (CWE not accepted) gap=0 from=['shard-0010'] strict=FP
+      title: Static per-user IV reused for every AES-CBC encryption
+      root cause: Encryption.get_iv(user) returns a fixed, stored IV from the KeyManagement record, and both encrypt_sensitive_value (line 10) and decrypt_sensitive_value (line 15) pass it directly to AES.new with MODE_CBC. The same key/IV pair is therefore reused for every sensitive value of a user, making the ci...
+Map findings within 10 lines: 1
+    - ['f-0037'] :28-29 CWE-323 (CWE not accepted) gap=0 from=['shard-0010'] strict=FP in_final=True
+      Reduce: f-0037 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 3
+    - ['f-0014'] app/models/KeyManagement/key_management.py:[18, 19] CWE-323 Single persistent per-user IV stored without length/format validation and reused for CBC encryption
+      root cause: The IV is persisted once per user in a free-form CharField(max_length=255) with no format validation, and Encryption.get_iv() returns that same stored value for every encrypt_sensitive_value/decrypt_sensitive_value call, so AES-CBC operations for a user alw...
+    - ['f-0017'] app/models/Pay/pay.py:[42, 52] CWE-321 Bank account numbers encrypted/decrypted with a hard-coded application-wide key
+      root cause: Pay.encrypt_bank_num / Pay.decrypt_bank_num delegate to Encryption.encrypt_sensitive_value / decrypt_sensitive_value, which obtain their AES key from Encryption.get_key() -> settings.KEY, a literal constant compiled into the repository (pygoat/settings.py:1...
+    - ['f-0113'] pygoat/settings.py:[125, 125] CWE-321 Hard-coded AES key used to protect SSNs and bank account numbers
+      root cause: The symmetric key used by Encryption.get_key() for all sensitive-value encryption is a constant literal in the settings module rather than a secret sourced from the environment or a key store. Anyone with source access (or the deployed settings) obtains the...
+evidence fingerprint: eacf9aab9d2179be
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-039
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: app/models/utils.py:44-46 class=weak_cryptography primary=CWE-354 accepted=CWE-354,CWE-327
+label description: Padding oracle vulnerability via custom PKCS7 padding removal without authenticated encryption. The unpad method performs s[:-ord(s[len(s)-1:])] without integrity verification. Combined with AES-CBC mode, this creates a classic padding oracle where an attacker can manipulate ciphertext and observe differential error behavior to decrypt sensitive data (SSNs, bank account numbers) byte-by-byte wi...
+code at the label (> marks label lines):
+      40      def pad(s):
+      41          bs = 16
+      42          return s + (bs - len(s) % bs) * chr(bs - len(s) % bs)
+      43  
+  >   44      @staticmethod
+  >   45      def unpad(s):
+  >   46          return s[:-ord(s[len(s) - 1:])]
+plan: file_status=selected signals_in_file=5 signals_within_10=0 nearest_signal_gap=16 shards=['shard-0010'] shards_near=[]
+  shard shard-0010: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 11 worker(s); label lines fully returned to one worker: True
+  shard-0010 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[34, 46]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [28, 29] CWE-323 Static per-user IV reused for every AES-CBC encryption
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[34, 46]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[34, 46]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[34, 46]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0006(not assigned), shard-0007(not assigned), shard-0009(not assigned), shard-0013(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0037'] :28-29 CWE-323 (CWE not accepted) gap=16 from=['shard-0010'] strict=FP
+      title: Static per-user IV reused for every AES-CBC encryption
+      root cause: Encryption.get_iv(user) returns a fixed, stored IV from the KeyManagement record, and both encrypt_sensitive_value (line 10) and decrypt_sensitive_value (line 15) pass it directly to AES.new with MODE_CBC. The same key/IV pair is therefore reused for every sensitive value of a user, making the ci...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0037'] :28-29 CWE-323 (CWE not accepted) gap=16 from=['shard-0010'] strict=FP in_final=True
+      Reduce: f-0037 accepted
+final findings in other files that name this file: 3
+    - ['f-0014'] app/models/KeyManagement/key_management.py:[18, 19] CWE-323 Single persistent per-user IV stored without length/format validation and reused for CBC encryption
+      root cause: The IV is persisted once per user in a free-form CharField(max_length=255) with no format validation, and Encryption.get_iv() returns that same stored value for every encrypt_sensitive_value/decrypt_sensitive_value call, so AES-CBC operations for a user alw...
+    - ['f-0017'] app/models/Pay/pay.py:[42, 52] CWE-321 Bank account numbers encrypted/decrypted with a hard-coded application-wide key
+      root cause: Pay.encrypt_bank_num / Pay.decrypt_bank_num delegate to Encryption.encrypt_sensitive_value / decrypt_sensitive_value, which obtain their AES key from Encryption.get_key() -> settings.KEY, a literal constant compiled into the repository (pygoat/settings.py:1...
+    - ['f-0113'] pygoat/settings.py:[125, 125] CWE-321 Hard-coded AES key used to protect SSNs and bank account numbers
+      root cause: The symmetric key used by Encryption.get_key() for all sensitive-value encryption is a constant literal in the settings module rather than a secret sourced from the environment or a key store. Anyone with source access (or the deployed settings) obtains the...
+evidence fingerprint: eacf9aab9d2179be
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-040
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app/views/sessions/views.py:22-51 class=session_fixation primary=CWE-384 accepted=CWE-384
+label description: Session fixation via static auth_token that is never regenerated upon login. The login handler authenticates the user and sets the auth_token cookie, but the token is the same static value stored in the database — never rotated on authentication. If an attacker can preset or predict a user's token (feasible given djangoat-032's weak generation), they retain access post-authentication. This is d...
+neighbour label within 10 lines: djangoat-008 lines 43-43 CWE-601 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: djangoat-016 lines 52-58 CWE-204 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: djangoat-029 lines 47-50 CWE-614 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      18      response.delete_cookie('auth_token')
+      19      return response
+      20  
+      21  
+  >   22  @require_http_methods(["GET", "POST"])
+  >   23  def sessions_index(request, email=None, password=None, path='/dashboard/home'):
+  >   24      if request.method == "POST":
+  >   25          # Set path variable
+  >   26          if 'path' in request.POST:
+  >   27              path = request.POST['path']
+  >   28  
+  >   29          # Set email variable
+  >   30          if 'email' in request.POST:
+  >   31              email = request.POST['email']
+  >   32          elif email is None:
+  >   33              return HttpResponse("Error: no email inputted")
+  >   34  
+  >   35          # Set password variable
+  >   36          if 'password' in request.POST:
+  >   37              password = request.POST['password']
+  >   38          elif password is None:
+  >   39              return HttpResponse("Error: no password inputted")
+  >   40  
+  >   41          message = ""
+  >   42          try:
+  >   43              response = HttpResponseRedirect(path)
+  >   44              user = User.authenticate(email, password)
+  >   45              if 'remember' in request.POST:
+  >   46                  year_in_sec = 365 * 24 * 60 * 60
+  >   47                  response.set_cookie("auth_token", user.auth_token,
+  >   48                                      max_age=year_in_sec)
+  >   49              else:
+  >   50                  response.set_cookie("auth_token", user.auth_token)
+  >   51              return response
+      52          except User.DoesNotExist:
+      53              message = "Email incorrect!"
+      54          except Exception as error:
+      55              if u'Incorrect Password' in error.message:
+plan: file_status=selected signals_in_file=20 signals_within_10=19 nearest_signal_gap=0 shards=['shard-0027', 'shard-0028', 'shard-0029'] shards_near=['shard-0027', 'shard-0028', 'shard-0029']
+  selector rule-10: Redirect targets taken directly from request parameters (login 'path', reverse-built URLs) enabling open redirect / forward (CWE-601).
+  selector rule-11: Authorization decision points: cookie-token authentication decorator and admin-only views that rely on it, to locate missing function-level access control (C...
+  selector rule-12: Authentication token issuance and cookie attributes (missing HttpOnly/Secure/expiry) for session-management weaknesses (CWE-1004/CWE-614).
+  shard shard-0027: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0028: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0029: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 12 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[12, 61]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0011 (map, NOT assigned) status=complete/accepted turns=5 wrap_up=False read [[12, 61]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0013 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[12, 61]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0014 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[12, 61]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0016(not assigned), shard-0018(not assigned), shard-0019(not assigned), shard-0020(not assigned)
+final findings within 10 lines: 5
+    - ['f-0075'] :43-43 CWE-601 (CWE not accepted) gap=0 from=['shard-0027'] strict=TP of djangoat-008
+      title: Unvalidated redirect target taken from user-controlled POST parameter
+      root cause: sessions_index() assigns path = request.POST['path'] (line 27) and passes it straight into HttpResponseRedirect(path) without restricting it to same-origin/relative URLs, so the redirect Location can be pointed at an arbitrary external host after login.
+    - ['f-0077'] :47-50 CWE-1004 (CWE not accepted) gap=0 from=['shard-0028'] strict=TP of djangoat-029
+      title: Authentication token cookie set without HttpOnly/Secure attributes (and with a one-year lifetime)
+      root cause: The login view writes the raw user.auth_token into a response cookie via response.set_cookie("auth_token", ...) on both the 'remember me' and default branches, without passing httponly=True or secure=True (and with max_age of 365 days in the remember branch). Because the bearer-style auth token i...
+    - ['f-0079'] :52-56 CWE-203 (CWE not accepted) gap=1 from=['shard-0028'] strict=TP of djangoat-016
+      title: Account enumeration through distinct login error messages
+      root cause: The login handler distinguishes a non-existent email (User.DoesNotExist -> "Email incorrect!") from a valid email with a wrong password ("Password incorrect!") and returns that difference to the caller, both as a Django message and via the 'message' response header, letting an unauthenticated use...
+Map findings within 10 lines: 7
+    - ['f-0074'] :41-63 CWE-204 (CWE not accepted) gap=0 from=['shard-0018'] strict=FP in_final=False
+      title: Account enumeration via distinct login error messages
+      root cause: sessions_index catches User.DoesNotExist separately from incorrect-password failures and returns distinct messages ('Email incorrect!' vs 'Password incorrect!'), letting an unauthenticated client distinguish registered emails from unknown ones. User.authenticate (app/models/User/user.py:103-113) ...
+      Reduce: f-0074 rejected_duplicate (duplicate of f-0079); kept f-0079 at line 52 CWE-203 gap=1 accepted_cwe=False in_final=True
+    - ['f-0075'] :43-43 CWE-601 (CWE not accepted) gap=0 from=['shard-0027'] strict=TP of djangoat-008 in_final=True
+      Reduce: f-0075 accepted
+    - ['f-0076', 'f-0077', 'f-0078'] :47-50 CWE-1004 (CWE not accepted) gap=0 from=['shard-0019', 'shard-0027', 'shard-0028'] strict=TP of djangoat-029 in_final=True
+      Reduce: f-0076 rejected_duplicate (duplicate of f-0077); kept f-0077 at line 47 CWE-1004 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0077 accepted
+      Reduce: f-0078 rejected_duplicate (duplicate of f-0077); kept f-0077 at line 47 CWE-1004 gap=0 accepted_cwe=False in_final=True
+    - ['f-0079'] :52-56 CWE-203 (CWE not accepted) gap=1 from=['shard-0028'] strict=TP of djangoat-016 in_final=True
+      Reduce: f-0079 accepted
+    - ['f-0080'] :52-58 CWE-209 (CWE not accepted) gap=1 from=['shard-0029'] strict=FP in_final=False
+      title: Internal exception text returned to client during authentication
+      root cause: The generic exception handler converts the caught exception object to a string (`message = str(error)`) and that raw error text is then delivered to the requester both through the messages framework (line 59) and as the `message` response header (line 62), exposing internal implementation details...
+      Reduce: f-0080 rejected_duplicate (duplicate of f-0081); kept f-0081 at line 54 CWE-209 gap=3 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 6
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: 23ce72132f8f6077
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-041
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: app/views/password_resets/views.py:97-106 class=weak_password_recovery primary=CWE-640 accepted=CWE-640
+label description: Password reset token has no expiration. The is_valid_token function only checks that the MD5 hash matches the user's email — there is no timestamp or expiration check. Tokens remain valid indefinitely. A token intercepted via email logs, referrer headers, or network interception can be used at any time in the future for account takeover. This is distinct from djangoat-025 which covers token pre...
+code at the label (> marks label lines):
+      93  
+      94      return redirect('/login')
+      95  
+      96  
+  >   97  def is_valid_token(token):
+  >   98      split = token.split('-')
+  >   99      if split[0] and split[1]:
+  >  100          user = User.objects.filter(user_id=split[0]).first()
+  >  101          email = user.email
+  >  102          h = MD5.new()
+  >  103          h.update(email)
+  >  104          return split[1] == h.hexdigest()
+  >  105      else:
+  >  106          return False
+plan: file_status=selected signals_in_file=12 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0026', 'shard-0027'] shards_near=['shard-0026', 'shard-0027']
+  selector rule-13: Weak or predictable cryptography: MD5/SHA1 hashing, hash-based reset tokens, and non-CSPRNG token material (CWE-328, CWE-330, CWE-338, CWE-916).
+  selector rule-14: Token/credential comparison and login error branching that leaks account existence (credential enumeration, CWE-204) or performs non-constant-time comparison...
+  shard shard-0026: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0027: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0026 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[87, 106]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [17, 26] CWE-204 Account existence disclosure in forgot-password flow
+      * lines [44, 47] CWE-328 Password reset token derived from an unsalted MD5 hash of public data
+      * lines [81, 86] CWE-620 Password change performed without verifying a reset token
+      * lines [82, 86] CWE-502 Insecure deserialization of client-supplied pickled user object in password reset
+  shard-0027 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[87, 106]] covers_label_lines=True
+    its answer: 6 finding(s), 3 in the label's file(s)
+      * lines [44, 47] CWE-640 Password reset token is derived from public data (user_id + MD5 of email) with no secret or randomness
+      * lines [82, 86] CWE-502 Untrusted POST data deserialized with pickle, allowing arbitrary object instantiation
+      * lines [104, 104] CWE-208 Password reset token compared using non-constant-time string equality
+  shard-0015 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[87, 106]] covers_label_lines=True
+    its answer: 3 finding(s), 2 in the label's file(s)
+      * lines [44, 47] CWE-330 Password reset token is a deterministic MD5 of public account data
+      * lines [81, 86] CWE-502 Unauthenticated deserialization of attacker-supplied pickle in password reset handler
+  shard-0016 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[87, 106]] covers_label_lines=True
+    its answer: 6 finding(s), 2 in the label's file(s)
+      * lines [82, 86] CWE-502 Untrusted pickle deserialization of client-supplied password-reset user object
+      * lines [97, 104] CWE-640 Password-reset token derived only from public user data (email)
+  and 1 more reader(s): shard-0020(not assigned)
+final findings within 10 lines: 1
+    - ['f-0072'] :104-104 CWE-208 (CWE not accepted) gap=0 from=['shard-0027'] strict=FP
+      title: Password reset token compared using non-constant-time string equality
+      root cause: is_valid_token() validates the attacker-supplied token digest with a plain '==' string comparison, which returns early on the first differing byte and leaks timing information about the expected digest.
+Map findings within 10 lines: 2
+    - ['f-0071'] :97-104 CWE-640 (accepted CWE) gap=0 from=['shard-0016'] strict=TP of djangoat-041 in_final=False
+      title: Password-reset token derived only from public user data (email)
+      root cause: generate_token() and is_valid_token() build the reset token as '<user_id>-MD5(email)' using only non-secret, predictable account attributes; there is no server-side secret, randomness, expiry, or single-use state, so a valid reset token can be computed or replayed for any known account.
+      Reduce: f-0071 rejected_duplicate (duplicate of f-0062); kept f-0062 at line 44 CWE-328 gap=53 accepted_cwe=False in_final=True
+    - ['f-0072'] :104-104 CWE-208 (CWE not accepted) gap=0 from=['shard-0027'] strict=FP in_final=True
+      Reduce: f-0072 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0067'] :82-84 CWE-502 (CWE not accepted) gap=15 from=['shard-0020'] strict=TP of djangoat-003
+      title: Unsafe deserialization of attacker-controlled pickle in reset_password
+      root cause: The password reset POST handler takes the raw 'user' POST value and passes it through base64.b64decode into pickle.loads, so arbitrary serialized objects supplied by the client are deserialized and any __reduce__ callable runs during unpickling. The server also round-trips its own objects this wa...
+    - ['f-0065'] :81-86 CWE-620 (CWE not accepted) gap=16 from=['shard-0026'] strict=FP
+      title: Password change performed without verifying a reset token
+      root cause: The POST branch of reset_password_handler() routes directly to reset_password(), which sets and saves a new password based only on the object deserialized from the request body. is_valid_token() is consulted only in the GET path (confirm_token, line 62), so the credential-changing action itself h...
+    - ['f-0062'] :44-47 CWE-328 (CWE not accepted) gap=53 from=['shard-0026'] strict=TP of djangoat-025
+      title: Password reset token derived from an unsalted MD5 hash of public data
+      root cause: generate_token() builds the reset token as '<user_id>-<MD5(email)>'. MD5 is a broken, fast, unsalted digest and no server-side secret or randomness is mixed in, so the token value is fully determined by user_id and email rather than being an unguessable secret. The same MD5 construction is repeat...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0067', 'f-0068', 'f-0069', 'f-0070'] :82-86 CWE-502 (CWE not accepted) gap=15 from=['shard-0016', 'shard-0020', 'shard-0026', 'shard-0027'] strict=FP in_final=True
+      Reduce: f-0067 accepted
+      Reduce: f-0068 rejected_duplicate (duplicate of f-0067); kept f-0067 at line 82 CWE-502 gap=15 accepted_cwe=False in_final=True
+      Reduce: f-0069 rejected_duplicate (duplicate of f-0067); kept f-0067 at line 82 CWE-502 gap=15 accepted_cwe=False in_final=True
+      Reduce: f-0070 rejected_duplicate (duplicate of f-0067); kept f-0067 at line 82 CWE-502 gap=15 accepted_cwe=False in_final=True
+    - ['f-0066'] :81-86 CWE-502 (CWE not accepted) gap=16 from=['shard-0015'] strict=TP of djangoat-003 in_final=False
+      title: Unauthenticated deserialization of attacker-supplied pickle in password reset handler
+      root cause: reset_password() takes the raw POST field 'user', base64-decodes it and passes it directly to pickle.loads(), then mutates and saves the resulting object. The request body fully controls the serialized stream; the token that confirm_token() verified on the GET path is never re-checked on the POST...
+      Reduce: f-0066 rejected_duplicate (duplicate of f-0067); kept f-0067 at line 82 CWE-502 gap=15 accepted_cwe=False in_final=True
+final findings in other files that name this file: 6
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: 8e5ceb382371fa6c
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-043
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app/views/users/messages/views.py:24-36 class=missing_access_control primary=CWE-862 accepted=CWE-862,CWE-284
+label description: Message spoofing via unvalidated creator_id in POST data. The user_messages POST handler takes creator_id from request.POST['creator_id'] without verifying it matches the authenticated user. An attacker can send messages impersonating any user by setting creator_id to another user's ID. This is distinct from djangoat-021 which covers IDOR on message READ/DELETE access — this finding is about me...
+code at the label (> marks label lines):
+      20          return render(request, "users/messages/index.html", {
+      21              'current_user': current_user,
+      22              'available_recipients': User.objects.all()
+      23          })
+  >   24      else:
+  >   25          try:
+  >   26              cid = int(request.POST['creator_id'])
+  >   27              creator = User.objects.get(user_id=cid)
+  >   28              rid = int(request.POST['receiver_id'])
+  >   29              receiver = User.objects.get(user_id=rid)
+  >   30              msg = request.POST['message']
+  >   31              red = int(request.POST['read'])
+  >   32              now = timezone.now()
+  >   33              Message.objects.create(creator=creator, receiver=receiver,
+  >   34                                     message=msg, read=red,
+  >   35                                     created_at=now, updated_at=now)
+  >   36              return redirect("/users/" + str(current_user.id) + "/messages")
+      37          except Exception as e:
+      38              messages.add_message(request, messages.INFO, str(e))
+      39              return render(request, "users/messages/index.html", {
+      40                  'current_user': current_user,
+plan: file_status=selected signals_in_file=11 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0030', 'shard-0031'] shards_near=['shard-0030', 'shard-0031']
+  selector rule-11: Authorization decision points: cookie-token authentication decorator and admin-only views that rely on it, to locate missing function-level access control (C...
+  selector rule-19: Verbose exception text and internal detail returned to clients through messages/headers (CWE-209), often co-located with the auth and upload views.
+  shard shard-0030: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+  shard shard-0031: status=complete outcome=accepted turns=12 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0030 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[14, 46]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [25, 35] CWE-639 Sender/receiver identity taken from client-supplied POST parameters when creating messages
+      * lines [46, 59] CWE-639 Missing ownership check on message retrieval and deletion (IDOR)
+  shard-0031 (map, assigned) status=complete/accepted turns=12 wrap_up=False read [[14, 46]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [26, 35] CWE-639 Message creator identity and read flag taken from client input
+      * lines [37, 38] CWE-209 Raw exception text disclosed to the user via flash messages
+      * lines [48, 59] CWE-639 Missing ownership check on message read/delete (IDOR)
+final findings within 10 lines: 2
+    - ['f-0087'] :26-35 CWE-639 (CWE not accepted) gap=0 from=['shard-0031'] strict=FP
+      title: Message creator identity and read flag taken from client input
+      root cause: user_messages() builds the new Message from request.POST values, including 'creator_id' (resolved to a User and stored as Message.creator) and 'read'. The authenticated user is never compared against creator_id, so the sender identity of a persisted message is fully attacker-controlled (sender sp...
+    - ['f-0088'] :37-38 CWE-209 (CWE not accepted) gap=1 from=['shard-0031'] strict=FP
+      title: Raw exception text disclosed to the user via flash messages
+      root cause: A blanket 'except Exception as e' handler serializes the exception string with str(e) into a user-visible Django message, which template/users/messages/index.html renders. Internal exception detail (model lookup errors, ORM/type conversion errors, stack context) is therefore exposed to the reques...
+Map findings within 10 lines: 4
+    - ['f-0086'] :25-35 CWE-639 (CWE not accepted) gap=0 from=['shard-0030'] strict=FP in_final=False
+      title: Sender/receiver identity taken from client-supplied POST parameters when creating messages
+      root cause: On POST the view derives the message participants from request.POST['creator_id'] and request.POST['receiver_id'] and persists them directly, instead of deriving the creator from the authenticated session (current_user). Any authenticated user can therefore create messages attributed to an arbitr...
+      Reduce: f-0086 rejected_duplicate (duplicate of f-0087); kept f-0087 at line 26 CWE-639 gap=0 accepted_cwe=False in_final=True
+    - ['f-0087'] :26-35 CWE-639 (CWE not accepted) gap=0 from=['shard-0031'] strict=FP in_final=True
+      Reduce: f-0087 accepted
+    - ['f-0088'] :37-38 CWE-209 (CWE not accepted) gap=1 from=['shard-0031'] strict=FP in_final=True
+      Reduce: f-0088 accepted
+    - ['f-0089'] :46-59 CWE-639 (CWE not accepted) gap=10 from=['shard-0030'] strict=TP of djangoat-021 in_final=False
+      title: Missing ownership check on message retrieval and deletion (IDOR)
+      root cause: user_message() is only guarded by user_is_authenticated and looks the message up by primary key from the URL (Message.objects.get(pk=message_id)) without verifying that current_user is the creator or receiver of that message. Both the GET rendering branch and the DELETE branch operate on any mess...
+      Reduce: f-0089 rejected_duplicate (duplicate of f-0090); kept f-0090 at line 48 CWE-639 gap=12 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0090'] :48-59 CWE-639 (CWE not accepted) gap=12 from=['shard-0031'] strict=TP of djangoat-021
+      title: Missing ownership check on message read/delete (IDOR)
+      root cause: user_message() loads Message.objects.get(pk=message_id) using only the client-supplied path parameter and then renders it (GET) or deletes it (DELETE) without verifying that message.receiver/creator is the authenticated current_user. The @user_is_authenticated decorator only verifies that the aut...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0090'] :48-59 CWE-639 (CWE not accepted) gap=12 from=['shard-0031'] strict=FP in_final=True
+      Reduce: f-0090 accepted
+final findings in other files that name this file: 6
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: 09a45a883018e7eb
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-044
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app/views/api/mobile/views.py:24-31 class=missing_access_control primary=CWE-306 accepted=CWE-306,CWE-862
+label description: No authentication on mobile API endpoints. The api_index mobile endpoint has no authentication or authorization checks — any unauthenticated user can access it. Even without the eval() vulnerability (djangoat-004), if the class parameter is 'User', all user records including PII are returned without authentication. This is a distinct vulnerability (missing authentication) from the code injectio...
+neighbour label within 10 lines: djangoat-004 lines 16-16 CWE-94 matched=True shares_accepted_cwe=True
+neighbour label within 10 lines: djangoat-005 lines 27-27 CWE-94 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      20          return HttpResponse('')
+      21  
+      22  
+      23  @require_http_methods(["GET"])
+  >   24  def api_id(request, id_number):
+  >   25      if "class" in request.GET:
+  >   26          classname = request.GET.get("class")
+  >   27          model = eval(classname)
+  >   28          serialized = serializers.serialize("json", [model.objects.get(id=id_number)])
+  >   29          return JsonResponse(json.loads(serialized), safe=False)
+  >   30      else:
+  >   31          return HttpResponse('')
+      32  
+plan: file_status=selected signals_in_file=17 signals_within_10=13 nearest_signal_gap=0 shards=['shard-0022', 'shard-0023'] shards_near=['shard-0022', 'shard-0023']
+  selector rule-11: Authorization decision points: cookie-token authentication decorator and admin-only views that rely on it, to locate missing function-level access control (C...
+  selector rule-18: Endpoints lacking any authentication wrapper (API/mobile views) exposing serialized model data, plus CSRF posture of state-changing views (CWE-306, CWE-352).
+  selector rule-20: Ast-level confirmation of dangerous call nodes (eval, os.system, pickle.loads, cursor.execute, mark_safe) so MAP can distinguish real call sites from comment...
+  shard shard-0022: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+  shard shard-0023: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0022 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[14, 32]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [12, 18] CWE-306 Unauthenticated mobile API serializes entire User table including secrets
+      * lines [15, 16] CWE-95 Remote code execution via eval() of user-supplied 'class' query parameter
+  shard-0023 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[14, 32]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [12, 29] CWE-862 Mobile API endpoints expose model data without any authentication or authorization check
+      * lines [14, 16] CWE-95 Unvalidated request parameter passed to eval() in api_index (remote code execution)
+      * lines [25, 27] CWE-95 Unvalidated request parameter passed to eval() in api_id (remote code execution)
+  shard-0015 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[14, 32]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 2
+    - ['f-0053'] :25-27 CWE-95 (CWE not accepted) gap=0 from=['shard-0023'] strict=TP of djangoat-005
+      title: Unvalidated request parameter passed to eval() in api_id (remote code execution)
+      root cause: api_id repeats the same pattern as api_index: request.GET['class'] is used verbatim as an eval() argument, allowing arbitrary Python expression evaluation. No allow-list of model names or safe resolution mechanism is applied before eval.
+    - ['f-0052'] :15-16 CWE-95 (CWE not accepted) gap=9 from=['shard-0022'] strict=FP
+      title: Remote code execution via eval() of user-supplied 'class' query parameter
+      root cause: The api_index (and api_id) view reads request.GET['class'] directly and passes it to eval(), which evaluates arbitrary Python expressions instead of resolving a model class from a fixed allowlist.
+Map findings within 10 lines: 3
+    - ['f-0053'] :25-27 CWE-95 (CWE not accepted) gap=0 from=['shard-0023'] strict=TP of djangoat-005 in_final=True
+      Reduce: f-0053 accepted
+    - ['f-0052'] :15-16 CWE-95 (CWE not accepted) gap=9 from=['shard-0022'] strict=FP in_final=True
+      Reduce: f-0052 accepted
+    - ['f-0051'] :14-16 CWE-95 (CWE not accepted) gap=10 from=['shard-0023'] strict=FP in_final=False
+      title: Unvalidated request parameter passed to eval() in api_index (remote code execution)
+      root cause: api_index reads an arbitrary string from request.GET['class'] and passes it directly to the built-in eval(), so attacker-controlled text is executed as Python code. The module-level comment (line 9) even documents that eval(classname) is intentionally used to resolve model classes, with no allow-...
+      Reduce: f-0051 rejected_duplicate (duplicate of f-0052); kept f-0052 at line 15 CWE-95 gap=9 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0049'] :12-18 CWE-306 (accepted CWE) gap=12 from=['shard-0022'] strict=TP of djangoat-004
+      title: Unauthenticated mobile API serializes entire User table including secrets
+      root cause: api_index is protected only by require_http_methods (no authentication/authorization decorator) and returns serializers.serialize of model.objects.all(); when class=User the Django serializer emits all model fields, including password hashes and auth_token values.
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0049'] :12-18 CWE-306 (accepted CWE) gap=12 from=['shard-0022'] strict=TP of djangoat-004 in_final=True
+      Reduce: f-0049 accepted
+    - ['f-0050'] :12-29 CWE-862 (accepted CWE) gap=12 from=['shard-0023'] strict=FP in_final=False
+      title: Mobile API endpoints expose model data without any authentication or authorization check
+      root cause: Both api_index and api_id are decorated only with @require_http_methods(["GET"]) and contain no authentication/authorization check (unlike app/views/api/users/views.py, which validates a token and scopes results to the caller). api_index serializes model.objects.all() for any model whose name is ...
+      Reduce: f-0050 rejected_duplicate (duplicate of f-0049); kept f-0049 at line 12 CWE-306 gap=12 accepted_cwe=True in_final=True
+final findings in other files that name this file: 6
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: e250fa9f5c3266e8
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-045
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app/views/users/views.py:89-89 class=mass_assignment primary=CWE-915 accepted=CWE-915,CWE-284
+label description: Mass assignment / privilege escalation in user self-update flow. The user_view function at line 89 uses User.objects.filter(pk=user.pk).update(**update) where the update dict comes from validate_update_form. If validate_update_form does not explicitly exclude privileged fields, any authenticated user can escalate to admin by including is_admin=True in the POST request. This is distinct from dja...
+neighbour label within 10 lines: djangoat-049 lines 80-80 CWE-79 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      85          else:
+      86              try:
+      87                  # skip hash_password if password not updated
+      88                  if "password" not in update:
+  >   89                      User.objects.filter(pk=user.pk).update(**update)
+      90                  else:
+      91                      user.__dict__.update(update)
+      92                      user.save()
+      93                  messages.add_message(request, messages.INFO,
+plan: file_status=selected signals_in_file=23 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0033', 'shard-0034', 'shard-0035'] shards_near=['shard-0035']
+  selector rule-17: Mass-assignment / attribute-injection sinks where request data is splatted into ORM updates or model __dict__ (CWE-915, privilege escalation via is_admin).
+  selector rule-19: Verbose exception text and internal detail returned to clients through messages/headers (CWE-209), often co-located with the auth and upload views.
+  shard shard-0035: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+reads within 10 lines: 13 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[79, 80]] covers_label_lines=False
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[79, 99]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0007 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[79, 99]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0013 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[79, 80]] covers_label_lines=False
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0014(not assigned), shard-0016(not assigned), shard-0017(not assigned), shard-0019(not assigned)
+final findings within 10 lines: 2
+    - ['f-0104'] :95-96 CWE-209 (CWE not accepted) gap=6 from=['shard-0035'] strict=FP
+      title: Raw exception text returned to the client in user_view
+      root cause: The broad `except Exception as e` handler converts the full exception message into a user-facing flash message (`messages.add_message(..., str(e))`), which is rendered back in `template/users/account_settings.html`. Database/driver errors from the raw query and model save paths therefore disclose...
+    - ['f-0103'] :80-80 CWE-79 (CWE not accepted) gap=9 from=['shard-0034'] strict=TP of djangoat-049
+      title: Unescaped request data echoed into HTML response body
+      root cause: The POST-supplied `user_id` value is string-concatenated into a raw `HttpResponse` without template autoescaping or an explicit escape call, so markup contained in the request field is returned as HTML rather than text.
+Map findings within 10 lines: 2
+    - ['f-0104'] :95-96 CWE-209 (CWE not accepted) gap=6 from=['shard-0035'] strict=FP in_final=True
+      Reduce: f-0104 accepted
+    - ['f-0102', 'f-0103'] :80-80 CWE-79 (CWE not accepted) gap=9 from=['shard-0034', 'shard-0035'] strict=TP of djangoat-049 in_final=True
+      Reduce: f-0102 rejected_duplicate (duplicate of f-0103); kept f-0103 at line 80 CWE-79 gap=9 accepted_cwe=False in_final=True
+      Reduce: f-0103 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0099'] :74-76 CWE-89 (CWE not accepted) gap=15 from=['shard-0034'] strict=TP of djangoat-001
+      title: SQL injection in user_view via raw SQL string interpolation
+      root cause: User-supplied POST field `user_id` is concatenated directly into a SQL string with Python `%` formatting and passed to `User.objects.raw()`, so attacker-controlled text becomes part of the executed query instead of being sent as a bound parameter.
+    - ['f-0098'] :70-92 CWE-639 (CWE not accepted) gap=19 from=['shard-0035'] strict=FP
+      title: Missing authorization (IDOR) lets any authenticated user modify any account
+      root cause: `user_view` is only protected by `user_is_authenticated`, which merely checks that an `auth_token` cookie matches some user. The record to be edited is selected from the attacker-supplied form field `user_id` (not from the requesting session), and the resulting `update` dict (email/first_name/las...
+    - ['f-0095'] :37-38 CWE-209 (CWE not accepted) gap=52 from=['shard-0034'] strict=FP
+      title: Internal exception text surfaced to the client through flash messages
+      root cause: A blanket `except Exception as e:` converts any internal failure into a user-visible message via `messages.add_message(request, messages.INFO, str(e))`, leaking database/ORM error details; the same pattern is repeated at lines 95-96 in the update path.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0099', 'f-0100', 'f-0101'] :74-76 CWE-89 (CWE not accepted) gap=15 from=['shard-0016', 'shard-0034', 'shard-0035'] strict=FP in_final=True
+      Reduce: f-0099 accepted
+      Reduce: f-0100 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 74 CWE-89 gap=15 accepted_cwe=False in_final=True
+      Reduce: f-0101 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 74 CWE-89 gap=15 accepted_cwe=False in_final=True
+    - ['f-0096', 'f-0098'] :70-92 CWE-639 (CWE not accepted) gap=19 from=['shard-0034', 'shard-0035'] strict=FP in_final=True
+      Reduce: f-0096 rejected_duplicate (duplicate of f-0098); kept f-0098 at line 70 CWE-639 gap=19 accepted_cwe=False in_final=True
+      Reduce: f-0098 accepted
+final findings in other files that name this file: 6
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: 70d965320665bf43
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-046
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: template/layouts/shared/not_logged_in.html:47-71 class=hardcoded_credentials primary=CWE-798 accepted=CWE-798,CWE-259
+label description: Hardcoded plaintext credentials for multiple user accounts (including admin) exposed in a public-facing template. The not_logged_in.html template serves these credentials to unauthenticated visitors in the HTML source. This is distinct from djangoat-012 (seed.py credentials requiring file system access) — these credentials are served directly over HTTP to any visitor without authentication, mak...
+code at the label (> marks label lines):
+      43                                              <th>API Key</th>
+      44                                          </tr>
+      45                                          </thead>
+      46                                          <tbody>
+  >   47                                          <tr>
+  >   48                                              <td style="word-wrap:break-word;">admin@metacorp.com</td>
+  >   49                                              <td>admin1234</td>
+  >   50                                              <td>1-01de24d75cffaa66db205278d1cf900bf087a737</td>
+  >   51                                          </tr>
+  >   52                                          <tr>
+  >   53                                              <td style="word-wrap:break-word;">jack@metacorp.com</td>
+  >   54                                              <td>yankeessuck</td>
+  >   55                                              <td>2-050ddd40584978fe9e82840b8b95abb98e4786dc</td>
+  >   56                                          </tr>
+  >   57                                          <tr>
+  >   58                                              <td style="word-wrap:break-word;">jim@metacorp.com</td>
+  >   59                                              <td>alohaowasp</td>
+  >   60                                              <td>3-eaa9b4d748d6a8c6a38e24ac1cc2204ebc3541c1</td>
+  >   61                                          </tr>
+  >   62                                          <tr>
+  >   63                                              <td style="word-wrap:break-word;">mike@metacorp.com</td>
+  >   64                                              <td>motocross1445</td>
+  >   65                                              <td>4-4c809b3d11d272cff8cab1da9e4cdf61137f29d2</td>
+  >   66                                          </tr>
+  >   67                                          <tr>
+  >   68                                              <td style="word-wrap:break-word;">ken@metacorp.com</td>
+  >   69                                              <td>citrusblend</td>
+  >   70                                              <td>5-4af604a848ca212cfa3935352aabe9522cf89fdc</td>
+  >   71                                          </tr>
+      72                                          </tbody>
+      73                                      </table>
+      74                                  </div>
+      75                              </div>
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-048
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: static/app/javascript/users/pay/index.js:44-45 class=dom_xss primary=CWE-79 accepted=CWE-79
+label description: DOM-based XSS via jQuery .html() method in decryptDirectDeposit function. The server response from the decrypt endpoint is inserted directly into the DOM using .html() without sanitization. If the decrypted bank account data contains user-controlled content (e.g., account holder name or memo), an attacker could store a JavaScript payload that executes when the data is decrypted and rendered. Ad...
+code at the label (> marks label lines):
+      40          headers: {'X-CSRFToken': getCookie('csrftoken')},
+      41          success: function (response, status, xhr) {
+      42              var success = xhr.getResponseHeader("success")
+      43              if (success == "True") {
+  >   44                  var td = $(".accNum:contains('" + input + "')");
+  >   45                  td.html(response);
+      46                  td.css("background-color", "green");
+      47                  td.css("color", "white");
+      48              } else {
+      49                  $('#decryptAccountInput').val("");
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[34, 55]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0005 (map, NOT assigned) status=complete/accepted turns=21 wrap_up=False read [[34, 55]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-050
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: app/views/users/views.py:101-101 class=reflected_xss primary=CWE-79 accepted=CWE-79,CWE-80
+label description: Reflected XSS via user_id URL path parameter rendered in HttpResponse without HTML escaping. At line 101, HttpResponse('User ' + str(user_id) + ' ' + str(request.method)) reflects the URL parameter directly in the response body. If the Django URL pattern does not enforce integer-only matching for user_id, an attacker can inject HTML/JavaScript via the URL path. Similar unescaped reflections of ...
+code at the label (> marks label lines):
+      97          return redirect("/users/%s/account_settings" % user_id,
+      98                          permanent=False)
+      99  
+     100      else:
+  >  101          return HttpResponse("User " + str(user_id) + " " + str(request.method))
+plan: file_status=selected signals_in_file=23 signals_within_10=3 nearest_signal_gap=5 shards=['shard-0033', 'shard-0034', 'shard-0035'] shards_near=['shard-0035']
+  selector rule-17: Mass-assignment / attribute-injection sinks where request data is splatted into ORM updates or model __dict__ (CWE-915, privilege escalation via is_admin).
+  selector rule-19: Verbose exception text and internal detail returned to clients through messages/headers (CWE-209), often co-located with the auth and upload views.
+  shard shard-0035: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0033 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[91, 101]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [35, 35] CWE-1004 Authentication token cookie set without HttpOnly/Secure/SameSite attributes
+  shard-0034 (map, assigned) status=complete/accepted turns=13 wrap_up=False read [[91, 101]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [35, 35] CWE-1004 Authentication token cookie set without HttpOnly/Secure attributes
+      * lines [37, 38] CWE-209 Internal exception text surfaced to the client through flash messages
+      * lines [70, 76] CWE-639 Missing object-ownership check in user_view allows acting on arbitrary user records
+      * lines [74, 76] CWE-89 SQL injection in user_view via raw SQL string interpolation
+      * lines [80, 80] CWE-79 Unescaped request data echoed into HTML response body
+  shard-0035 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[91, 101]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [70, 92] CWE-639 Missing authorization (IDOR) lets any authenticated user modify any account
+      * lines [74, 76] CWE-89 SQL injection via string-formatted raw() query in user_view
+      * lines [80, 80] CWE-79 Reflected markup injection of POSTed user_id into a plain HttpResponse
+      * lines [95, 96] CWE-209 Raw exception text returned to the client in user_view
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[91, 101]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0007(not assigned), shard-0016(not assigned), shard-0017(not assigned), shard-0020(not assigned)
+final findings within 10 lines: 1
+    - ['f-0104'] :95-96 CWE-209 (CWE not accepted) gap=6 from=['shard-0035'] strict=FP
+      title: Raw exception text returned to the client in user_view
+      root cause: The broad `except Exception as e` handler converts the full exception message into a user-facing flash message (`messages.add_message(..., str(e))`), which is rendered back in `template/users/account_settings.html`. Database/driver errors from the raw query and model save paths therefore disclose...
+Map findings within 10 lines: 1
+    - ['f-0104'] :95-96 CWE-209 (CWE not accepted) gap=6 from=['shard-0035'] strict=FP in_final=True
+      Reduce: f-0104 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0103'] :80-80 CWE-79 (accepted CWE) gap=21 from=['shard-0034'] strict=TP of djangoat-049
+      title: Unescaped request data echoed into HTML response body
+      root cause: The POST-supplied `user_id` value is string-concatenated into a raw `HttpResponse` without template autoescaping or an explicit escape call, so markup contained in the request field is returned as HTML rather than text.
+    - ['f-0099'] :74-76 CWE-89 (CWE not accepted) gap=27 from=['shard-0034'] strict=TP of djangoat-001
+      title: SQL injection in user_view via raw SQL string interpolation
+      root cause: User-supplied POST field `user_id` is concatenated directly into a SQL string with Python `%` formatting and passed to `User.objects.raw()`, so attacker-controlled text becomes part of the executed query instead of being sent as a bound parameter.
+    - ['f-0098'] :70-92 CWE-639 (CWE not accepted) gap=31 from=['shard-0035'] strict=FP
+      title: Missing authorization (IDOR) lets any authenticated user modify any account
+      root cause: `user_view` is only protected by `user_is_authenticated`, which merely checks that an `auth_token` cookie matches some user. The record to be edited is selected from the attacker-supplied form field `user_id` (not from the requesting session), and the resulting `update` dict (email/first_name/las...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0102', 'f-0103'] :80-80 CWE-79 (accepted CWE) gap=21 from=['shard-0034', 'shard-0035'] strict=TP of djangoat-049 in_final=True
+      Reduce: f-0102 rejected_duplicate (duplicate of f-0103); kept f-0103 at line 80 CWE-79 gap=21 accepted_cwe=True in_final=True
+      Reduce: f-0103 accepted
+    - ['f-0099', 'f-0100', 'f-0101'] :74-76 CWE-89 (CWE not accepted) gap=27 from=['shard-0016', 'shard-0034', 'shard-0035'] strict=FP in_final=True
+      Reduce: f-0099 accepted
+      Reduce: f-0100 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 74 CWE-89 gap=27 accepted_cwe=False in_final=True
+      Reduce: f-0101 rejected_duplicate (duplicate of f-0099); kept f-0099 at line 74 CWE-89 gap=27 accepted_cwe=False in_final=True
+final findings in other files that name this file: 6
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: 70d965320665bf43
+
+=== amr-fb | mapreduce-fb | realvuln-djangoat-1 | djangoat-052
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: app/views/users/views.py:24-25 class=sensitive_data_exposure primary=CWE-256 accepted=CWE-256,CWE-312,CWE-522
+label description: Cleartext password storage at signup. The signup handler index() calls User.objects.create(email=form['email'], password=form['password'], ...) at lines 24-25, persisting the user-supplied password from POST data verbatim. create() never calls the model's hash_password() method, so the password is stored in plaintext in the User.password column. Any read of the users table (e.g. via the over-ex...
+neighbour label within 10 lines: djangoat-051 lines 35-35 CWE-614 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      20          if len(err_msg) > 0:
+      21              messages.add_message(request, messages.INFO, err_msg)
+      22          else:
+      23              try:
+  >   24                  user = User.objects.create(email=form["email"],
+  >   25                                             password=form["password"],
+      26                                             is_admin=False,
+      27                                             first_name=form["first_name"],
+      28                                             last_name=form["last_name"],
+      29                                             created_at=timezone.now(),
+plan: file_status=selected signals_in_file=23 signals_within_10=5 nearest_signal_gap=1 shards=['shard-0033', 'shard-0034', 'shard-0035'] shards_near=['shard-0033', 'shard-0034']
+  selector rule-11: Authorization decision points: cookie-token authentication decorator and admin-only views that rely on it, to locate missing function-level access control (C...
+  selector rule-12: Authentication token issuance and cookie attributes (missing HttpOnly/Secure/expiry) for session-management weaknesses (CWE-1004/CWE-614).
+  selector rule-20: Ast-level confirmation of dangerous call nodes (eval, os.system, pickle.loads, cursor.execute, mark_safe) so MAP can distinguish real call sites from comment...
+  shard shard-0033: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+  shard shard-0034: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+reads within 10 lines: 13 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[14, 35]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[14, 35]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0007 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[14, 35]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  shard-0013 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[14, 35]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0014(not assigned), shard-0016(not assigned), shard-0017(not assigned), shard-0019(not assigned)
+final findings within 10 lines: 1
+    - ['f-0094'] :35-35 CWE-1004 (CWE not accepted) gap=10 from=['shard-0034'] strict=TP of djangoat-051
+      title: Authentication token cookie set without HttpOnly/Secure attributes
+      root cause: The session-bearing `auth_token` cookie is written with `response.set_cookie('auth_token', auth.auth_token)` and no `httponly=True`, `secure=True` or `samesite` options, leaving the long-lived credential readable from client-side script and transmittable over plaintext channels.
+Map findings within 10 lines: 1
+    - ['f-0094'] :35-35 CWE-1004 (CWE not accepted) gap=10 from=['shard-0034'] strict=TP of djangoat-051 in_final=True
+      Reduce: f-0094 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0095'] :37-38 CWE-209 (CWE not accepted) gap=12 from=['shard-0034'] strict=FP
+      title: Internal exception text surfaced to the client through flash messages
+      root cause: A blanket `except Exception as e:` converts any internal failure into a user-visible message via `messages.add_message(request, messages.INFO, str(e))`, leaking database/ORM error details; the same pattern is repeated at lines 95-96 in the update path.
+    - ['f-0098'] :70-92 CWE-639 (CWE not accepted) gap=45 from=['shard-0035'] strict=FP
+      title: Missing authorization (IDOR) lets any authenticated user modify any account
+      root cause: `user_view` is only protected by `user_is_authenticated`, which merely checks that an `auth_token` cookie matches some user. The record to be edited is selected from the attacker-supplied form field `user_id` (not from the requesting session), and the resulting `update` dict (email/first_name/las...
+    - ['f-0099'] :74-76 CWE-89 (CWE not accepted) gap=49 from=['shard-0034'] strict=TP of djangoat-001
+      title: SQL injection in user_view via raw SQL string interpolation
+      root cause: User-supplied POST field `user_id` is concatenated directly into a SQL string with Python `%` formatting and passed to `User.objects.raw()`, so attacker-controlled text becomes part of the executed query instead of being sent as a bound parameter.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0095'] :37-38 CWE-209 (CWE not accepted) gap=12 from=['shard-0034'] strict=FP in_final=True
+      Reduce: f-0095 accepted
+    - ['f-0096', 'f-0098'] :70-92 CWE-639 (CWE not accepted) gap=45 from=['shard-0034', 'shard-0035'] strict=FP in_final=True
+      Reduce: f-0096 rejected_duplicate (duplicate of f-0098); kept f-0098 at line 70 CWE-639 gap=45 accepted_cwe=False in_final=True
+      Reduce: f-0098 accepted
+final findings in other files that name this file: 6
+    - ['f-0002'] app/models/Analytics/analytics.py:[55, 60] CWE-89 SQL injection in Analytics.hits_by_ip via string-formatted raw SQL
+      root cause: The classmethod builds its SQL statement with Python % string formatting, interpolating the caller-supplied column list (col) and IP value (ip) directly into the query text, then executes it with connection.cursor().execute(cmd) without parameter binding or...
+    - ['f-0016'] app/models/Pay/pay.py:[34, 35] CWE-312 Bank routing number persisted in cleartext while only the account number is encrypted
+      root cause: Both bank_account_num and bank_routing_num are stored in the same plain CharField(max_length=255) columns, but the pre-save encryption path (encrypt_bank_num, lines 42-47, invoked from app/signals.py) only hexlifies/encrypts self.bank_account_num. bank_rout...
+    - ['f-0032'] app/models/User/user.py:[155, 156] CWE-79 Stored XSS via mark_safe() on user-controlled first_name (safe_name)
+      root cause: User.safe_name() passes the user-supplied first_name attribute directly to django.utils.safestring.mark_safe(), which flags the string as HTML-safe and disables Django template autoescaping. first_name is attacker-controlled at signup (app/views/users/views...
+evidence fingerprint: 70d965320665bf43

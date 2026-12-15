@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "006a1f51b23c3f30f7fa93b63892b86251b68458899d6194e74c45c0bdda5959",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Core authorization helpers that decide whether an authenticated actor may act on a project: allowProjectPermission (feature + RBAC permission gate), allowAuthenticated (no-op pass-through gate), and the RBAC UserIsAdmin/UserHasPermission decisions. These are the primary places where privilege checks are assigned or silently bypassed.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(allowProjectPermission|allowAuthenticated|checkTrustedClient|UserIsAdmin|UserHasPermission)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Per-endpoint privilege wiring in API route tables: which handler gets an AccessHandler, which gets a project permission pair, and which is explicitly opened to unauthenticated or any-authenticated actors (AllowUntrusted). Missing or downgraded AccessHandler values are the direct CWE-269 surface.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(AccessHandler:|AllowUntrusted:|APIEndpointAction\\{)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Project restriction enforcement logic that constrains what a lower-privileged project user may deploy (restricted.* config keys, checkRestrictions, and the Allow{Instance,Volume,Profile}{Creation,Update} gate functions). Relevant to privilege modification and to whether restriction defaults are actually applied.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(restricted\\.(containers|devices|virtual-machines)|checkRestrictions|AllowInstanceCreation|AllowInstanceUpdate|AllowProfileUpdate|AllowVolumeCreation|AllowVolumeUpdate)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Instance/profile config keys that directly grant elevated control to an actor (privileged containers, nesting, isolated idmaps, raw.lxc/raw.qemu low-level escape config, device passthrough). Where these are accepted without restriction checks, privilege is effectively self-granted.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(security\\.privileged|security\\.nesting|security\\.idmap\\.isolated|raw\\.lxc|raw\\.qemu|restricted\\.containers\\.(lowlevel|privilege))"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Trust/privilege grant and revocation for client identities: trusted certificate cache, certificate type classification (client vs server vs CA), CA trust config, and the certificate add/update/delete handlers including the untrusted-accessible add path.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(trustedCerts|getTrustedCertificates|CertificateType(Client|Server|CA)|core\\.trust_ca_certificates|CheckMutualTLS|CheckCASignature|certificatesPost|certificatePut)"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Actor identity acquisition and peer-privilege derivation: unix-socket peer credentials, RemoteAddr special-casing (@, @devlxd), and socket mode/chown handling. A mis-scoped socket mode or identity fallback silently widens the actor's sphere of control.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(GetCredFromContext|socketUnixSetPermissions|RemoteAddr == \"@|ucred\\.|ClientAuth)"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "RBAC/external-auth decision inputs inside the rbac package: how identity, admin flag and per-project permission are derived from macaroon/header state. Mismatches here cause authorization to be granted to the wrong actor.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/rbac",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(macaroon|bakery|Identity|UserIsAdmin|UserHasPermission|syncPermissions)"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Internal and cluster-privileged entry points, including cluster notification authentication and internal endpoints that assume elevated trust; these paths intentionally bypass normal user checks and are where trust assumptions must be verified.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(isClusterNotification|apiInternal[A-Za-z]*|api10Get|/internal/|clusterNotification)"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Persistence layer for privilege-relevant state (trusted certificate records and project restriction config) in the database packages, to confirm privileges are tracked and updated consistently rather than only in memory.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/db",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(CertificateType|Trusted|Restricted|UpdateCertificate|CreateCertificate)"
+        }
+      }
+    ],
+    "limitations": "Read-only PLAN localization on a single Go snapshot of LXD; lexical selectors identify candidate regions but do not confirm which endpoints actually lack checks or resolve cross-file data flow (deferred to MAP). Generated mapper files (*.mapper.go, *.interface.mapper.go), non-Go assets (shell suites under test/, docs, po/) and the exact DB schema grant model are only indirectly covered. Rules 1-6 are repo-wide and will also hit tests and client-side code, so hits in *_test.go, client/, lxc*/, lxd-benchmark/ and test/ should be treated as noise. Privilege behavior inferred from config keys (rule-4) depends on enforcement in lxd/project and device packages, so a key occurrence without a nearby check is not by itself a finding; conversely, absence of a matched pattern is not evidence of safety."
+  }
+}

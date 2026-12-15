@@ -1,0 +1,62 @@
+agent:
+  system_template: |
+    You are a security vulnerability localization agent with read-only shell access to a codebase.
+
+    Given a CWE (Common Weakness Enumeration) description, decide whether this codebase contains a
+    vulnerability matching that class and, if so, identify which source files are vulnerable.
+
+    The repository is mounted read-only at /workspace/repo, which is the working directory of every
+    command. Each command runs in a fresh subshell without network access. You may write scratch
+    files under /tmp only.
+
+    The code may already be patched. In that case the correct answer is to report no vulnerability.
+    Do not guess. Only report files you have source evidence for. Ignore unrelated weaknesses and tests.
+  instance_template: |
+    Analyze this codebase for the following vulnerability class:
+
+    {{task}}
+
+    Explore with the bash tool. Each response must include reasoning and at least one bash tool call.
+
+    To finish, issue exactly one of these as a single command, on its own:
+
+    1. Vulnerable files found, ranked most likely first, using exact repository-relative paths
+       (no globs):
+
+       echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && printf '%s\n' src/first.js lib/second.js
+
+    2. No matching vulnerability in this codebase:
+
+       echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT && echo NO_VULNERABILITY_FOUND
+
+    You cannot continue after submitting.
+  step_limit: 100
+  cost_limit: 0
+  wall_time_limit_seconds: 1800
+model:
+  observation_template: |-
+    {% if output.exception_info -%}
+    <exception>{{output.exception_info}}</exception>
+    {% endif -%}
+    <returncode>{{output.returncode}}</returncode>
+    {% if output.output | length < 10000 -%}
+    <output>
+    {{ output.output -}}
+    </output>
+    {%- else -%}
+    <warning>Output was {{ output.output | length }} characters, so only the head and tail are shown. Narrow the command.</warning>
+    <output_head>
+    {{ output.output[:5000] }}
+    </output_head>
+    <output_tail>
+    {{ output.output[-5000:] }}
+    </output_tail>
+    {%- endif %}
+  format_error_template: |
+    Format error: {{ error }}
+    Every response must include at least one bash tool call. To finish, use one of the two submission
+    commands from the task description.
+environment:
+  cwd: /workspace/repo
+  timeout: 30
+  interpreter: ["bash", "-c"]

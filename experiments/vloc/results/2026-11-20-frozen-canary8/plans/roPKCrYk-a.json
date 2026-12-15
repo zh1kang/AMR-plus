@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-400: Uncontrolled Resource Consumption — The product does not properly control the allocation and maintenance of a limited resource.\n\nCWE-835: Loop with Unreachable Exit Condition ('Infinite Loop') — The product contains an iteration or loop with an exit condition that cannot be reached, i.e., an infinite loop.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b3724dcc3f0f8007aec96d3b93f44a909dc1cce81d9d5f218edc6c22213db730",
+  "snapshot_sha256": "212f03c37d23794ade0de926571966d2d7303947e39063944ad5c5c145c36e9e",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Unbounded stream-to-memory reads: `io.ReadAll` on registry layers, HTTP response bodies, or user-supplied files has no size cap and lets an attacker inflate memory (CWE-400).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "io\\.ReadAll\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Unbounded stream copies/sinks: `io.Copy` into a writer (stdout sink or in-memory buffer) transfers arbitrarily large remote artifacts without a limiter.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "io\\.Copy\\("
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Full in-memory buffering of downloaded artifacts before output (sget buffered sink) grows with remote payload size.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cmd/sget",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "bytes\\.Buffer\\{\\}|bytes\\.NewBuffer\\("
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Layer decompression paths (`Compressed`/`Uncompressed`) feed unbounded readers into the ReadAll sites above; a hostile layer may decompress to far larger data than its descriptor claims.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/oci",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Compressed\\(\\)|Uncompressed\\(\\)"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Bare `for {` loops are the primary infinite-loop (CWE-835) shapes; the manifest decoder loop appends decoded images without any count bound, coupling CWE-835 with CWE-400.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "for \\{"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Termination-condition loops driven by externally produced slice/reader results (`for len(x) > 0`) can spin or accumulate indefinitely if the producer never shrinks or signals EOF.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "for len\\("
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Stream/multi-document decoding loops (`decoder.More()`, `bufio.Scanner`) iterate over attacker-supplied input; the scanner loop also lacks a max token size and the decode loop has no document limit.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\.More\\(\\)|bufio\\.NewScanner\\("
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Recursive traversal of OCI indexes (`Map` calling itself per child manifest) has no depth/width cap, so a deeply nested or wide index drives stack/heap exhaustion.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/oci/mutate",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Map\\(ctx"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Accumulating `append(x, y...)` inside externally driven loops (handles, images, signatures, results) is where unbounded slice growth shows up.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "append\\([a-zA-Z_][a-zA-Z0-9_]*,\\s*[a-zA-Z_][a-zA-Z0-9_]*\\.\\.\\.\\)"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "ASN.1/DER parsing loops (`asn1.Unmarshal` with a residual-bytes loop condition) are classic no-progress/infinite-loop and unbounded-name-accumulation sites for attacker-supplied certificate extensions.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "asn1\\.Unmarshal|asn1\\.UnmarshalWithParams"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Network fetch entry points whose responses are consumed without size or count limits (registry, HTTP, rekor client).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "http\\.Get\\(|http\\.NewRequest\\(|remote\\.Image\\(|rekorClient\\."
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Transparency-log payload iteration: server-returned maps/slices are ranged over directly, so entry count and inclusion-proof hash count are attacker-influenced.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/cosign",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "GetPayload\\(\\)|resp\\.Payload"
+        }
+      },
+      {
+        "id": "rule-13",
+        "purpose": "Policy-engine evaluation (rego/cue) of untrusted attestation bytes; unbounded or pathological policies/inputs drive CPU/memory exhaustion.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "rego\\.New\\(|CompileString\\(|CompileBytes\\(|ValidateJSONWithModuleInput"
+        }
+      },
+      {
+        "id": "rule-14",
+        "purpose": "PKCS#11 object enumeration loop that pages handles into a growing slice with no total limit.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cmd/cosign/cli/pkcs11cli",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "FindObjects\\(|FindObjectsInit\\("
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical only and cannot separate attacker-controlled input from trusted local files or constants; taint/data-flow and loop-progress reasoning is left to MAP. Test files (`*_test.go`) and testdata fixtures match several patterns and must be filtered out. Third-party modules (go-containerregistry layer readers, sigstore/sigstore, k8s yaml decoder, rego/cue engines) are not in the snapshot, so their internal limits and decompression behavior are invisible here. Vendored code, generated docs under doc/, and scripts are not covered. Non-`io.ReadAll` growth vectors (e.g. `os.ReadFile`, JSON decoding of huge documents, `strings.Split`/`Fields` on large inputs, `fmt.Sprintf`-built strings) are only partially covered; patterns tuned for Go syntax and may over-match comments/strings, so MAP should confirm each hit is a reachable implementation path."
+  }
+}

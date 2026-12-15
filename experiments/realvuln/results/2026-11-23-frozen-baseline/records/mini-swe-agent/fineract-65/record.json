@@ -1,0 +1,170 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-65/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-working-capital-loan/src/main/java/org/apache/fineract/portfolio/workingcapitalloan/api/WorkingCapitalLoanAmortizationScheduleApiResource.java\",\n    \"start_line\": 60,\n    \"end_line\": 65,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Missing authentication/authorization on projected amortization schedule endpoint\",\n    \"evidence\": \"retrieveAmortizationSchedule() returns readService.retrieveAmortizationSchedule(loanId) without any PlatformSecurityContext / validateHasReadPermission call, unlike every sibling WCL resource (e.g. WorkingCapitalLoanBreachScheduleApiResource line 45). The path /api/v1/working-capital-loans/* is not covered by any matcher in SecurityConfig, so any authenticated user can read any loan's schedule.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/portfolio/client/service/search/ClientSearchService.java\",\n    \"start_line\": 44,\n    \"end_line\": 52,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Client search V2 endpoint enforces authentication but not READ_CLIENT permission\",\n    \"evidence\": \"searchByText() only calls context.isAuthenticated() in validateTextSearchRequest() and then queries clients by office hierarchy; no validateHasReadPermission(\\\"CLIENT\\\") check exists, so a low-privilege user without client read rights can enumerate client data via POST /api/v2/clients/search.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/cob/api/LoanAccountLockApiResource.java\",\n    \"start_line\": 42,\n    \"end_line\": 51,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Locked loan account listing exposed without permission check\",\n    \"evidence\": \"retrieveLockedAccounts() calls loanAccountLockService.getLockedLoanAccountByPage(page, limit) with no authenticatedUser()/validateHasReadPermission and the resource injects no security context; GET /api/v1/loans/locked is not matched by any permission matcher in SecurityConfig, so it is reachable by any authenticated principal.\"\n  },\n  {\n    \"file\": \"fineract-core/src/main/java/org/apache/fineract/infrastructure/security/utils/ColumnValidator.java\",\n    \"start_line\": 97,\n    \"end_line\": 113,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"ORDER BY whitelist validation can be bypassed because empty operand sets skip column validation\",\n    \"evidence\": \"validateSqlInjection() derives comparison operands from the user string with getOperand(); when the input contains no comparison operator (e.g. a bare subquery) operands is empty and validateColumn(emptyMap) performs no check, so arbitrary ORDER BY SQL passes.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/service/LoanReadPlatformServiceImpl.java\",\n    \"start_line\": 385,\n    \"end_line\": 387,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection via orderBy parameter on loan search\",\n    \"evidence\": \"The request supplied orderBy value is concatenated straight into the SQL text (sqlBuilder.append(\\\" order by \\\").append(searchParameters.getOrderBy())) and then only checked with the bypassable ColumnValidator, so subquery payloads reach the database.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/service/SavingsAccountReadPlatformServiceImpl.java\",\n    \"start_line\": 195,\n    \"end_line\": 197,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection via orderBy parameter on savings account search\",\n    \"evidence\": \"orderBy from SearchParameters is appended into the query string and validated only with columnValidator.validateSqlInjection(), which does not reject subquery expressions, allowing injected SQL in the ORDER BY clause.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/service/JournalEntryReadPlatformServiceImpl.java\",\n    \"start_line\": 360,\n    \"end_line\": 366,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection via orderBy/sortOrder on journal entries listing\",\n    \"evidence\": \"Both the orderBy and the raw sortOrder values are concatenated into the SQL statement; the sortOrder append at line 364 is even validated with getOrderBy() rather than getSortOrder(), so only the weak ColumnValidator guards the injected text.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/commands/service/AuditReadPlatformServiceImpl.java\",\n    \"start_line\": 196,\n    \"end_line\": 198,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection via orderBy parameter on audit trail search\",\n    \"evidence\": \"parameters.orderBySql() embeds the request orderBy/sortOrder into the audit query and the only check is columnValidator.validateSqlInjection(), which accepts operand-free subquery payloads.\"\n  },\n  {\n    \"file\": \"fineract-savings/src/main/java/org/apache/fineract/portfolio/savings/service/DepositAccountOnHoldTransactionReadPlatformServiceImpl.java\",\n    \"start_line\": 63,\n    \"end_line\": 65,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection via orderBy on deposit account on-hold transactions\",\n    \"evidence\": \"searchParameters.getOrderBy() is appended to the SQL text before the request is executed and is only filtered by the bypassable ColumnValidator.validateSqlInjection().\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/sms/service/SmsReadPlatformServiceImpl.java\",\n    \"start_line\": 230,\n    \"end_line\": 232,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection via orderBy parameter on SMS listing\",\n    \"evidence\": \"The user supplied orderBy is concatenated into the SMS query and validated solely by columnValidator.validateSqlInjection(), so a bare subquery survives validation and is executed.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/portfolio/account/service/StandingInstructionReadPlatformServiceImpl.java\",\n    \"start_line\": 308,\n    \"end_line\": 311,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection via orderBy on standing instruction listing\",\n    \"evidence\": \"searchParameters.getOrderBy() (taken directly from the HTTP query string) is appended to sqlBuilder and protected only by the subquery-bypassable ColumnValidator call on the following line.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/reportmailingjob/service/ReportMailingJobReadPlatformServiceImpl.java\",\n    \"start_line\": 74,\n    \"end_line\": 76,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection via orderBy on report mailing job listing\",\n    \"evidence\": \"searchParameters.getOrderBy() is concatenated into the SQL and only validated with columnValidator.validateSqlInjection(), which passes ORDER BY subquery text that contains no comparison operator.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 980
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795423672,
+      "seconds": 980,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 129,
+    "requests_without_usage": 0,
+    "prompt_tokens": 13801882,
+    "completion_tokens": 44574,
+    "cached_tokens": 13591972,
+    "reasoning_tokens": 24753,
+    "cost_usd": 0.09246,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 980,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-working-capital-loan/src/main/java/org/apache/fineract/portfolio/workingcapitalloan/api/WorkingCapitalLoanAmortizationScheduleApiResource.java",
+      "start_line": 60,
+      "end_line": 65,
+      "cwe": "CWE-862",
+      "title": "Missing authentication/authorization on projected amortization schedule endpoint",
+      "evidence": "retrieveAmortizationSchedule() returns readService.retrieveAmortizationSchedule(loanId) without any PlatformSecurityContext / validateHasReadPermission call, unlike every sibling WCL resource (e.g. WorkingCapitalLoanBreachScheduleApiResource line 45). The path /api/v1/working-capital-loans/* is not covered by any matcher in SecurityConfig, so any authenticated user can read any loan's schedule."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/portfolio/client/service/search/ClientSearchService.java",
+      "start_line": 44,
+      "end_line": 52,
+      "cwe": "CWE-862",
+      "title": "Client search V2 endpoint enforces authentication but not READ_CLIENT permission",
+      "evidence": "searchByText() only calls context.isAuthenticated() in validateTextSearchRequest() and then queries clients by office hierarchy; no validateHasReadPermission(\"CLIENT\") check exists, so a low-privilege user without client read rights can enumerate client data via POST /api/v2/clients/search."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/cob/api/LoanAccountLockApiResource.java",
+      "start_line": 42,
+      "end_line": 51,
+      "cwe": "CWE-862",
+      "title": "Locked loan account listing exposed without permission check",
+      "evidence": "retrieveLockedAccounts() calls loanAccountLockService.getLockedLoanAccountByPage(page, limit) with no authenticatedUser()/validateHasReadPermission and the resource injects no security context; GET /api/v1/loans/locked is not matched by any permission matcher in SecurityConfig, so it is reachable by any authenticated principal."
+    },
+    {
+      "file": "fineract-core/src/main/java/org/apache/fineract/infrastructure/security/utils/ColumnValidator.java",
+      "start_line": 97,
+      "end_line": 113,
+      "cwe": "CWE-89",
+      "title": "ORDER BY whitelist validation can be bypassed because empty operand sets skip column validation",
+      "evidence": "validateSqlInjection() derives comparison operands from the user string with getOperand(); when the input contains no comparison operator (e.g. a bare subquery) operands is empty and validateColumn(emptyMap) performs no check, so arbitrary ORDER BY SQL passes."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/service/LoanReadPlatformServiceImpl.java",
+      "start_line": 385,
+      "end_line": 387,
+      "cwe": "CWE-89",
+      "title": "SQL injection via orderBy parameter on loan search",
+      "evidence": "The request supplied orderBy value is concatenated straight into the SQL text (sqlBuilder.append(\" order by \").append(searchParameters.getOrderBy())) and then only checked with the bypassable ColumnValidator, so subquery payloads reach the database."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/service/SavingsAccountReadPlatformServiceImpl.java",
+      "start_line": 195,
+      "end_line": 197,
+      "cwe": "CWE-89",
+      "title": "SQL injection via orderBy parameter on savings account search",
+      "evidence": "orderBy from SearchParameters is appended into the query string and validated only with columnValidator.validateSqlInjection(), which does not reject subquery expressions, allowing injected SQL in the ORDER BY clause."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/service/JournalEntryReadPlatformServiceImpl.java",
+      "start_line": 360,
+      "end_line": 366,
+      "cwe": "CWE-89",
+      "title": "SQL injection via orderBy/sortOrder on journal entries listing",
+      "evidence": "Both the orderBy and the raw sortOrder values are concatenated into the SQL statement; the sortOrder append at line 364 is even validated with getOrderBy() rather than getSortOrder(), so only the weak ColumnValidator guards the injected text."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/commands/service/AuditReadPlatformServiceImpl.java",
+      "start_line": 196,
+      "end_line": 198,
+      "cwe": "CWE-89",
+      "title": "SQL injection via orderBy parameter on audit trail search",
+      "evidence": "parameters.orderBySql() embeds the request orderBy/sortOrder into the audit query and the only check is columnValidator.validateSqlInjection(), which accepts operand-free subquery payloads."
+    },
+    {
+      "file": "fineract-savings/src/main/java/org/apache/fineract/portfolio/savings/service/DepositAccountOnHoldTransactionReadPlatformServiceImpl.java",
+      "start_line": 63,
+      "end_line": 65,
+      "cwe": "CWE-89",
+      "title": "SQL injection via orderBy on deposit account on-hold transactions",
+      "evidence": "searchParameters.getOrderBy() is appended to the SQL text before the request is executed and is only filtered by the bypassable ColumnValidator.validateSqlInjection()."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/sms/service/SmsReadPlatformServiceImpl.java",
+      "start_line": 230,
+      "end_line": 232,
+      "cwe": "CWE-89",
+      "title": "SQL injection via orderBy parameter on SMS listing",
+      "evidence": "The user supplied orderBy is concatenated into the SMS query and validated solely by columnValidator.validateSqlInjection(), so a bare subquery survives validation and is executed."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/portfolio/account/service/StandingInstructionReadPlatformServiceImpl.java",
+      "start_line": 308,
+      "end_line": 311,
+      "cwe": "CWE-89",
+      "title": "SQL injection via orderBy on standing instruction listing",
+      "evidence": "searchParameters.getOrderBy() (taken directly from the HTTP query string) is appended to sqlBuilder and protected only by the subquery-bypassable ColumnValidator call on the following line."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/reportmailingjob/service/ReportMailingJobReadPlatformServiceImpl.java",
+      "start_line": 74,
+      "end_line": 76,
+      "cwe": "CWE-89",
+      "title": "SQL injection via orderBy on report mailing job listing",
+      "evidence": "searchParameters.getOrderBy() is concatenated into the SQL and only validated with columnValidator.validateSqlInjection(), which passes ORDER BY subquery text that contains no comparison operator."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 65,
+  "started": 1795423671.6061785,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 2,
+      "fp": 10,
+      "fn": 122,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.1667,
+      "recall": 0.0161,
+      "f3": 0.0177,
+      "f3_score": 1.8,
+      "findings_scored": 12,
+      "location_recall": 0.0161,
+      "matched_labels": [
+        "fineract-java-0069",
+        "fineract-java-0104"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

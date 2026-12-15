@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "8df50fc821f6d27572a9d19e74dde572b995ca60a1040f76ed7eaeffb4944abb",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Calico apiserver aggregates onto kube-apiserver authn/authz; the options/bootstrapping code decides whether delegated authentication/authorization is applied and which AlwaysAllowPaths bypass authorization entirely — a direct privilege-management decision point whose misconfiguration widens the caller's sphere of control.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "DisableAuth|AlwaysAllowPaths|Authentication\\.ApplyTo|Authorization\\.ApplyTo|delegating authentication"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Locate how the Authorizer object is threaded from GenericConfig into Calico REST storage/registry and per-resource strategies so the MAP stage can verify each strategy actually receives and consults it (an omitted or nil authorizer means requests act with unintended privilege).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "authorizer\\.Authorizer|NewAuthorizer|Authorizer\\s+authorizer|Authorizer:"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Caller identity for authorization decisions is derived from the workload credential store / gRPC peer AuthInfo (uid, namespace, service account); weaknesses in handshake or AuthInfo conversion let a caller be attributed privileges belonging to another actor.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pod2daemon",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "CallerFromContext|CallerFromAuthInfo|ServerHandshake|Credentials\\{|unknown listener|addrEqual"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Dikastes evaluates authorization rules against caller identity; service-account/namespace match helpers and their default branches determine what an unmatched or empty-identity caller is permitted to do.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "app-policy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "matchServiceAccounts|matchNamespace|RegisterAuthorizationServer|ServiceAccountMatch"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "calicoctl host-level operations (diags, node run, status, system checks) perform privileged node work; the root-privilege gate and any nsenter/exec invocation of host commands define which actors may act with host authority.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "calicoctl",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "enforceRoot|Geteuid\\(\\)|os\\.Getuid\\(\\)|nsenter|exec\\.Command|Privileged"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "CNI install path creates plugin binaries, network configs and kubeconfig/token material with explicit mode bits; overly permissive modes or unforced chmods let an unprivileged actor modify files consumed by a root-privileged component.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cni-plugin",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Chmod|os\\.MkdirAll\\([^)]*0[0-7]{3}|os\\.WriteFile\\([^)]*0[0-7]{3}"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "RBAC objects (ClusterRole/Role and their bindings plus ServiceAccounts) are the concrete privilege grants for calico-node, typha, kube-controllers, apiserver and tigera-operator; missing, over-broad or mis-targeted bindings change which actors hold cluster-scoped control.",
+        "languages": [],
+        "path_prefix": "manifests",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "kind: (ClusterRole|Role|ClusterRoleBinding|RoleBinding|ServiceAccount)|roleRef:|subjects:"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Helm chart templates generate the same RBAC/ServiceAccount wiring at install time, so privilege defaults, subject namespaces and service-account token mounting are decided here rather than in static manifests.",
+        "languages": [],
+        "path_prefix": "charts",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "kind: (ClusterRole|Role|ClusterRoleBinding|RoleBinding|ServiceAccount)|roleRef:|subjects:|automountServiceAccountToken"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Wildcard verbs/resources/apiGroups entries grant unrestricted privileges to whichever subject the rule is bound to — the canonical privilege-management exhibit in Kubernetes manifest and chart trees.",
+        "languages": [],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "verbs:.*\\*|resources:.*\\*|apiGroups:.*\\*"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Container security contexts in the static manifest tree (privileged, host namespaces, added capabilities, runAsUser 0, hostPath mounts) define the daemon's sphere of control over the node; unaudited escalation defaults are privilege-management defects.",
+        "languages": [],
+        "path_prefix": "manifests",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "privileged: true|allowPrivilegeEscalation|hostNetwork: true|hostPID: true|hostIPC: true|runAsUser: 0|CAP_SYS_ADMIN|CAP_NET_ADMIN|hostPath:"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Container security contexts rendered by the Helm chart (parallel to the static manifests) determine the effective privileges of calico-node and operator-managed pods at install time.",
+        "languages": [],
+        "path_prefix": "charts",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "privileged: true|allowPrivilegeEscalation|hostNetwork: true|hostPID: true|hostIPC: true|runAsUser: 0|CAP_SYS_ADMIN|CAP_NET_ADMIN|hostPath:"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Typha's TLS server configuration decides which client identities are accepted and verified before syncing cluster-wide datastore state; a permissive ClientAuth setting lets an unintended actor obtain privileged data-plane control.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "typha",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ClientAuth|RequireAndVerifyClientCert|tls\\.Config|AllowClient|ClientCertificate"
+        }
+      },
+      {
+        "id": "rule-13",
+        "purpose": "Controller wiring and credential sources (kubeconfig, bearer tokens, in-cluster config, impersonation/system:masters/cluster-admin references) determine which privileges Calico components and calicoctl act with; broad or hardcoded credentials conflate distinct actors.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "BearerToken|kubeconfig|KUBECONFIG|InClusterConfig|system:masters|cluster-admin|Impersonate"
+        }
+      }
+    ],
+    "limitations": "Selectors are text-level only and cannot confirm data flow: whether a located Authorizer or caller identity is actually consulted per request, whether an AlwaysAllowPath reaches privileged verbs, and whether a broad RBAC rule is reachable by an untrusted actor must be decided by MAP from surrounding code. YAML/Helm selectors are declared with an empty language list because manifest languages are not enumerable here, so they will also hit non-source artifacts. Generated code (api/pkg/client/clientset_generated, zz_generated.*.go, openapi_generated.go, calicoctl/calicoctl/commands/crds/crds.go, felix/bpf-gpl/include/libbpf) embeds RBAC/securityContext/description text and will add noise, as will *_test.go, felix/fv, felix/k8sfv, node/tests, cni-plugin/tests and e2e files. Helm templating ({{ }} expressions, values.yaml indirection) means effective verbs, namespaces and ServiceAccounts may not appear literally, and operator-generated resources created from Go code in tigera-operator-style paths are only partly covered. Container-level privilege grants are reported as candidate sites only; whether they are legitimate for a node daemon requires human/MAP judgment."
+  }
+}

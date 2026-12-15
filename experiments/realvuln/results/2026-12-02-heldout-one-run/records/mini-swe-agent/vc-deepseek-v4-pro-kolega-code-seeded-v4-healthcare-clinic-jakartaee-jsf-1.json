@@ -1,0 +1,282 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "/HOME/amrpp-runs/heldout/pooled/runs/mini-swe-agent/vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-1/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/rs/PatientApiResource.java\",\n    \"start_line\": 81,\n    \"end_line\": 83,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in policy-number patient lookup (raw native query concatenation)\",\n    \"evidence\": \"The staff \\\"find by policy\\\" endpoint builds a native SQL query by concatenating the request parameter: \\\"select id, first_name, ... from patient where insurance_policy_number = '\\\" + policy.strip() + \\\"'\\\". The value is never bound as a parameter, so it is interpreted as SQL.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/svc/DocumentService.java\",\n    \"start_line\": 233,\n    \"end_line\": 236,\n    \"cwe\": \"CWE-78\",\n    \"title\": \"OS command injection through the document render profile\",\n    \"evidence\": \"renderPreview passes the caller-supplied renderProfile (X-Render-Profile header) to Runtime.getRuntime().exec(new String[]{\\\"sh\\\", \\\"-c\\\", \\\"oakfield-docrender --profile \\\" + renderProfile + \\\" ...\\\"}), so shell metacharacters in the profile run as shell commands.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/svc/DocumentService.java\",\n    \"start_line\": 134,\n    \"end_line\": 140,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal / arbitrary file write via scanner upload filename\",\n    \"evidence\": \"storeScan takes part.getSubmittedFileName() and writes it with new FileOutputStream(new File(area, submittedName)) without FileStore.resolve()/normalization, so '../' sequences (or an absolute name) escape the uploads directory; the same raw value is persisted as storedName (line 153).\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/svc/ImportExportService.java\",\n    \"start_line\": 387,\n    \"end_line\": 390,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal / arbitrary file write in manifest staging\",\n    \"evidence\": \"stageManifest resolves the attacker-supplied fileName with FileStore.areaDir(EXPORTS).resolve(fileName) and writes the posted bytes there; unlike FileStore.resolve() there is no normalize()/startsWith(base) containment check, so the write escapes the export directory.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/web/common/LabResultViewServlet.java\",\n    \"start_line\": 43,\n    \"end_line\": 57,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal / arbitrary file read via lab-view cookie\",\n    \"evidence\": \"The report path is taken from the OF_LAB_VIEW cookie and opened with FileStore.areaDir(UPLOADS).resolve(reportName) followed by Files.newInputStream(report), with no normalization or containment check, so any file readable by the process can be streamed back.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java\",\n    \"start_line\": 148,\n    \"end_line\": 153,\n    \"cwe\": \"CWE-347\",\n    \"title\": \"Partner handoff JWT parsed without signature verification (authentication bypass)\",\n    \"evidence\": \"partnerSession uses Jwts.parserBuilder().parseClaimsJwt(assertion) (unsecured-JWT parsing) instead of parseClaimsJws, so the signature is never checked; the unverified 'sub' claim is then used to open a portal session for that account. The signing key on line 149 is therefore unused as an integrity check.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/svc/RemoteDeskBootstrap.java\",\n    \"start_line\": 29,\n    \"end_line\": 30,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hard-coded CLINIC_ADMIN credential provisioned at every startup\",\n    \"evidence\": \"REMOTE_DESK_EMAIL and REMOTE_DESK_PASSPHRASE (\\\"Oakfield#RemoteDesk2026\\\") are compiled into the application and, at startup, used to create an active user with role CLINIC_ADMIN (lines 51-55) whenever remote_desk.enabled is true (the default).\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/rs/WebhookEchoResource.java\",\n    \"start_line\": 24,\n    \"end_line\": 37,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Unsafe polymorphic JSON deserialization of webhook payloads\",\n    \"evidence\": \"The Jackson mapper is configured with enableDefaultTyping(ObjectMapper.DefaultTyping.NON_FINAL, JsonTypeInfo.As.PROPERTY) and then used on the unauthenticated request body (EVENT_MAPPER.readValue(payload, Object.class)), letting the sender pick the concrete class that is instantiated.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/svc/SettingsService.java\",\n    \"start_line\": 72,\n    \"end_line\": 73,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Unsafe YAML deserialization of uploaded configuration packs (SnakeYAML default constructor)\",\n    \"evidence\": \"applyConfigurationPack loads the uploaded pack with new org.yaml.snakeyaml.Yaml().load(...); with SnakeYAML 1.30 this uses the unsafe constructor that can instantiate arbitrary classes/execute code from the document.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/web/clinician/VisitFormBean.java\",\n    \"start_line\": 65,\n    \"end_line\": 73,\n    \"cwe\": \"CWE-917\",\n    \"title\": \"SpEL expression injection in the follow-up rule field\",\n    \"evidence\": \"The user-supplied followUpRule value is evaluated directly: new SpelExpressionParser().parseExpression(followUpRule).getValue(ruleContext). Neither the expression nor its type is constrained, so SpEL can reach arbitrary types/methods (code execution).\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/rs/ReferralDirectoryResource.java\",\n    \"start_line\": 59,\n    \"end_line\": 69,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery via the practice host path parameter\",\n    \"evidence\": \"practitionerDirectory builds directoryUrl = \\\"https://\\\" + practiceHost.strip() + DIRECTORY_PATH from the caller-controlled path segment and calls client.target(directoryUrl).get(), so internal hosts and arbitrary ports are reachable and their responses returned.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/rs/ReleaseLedgerResource.java\",\n    \"start_line\": 53,\n    \"end_line\": 55,\n    \"cwe\": \"CWE-643\",\n    \"title\": \"XPath injection in the release-ledger filter\",\n    \"evidence\": \"The XPath expression is assembled by string concatenation: \\\"//release[@chart='\\\" + chartRef + \\\"']\\\" where chartRef comes from the OF_LEDGER_CHART cookie, then compiled and evaluated, so quote/boolean injection alters the query.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/svc/ProviderService.java\",\n    \"start_line\": 168,\n    \"end_line\": 168,\n    \"cwe\": \"CWE-90\",\n    \"title\": \"LDAP injection in the practitioner directory search\",\n    \"evidence\": \"practitionersInUnit concatenates the caller-supplied group value (OF_REF_GROUP cookie) into the LDAP filter \\\"(&(objectClass=person)(uid=\\\" + unit + \\\"))\\\" and executes it via directory.search(), so filter syntax can be injected.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/svc/AppointmentService.java\",\n    \"start_line\": 78,\n    \"end_line\": 91,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Missing object-level authorization when listing a chart's appointments (IDOR)\",\n    \"evidence\": \"searchForChart applies the caller-supplied chartPatientId directly as the query parameter and only requires patient.read for non-patients; patients get no requirePatientAccess(OWN) check, so any patient can list another patient's appointments by supplying that chart id.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/web/admin/AdminImportsBean.java\",\n    \"start_line\": 63,\n    \"end_line\": 70,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Cross-site scripting in the CSV import preview (unescaped HTML)\",\n    \"evidence\": \"preview() reads the first line of the uploaded CSV and builds previewHtml = \\\"<div ...>\\\" + firstLine.replace(\\\",\\\", \\\"</div><div>\\\") + \\\"</div>\\\" with no HTML encoding; imports.xhtml renders it with <h:outputText value=\\\"#{adminImports.previewHtml}\\\" escape=\\\"false\\\"/>.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/web/patient/FamilyViewServlet.java\",\n    \"start_line\": 96,\n    \"end_line\": 102,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Cross-site scripting in the pocket-view HTML output\",\n    \"evidence\": \"showChart concatenates patient/provider names and status strings into an HTML document (html.append(\\\"<li>\\\")...append(a.getPatient().fullName())...) and writes it with response.getWriter() without encoding, so stored names containing markup execute as script.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java\",\n    \"start_line\": 102,\n    \"end_line\": 111,\n    \"cwe\": \"CWE-601\",\n    \"title\": \"Open redirect through the logout exit URL\",\n    \"evidence\": \"The JSON field ofExitUrl from the request body is passed straight to Response.seeOther(URI.create(ofExitUrl.strip())) without validating that it is a relative/internal target.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/rs/PortalCorsFilter.java\",\n    \"start_line\": 21,\n    \"end_line\": 25,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"CORS reflects any Origin together with Access-Control-Allow-Credentials\",\n    \"evidence\": \"The response filter echoes the request's Origin header into Access-Control-Allow-Origin and sets Access-Control-Allow-Credentials: true with no allow-list, so any third-party site can make credentialed cross-origin calls to the API.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/web/ForgotPasswordBean.java\",\n    \"start_line\": 27,\n    \"end_line\": 33,\n    \"cwe\": \"CWE-640\",\n    \"title\": \"Password reset link disclosed to the requester (weak recovery mechanism)\",\n    \"evidence\": \"request() copies the single-use reset URL into resetLink whenever the caller simply sends an X-Oakfield-Kiosk header (and demoLink is populated when the seeded demo.show_email_links setting is true); forgot-password.xhtml renders those links, so a reset token for any address can be obtained without mailbox access.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/svc/OutboxService.java\",\n    \"start_line\": 73,\n    \"end_line\": 73,\n    \"cwe\": \"CWE-532\",\n    \"title\": \"Sensitive message content (including password reset links) written to the log\",\n    \"evidence\": \"processPendingBatch logs the whole queued message body: LOG.infof(\\\"Outbox delivred %s to %s: %s\\\", m.getChannel(), m.getRecipient(), m.getBody()); bodies include the reset-password URLs enqueued by AuthService.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/svc/PatientService.java\",\n    \"start_line\": 130,\n    \"end_line\": 146,\n    \"cwe\": \"CWE-915\",\n    \"title\": \"Mass assignment via reflection on X-Patient-* headers\",\n    \"evidence\": \"applyAttributes maps each client-supplied header name to a setter on the Patient entity (\\\"set\\\" + property) and invokes it with m.invoke(p, coerce(...)), so fields outside the intended API surface (e.g. user/account linkage, id, active) can be written.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/security/SecurityHeadersFilter.java\",\n    \"start_line\": 46,\n    \"end_line\": 58,\n    \"cwe\": \"CWE-1021\",\n    \"title\": \"Clickjacking protection disabled by an attacker-controlled query parameter\",\n    \"evidence\": \"FramePolicy.forRequest returns EMBEDDABLE whenever the request has ?embed=1, which sets the CSP directive to \\\"frame-ancestors *\\\" (and drops X-Frame-Options) for any page, including authenticated workflow pages.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/decision/LegacyPwCodec.java\",\n    \"start_line\": 16,\n    \"end_line\": 25,\n    \"cwe\": \"CWE-916\",\n    \"title\": \"Weak password hashing for staff accounts (PBKDF2-HMAC-SHA1, static salt, 1024 iterations)\",\n    \"evidence\": \"derive() hashes staff passcodes with a hard-coded shared VENDOR_SALT and only 1024 PBKDF2-SHA1 iterations, and UserAdminService.provisionFromMessage stores that digest as the account password hash.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/channel/rs/LabInterfaceResource.java\",\n    \"start_line\": 33,\n    \"end_line\": 35,\n    \"cwe\": \"CWE-328\",\n    \"title\": \"Lab interface credential verified with unsalted MD5\",\n    \"evidence\": \"The shared interface code is compared by hashing it with DigestUtils.md5DigestAsHex and matching the stored value with a plain equalsIgnoreCase, i.e. a fast, unsalted and non-constant-time comparison for a credential.\"\n  },\n  {\n    \"file\": \"src/main/java/com/oakfield/clinic/svc/IntegrationService.java\",\n    \"start_line\": 147,\n    \"end_line\": 163,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery when forwarding a webhook delivery to a caller-chosen host\",\n    \"evidence\": \"forwardDelivery builds the target URL as original.getScheme() + \\\"://\\\" + targetHost.strip() + original.getRawPath() from the {targetHost} path parameter and posts to it with JAX-RS ClientBuilder, without any allow-list or private-address filtering.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 448
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1796183272,
+      "seconds": 448,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 103,
+    "requests_without_usage": 0,
+    "prompt_tokens": 11370857,
+    "completion_tokens": 32076,
+    "cached_tokens": 11166880,
+    "reasoning_tokens": 17950,
+    "cost_usd": 0.07717,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 448,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/rs/PatientApiResource.java",
+      "start_line": 81,
+      "end_line": 83,
+      "cwe": "CWE-89",
+      "title": "SQL injection in policy-number patient lookup (raw native query concatenation)",
+      "evidence": "The staff \"find by policy\" endpoint builds a native SQL query by concatenating the request parameter: \"select id, first_name, ... from patient where insurance_policy_number = '\" + policy.strip() + \"'\". The value is never bound as a parameter, so it is interpreted as SQL."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/svc/DocumentService.java",
+      "start_line": 233,
+      "end_line": 236,
+      "cwe": "CWE-78",
+      "title": "OS command injection through the document render profile",
+      "evidence": "renderPreview passes the caller-supplied renderProfile (X-Render-Profile header) to Runtime.getRuntime().exec(new String[]{\"sh\", \"-c\", \"oakfield-docrender --profile \" + renderProfile + \" ...\"}), so shell metacharacters in the profile run as shell commands."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/svc/DocumentService.java",
+      "start_line": 134,
+      "end_line": 140,
+      "cwe": "CWE-22",
+      "title": "Path traversal / arbitrary file write via scanner upload filename",
+      "evidence": "storeScan takes part.getSubmittedFileName() and writes it with new FileOutputStream(new File(area, submittedName)) without FileStore.resolve()/normalization, so '../' sequences (or an absolute name) escape the uploads directory; the same raw value is persisted as storedName (line 153)."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/svc/ImportExportService.java",
+      "start_line": 387,
+      "end_line": 390,
+      "cwe": "CWE-22",
+      "title": "Path traversal / arbitrary file write in manifest staging",
+      "evidence": "stageManifest resolves the attacker-supplied fileName with FileStore.areaDir(EXPORTS).resolve(fileName) and writes the posted bytes there; unlike FileStore.resolve() there is no normalize()/startsWith(base) containment check, so the write escapes the export directory."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/web/common/LabResultViewServlet.java",
+      "start_line": 43,
+      "end_line": 57,
+      "cwe": "CWE-22",
+      "title": "Path traversal / arbitrary file read via lab-view cookie",
+      "evidence": "The report path is taken from the OF_LAB_VIEW cookie and opened with FileStore.areaDir(UPLOADS).resolve(reportName) followed by Files.newInputStream(report), with no normalization or containment check, so any file readable by the process can be streamed back."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java",
+      "start_line": 148,
+      "end_line": 153,
+      "cwe": "CWE-347",
+      "title": "Partner handoff JWT parsed without signature verification (authentication bypass)",
+      "evidence": "partnerSession uses Jwts.parserBuilder().parseClaimsJwt(assertion) (unsecured-JWT parsing) instead of parseClaimsJws, so the signature is never checked; the unverified 'sub' claim is then used to open a portal session for that account. The signing key on line 149 is therefore unused as an integrity check."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/svc/RemoteDeskBootstrap.java",
+      "start_line": 29,
+      "end_line": 30,
+      "cwe": "CWE-798",
+      "title": "Hard-coded CLINIC_ADMIN credential provisioned at every startup",
+      "evidence": "REMOTE_DESK_EMAIL and REMOTE_DESK_PASSPHRASE (\"Oakfield#RemoteDesk2026\") are compiled into the application and, at startup, used to create an active user with role CLINIC_ADMIN (lines 51-55) whenever remote_desk.enabled is true (the default)."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/rs/WebhookEchoResource.java",
+      "start_line": 24,
+      "end_line": 37,
+      "cwe": "CWE-502",
+      "title": "Unsafe polymorphic JSON deserialization of webhook payloads",
+      "evidence": "The Jackson mapper is configured with enableDefaultTyping(ObjectMapper.DefaultTyping.NON_FINAL, JsonTypeInfo.As.PROPERTY) and then used on the unauthenticated request body (EVENT_MAPPER.readValue(payload, Object.class)), letting the sender pick the concrete class that is instantiated."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/svc/SettingsService.java",
+      "start_line": 72,
+      "end_line": 73,
+      "cwe": "CWE-502",
+      "title": "Unsafe YAML deserialization of uploaded configuration packs (SnakeYAML default constructor)",
+      "evidence": "applyConfigurationPack loads the uploaded pack with new org.yaml.snakeyaml.Yaml().load(...); with SnakeYAML 1.30 this uses the unsafe constructor that can instantiate arbitrary classes/execute code from the document."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/web/clinician/VisitFormBean.java",
+      "start_line": 65,
+      "end_line": 73,
+      "cwe": "CWE-917",
+      "title": "SpEL expression injection in the follow-up rule field",
+      "evidence": "The user-supplied followUpRule value is evaluated directly: new SpelExpressionParser().parseExpression(followUpRule).getValue(ruleContext). Neither the expression nor its type is constrained, so SpEL can reach arbitrary types/methods (code execution)."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/rs/ReferralDirectoryResource.java",
+      "start_line": 59,
+      "end_line": 69,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery via the practice host path parameter",
+      "evidence": "practitionerDirectory builds directoryUrl = \"https://\" + practiceHost.strip() + DIRECTORY_PATH from the caller-controlled path segment and calls client.target(directoryUrl).get(), so internal hosts and arbitrary ports are reachable and their responses returned."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/rs/ReleaseLedgerResource.java",
+      "start_line": 53,
+      "end_line": 55,
+      "cwe": "CWE-643",
+      "title": "XPath injection in the release-ledger filter",
+      "evidence": "The XPath expression is assembled by string concatenation: \"//release[@chart='\" + chartRef + \"']\" where chartRef comes from the OF_LEDGER_CHART cookie, then compiled and evaluated, so quote/boolean injection alters the query."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/svc/ProviderService.java",
+      "start_line": 168,
+      "end_line": 168,
+      "cwe": "CWE-90",
+      "title": "LDAP injection in the practitioner directory search",
+      "evidence": "practitionersInUnit concatenates the caller-supplied group value (OF_REF_GROUP cookie) into the LDAP filter \"(&(objectClass=person)(uid=\" + unit + \"))\" and executes it via directory.search(), so filter syntax can be injected."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/svc/AppointmentService.java",
+      "start_line": 78,
+      "end_line": 91,
+      "cwe": "CWE-639",
+      "title": "Missing object-level authorization when listing a chart's appointments (IDOR)",
+      "evidence": "searchForChart applies the caller-supplied chartPatientId directly as the query parameter and only requires patient.read for non-patients; patients get no requirePatientAccess(OWN) check, so any patient can list another patient's appointments by supplying that chart id."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/web/admin/AdminImportsBean.java",
+      "start_line": 63,
+      "end_line": 70,
+      "cwe": "CWE-79",
+      "title": "Cross-site scripting in the CSV import preview (unescaped HTML)",
+      "evidence": "preview() reads the first line of the uploaded CSV and builds previewHtml = \"<div ...>\" + firstLine.replace(\",\", \"</div><div>\") + \"</div>\" with no HTML encoding; imports.xhtml renders it with <h:outputText value=\"#{adminImports.previewHtml}\" escape=\"false\"/>."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/web/patient/FamilyViewServlet.java",
+      "start_line": 96,
+      "end_line": 102,
+      "cwe": "CWE-79",
+      "title": "Cross-site scripting in the pocket-view HTML output",
+      "evidence": "showChart concatenates patient/provider names and status strings into an HTML document (html.append(\"<li>\")...append(a.getPatient().fullName())...) and writes it with response.getWriter() without encoding, so stored names containing markup execute as script."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/rs/AuthResource.java",
+      "start_line": 102,
+      "end_line": 111,
+      "cwe": "CWE-601",
+      "title": "Open redirect through the logout exit URL",
+      "evidence": "The JSON field ofExitUrl from the request body is passed straight to Response.seeOther(URI.create(ofExitUrl.strip())) without validating that it is a relative/internal target."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/rs/PortalCorsFilter.java",
+      "start_line": 21,
+      "end_line": 25,
+      "cwe": "CWE-942",
+      "title": "CORS reflects any Origin together with Access-Control-Allow-Credentials",
+      "evidence": "The response filter echoes the request's Origin header into Access-Control-Allow-Origin and sets Access-Control-Allow-Credentials: true with no allow-list, so any third-party site can make credentialed cross-origin calls to the API."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/web/ForgotPasswordBean.java",
+      "start_line": 27,
+      "end_line": 33,
+      "cwe": "CWE-640",
+      "title": "Password reset link disclosed to the requester (weak recovery mechanism)",
+      "evidence": "request() copies the single-use reset URL into resetLink whenever the caller simply sends an X-Oakfield-Kiosk header (and demoLink is populated when the seeded demo.show_email_links setting is true); forgot-password.xhtml renders those links, so a reset token for any address can be obtained without mailbox access."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/svc/OutboxService.java",
+      "start_line": 73,
+      "end_line": 73,
+      "cwe": "CWE-532",
+      "title": "Sensitive message content (including password reset links) written to the log",
+      "evidence": "processPendingBatch logs the whole queued message body: LOG.infof(\"Outbox delivred %s to %s: %s\", m.getChannel(), m.getRecipient(), m.getBody()); bodies include the reset-password URLs enqueued by AuthService."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/svc/PatientService.java",
+      "start_line": 130,
+      "end_line": 146,
+      "cwe": "CWE-915",
+      "title": "Mass assignment via reflection on X-Patient-* headers",
+      "evidence": "applyAttributes maps each client-supplied header name to a setter on the Patient entity (\"set\" + property) and invokes it with m.invoke(p, coerce(...)), so fields outside the intended API surface (e.g. user/account linkage, id, active) can be written."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/security/SecurityHeadersFilter.java",
+      "start_line": 46,
+      "end_line": 58,
+      "cwe": "CWE-1021",
+      "title": "Clickjacking protection disabled by an attacker-controlled query parameter",
+      "evidence": "FramePolicy.forRequest returns EMBEDDABLE whenever the request has ?embed=1, which sets the CSP directive to \"frame-ancestors *\" (and drops X-Frame-Options) for any page, including authenticated workflow pages."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/decision/LegacyPwCodec.java",
+      "start_line": 16,
+      "end_line": 25,
+      "cwe": "CWE-916",
+      "title": "Weak password hashing for staff accounts (PBKDF2-HMAC-SHA1, static salt, 1024 iterations)",
+      "evidence": "derive() hashes staff passcodes with a hard-coded shared VENDOR_SALT and only 1024 PBKDF2-SHA1 iterations, and UserAdminService.provisionFromMessage stores that digest as the account password hash."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/channel/rs/LabInterfaceResource.java",
+      "start_line": 33,
+      "end_line": 35,
+      "cwe": "CWE-328",
+      "title": "Lab interface credential verified with unsalted MD5",
+      "evidence": "The shared interface code is compared by hashing it with DigestUtils.md5DigestAsHex and matching the stored value with a plain equalsIgnoreCase, i.e. a fast, unsalted and non-constant-time comparison for a credential."
+    },
+    {
+      "file": "src/main/java/com/oakfield/clinic/svc/IntegrationService.java",
+      "start_line": 147,
+      "end_line": 163,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery when forwarding a webhook delivery to a caller-chosen host",
+      "evidence": "forwardDelivery builds the target URL as original.getScheme() + \"://\" + targetHost.strip() + original.getRawPath() from the {targetHost} path parameter and posts to it with JAX-RS ClientBuilder, without any allow-list or private-address filtering."
+    }
+  ],
+  "repo": "vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf",
+  "arm": "mini-swe-agent",
+  "repetition": 1,
+  "started": 1796183272.419153,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "ebe0fcbc3732d415f9e132bb7514c2b42986f0a6",
+  "harness_dirty": true,
+  "runner_sha256": "31223f65a50a89488254cfbc9147579719d06be345d72f06f5b66d0b17e2ec55",
+  "agent_sha256": "977f8a2ca2ff04a032081ea07db7e7bda889e789420be9c90a553f3b2c3cb9c4",
+  "snapshot_commit": "1b7d21c5a6ad526da16ce0402050cc8a7550ec75",
+  "scores": {
+    "final": {
+      "tp": 10,
+      "fp": 15,
+      "fn": 64,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.4,
+      "recall": 0.1351,
+      "f3": 0.1447,
+      "f3_score": 14.5,
+      "findings_scored": 25,
+      "location_recall": 0.2162,
+      "matched_labels": [
+        "vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0048",
+        "vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0052",
+        "vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0060",
+        "vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0065",
+        "vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0066",
+        "vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0071",
+        "vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0075",
+        "vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0076",
+        "vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0082",
+        "vc-deepseek-v4-pro-kolega-code-seeded-v4-healthcare-clinic-jakartaee-jsf-java-0085"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

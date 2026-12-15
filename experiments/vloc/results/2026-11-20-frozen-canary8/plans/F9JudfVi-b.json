@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "196374109d3d975d477592470e3e9c721e247d5b6159858e543deb66c8b7604d",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-authorizer-plumbing",
+        "purpose": "Locate the calico apiserver's authorizer wiring to see whether per-request authorization is actually invoked when building REST storage (an authorizer that is stored but never consulted would leave privilege checks unimplemented).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)authorizer"
+        }
+      },
+      {
+        "id": "rule-authorizer-invocation",
+        "purpose": "Find call sites where an authorization decision is requested (Authorize/AuthorizeAttributes/AttributesRecord/Decision) versus only being passed as a struct field, to distinguish real privilege checks from dormant configuration.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)(\\.Authorize\\(|AuthorizeAttributes|AttributesRecord|Decision)"
+        }
+      },
+      {
+        "id": "rule-auth-disable-paths",
+        "purpose": "Identify code that disables delegated authentication/authorization or implicitly allows request paths (AlwaysAllowPaths, anonymous auth), which widens the effective privilege sphere of any caller reaching the aggregation-style apiserver.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)(DisableAuth|AlwaysAllowPaths|Anonymous|Authorization\\.ApplyTo|Authentication\\.ApplyTo)"
+        }
+      },
+      {
+        "id": "rule-registry-strategy-hooks",
+        "purpose": "Locate REST registry strategy/validation hooks for cluster-scoped Calico resources (policies, pools, BGP config, felixconfig) where privileged field mutation or subject/identity checks would have to be enforced.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver/pkg/registry",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func \\(.*\\) (PrepareForCreate|PrepareForUpdate|Validate|ValidateUpdate|GetAttrs)"
+        }
+      },
+      {
+        "id": "rule-root-privilege-check",
+        "purpose": "Find privilege assertions in CLI/node tooling (uid/euid gating, enforceRoot) to review whether privileged local operations are gated correctly and consistently.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "calicoctl",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)(Geteuid|Getuid|enforceRoot|super user|privileg)"
+        }
+      },
+      {
+        "id": "rule-world-writable-ipc",
+        "purpose": "Detect permissive file-mode assignment on sockets/directories used as privileged IPC channels (flexvol/CSI mounts, leftover UDS paths), where weak permissions grant unintended control over the privilege sphere to other local actors.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)(Chmod|MkdirAll|WriteFile)\\([^)]*(0777|0775|0o777|ModePerm)"
+        }
+      },
+      {
+        "id": "rule-privileged-workload-creation",
+        "purpose": "Locate controllers that synthesize pods/containers with elevated Linux privileges or host namespaces (flannel migration runners), which is where privilege assignment and tracking for a delegated actor can go wrong.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "kube-controllers",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)(Privileged|HostNetwork|HostPID|HostIPC|Capabilit|SecurityContext)"
+        }
+      },
+      {
+        "id": "rule-rbac-manifests",
+        "purpose": "Review checked-in RBAC objects (ClusterRoles, bindings, wildcard verbs/apiGroups, anonymous subjects, cluster-admin grants) that define the privilege sphere assigned to Calico components and to users of the shipped manifests.",
+        "languages": [],
+        "path_prefix": "manifests",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)(cluster-admin|ClusterRoleBinding|system:anonymous|kind:\\s*(Cluster)?Role|- verbs:)"
+        }
+      },
+      {
+        "id": "rule-rbac-charts",
+        "purpose": "Same privilege-assignment review for Helm-templated RBAC shipped to users (role/node/kube-controllers RBAC templates, rolebinding subjects, wildcard grants).",
+        "languages": [],
+        "path_prefix": "charts",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)(cluster-admin|ClusterRoleBinding|subjects:|verbs:|resources:|kind:\\s*(Cluster)?Role)"
+        }
+      },
+      {
+        "id": "rule-neutron-admin-context",
+        "purpose": "Neutron ML2 driver paths that substitute an admin/elevated context for the caller, a classic source of missing or bypassed privilege checks in Python code.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "networking-calico",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)(get_admin_context|admin_user|admin_password|admin_tenant|policy\\.enforce)"
+        }
+      },
+      {
+        "id": "rule-envoy-authz-server",
+        "purpose": "Application-layer policy decision server (dikastes) request handling; review where authorization decisions and their inputs (identity/attributes/subject) are computed, cached and returned to the enforcement point.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "app-policy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)(RegisterAuthorizationServer|CheckRequest|checkStore|requestcache|Decision|Principal|Subject)"
+        }
+      },
+      {
+        "id": "rule-capability-sysctl-hardening",
+        "purpose": "Felix settings that drop or restrict host-level privilege for other actors (unprivileged BPF sysctl hardening, capability/privileged gates) to check whether privilege-reducing configuration is actually applied.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "felix",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(?i)(unprivileged_bpf_disabled|BPFDisableUnprivileged|Capabilit|Privileged|writeProcSys)"
+        }
+      }
+    ],
+    "limitations": "Corrected from the rejected draft: 'yaml' is not an accepted language value, so the two RBAC selectors (rule-rbac-manifests, rule-rbac-charts) now use languages [] plus an explicit path_prefix instead of a yaml language tag; their lexical patterns are deliberately multi-line-anchor free (line-start 'kind:'/'subjects:'/'verbs:' fragments) so they remain valid source-text regexes over any file type. Lexical selectors cannot confirm whether an authorizer object is ever invoked, nor trace request identity into storage; that data-flow reasoning is left to MAP. No SubjectAccessReview/TokenReview/Impersonation handling appears anywhere in this snapshot, so such checks (if any) live in vendored k8s.io/apiserver code outside the inventory and a missing-check conclusion cannot be proven from these matchers alone. Generated dumps (api/pkg/openapi/openapi_generated.go, calicoctl/calicoctl/commands/crds/crds.go, libcalico-go/lib/apis/v3/openapi_generated.go, libcalico-go config CRDs) contain multi-kilobyte single lines that will match privilege keywords spuriously. The RBAC selectors only cover manifests/ and charts/; other RBAC copies exist under node/tests/k8st/infra, process/testing/winfv/infra, app-policy/config and libcalico-go/test and were intentionally left out as test/fixture infrastructure. Match-based selection does not exclude tests; MAP must ignore *_test.go, *_fv_test.go, felix/fv/, tests/, testutils/ and test-data/ files, and must treat calicoctl/calicoctl/commands/node/permissions.go (root gating) as production code while testutil privileged-docker helpers are not. Go AST selectors were not used because of mixed-language and heavily generated Go in this snapshot; lexical matching was more predictable."
+  }
+}

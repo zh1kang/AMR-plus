@@ -1,0 +1,701 @@
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0012
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/controller/account/BroadleafManageCustomerAddressesController.java:67-99 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      63          model.addAttribute("customerAddressForm", form);
+      64          return getCustomerAddressesView();
+      65      }
+      66  
+  >   67      public String addCustomerAddress(
+  >   68              HttpServletRequest request,
+  >   69              Model model,
+  >   70              CustomerAddressForm form,
+  >   71              BindingResult result,
+  >   72              RedirectAttributes redirectAttributes
+  >   73      ) throws ServiceException {
+  >   74          addressService.populateAddressISOCountrySub(form.getAddress());
+  >   75          customerAddressValidator.validate(form, result);
+  >   76          if (result.hasErrors()) {
+  >   77              return getCustomerAddressesView();
+  >   78          }
+  >   79  
+  >   80          removeUnusedPhones(form);
+  >   81  
+  >   82          Address address = addressService.saveAddress(form.getAddress());
+  >   83          CustomerAddress customerAddress = customerAddressService.create();
+  >   84          customerAddress.setAddress(address);
+  >   85          customerAddress.setAddressName(form.getAddressName());
+  >   86          customerAddress.setCustomer(CustomerState.getCustomer());
+  >   87          customerAddress = customerAddressService.saveCustomerAddress(customerAddress);
+  >   88  
+  >   89          form.setCustomerAddressId(customerAddress.getId());
+  >   90  
+  >   91          if (!isAjaxRequest(request)) {
+  >   92              List<CustomerAddress> addresses = customerAddressService.readActiveCustomerAddressesByCustomerId(
+  >   93                      CustomerState.getCustomer().getId()
+  >   94              );
+  >   95              model.addAttribute("addresses", addresses);
+  >   96          }
+  >   97          redirectAttributes.addFlashAttribute("successMessage", getAddressAddedMessage());
+  >   98          return getCustomerAddressesRedirect();
+  >   99      }
+     100  
+     101      public String updateCustomerAddress(
+     102              HttpServletRequest request,
+     103              Model model,
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0194 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[60, 109]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0196 (map, NOT assigned) status=complete/accepted turns=18 wrap_up=False read [[57, 109]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0198 (map, NOT assigned) status=complete/accepted turns=45 wrap_up=False read [[57, 109]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0141'] core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/controller/account/BroadleafManageCustomerPaymentsController.java:[112, 128] CWE-639 Saved-payment set-default/delete endpoints act on a caller-supplied payment id without verifying it belongs to the active customer
+      root cause: makeDefaultCustomerPayment and removeCustomerPayment pass the request-supplied customerPaymentId directly to customerPaymentService.setAsDefaultPayment / deleteCustomerPaymentById. Neither method resolves the payment through the authenticated CustomerState ...
+evidence fingerprint: 78ca188e0cb15826
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0013
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: admin/broadleaf-contentmanagement-module/src/main/java/org/broadleafcommerce/cms/admin/web/controller/AdminAssetUploadController.java:106-140 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     102          model.addAttribute("sectionKey", sectionKey);
+     103          return MODAL_CONTAINER_VIEW;
+     104      }
+     105  
+  >  106      @RequestMapping(value = "/{id}/uploadAsset", method = RequestMethod.POST, produces = MediaType.APPLICATION_JSON_VALUE)
+  >  107      public ResponseEntity<Map<String, Object>> upload(HttpServletRequest request,
+  >  108                                                        @RequestParam("file") MultipartFile file,
+  >  109                                                        @PathVariable(value = "sectionKey") String sectionKey, @PathVariable(value = "id") String id) throws IOException {
+  >  110          Map<String, Object> responseMap = new HashMap<String, Object>();
+  >  111  
+  >  112          Map<String, String> properties = new HashMap<String, String>();
+  >  113          properties.put("entityType", sectionKey);
+  >  114          properties.put("entityId", id);
+  >  115  
+  >  116          StaticAsset staticAsset = staticAssetService.createStaticAssetFromFile(file, properties);
+  >  117          staticAssetStorageService.createStaticAssetStorageFromFile(file, staticAsset);
+  >  118  
+  >  119          String staticAssetUrlPrefix = staticAssetService.getStaticAssetUrlPrefix();
+  >  120          if (staticAssetUrlPrefix != null && !staticAssetUrlPrefix.startsWith("/")) {
+  >  121              staticAssetUrlPrefix = "/" + staticAssetUrlPrefix;
+  >  122          }
+  >  123  
+  >  124          String assetUrl = staticAssetUrlPrefix + staticAsset.getFullUrl();
+  >  125  
+  >  126          responseMap.put("adminDisplayAssetUrl", request.getContextPath() + assetUrl);
+  >  127          responseMap.put("assetUrl", assetUrl);
+  >  128          responseMap.put("altText", staticAsset.getAltText());
+  >  129  
+  >  130          if (staticAsset instanceof ImageStaticAssetImpl) {
+  >  131              responseMap.put("image", Boolean.TRUE);
+  >  132              responseMap.put("assetThumbnail", assetUrl + "?smallAdminThumbnail");
+  >  133              responseMap.put("assetLarge", assetUrl + "?largeAdminThumbnail");
+  >  134          } else {
+  >  135              responseMap.put("image", Boolean.FALSE);
+  >  136          }
+  >  137  
+  >  138          HttpHeaders responseHeaders = new HttpHeaders();
+  >  139          return new ResponseEntity<Map<String, Object>>(responseMap, responseHeaders, HttpStatus.OK);
+  >  140      }
+     141  
+     142      /**
+     143       * Used by the Asset list view to upload an asset and then immediately show the
+     144       * edit form for that record.
+plan: file_status=selected signals_in_file=13 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0007', 'shard-0008'] shards_near=['shard-0008']
+  selector rule-15: File-upload and static-asset write paths where client-supplied names/content flow into storage (upload controllers, static asset storage services).
+  selector rule-6: Find request-derived URI/path segments used to resolve assets or resources (removeAssetPrefix, requestURI slicing, RequestDispatcher forward) for traversal a...
+  shard shard-0008: status=complete outcome=accepted turns=31 wrap_up=False unresolved=[]
+reads within 10 lines: 19 worker(s); label lines fully returned to one worker: True
+  shard-0007 (map, assigned) status=complete/accepted turns=30 wrap_up=False read [[96, 150]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0008 (map, assigned) status=complete/accepted turns=31 wrap_up=False read [[96, 150]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[96, 150]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0010 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[96, 150]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0011(not assigned), shard-0012(not assigned), shard-0013(not assigned), shard-0014(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0014
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: admin/broadleaf-contentmanagement-module/src/main/java/org/broadleafcommerce/cms/admin/web/controller/AdminAssetUploadController.java:152-167 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     148       * @param sectionKey
+     149       * @return
+     150       * @throws IOException
+     151       */
+  >  152      @RequestMapping(value = "/uploadAsset", method = RequestMethod.POST)
+  >  153      public String upload(HttpServletRequest request, HttpServletResponse response, Model model,
+  >  154                           @PathVariable Map<String, String> pathVars,
+  >  155                           @RequestParam("file") MultipartFile file,
+  >  156                           @RequestParam MultiValueMap<String, String> requestParams) throws Exception {
+  >  157  
+  >  158          StaticAsset staticAsset = staticAssetService.createStaticAssetFromFile(file, null);
+  >  159          staticAssetStorageService.createStaticAssetStorageFromFile(file, staticAsset);
+  >  160  
+  >  161          String staticAssetUrlPrefix = staticAssetService.getStaticAssetUrlPrefix();
+  >  162          if (staticAssetUrlPrefix != null && !staticAssetUrlPrefix.startsWith("/")) {
+  >  163              staticAssetUrlPrefix = "/" + staticAssetUrlPrefix;
+  >  164          }
+  >  165  
+  >  166          return "redirect:/assets/" + staticAsset.getId();
+  >  167      }
+     168  
+     169      @RequestMapping(value = "/{addlSectionKey}/{id}/chooseAsset", method = RequestMethod.GET)
+     170      public String chooseMediaForMapKey(HttpServletRequest request, HttpServletResponse response, Model model,
+     171                                         @PathVariable(value = "sectionKey") String sectionKey,
+plan: file_status=selected signals_in_file=13 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0007', 'shard-0008'] shards_near=['shard-0008']
+  selector rule-15: File-upload and static-asset write paths where client-supplied names/content flow into storage (upload controllers, static asset storage services).
+  selector rule-9: Redirect sinks (Spring view redirects, sendRedirect, Location headers) where a request parameter such as successUrl/redirectUrl can control the destination.
+  shard shard-0008: status=complete outcome=accepted turns=31 wrap_up=False unresolved=[]
+reads within 10 lines: 19 worker(s); label lines fully returned to one worker: True
+  shard-0007 (map, assigned) status=complete/accepted turns=30 wrap_up=False read [[142, 177]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0008 (map, assigned) status=complete/accepted turns=31 wrap_up=False read [[142, 177]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[142, 177]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0010 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[142, 177]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0011(not assigned), shard-0012(not assigned), shard-0013(not assigned), shard-0014(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0015
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: admin/broadleaf-admin-module/src/main/java/org/broadleafcommerce/admin/web/controller/action/AdminCatalogActionsController.java:58-75 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      54      /**
+      55       * Invokes a separate service to generate a list of Skus for a particular {@link Product} and that {@link Product}'s
+      56       * Product Options
+      57       */
+  >   58      @RequestMapping(value = "product/{productId}/{skusFieldName}/generate-skus",
+  >   59              method = RequestMethod.GET,
+  >   60              produces = "application/json")
+  >   61      public @ResponseBody Map<String, Object> generateSkus(
+  >   62              HttpServletRequest request,
+  >   63              HttpServletResponse response,
+  >   64              Model model,
+  >   65              @PathVariable(value = "productId") Long productId,
+  >   66              @PathVariable(value = "skusFieldName") String skusFieldName
+  >   67      ) {
+  >   68          Map<String, Object> responseBody = adminCatalogService.generateSkus(productId);
+  >   69  
+  >   70          String url = request.getRequestURL().toString();
+  >   71          url = url.substring(0, url.indexOf("/generate-skus"));
+  >   72  
+  >   73          responseBody.put("listGridUrl", url);
+  >   74          return responseBody;
+  >   75      }
+      76  
+      77  }
+plan: file_status=selected signals_in_file=1 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0002'] shards_near=['shard-0002']
+  selector rule-6: Find request-derived URI/path segments used to resolve assets or resources (removeAssetPrefix, requestURI slicing, RequestDispatcher forward) for traversal a...
+  shard shard-0002: status=complete outcome=accepted turns=30 wrap_up=False unresolved=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0002 (map, assigned) status=complete/accepted turns=30 wrap_up=False read [[48, 77]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [58, 75] CWE-352 State-changing SKU regeneration exposed as unauthenticated-CSRF-able GET request
+final findings within 10 lines: 1
+    - ['f-0000'] :58-75 CWE-352 (CWE not accepted) gap=0 from=['shard-0002'] strict=FP
+      title: State-changing SKU regeneration exposed as unauthenticated-CSRF-able GET request
+      root cause: The generateSkus handler is mapped with RequestMethod.GET and immediately invokes adminCatalogService.generateSkus(productId), which reconstructs the product's additional SKUs (a destructive write operation) without any token/confirmation guard. The framework CSRF filter (common/.../security/hand...
+Map findings within 10 lines: 1
+    - ['f-0000'] :58-75 CWE-352 (CWE not accepted) gap=0 from=['shard-0002'] strict=FP in_final=True
+      Reduce: f-0000 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: cc9a502701213ea3
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0016
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/inventory/service/InventoryServiceImpl.java:203-236 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     199              decrementSku(skuQuantities, context);
+     200          }
+     201      }
+     202  
+  >  203      protected void decrementSku(Map<Sku, Integer> skuQuantities, Map<String, Object> context) throws InventoryUnavailableException {
+  >  204          for (Entry<Sku, Integer> entry : skuQuantities.entrySet()) {
+  >  205              Sku sku = entry.getKey();
+  >  206              Sku skuForInventory = sku;
+  >  207              if (sku.getProduct().getEnableDefaultSkuInInventory()) {
+  >  208                  skuForInventory = sku.getProduct().getDefaultSku();
+  >  209              }
+  >  210              Integer quantity = entry.getValue();
+  >  211              if (quantity == null || quantity < 1) {
+  >  212                  throw new IllegalArgumentException("Quantity " + quantity + " is not valid. Must be greater than zero and not null.");
+  >  213              }
+  >  214  
+  >  215              if (checkBasicAvailablility(skuForInventory)) {
+  >  216                  if (InventoryType.CHECK_QUANTITY.equals(skuForInventory.getInventoryType())) {
+  >  217                      Integer inventoryAvailable = retrieveQuantityAvailable(skuForInventory, context);
+  >  218                      if (inventoryAvailable == null) {
+  >  219                          return;
+  >  220                      }
+  >  221                      if (inventoryAvailable < quantity) {
+  >  222                          throw new InventoryUnavailableException("There was not enough inventory to fulfill this request.",
+  >  223                                  skuForInventory.getId(), quantity, inventoryAvailable);
+  >  224                      }
+  >  225                      int newInventory = inventoryAvailable - quantity;
+  >  226                      skuForInventory.setQuantityAvailable(newInventory);
+  >  227                      catalogService.saveSku(skuForInventory);
+  >  228                      invalidateSkuInventory(skuForInventory);
+  >  229                  } else {
+  >  230                      LOG.info("Not decrementing inventory as the Sku has been marked as always available");
+  >  231                  }
+  >  232              } else {
+  >  233                  throw new InventoryUnavailableException("The Sku has been marked as unavailable", sku.getId(), quantity, 0);
+  >  234              }
+  >  235          }
+  >  236      }
+     237  
+     238      @Override
+     239      @Transactional(TransactionUtils.DEFAULT_TRANSACTION_MANAGER)
+     240      public void incrementInventory(Sku sku, int quantity, Map<String, Object> context) {
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0019
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/controller/checkout/BroadleafBillingInfoController.java:55-79 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      51       * @param billingForm
+      52       * @return the return path
+      53       * @throws org.broadleafcommerce.common.exception.ServiceException
+      54       */
+  >   55      public String saveBillingAddress(
+  >   56              HttpServletRequest request,
+  >   57              HttpServletResponse response,
+  >   58              Model model,
+  >   59              BillingInfoForm billingForm,
+  >   60              BindingResult result
+  >   61      ) throws PricingException, ServiceException {
+  >   62          Order cart = CartState.getCart();
+  >   63          CustomerPayment customerPayment = null;
+  >   64  
+  >   65          if (billingForm.isUseShippingAddress()) {
+  >   66              copyShippingAddressToBillingAddress(cart, billingForm);
+  >   67          }
+  >   68  
+  >   69          Boolean useCustomerPayment = billingForm.getUseCustomerPayment();
+  >   70          if (useCustomerPayment && billingForm.getCustomerPaymentId() != null) {
+  >   71              customerPayment = customerPaymentService.readCustomerPaymentById(billingForm.getCustomerPaymentId());
+  >   72  
+  >   73              if (customerPayment != null) {
+  >   74                  Address address = customerPayment.getBillingAddress();
+  >   75                  if (address != null) {
+  >   76                      billingForm.setAddress(addressService.copyAddress(address));
+  >   77                  }
+  >   78              }
+  >   79          }
+      80  
+      81          addressService.populateAddressISOCountrySub(billingForm.getAddress());
+      82          billingInfoFormValidator.validate(billingForm, result);
+      83          if (result.hasErrors()) {
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0196 (map, NOT assigned) status=complete/accepted turns=18 wrap_up=False read [[55, 89]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0024
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/inventory/service/InventoryServiceImpl.java:255-280 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     251              incrementSku(skuQuantities, context);
+     252          }
+     253      }
+     254  
+  >  255      protected void incrementSku(Map<Sku, Integer> skuQuantities, Map<String, Object> context) {
+  >  256          for (Entry<Sku, Integer> entry : skuQuantities.entrySet()) {
+  >  257              Sku sku = entry.getKey();
+  >  258  
+  >  259              Sku skuForInventory = sku;
+  >  260              if (sku.getProduct().getEnableDefaultSkuInInventory()) {
+  >  261                  skuForInventory = sku.getProduct().getDefaultSku();
+  >  262              }
+  >  263              Integer quantity = entry.getValue();
+  >  264              if (quantity == null || quantity < 1) {
+  >  265                  throw new IllegalArgumentException("Quantity " + quantity + " is not valid. Must be greater than zero and not null.");
+  >  266              }
+  >  267              if (InventoryType.CHECK_QUANTITY.equals(sku.getInventoryType())) {
+  >  268                  Integer currentInventoryAvailable = retrieveQuantityAvailable(skuForInventory, context);
+  >  269                  if (currentInventoryAvailable == null) {
+  >  270                      throw new IllegalArgumentException("The current inventory for this Sku is null");
+  >  271                  }
+  >  272                  int newInventory = currentInventoryAvailable + quantity;
+  >  273                  skuForInventory.setQuantityAvailable(newInventory);
+  >  274                  catalogService.saveSku(skuForInventory);
+  >  275                  invalidateSkuInventory(skuForInventory);
+  >  276              } else {
+  >  277                  LOG.info("Not incrementing inventory as the Sku has been marked as always available");
+  >  278              }
+  >  279          }
+  >  280      }
+     281  
+     282      @Override
+     283      public void reconcileChangeOrderInventory(
+     284              Map<Sku, Integer> decrementSkuQuantities,
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0025
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/offer/service/workflow/VerifyCustomerMaxOfferUsesActivity.java:64-81 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-broadleafcommerce-java-0026 lines 85-94 CWE-840 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+      60      public ProcessContext<CheckoutSeed> execute(ProcessContext<CheckoutSeed> context) throws Exception {
+      61          Order order = context.getSeedData().getOrder();
+      62          Set<Offer> appliedOffers = offerService.getUniqueOffersFromOrder(order);
+      63  
+  >   64          for (Offer offer : appliedOffers) {
+  >   65              if (offer.isLimitedUsePerCustomer()) {
+  >   66                  CustomerMaxUsesStrategyType strategy = offer.getMaxUsesStrategyType();
+  >   67                  boolean checkUsingCustomer = (strategy == null || strategy.equals(CustomerMaxUsesStrategyType.CUSTOMER));
+  >   68                  Long currentUses;
+  >   69                  if (checkUsingCustomer) {
+  >   70                      currentUses = offerAuditService.countUsesByCustomer(
+  >   71                              order, order.getCustomer().getId(), offer.getId(), offer.getMinimumDaysPerUsage()
+  >   72                      );
+  >   73                  } else {
+  >   74                      currentUses = offerAuditService.countUsesByAccount(
+  >   75                              order, order.getBroadleafAccountId(), offer.getId(), offer.getMinimumDaysPerUsage()
+  >   76                      );
+  >   77                  }
+  >   78  
+  >   79                  if (currentUses >= offer.getMaxUsesPerCustomer()) {
+  >   80                      throw new OfferMaxUseExceededException("The customer has used this offer more than the maximum allowed number of times.");
+  >   81                  }
+      82              }
+      83          }
+      84  
+      85          //TODO: allow lenient checking on offer code usage
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0026
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/offer/service/workflow/VerifyCustomerMaxOfferUsesActivity.java:85-94 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      81                  }
+      82              }
+      83          }
+      84  
+  >   85          //TODO: allow lenient checking on offer code usage
+  >   86          for (OfferCode code : order.getAddedOfferCodes()) {
+  >   87              if (code.isLimitedUse()) {
+  >   88                  Long currentCodeUses = offerAuditService.countOfferCodeUses(order, code.getId());
+  >   89                  if (currentCodeUses >= code.getMaxUses()) {
+  >   90                      throw new OfferMaxUseExceededException(" Offer code " + code.getOfferCode()
+  >   91                              + " has been used more than the maximum allowed number of times. Please remove it and add another code to proceed.");
+  >   92                  }
+  >   93              }
+  >   94          }
+      95  
+      96          return context;
+      97      }
+      98  
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0028
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/offer/service/workflow/RecordOfferUsageActivity.java:83-114 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      79          Order order = context.getSeedData().getOrder();
+      80          Set<Offer> appliedOffers = offerService.getUniqueOffersFromOrder(order);
+      81          Map<Offer, OfferCode> offerToCodeMapping = offerService.getOffersRetrievedFromCodes(order.getAddedOfferCodes(), appliedOffers);
+      82  
+  >   83          List<OfferAudit> audits = saveOfferIds(appliedOffers, offerToCodeMapping, order);
+  >   84  
+  >   85          Map<String, Object> state = new HashMap<>();
+  >   86          state.put(SAVED_AUDITS, audits);
+  >   87  
+  >   88          ActivityStateManagerImpl.getStateManager().registerState(this, context, getRollbackHandler(), state);
+  >   89  
+  >   90          return context;
+  >   91      }
+  >   92  
+  >   93      /**
+  >   94       * Persists each of the offers to the database as {@link OfferAudit}s.
+  >   95       *
+  >   96       * @return the {@link OfferAudit}s that were persisted
+  >   97       */
+  >   98      protected List<OfferAudit> saveOfferIds(Set<Offer> offers, Map<Offer, OfferCode> offerToCodeMapping, Order order) {
+  >   99          List<OfferAudit> audits = new ArrayList<>(offers.size());
+  >  100          for (Offer offer : offers) {
+  >  101              OfferAudit audit = offerAuditService.create();
+  >  102              audit.setCustomerId(order.getCustomer().getId());
+  >  103              audit.setAccountId(order.getBroadleafAccountId());
+  >  104              audit.setOfferId(offer.getId());
+  >  105              audit.setOrderId(order.getId());
+  >  106  
+  >  107              //add the code that was used to obtain the offer to the audit context
+  >  108              OfferCode codeUsedToRetrieveOffer = offerToCodeMapping.get(offer);
+  >  109              if (codeUsedToRetrieveOffer != null) {
+  >  110                  audit.setOfferCodeId(codeUsedToRetrieveOffer.getId());
+  >  111              }
+  >  112  
+  >  113              audit.setRedeemedDate(SystemTime.asDate());
+  >  114              audit = offerAuditService.save(audit);
+     115              audits.add(audit);
+     116          }
+     117  
+     118          return audits;
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0029
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: core/broadleaf-profile/src/main/java/org/broadleafcommerce/profile/core/service/CustomerServiceImpl.java:442-467 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-broadleafcommerce-java-0037 lines 455-456 CWE-532 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: realvuln-broadleafcommerce-java-0046 lines 442-442 CWE-307 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     438      }
+     439  
+     440      @Override
+     441      @Transactional(TransactionUtils.DEFAULT_TRANSACTION_MANAGER)
+  >  442      public GenericResponse resetPasswordUsingToken(String username, String token, String password, String confirmPassword) {
+  >  443          GenericResponse response = new GenericResponse();
+  >  444          Customer customer = null;
+  >  445          if (username != null) {
+  >  446              customer = customerDao.readCustomerByUsername(username);
+  >  447          }
+  >  448          checkCustomer(customer, response);
+  >  449          checkPassword(password, confirmPassword, response);
+  >  450          CustomerForgotPasswordSecurityToken fpst = checkPasswordResetToken(token, customer, response);
+  >  451  
+  >  452          if (!response.getHasErrors()) {
+  >  453              if (!customer.getId().equals(fpst.getCustomerId())) {
+  >  454                  if (LOG.isWarnEnabled()) {
+  >  455                      LOG.warn("Password reset attempt tried with mismatched customer and token " + customer.getId()
+  >  456                              + ", " + StringUtil.sanitize(token));
+  >  457                  }
+  >  458                  response.addErrorCode("invalidToken");
+  >  459              }
+  >  460          }
+  >  461  
+  >  462          if (!response.getHasErrors()) {
+  >  463              customer.setUnencodedPassword(password);
+  >  464              customer.setPasswordChangeRequired(false);
+  >  465              saveCustomer(customer);
+  >  466              invalidateAllTokensForCustomer(customer);
+  >  467          }
+     468  
+     469          return response;
+     470      }
+     471  
+plan: file_status=selected signals_in_file=15 signals_within_10=1 nearest_signal_gap=8 shards=['shard-0212', 'shard-0213'] shards_near=['shard-0213']
+  selector rule-18: Hard-coded credentials or secrets in resource configuration files (property/yaml/xml) that would ship with the application.
+  shard shard-0213: status=complete outcome=accepted turns=35 wrap_up=False unresolved=[]
+reads within 10 lines: 6 worker(s); label lines fully returned to one worker: True
+  shard-0212 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[432, 477]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0213 (map, assigned) status=complete/accepted turns=35 wrap_up=False read [[432, 477]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [299, 302] CWE-917 Customer rule string evaluated by MVEL with no sandbox or expression allowlist
+      * lines [382, 390] CWE-598 Password-reset bearer token placed in a URL query string and forwarded to email/SMS delivery
+  shard-0195 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[432, 477]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0198 (map, NOT assigned) status=complete/accepted turns=45 wrap_up=False read [[432, 477]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 2 more reader(s): shard-0210(not assigned), shard-0211(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0169'] :382-390 CWE-598 (CWE not accepted) gap=60 from=['shard-0213'] strict=FP
+      title: Password-reset bearer token placed in a URL query string and forwarded to email/SMS delivery
+      root cause: The one-time reset token generated in sendForgotPasswordNotification is concatenated directly onto a URL as a query parameter ("&token=" / "?token=") and then handed to a published ForgotPasswordEvent that is rendered into email/SMS notifications, so the credential travels as a GET/query-string v...
+    - ['f-0168'] :299-302 CWE-917 (CWE not accepted) gap=143 from=['shard-0213'] strict=FP
+      title: Customer rule string evaluated by MVEL with no sandbox or expression allowlist
+      root cause: customerPassesCustomerRule takes the free-form customerRule string from CustomerRuleHolder and passes it straight to MvelHelper.evaluateRule, which compiles and executes the text with MVEL and pre-registers the MVEL class and MvelHelper as imports inside the ParserContext. Because the expression ...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0169'] :382-390 CWE-598 (CWE not accepted) gap=60 from=['shard-0213'] strict=FP in_final=True
+      Reduce: f-0169 accepted
+    - ['f-0168'] :299-302 CWE-917 (CWE not accepted) gap=143 from=['shard-0213'] strict=FP in_final=True
+      Reduce: f-0168 accepted
+final findings in other files that name this file: 1
+    - ['f-0139'] core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/controller/account/BroadleafLoginController.java:[348, 357] CWE-640 Password-reset link built from untrusted Host/scheme headers (reset poisoning)
+      root cause: getResetPasswordUrl() assembles the absolute reset-password URL used for forgot-password and forced-password-change e-mails entirely from request-derived values (request.getScheme(), request.getServerName(), request.getServerPort(), request.getContextPath()...
+evidence fingerprint: 2fdc69d6ff8b4f2c
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0005 read [[432, 477]] status=complete/accepted turns=27 wrap_up=False; 2 finding(s); question: Does the site customer change-password flow and its validators require and verify the existing password, enforce the configured password policy, and hash the new value with a strong adaptive encode...
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 2
+    - kept ['f-0175'] :382-390 CWE-598 (CWE not accepted) gap=60 from=['shard-0213'] strict=FP
+    - kept ['f-0174'] :299-302 CWE-917 (CWE not accepted) gap=143 from=['shard-0213'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 2
+    - kept ['f-0175'] :382-390 CWE-598 (CWE not accepted) gap=60 from=['shard-0213'] strict=FP in_final=True
+      Reduce: f-0175 accepted
+    - kept ['f-0174'] :299-302 CWE-917 (CWE not accepted) gap=143 from=['shard-0213'] strict=FP in_final=True
+      Reduce: f-0174 accepted
+  final findings in other files that name this file: 2
+    - ['f-0142'] core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/controller/account/BroadleafLoginController.java:[348, 357] CWE-640 Password-reset link built from untrusted Host/scheme headers (reset poisoning)
+    - ['f-0168'] core/broadleaf-framework/src/main/resources/config/bc/fw/common.properties:[67, 67] CWE-256 Site password encoder defaults to NoOpPasswordEncoder, so changed/stored customer passwords are never hashed
+
+=== amr | mapreduce | realvuln-broadleafcommerce-1 | realvuln-broadleafcommerce-java-0030
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: admin/broadleaf-open-admin-platform/src/main/java/org/broadleafcommerce/openadmin/server/security/service/AdminSecurityServiceImpl.java:400-452 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-broadleafcommerce-java-0032 lines 398-455 CWE-307 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     396      }
+     397  
+     398      @Override
+     399      @Transactional("blTransactionManager")
+  >  400      public GenericResponse resetPasswordUsingToken(
+  >  401              String username,
+  >  402              String token,
+  >  403              String password,
+  >  404              String confirmPassword
+  >  405      ) {
+  >  406          GenericResponse response = new GenericResponse();
+  >  407          AdminUser user = null;
+  >  408          if (username != null) {
+  >  409              user = adminUserDao.readAdminUserByUserName(username);
+  >  410          }
+  >  411          checkUser(user, response);
+  >  412          checkPassword(password, confirmPassword, response);
+  >  413          if (StringUtils.isBlank(token)) {
+  >  414              response.addErrorCode("invalidToken");
+  >  415          }
+  >  416  
+  >  417          ForgotPasswordSecurityToken fpst = null;
+      ...
+  >  435              }
+  >  436          }
+  >  437  
+  >  438          if (!response.getHasErrors()) {
+  >  439              if (!user.getId().equals(fpst.getAdminUserId())) {
+  >  440                  if (LOG.isWarnEnabled()) {
+  >  441                      LOG.warn("Password reset attempt tried with mismatched user and token " + user.getId() + ", "
+  >  442                              + StringUtil.sanitize(token));
+  >  443                  }
+  >  444                  response.addErrorCode("invalidToken");
+  >  445              }
+  >  446          }
+  >  447  
+  >  448          if (!response.getHasErrors()) {
+  >  449              user.setUnencodedPassword(password);
+  >  450              saveAdminUser(user);
+  >  451              invalidateAllTokensForAdminUser(user);
+  >  452          }
+     453  
+     454          return response;
+     455      }
+     456  
+plan: file_status=selected signals_in_file=20 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0039', 'shard-0040', 'shard-0041'] shards_near=['shard-0041']
+  selector rule-18: Hard-coded credentials or secrets in resource configuration files (property/yaml/xml) that would ship with the application.
+  shard shard-0041: status=complete outcome=accepted turns=10 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0039 (map, assigned) status=complete/accepted turns=33 wrap_up=False read [[390, 462]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [332, 357] CWE-204 Observable response discrepancy in forgot-username/forgot-password flows reveals valid admin accounts
+  shard-0040 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[390, 462]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [373, 374] CWE-331 Password-reset token entropy reduced by lowercasing the generated value
+  shard-0041 (map, assigned) status=complete/accepted turns=10 wrap_up=False read [[390, 462]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [550, 566] CWE-256 Admin credentials and password-reset tokens are stored with a no-op (unsalted, unhashed) password encoder
+  shard-0000 (map, NOT assigned) status=complete/accepted turns=46 wrap_up=False read [[390, 459]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0033(not assigned), shard-0062(not assigned), shard-0063(not assigned), shard-0067(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0041'] :373-374 CWE-331 (CWE not accepted) gap=27 from=['shard-0040'] strict=FP
+      title: Password-reset token entropy reduced by lowercasing the generated value
+      root cause: The reset token is generated from PasswordUtils.generateSecurePassword over a mixed-case 54-character alphabet and is then lowercased. Case folding collapses the 48 upper/lower-case letters onto 24 distinct symbols, shrinking the effective alphabet from 54 to 32 characters and reducing the token'...
+    - ['f-0040'] :332-357 CWE-204 (CWE not accepted) gap=68 from=['shard-0039'] strict=FP
+      title: Observable response discrepancy in forgot-username/forgot-password flows reveals valid admin accounts
+      root cause: sendForgotUsernameNotification returns distinct error codes ('notFound' when no admin user matches the supplied e-mail, 'inactiveUser' when matches exist but are inactive, success otherwise), and checkUser (lines 467-475) likewise returns distinct 'invalidUser' / 'emailNotFound' / 'inactiveUser' ...
+    - ['f-0042'] :550-566 CWE-256 (CWE not accepted) gap=98 from=['shard-0041'] strict=FP
+      title: Admin credentials and password-reset tokens are stored with a no-op (unsalted, unhashed) password encoder
+      root cause: All admin credential and reset-token hashing is delegated to the injected bean blAdminPasswordEncoder (isPasswordValid -> passwordEncoderBean.matches, encodePassword -> passwordEncoderBean.encode), whose default definition in admin/broadleaf-open-admin-platform/src/main/resources/config/bc/admin/...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0041'] :373-374 CWE-331 (CWE not accepted) gap=27 from=['shard-0040'] strict=FP in_final=True
+      Reduce: f-0041 accepted
+    - ['f-0040'] :332-357 CWE-204 (CWE not accepted) gap=68 from=['shard-0039'] strict=FP in_final=True
+      Reduce: f-0040 accepted
+final findings in other files that name this file: 2
+    - ['f-0035'] admin/broadleaf-open-admin-platform/src/main/java/org/broadleafcommerce/openadmin/config/OpenAdminSecurityConfig.java:[45, 53] CWE-256 Admin authentication provider wired with a password encoder that defaults to plaintext (NoOpPasswordEncoder)
+      root cause: The admin DaoAuthenticationProvider is configured via an injected, property-selected PasswordEncoder bean (adminPasswordEncoder). The default bean definition for 'blAdminPasswordEncoder' is a PropertyDrivenBeanFactory instantiated from '${password.admin.enc...
+    - ['f-0074'] admin/broadleaf-open-admin-platform/src/main/resources/config/bc/admin/common.properties:[33, 33] CWE-256 Admin password / reset-token encoder defaults to NoOpPasswordEncoder (plaintext credential storage)
+      root cause: The blAdminPasswordEncoder bean is constructed from ${password.admin.encoder}, which is shipped as org.springframework.security.crypto.password.NoOpPasswordEncoder. AdminSecurityServiceImpl delegates credential encoding and verification to that bean (encode...
+evidence fingerprint: 5a51f13a1f0a209f
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.

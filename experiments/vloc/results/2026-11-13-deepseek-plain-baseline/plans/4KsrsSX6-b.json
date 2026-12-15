@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-94: Improper Control of Generation of Code ('Code Injection') — The product constructs all or part of a code segment using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the syntax or behavior of the intended code segment.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "cd975cfd7133350d298c1af73d05efa149a6b0298eab61557e5e4a82135cd70d",
+  "snapshot_sha256": "eb96dad37434b9fec821a890ed4602d16210c77c9160d2fab6cdaffb4d4a061b",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Dynamic code construction sinks: the compiled validator source is executed via new Function, and schema-supplied text is also turned into RegExp objects. Locates every point where JavaScript source text is materialized or interpreted in the library.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "new Function|new RegExp|no-new-func"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Template sink: tpl(...) calls whose argument is a template literal containing ${...} interpolate schema-derived values directly into the emitted function body. Any unquoted/unneutralized interpolation here modifies generated code syntax.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/validators",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "tpl\\(`[^`]*\\$\\{"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Any tpl(...) emission in validators (including concatenated strings and non-literal bodies) is a code-generation site and needs review for whether the argument is schema- or data-influenced.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "tpl\\("
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Schema keyword values interpolated straight into generated expressions (e.g. minimum/exclusiveMaximum/pattern/enum) — numeric and regex keywords that reach the source as raw text.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\$\\{schema\\.[A-Za-z]+\\}"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Utility expressions that build operator/condition strings from schema values (properties.js and format/properties string formatters) for later concatenation into the function body.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "return `[^`]*\\$\\{|schema\\.(pattern|enum|minimum|maximum|exclusiveMinimum|exclusiveMaximum|multipleOf|uniqueItems)"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "The template engine itself: the $n/%s substitution pipeline and the sanitizeString whitelist regex, plus the error-handler branch that splices paths and error text into returned source. This is where neutralization of interpolated values is decided.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib/utils/template.js",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "sanitizeString|clearDecode|\\.replace\\(/|\\.replace\\('%|tpl\\.lines\\.push|errorHandler"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Serializer-to-source quoting sites: property names, required entries, dependency keys, and enum values are embedded into generated source via encodeURIComponent/decodeURIComponent wrappers; incorrect quoting of these is the classic CWE-94 path for schema-controlled key names.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "encodeURIComponent|decodeURIComponent"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "User-extensible formatter registry: addFormat accepts raw strings or functions that are inserted verbatim as generated conditions, letting externally supplied text reach the compiled function body.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "addFormat|formats\\[|formatter|module\\.exports = \\{"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Import/restore path: JSON.parse of an imported config supplies the source string that is handed to new Function, i.e. a direct externally-influenced code-segment construction route.",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "restore\\(|JSON\\.parse|body\\(tpl|generate\\("
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "AST-level confirmation of dynamic evaluation calls in the library so sinks are enumerated independently of literal text spelling (e.g. aliased or multi-line calls).",
+        "languages": [
+          "javascript"
+        ],
+        "path_prefix": "lib",
+        "matcher": {
+          "kind": "ast",
+          "node_kinds": [
+            "new_expression",
+            "call_expression"
+          ],
+          "text_pattern": "Function|RegExp"
+        }
+      }
+    ],
+    "limitations": "Lexical only; no data-flow or taint reasoning is performed (MAP must decide whether schema text actually reaches each sink unquoted). Path scope is the lib/ sources: the prebuilt bundle djv.js, djv.js.map, docs/auto/** generated HTML, and test/** (including test/issues/vulnerability-exec-file-from-schema.js) are intentionally out of scope as build artifacts or tests, though the bundle would otherwise contain the same sinks. Schema-key/value escaping performed indirectly through helper functions (e.g. tpl.cache, tpl.link, state/reference names fN/iN) is only captured where those helpers appear near a matched pattern. Selectors cannot detect injected strings that are assembled across multiple intermediate variables or across several files before reaching tpl(...). AST selector node kind names are approximate for the JavaScript grammar and may return no matches if the parser labels differ; the lexical selectors remain the primary evidence."
+  }
+}

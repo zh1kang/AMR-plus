@@ -1,0 +1,108 @@
+{
+  "metrics": ["recall", "precision", "fp_per_tp"],
+  "thresholds": {
+    "min_recall_gain": 0.04,
+    "min_precision": 0.1395,
+    "max_fp_per_tp": 8.8
+  },
+  "baseline": "evals/realvuln/results/2026-11-23-frozen-baseline (arm: mapreduce)",
+  "metric_definitions": {
+    "scorer_fp_policy": "All precision and fp_per_tp metrics use RealVuln scorer final.fp only and exclude final.ns (non-scoring findings), matching RealVuln's own final.precision = tp / (tp + fp).",
+    "recall": "Unweighted mean over the 4 development repositories of each repository's replicate-mean final.recall = tp / (tp + fn). recall_gain = recall(arm) - recall(frozen_baseline), where recall(frozen_baseline) = 0.2271.",
+    "precision": "Unweighted mean over the 4 development repositories of each repository's replicate-mean final.precision = tp / (tp + fp), counting scorer fp only (ns excluded). Baseline = 0.1395.",
+    "fp_per_tp": "Combined final scorer false positives per true positive across all 10 planned replicates: (sum_i final.fp_i) / (sum_i final.tp_i), counting scorer fp only (ns excluded). Baseline = 1351 / 159 = 8.4969.",
+    "incremental_fp_per_tp": "Companion added-noise metric (tracked separately from thresholds.max_fp_per_tp): (sum_i final.fp_i(arm) - 1351) / (sum_i final.tp_i(arm) - 159), requiring delta_tp > 0, scorer fp only (ns excluded).",
+    "second_pass_map_spend_usd": "Sum of second-pass MAP shard USD spend across the 10 planned replicates, excluding reused first-pass shards and Reduce.",
+    "arm_total_cost_usd": "Sum of fresh second-pass MAP + Reduce USD spend across the 10 planned replicates.",
+    "incremental_recall_per_dollar": "(recall(arm) - recall(frozen_baseline)) / arm_total_cost_usd, using repo-mean final recall over the 4 development repositories and recall(frozen_baseline) = 0.2271."
+  },
+  "design": {
+    "stage": "development_ablation",
+    "held_out_policy": "Development repositories only. Held-out repositories in evals/realvuln/holdout.json and evals/vloc/holdout.json stay frozen until a single winning configuration is locked.",
+    "repositories": [
+      "fineract",
+      "realvuln-juice-shop",
+      "realvuln-openmrs-core",
+      "realvuln-shopizer"
+    ],
+    "replicates": {
+      "fineract": [1, 2],
+      "realvuln-juice-shop": [1, 2],
+      "realvuln-openmrs-core": [1, 2, 3],
+      "realvuln-shopizer": [1, 2, 3],
+      "total_planned_replicates": 10,
+      "excluded_plan_failed": ["fineract-3", "realvuln-juice-shop-3"]
+    },
+    "pool": "unassigned eligible files (no_match) with --exclude-tests",
+    "ranking_rule": "keywords",
+    "budget_fraction": 0.25,
+    "runtime_budget": true,
+    "runtime_budget_rationale": "Smaller shards add per-shard prompt overhead while pilot_realvuln.select() estimates cost per line only; --runtime-budget (--expand-coverage-budget and --expand-coverage-prices) is mandatory so no treatment arm can pass the recall gate by spending more on Map.",
+    "comparison_baseline": "evals/realvuln/results/2026-11-23-frozen-baseline (arm: mapreduce, 10 planned replicates)",
+    "arms": [
+      {
+        "name": "control_unmodified",
+        "flags": ["--budget", "0.25", "--runtime-budget", "--exclude-tests", "--rules", "keywords"],
+        "role": "matched second-pass control with both pass-2 recognition options off"
+      },
+      {
+        "name": "small_shards",
+        "flags": ["--budget", "0.25", "--runtime-budget", "--exclude-tests", "--rules", "keywords", "--expand-coverage-max-lines", "40"],
+        "role": "treatment: 40-line cap per second-pass shard"
+      },
+      {
+        "name": "plan_context",
+        "flags": ["--budget", "0.25", "--runtime-budget", "--exclude-tests", "--rules", "keywords", "--expand-coverage-plan-context"],
+        "role": "treatment: plan selector purposes and limitations in second-pass prompts"
+      },
+      {
+        "name": "small_shards_and_plan_context",
+        "flags": ["--budget", "0.25", "--runtime-budget", "--exclude-tests", "--rules", "keywords", "--expand-coverage-max-lines", "40", "--expand-coverage-plan-context"],
+        "role": "treatment: both options enabled"
+      }
+    ],
+    "additional_gates": {
+      "max_incremental_fp_per_tp": 10.0,
+      "must_beat_matched_control_recall": true,
+      "min_recall_gain_over_matched_control": 0.015,
+      "min_net_tp_gain_over_matched_control": 8,
+      "min_repos_not_regressing_vs_matched_control": 3,
+      "paired_replicate_tp_wins_exceed_losses": true,
+      "max_second_pass_map_spend_ratio_vs_matched_control": 1.05,
+      "max_arm_total_cost_ratio_vs_matched_control": 1.05,
+      "min_incremental_recall_per_dollar_ratio_vs_matched_control": 1.25,
+      "max_arm_total_cost_usd": 12.54,
+      "max_arm_total_cost_ratio_of_baseline": 0.35,
+      "max_campaign_total_cost_usd": 50.16
+    },
+    "live_execution": {
+      "requires_explicit_user_approval": true,
+      "api_base_url": "https://api.sailresearch.com/v1",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "api_key_env": "SAIL_API_KEY",
+      "amr_settings": ["--batch-size", "10", "--planner-turns", "12", "--map-turns", "16", "--reduce-turns", "4"],
+      "output_tokens": 16384,
+      "map_concurrency": 48
+    }
+  },
+  "held_out_test": {
+    "status": "Amended 2026-11-29, before any held-out run. The development ablation in `design` was not run (evals/ledger/PLAN.md step 4, skipped after step 1b), and `thresholds` do not apply to the held-out test.",
+    "claim": "evals/ledger/CLAIM.md",
+    "runbook": "evals/ledger/HELDOUT.md",
+    "analysis": "evals/ledger/heldout.py analyze",
+    "manifest": "evals/realvuln/holdout.json",
+    "arm": "control_unmodified",
+    "rules": ["keywords", "smallest_first"],
+    "h1_decision": "Either rule's Student's t interval over repositories at 97.5% lies above zero.",
+    "pass_flags": ["--budget", "0.25", "--runtime-budget", "--exclude-tests", "--rules", "keywords", "smallest_first", "--replay", "--attempts", "3"],
+    "map_loop": "default; --map-exclude-tests, --map-inline-code and --map-wrap-up off",
+    "baseline": {
+      "replicates": 3,
+      "amr_settings": ["--batch-size", "10", "--planner-turns", "12", "--map-turns", "16", "--reduce-turns", "4"],
+      "output_tokens": 16384,
+      "map_concurrency": 48,
+      "retries": 2
+    }
+  },
+  "notes": "Recomputed from git show 69b79e08de8bb3179b73b85655539f191992d039 on the 10 planned development replicates across fineract (1-2), realvuln-juice-shop (1-2), realvuln-openmrs-core (1-3), and realvuln-shopizer (1-3) using RealVuln scorer fp only (ns excluded everywhere). Frozen baseline mapreduce: 159 TP, 1,351 scorer FP (54 ns excluded), repo-mean final recall 0.2271, repo-mean final precision 0.1395 (micro precision 159/1510 = 0.1053), combined scorer FP/TP 1351/159 = 8.50, total cost $35.83. Unmodified 2026-11-26 ledger pilot (0.25x estimated budget, no --runtime-budget, 80-line chunks, 10 chunks/shard, no plan context): keywords reached 181 TP (+22) and 1,681 scorer FP (+330; 58 ns), repo-mean recall 0.2552 (+0.0281), repo-mean precision 0.1345 (-0.0050), combined scorer FP/TP 9.29, incremental scorer FP/TP 330/22 = 15.00, cost $12.05 (0.336x); smallest_first reached 182 TP (+23) and 1,732 scorer FP (+381; 44 ns), repo-mean recall 0.2604 (+0.0332), repo-mean precision 0.1308 (-0.0087), combined scorer FP/TP 9.52, incremental scorer FP/TP 381/23 = 16.57, cost $11.30 (0.315x); Reduce-only replay moved by -1 TP / -3 scorer FP (52 ns), repo-mean recall 0.2255 (-0.0017), repo-mean precision 0.1388, combined scorer FP/TP 8.53. Thresholds vs. frozen baseline: (1) min_recall_gain >= 0.04 repo-mean final recall gain over 0.2271, beating both unmodified pilot arms (+0.0281 to +0.0332) and replay noise; (2) min_precision >= 0.1395 repo-mean final precision, preserving the 0.1395 frozen baseline instead of diluting it; (3) max_fp_per_tp <= 8.8 on combined final scorer (sum fp)/(sum tp), staying within +0.30 of the 8.50 baseline and well below the pilot's 9.29-9.52. Matched-control gates in design.additional_gates: (a) incremental scorer added FP per added TP <= 10.0 (cutting the pilot's 15.00-16.57 noise by at least a third); (b) recall margin and noise rule over control_unmodified: >= +0.015 repo-mean final recall (~9x the 0.0017 Reduce replay noise), >= +8 net combined final.tp across the 10 paired replicates, non-negative repo-mean recall delta on at least 3 of the 4 repositories, and strictly more paired replicate TP wins than losses; (c) spend parity and recall-per-dollar vs. control_unmodified: every arm uses the identical --runtime-budget 0.25x reserve rule, treatment second-pass MAP spend and total arm cost must each stay <= 1.05x control_unmodified (and <= $12.54 / 0.35x baseline absolute), and incremental recall per dollar must be >= 1.25x control_unmodified (when control gain > 0; automatically satisfied when control gain <= 0 and the treatment passes min_recall_gain and cost caps)."
+}

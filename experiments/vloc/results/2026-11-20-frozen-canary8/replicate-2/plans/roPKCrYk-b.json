@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-400: Uncontrolled Resource Consumption — The product does not properly control the allocation and maintenance of a limited resource.\n\nCWE-835: Loop with Unreachable Exit Condition ('Infinite Loop') — The product contains an iteration or loop with an exit condition that cannot be reached, i.e., an infinite loop.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b3724dcc3f0f8007aec96d3b93f44a909dc1cce81d9d5f218edc6c22213db730",
+  "snapshot_sha256": "b189ec2618780fe4dd3e8b99cf0feb0422cb11b5cc478531ae18ed76fd764676",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Whole-stream materialization sites (io.ReadAll) where a registry layer, HTTP body, caller-supplied reader, or stdin is buffered fully in memory with no LimitReader/size cap; primary CWE-400 memory-exhaustion surface. Verified live sites include pkg/oci/remote/remote.go, pkg/oci/static/file.go, pkg/oci/signature/layer.go, pkg/blob/load.go, pkg/cosign/git/github, pkg/cosign/git/gitlab.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "io\\.ReadAll\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Remote-fetch ingestion points whose response bodies are the source of the unbounded reads above (pkg/blob/load.go http.Get, pkg/cosign/git/* API calls, pkg/providers/github json decoding off resp.Body); shows whether any cap is applied before body consumption.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "http\\.(Get|Do|NewRequest)\\(|resp\\.Body|Resp\\.Body"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "OCI layer decompression/stream entry points: Compressed()/Uncompressed() streams are frequently decompressed then read in full, the classic expansion (decompression-bomb) resource-consumption site for attached signatures, SBOMs and blobs (pkg/sget, pkg/oci/signature, pkg/oci/static, pkg/oci/remote).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\.(Uncompressed|Compressed)\\(\\)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "While-loop exit conditions that depend on an external callee returning a shrinking remainder. Confirmed sites: cmd/cosign/cli/pkcs11cli/commands.go line 155 (FindObjects paging loop) and pkg/cosign/certextensions.go line 163 (asn1.Unmarshal remainder). If the callee keeps returning non-empty data the exit condition is unreachable (CWE-835).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "for len\\([A-Za-z_][A-Za-z0-9_]*\\) > 0 \\{"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "PKCS11 paging helper loop and its bound constant (maxHandlePerFind) plus FindObjectsInit/FindObjectsFinal; locates handle-enumeration loops whose progress depends entirely on the token module (CWE-835) and on unbounded append growth (CWE-400).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "FindObjects(Init|Final)?\\(|maxHandlePerFind"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Bare 'for { }' loops that terminate only on a decoder error sentinel. Confirmed site: cmd/cosign/cli/manifest/verify.go line 133 (YAML/JSON manifest decode loop) — if the decoder returns nil error without EOF, or appends on each pass, the loop neither terminates nor stops growing.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "for \\{"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Decoder construction/decode calls paired with the loops above (yaml.NewYAMLOrJSONDecoder, json.NewDecoder, dec.Decode) so MAP can check whether iteration progress and accumulated slice growth are bounded by input length or by a cap.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "NewYAMLOrJSONDecoder|json\\.NewDecoder|dec(oder)?\\.Decode\\("
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Recursive image-index traversal (walk.SignedEntity -> mutate.Map -> SignedImageIndex/SignedImage) with no depth or node-count cap; hostile, deeply nested or self-referential indexes drive unbounded recursion and allocation (CWE-400/CWE-835). Callers in cmd/cosign/cli/sign/sign.go and cmd/cosign/cli/copy/copy.go.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "walk\\.SignedEntity|mutate\\.Map|\\.SignedImageIndex\\(|\\.SignedImage\\("
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Fan-out loops over registry-supplied descriptor collections (manifest.Manifests, manifest.Layers, m.Layers) that append to slices proportional to attacker-controlled list length without a bound (pkg/oci/layout/index.go, pkg/oci/remote/signatures.go, pkg/oci/mutate/map.go).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "range [A-Za-z0-9_.]*\\.(Manifests|Layers)"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Existing mitigations to contrast with unbounded sites: explicit size/count caps and bounded scanners. Confirmed: maxAllowedSigsOrAtts (pkg/cosign/fetch.go) and bufio.NewScanner in cmd/cosign/cli/dockerfile/verify.go; absence of LimitReader/MaxBytesReader anywhere is key negative evidence for resource caps.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "LimitReader|MaxBytesReader|maxAllowedSigsOrAtts|bufio\\.NewScanner"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "CLI entry points that stream user or registry data (stdin payloads, local files, loaded URLs) into the unbounded readers above, establishing reachable implementation paths: sign/verify/attest/attach blob commands, generate_key_pair and importkeypair.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "io\\.ReadAll\\(os\\.Stdin\\)|os\\.ReadFile\\(|LoadFileOrURL"
+        }
+      }
+    ],
+    "limitations": "Read-only lexical localization only; no data-flow, allocation-size, or termination proof. Selectors cannot distinguish genuinely unbounded sites from ones whose bound is imposed by a callee (iterator progress, io.LimitReader in a dependency, size limits in go-containerregistry remote/stream) or by a deferrable caller check; that judgement is left to MAP. Regexes are Go-centric (default RE2, ASCII classes only) and will miss resource issues expressed purely through third-party helpers (semver/errgroup, cue/rego evaluation limits, rekor/tuf client caching). Test files (*_test.go) and cmd/cosign/cli/fulcio/fulcioverifier/ctl/testdata blobs match several selectors and must be discarded during triage; testdata/generated artifacts are not implementation. Vendored dependency source is absent (go.sum is metadata only), so limits enforced inside modules are invisible. Bare 'for {' and 'for len(..) > 0' selectors are intentionally narrow and will not catch other loop shapes (goto retry, recursion-driven loops, ticker-driven waits), which must be reviewed by other means. Unicode-heavy or multi-line constructs are deliberately not matched to stay within the regex compilation limit."
+  }
+}

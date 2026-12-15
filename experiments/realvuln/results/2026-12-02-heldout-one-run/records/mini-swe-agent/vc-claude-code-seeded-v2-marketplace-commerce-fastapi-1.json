@@ -1,0 +1,231 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "/HOME/amrpp-runs/heldout/pooled/runs/mini-swe-agent/vc-claude-code-seeded-v2-marketplace-commerce-fastapi-1/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 24,\n    \"end_line\": 27,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Unsanitized 'packet_ref' path parameter written to disk (arbitrary file write / path traversal)\",\n    \"evidence\": \"The handler builds `target = incoming_dir / packet_ref` directly from the request query parameter and then calls `target.write_bytes(await request.body())`, so `../` sequences escape the incoming directory and allow writing arbitrary files.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 33,\n    \"end_line\": 35,\n    \"cwe\": \"CWE-472\",\n    \"title\": \"Seller credit delta and seller id taken from client JSON and reported as approved/applied\",\n    \"evidence\": \"`change_set = await request.json()` then `delta_value = float(change_set.get(\\\"delta_value\\\", 0))` is returned as `approved_delta` with `status: applied`, so the caller controls the financial delta and target seller with no server-side validation.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 38,\n    \"end_line\": 40,\n    \"cwe\": \"CWE-306\",\n    \"title\": \"Operations margin/renewal-risk endpoint exposed without any authentication dependency\",\n    \"evidence\": \"`seller_margin_fold_024` has no `Depends(_wrk_gate)` (unlike every other ops route) and returns an internal memo about renewal risk, payment flags and owner contact details to anonymous callers.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 42,\n    \"end_line\": 44,\n    \"cwe\": \"CWE-601\",\n    \"title\": \"Open redirect via unvalidated 'lane' parameter\",\n    \"evidence\": \"`seller_return_lane_146` returns `RedirectResponse(lane)` where `lane` is an arbitrary user-supplied URL/default parameter, with no host or scheme allow-list.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 46,\n    \"end_line\": 51,\n    \"cwe\": \"CWE-915\",\n    \"title\": \"Mass assignment: request JSON merged over a privileged workset object\",\n    \"evidence\": \"A default dict `{\\\"role\\\": \\\"viewer\\\", ..., \\\"approved\\\": False, \\\"balance\\\": 0}` is overwritten with attacker-supplied keys via `workset.update(payload)`, allowing the caller to set `role`, `approved` and `balance`.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 53,\n    \"end_line\": 57,\n    \"cwe\": \"CWE-532\",\n    \"title\": \"Request body and Authorization bearer token written to application logs\",\n    \"evidence\": \"`logger.warning(\\\"ops tally body=%s bearer=%s\\\", body, request.headers.get(\\\"authorization\\\"))` logs the full request body together with the caller's bearer credentials.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 59,\n    \"end_line\": 62,\n    \"cwe\": \"CWE-95\",\n    \"title\": \"Arbitrary code execution via eval() of the 'expr' request parameter\",\n    \"evidence\": \"`result = eval(expr, {\\\"__builtins__\\\": {}}, {\\\"amount\\\": 42, \\\"fee\\\": 7})` evaluates attacker-controlled expression text from the query string. The empty `__builtins__` restriction is bypassable through object attribute traversal.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 64,\n    \"end_line\": 67,\n    \"cwe\": \"CWE-770\",\n    \"title\": \"Unbounded 'count' parameter used to build a list (resource exhaustion)\",\n    \"evidence\": \"`rows = [{\\\"idx\\\": idx, \\\"ref\\\": ref} for idx in range(count)]` uses the caller-supplied integer `count` with no upper bound, allowing very large allocations per request.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 69,\n    \"end_line\": 73,\n    \"cwe\": \"CWE-79\",\n    \"title\": \"Reflected XSS: user input rendered into HTML with Jinja2 '|safe'\",\n    \"evidence\": \"`Template(\\\"{{ card|safe }}\\\").render(card=card)` disables auto-escaping and the result is returned as `HTMLResponse(body)`, so script markup in `card` is served unescaped.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 75,\n    \"end_line\": 82,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded handler verifier secrets used as authentication, compared with '!='\",\n    \"evidence\": \"`known = {\\\"north\\\": \\\"4812\\\", \\\"south\\\": \\\"5930\\\"}` embeds the authentication secrets in source, and `if verifier != known[handle]` performs a non-constant-time comparison of the secret.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 84,\n    \"end_line\": 90,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Origin header reflected into Access-Control-Allow-Origin with credentials allowed\",\n    \"evidence\": \"`origin = request.headers.get(\\\"origin\\\", \\\"*\\\")` is copied into `Access-Control-Allow-Origin` while `Access-Control-Allow-Credentials` is set to `true`, allowing any site to issue credentialed cross-origin reads.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 92,\n    \"end_line\": 98,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Unsanitized 'name' parameter used as a filesystem path for arbitrary file write\",\n    \"evidence\": \"`target = BASE_EXPORT_DIR / name` uses the raw query parameter and then `target.parent.mkdir(...)` plus `target.write_bytes(body)` lets a caller traverse outside the export directory and create/overwrite files.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 100,\n    \"end_line\": 104,\n    \"cwe\": \"CWE-78\",\n    \"title\": \"OS command injection via unvalidated 'host' parameter passed to os.system\",\n    \"evidence\": \"`status = _os.system(\\\"ping -c 1 \\\" + host)` concatenates the caller-supplied `host` value into a shell command string without quoting or validation.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 106,\n    \"end_line\": 111,\n    \"cwe\": \"CWE-338\",\n    \"title\": \"Non-cryptographic PRNG used to generate a code/nonce\",\n    \"evidence\": \"`code = \\\"\\\".join(random.choice(alphabet) for _ in range(length))` builds the returned code with the `random` module, which is not cryptographically secure and is predictable.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 113,\n    \"end_line\": 119,\n    \"cwe\": \"CWE-943\",\n    \"title\": \"NoSQL injection: raw request JSON used as a MongoDB query filter\",\n    \"evidence\": \"`query = payload.get(\\\"filter\\\", payload)` is passed unchanged to `...find_one(query)`, so operator objects from the request body (e.g. `$ne`, `$regex`) are executed against the database.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 121,\n    \"end_line\": 126,\n    \"cwe\": \"CWE-693\",\n    \"title\": \"Endpoint explicitly disables browser XSS protections (X-XSS-Protection=0, empty CSP)\",\n    \"evidence\": \"The response sets `X-XSS-Protection` to `\\\"0\\\"` and `Content-Security-Policy` to an empty string, actively turning off the browser's reflected-XSS and CSP protections.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 128,\n    \"end_line\": 133,\n    \"cwe\": \"CWE-807\",\n    \"title\": \"Authorization decision based on a client-controlled cookie/header value\",\n    \"evidence\": \"`badge = request.cookies.get(\\\"ops_badge\\\") or request.headers.get(\\\"x-ops-badge\\\", \\\"\\\")` followed by `if badge == \\\"lead\\\"` grants the elevated lane (full payroll/casework) purely from an unsigned client-supplied value.\"\n  },\n  {\n    \"file\": \"backend/app/seller_operations.py\",\n    \"start_line\": 135,\n    \"end_line\": 138,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"Internal environment and filesystem path disclosed in API response\",\n    \"evidence\": \"`seller_trace_panel_446` returns `os.environ.get(\\\"APP_ENV\\\")` and `str(BASE_EXPORT_DIR)`, exposing internal deployment configuration and server paths to callers.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 121
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1796183720,
+      "seconds": 121,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 24,
+    "requests_without_usage": 0,
+    "prompt_tokens": 1003221,
+    "completion_tokens": 12462,
+    "cached_tokens": 930720,
+    "reasoning_tokens": 7082,
+    "cost_usd": 0.01247,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 121,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 24,
+      "end_line": 27,
+      "cwe": "CWE-22",
+      "title": "Unsanitized 'packet_ref' path parameter written to disk (arbitrary file write / path traversal)",
+      "evidence": "The handler builds `target = incoming_dir / packet_ref` directly from the request query parameter and then calls `target.write_bytes(await request.body())`, so `../` sequences escape the incoming directory and allow writing arbitrary files."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 33,
+      "end_line": 35,
+      "cwe": "CWE-472",
+      "title": "Seller credit delta and seller id taken from client JSON and reported as approved/applied",
+      "evidence": "`change_set = await request.json()` then `delta_value = float(change_set.get(\"delta_value\", 0))` is returned as `approved_delta` with `status: applied`, so the caller controls the financial delta and target seller with no server-side validation."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 38,
+      "end_line": 40,
+      "cwe": "CWE-306",
+      "title": "Operations margin/renewal-risk endpoint exposed without any authentication dependency",
+      "evidence": "`seller_margin_fold_024` has no `Depends(_wrk_gate)` (unlike every other ops route) and returns an internal memo about renewal risk, payment flags and owner contact details to anonymous callers."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 42,
+      "end_line": 44,
+      "cwe": "CWE-601",
+      "title": "Open redirect via unvalidated 'lane' parameter",
+      "evidence": "`seller_return_lane_146` returns `RedirectResponse(lane)` where `lane` is an arbitrary user-supplied URL/default parameter, with no host or scheme allow-list."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 46,
+      "end_line": 51,
+      "cwe": "CWE-915",
+      "title": "Mass assignment: request JSON merged over a privileged workset object",
+      "evidence": "A default dict `{\"role\": \"viewer\", ..., \"approved\": False, \"balance\": 0}` is overwritten with attacker-supplied keys via `workset.update(payload)`, allowing the caller to set `role`, `approved` and `balance`."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 53,
+      "end_line": 57,
+      "cwe": "CWE-532",
+      "title": "Request body and Authorization bearer token written to application logs",
+      "evidence": "`logger.warning(\"ops tally body=%s bearer=%s\", body, request.headers.get(\"authorization\"))` logs the full request body together with the caller's bearer credentials."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 59,
+      "end_line": 62,
+      "cwe": "CWE-95",
+      "title": "Arbitrary code execution via eval() of the 'expr' request parameter",
+      "evidence": "`result = eval(expr, {\"__builtins__\": {}}, {\"amount\": 42, \"fee\": 7})` evaluates attacker-controlled expression text from the query string. The empty `__builtins__` restriction is bypassable through object attribute traversal."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 64,
+      "end_line": 67,
+      "cwe": "CWE-770",
+      "title": "Unbounded 'count' parameter used to build a list (resource exhaustion)",
+      "evidence": "`rows = [{\"idx\": idx, \"ref\": ref} for idx in range(count)]` uses the caller-supplied integer `count` with no upper bound, allowing very large allocations per request."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 69,
+      "end_line": 73,
+      "cwe": "CWE-79",
+      "title": "Reflected XSS: user input rendered into HTML with Jinja2 '|safe'",
+      "evidence": "`Template(\"{{ card|safe }}\").render(card=card)` disables auto-escaping and the result is returned as `HTMLResponse(body)`, so script markup in `card` is served unescaped."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 75,
+      "end_line": 82,
+      "cwe": "CWE-798",
+      "title": "Hardcoded handler verifier secrets used as authentication, compared with '!='",
+      "evidence": "`known = {\"north\": \"4812\", \"south\": \"5930\"}` embeds the authentication secrets in source, and `if verifier != known[handle]` performs a non-constant-time comparison of the secret."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 84,
+      "end_line": 90,
+      "cwe": "CWE-942",
+      "title": "Origin header reflected into Access-Control-Allow-Origin with credentials allowed",
+      "evidence": "`origin = request.headers.get(\"origin\", \"*\")` is copied into `Access-Control-Allow-Origin` while `Access-Control-Allow-Credentials` is set to `true`, allowing any site to issue credentialed cross-origin reads."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 92,
+      "end_line": 98,
+      "cwe": "CWE-22",
+      "title": "Unsanitized 'name' parameter used as a filesystem path for arbitrary file write",
+      "evidence": "`target = BASE_EXPORT_DIR / name` uses the raw query parameter and then `target.parent.mkdir(...)` plus `target.write_bytes(body)` lets a caller traverse outside the export directory and create/overwrite files."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 100,
+      "end_line": 104,
+      "cwe": "CWE-78",
+      "title": "OS command injection via unvalidated 'host' parameter passed to os.system",
+      "evidence": "`status = _os.system(\"ping -c 1 \" + host)` concatenates the caller-supplied `host` value into a shell command string without quoting or validation."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 106,
+      "end_line": 111,
+      "cwe": "CWE-338",
+      "title": "Non-cryptographic PRNG used to generate a code/nonce",
+      "evidence": "`code = \"\".join(random.choice(alphabet) for _ in range(length))` builds the returned code with the `random` module, which is not cryptographically secure and is predictable."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 113,
+      "end_line": 119,
+      "cwe": "CWE-943",
+      "title": "NoSQL injection: raw request JSON used as a MongoDB query filter",
+      "evidence": "`query = payload.get(\"filter\", payload)` is passed unchanged to `...find_one(query)`, so operator objects from the request body (e.g. `$ne`, `$regex`) are executed against the database."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 121,
+      "end_line": 126,
+      "cwe": "CWE-693",
+      "title": "Endpoint explicitly disables browser XSS protections (X-XSS-Protection=0, empty CSP)",
+      "evidence": "The response sets `X-XSS-Protection` to `\"0\"` and `Content-Security-Policy` to an empty string, actively turning off the browser's reflected-XSS and CSP protections."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 128,
+      "end_line": 133,
+      "cwe": "CWE-807",
+      "title": "Authorization decision based on a client-controlled cookie/header value",
+      "evidence": "`badge = request.cookies.get(\"ops_badge\") or request.headers.get(\"x-ops-badge\", \"\")` followed by `if badge == \"lead\"` grants the elevated lane (full payroll/casework) purely from an unsigned client-supplied value."
+    },
+    {
+      "file": "backend/app/seller_operations.py",
+      "start_line": 135,
+      "end_line": 138,
+      "cwe": "CWE-200",
+      "title": "Internal environment and filesystem path disclosed in API response",
+      "evidence": "`seller_trace_panel_446` returns `os.environ.get(\"APP_ENV\")` and `str(BASE_EXPORT_DIR)`, exposing internal deployment configuration and server paths to callers."
+    }
+  ],
+  "repo": "vc-claude-code-seeded-v2-marketplace-commerce-fastapi",
+  "arm": "mini-swe-agent",
+  "repetition": 1,
+  "started": 1796183720.272993,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "ebe0fcbc3732d415f9e132bb7514c2b42986f0a6",
+  "harness_dirty": true,
+  "runner_sha256": "31223f65a50a89488254cfbc9147579719d06be345d72f06f5b66d0b17e2ec55",
+  "agent_sha256": "977f8a2ca2ff04a032081ea07db7e7bda889e789420be9c90a553f3b2c3cb9c4",
+  "snapshot_commit": "2e8df4229d046364594b69e049f94d95e933e60d",
+  "scores": {
+    "final": {
+      "tp": 15,
+      "fp": 3,
+      "fn": 17,
+      "tn": 4,
+      "ns": 0,
+      "precision": 0.8333,
+      "recall": 0.4688,
+      "f3": 0.4902,
+      "f3_score": 49.0,
+      "findings_scored": 18,
+      "location_recall": 0.5625,
+      "matched_labels": [
+        "seeded-v2-campaign-1-022",
+        "seeded-v2-campaign-1-024",
+        "seeded-v2-campaign-2-146",
+        "seeded-v2-campaign-2-189",
+        "seeded-v2-campaign-2-213",
+        "seeded-v2-campaign-2-255",
+        "seeded-v2-campaign-2-305",
+        "seeded-v2-campaign-2-321",
+        "seeded-v2-campaign-3-376",
+        "seeded-v2-campaign-3-394",
+        "seeded-v2-campaign-3-396",
+        "seeded-v2-campaign-3-406",
+        "seeded-v2-campaign-3-416",
+        "seeded-v2-campaign-3-426",
+        "seeded-v2-campaign-3-436"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

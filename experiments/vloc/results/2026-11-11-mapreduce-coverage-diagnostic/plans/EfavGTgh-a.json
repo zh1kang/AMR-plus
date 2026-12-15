@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-940: Improper Verification of Source of a Communication Channel \u2014 The product establishes a communication channel to handle an incoming request that has been initiated by an actor, but it does not properly verify that the request is coming from the expected origin.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b82fa5dfe7fa9bdfb47bf5d5cb39371aac2621167e5a086faeef9d57e774864b",
+  "snapshot_sha256": "78a17c190f1603555ab079872c84f81a55771c98d7ace9b5a546c2f9bbd3784a",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "gpt-6-luna",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Find Go code that accepts inbound HTTP requests or starts network listeners, where request-origin checks may be relevant.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "http\\.(Server|Handler|HandlerFunc|ListenAndServe|Serve)\\b|\\.Serve\\(|ListenAndServe\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find WebSocket channel setup and explicit origin-verification hooks.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "websocket|WebSocket|CheckOrigin|OriginValidator|AllowedOrigins"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Find Cilium's gRPC server and listener setup as another inbound communication-channel surface.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "grpc\\.(NewServer|Serve)|net\\.Listen\\("
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical and intentionally broad; they may match vendor code, generated code, tests, or unrelated server/client uses. They may miss indirect listener setup, origin checks hidden behind abstractions or configuration, and implementations in languages other than Go."
+  }
+}

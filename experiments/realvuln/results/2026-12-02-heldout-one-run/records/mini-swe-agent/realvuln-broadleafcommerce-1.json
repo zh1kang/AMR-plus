@@ -1,0 +1,203 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "/HOME/amrpp-runs/heldout/pooled/runs/mini-swe-agent/realvuln-broadleafcommerce-1/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"common/src/main/java/org/broadleafcommerce/common/extensibility/context/merge/ImportProcessor.java\",\n    \"start_line\": 67,\n    \"end_line\": 69,\n    \"cwe\": \"CWE-611\",\n    \"title\": \"XML parser created without disabling DTDs/external entities (XXE)\",\n    \"evidence\": \"DocumentBuilderFactory.newInstance() is used to build the parser that later consumes XML via builder.parse(myStream) (line 87) without the disallow-doctype-decl feature, unlike the other Parsers in this codebase (MergeManager, MergeJPAPersistenceResource, FileSystemSolrIndexStatusProviderImpl all call dbf.setFeature(\\\"http://apache.org/xml/features/disallow-doctype-decl\\\", true)).\"\n  },\n  {\n    \"file\": \"common/src/main/java/org/broadleafcommerce/common/sitemap/controller/BroadleafSiteMapController.java\",\n    \"start_line\": 49,\n    \"end_line\": 51,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal: request URI passed directly into sitemap file lookup\",\n    \"evidence\": \"retrieveSiteMapFile() forwards the raw request URI (getRequestURIWithoutContext(request)) to siteMapService.getSiteMapFile(), which resolves it through broadleafFileService.getResource(fileName) as a filesystem path, so a client-supplied path selects the file that is streamed back without any containment check.\"\n  },\n  {\n    \"file\": \"common/src/main/java/org/broadleafcommerce/common/file/service/BroadleafFileServiceImpl.java\",\n    \"start_line\": 140,\n    \"end_line\": 146,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal: resource name appended to base directory without containment validation\",\n    \"evidence\": \"getLocalResource() computes the path as FilenameUtils.normalize(baseDirectory + File.separator + FilenameUtils.separatorsToSystem(resourceName)) and returns new File(filePath) without verifying the normalized path still lives under baseDirectory, so '..' sequences in a caller-supplied resource name escape the asset storage directory.\"\n  },\n  {\n    \"file\": \"admin/broadleaf-contentmanagement-module/src/main/java/org/broadleafcommerce/cms/web/PreviewTemplateController.java\",\n    \"start_line\": 32,\n    \"end_line\": 35,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Template/view path constructed from the untrusted request URI\",\n    \"evidence\": \"displayPreview() derives templatePath from httpServletRequest.getRequestURI().substring(...) and returns templatePathPrefix + templatePath, letting the requester control which template path the view resolver loads.\"\n  },\n  {\n    \"file\": \"core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/controller/account/BroadleafManageCustomerPaymentsController.java\",\n    \"start_line\": 112,\n    \"end_line\": 128,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR: saved payment methods changed/deleted by client-supplied id without ownership check\",\n    \"evidence\": \"makeDefaultCustomerPayment() and removeCustomerPayment() act on whatever customerPaymentId is supplied (readCustomerPaymentById / setAsDefaultPayment / deleteCustomerPaymentById); unlike the sibling address controller there is no validateCustomerOwnedData() comparison against CustomerState.getCustomer().\"\n  },\n  {\n    \"file\": \"core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/payment/service/DefaultCurrentOrderPaymentRequestService.java\",\n    \"start_line\": 63,\n    \"end_line\": 70,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR: arbitrary order loaded and modified from caller-supplied orderId\",\n    \"evidence\": \"addOrderAttributeToOrder() only logs logWarningIfCartMismatch(...) when orderId differs from CartState.getCart().getId(), then calls orderService.findOrderById(orderId) and persists attributes on that order.\"\n  },\n  {\n    \"file\": \"core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/payment/service/DefaultCurrentCustomerPaymentRequestService.java\",\n    \"start_line\": 62,\n    \"end_line\": 73,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR: arbitrary customer read/modified from caller-supplied customerId\",\n    \"evidence\": \"addCustomerAttributeToCustomer() logs the mismatch and then does currentCustomer = customerService.readCustomerById(customerId) and saveCustomer(...); retrieveCustomerAttributeFromCustomer() (line 96) repeats the same unchecked lookup, so any customer record can be accessed by id.\"\n  },\n  {\n    \"file\": \"core/broadleaf-profile-web/src/main/java/org/broadleafcommerce/profile/web/core/security/RestApiCustomerStateFilter.java\",\n    \"start_line\": 89,\n    \"end_line\": 107,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Customer identity taken from client-supplied parameter/header (impersonation)\",\n    \"evidence\": \"The filter reads 'customerId' from the request parameter or header and, if numeric, calls customerService.readCustomerById(Long.valueOf(customerId)) followed by CustomerState.setCustomer(customer), so the request executes as any customer chosen by the client without an authenticated principal.\"\n  },\n  {\n    \"file\": \"common/src/main/java/org/broadleafcommerce/common/web/BroadleafRequestProcessor.java\",\n    \"start_line\": 223,\n    \"end_line\": 227,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Admin identity for the request taken from the 'blAdminUserId' parameter\",\n    \"evidence\": \"The processor reads request.getParameter(BroadleafRequestFilter.ADMIN_USER_ID_PARAM_NAME) and stores it with brc.setAdminUserId(Long.parseLong(adminUserId)); the in-code TODO (\\\"Add token logic to secure the admin user id\\\") confirms the value is not bound to the authenticated admin.\"\n  },\n  {\n    \"file\": \"core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/util/queue/ZookeeperDistributedQueue.java\",\n    \"start_line\": 830,\n    \"end_line\": 836,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Unsafe Java deserialization of distributed queue payloads\",\n    \"evidence\": \"deserialize() constructs a plain ObjectInputStream over the received byte array and calls ois.readObject() with no ObjectInputFilter or class allow-list, so attacker-influenced queue data can trigger gadget deserialization.\"\n  },\n  {\n    \"file\": \"common/src/main/java/org/broadleafcommerce/common/encryption/PassthroughEncryptionModule.java\",\n    \"start_line\": 51,\n    \"end_line\": 63,\n    \"cwe\": \"CWE-311\",\n    \"title\": \"Payment data encryption module performs no encryption (plaintext storage)\",\n    \"evidence\": \"encrypt(plainText) returns plainText and decrypt(cipherText) returns cipherText unchanged; this class is configured as the default 'blEncryptionModule' in bl-framework-applicationContext.xml, so PAN/account/routing numbers written via the secure payment entities are persisted in cleartext.\"\n  },\n  {\n    \"file\": \"admin/broadleaf-open-admin-platform/src/main/java/org/broadleafcommerce/openadmin/web/filter/AdminExternalLoginStateFilter.java\",\n    \"start_line\": 105,\n    \"end_line\": 111,\n    \"cwe\": \"CWE-521\",\n    \"title\": \"Weak default credential: provisioned admin password equals the login name\",\n    \"evidence\": \"When the external identity provider does not expose a password, saveAdminUser() executes user.setUnencodedPassword(user.getLogin()), creating admin accounts whose password is their username.\"\n  },\n  {\n    \"file\": \"common/src/main/java/org/broadleafcommerce/common/security/util/GenericCookieUtilsImpl.java\",\n    \"start_line\": 84,\n    \"end_line\": 89,\n    \"cwe\": \"CWE-614\",\n    \"title\": \"Security-relevant cookies emitted without the Secure attribute\",\n    \"evidence\": \"setCookieValue() calls cookie.setSecure(false) whenever the 'cookies.use.secure' system property is not enabled, so cookies such as the session-fixation protection cookie (and its SameSite=None handling) can be transmitted over plaintext HTTP.\"\n  },\n  {\n    \"file\": \"core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/security/XssRequestWrapper.java\",\n    \"start_line\": 107,\n    \"end_line\": 156,\n    \"cwe\": \"CWE-184\",\n    \"title\": \"Blacklist-based XSS filtering that can be bypassed\",\n    \"evidence\": \"customStripXss() only removes a fixed list of patterns (<script>, src='...', eval(...), javascript:, onload=, etc.), so other event handlers, encodings and markup vectors pass through unmodified when the 'custom.strip.xss' mode is enabled.\"\n  },\n  {\n    \"file\": \"admin/broadleaf-contentmanagement-module/src/main/java/org/broadleafcommerce/cms/file/service/StaticAssetServiceImpl.java\",\n    \"start_line\": 207,\n    \"end_line\": 223,\n    \"cwe\": \"CWE-434\",\n    \"title\": \"Unrestricted file upload when extension lists are not configured\",\n    \"evidence\": \"validateFileExtension() only rejects a file when 'allowed.file.extensions' or 'disabled.file.extensions' is set; both default to null, and createStaticAssetFromFile() then accepts any content (should.accept.non.image.asset defaults to true) which is later served with a Tika-detected MIME type.\"\n  },\n  {\n    \"file\": \"common/src/main/java/org/broadleafcommerce/common/payment/service/PaymentGatewayTamperProofSealServiceImpl.java\",\n    \"start_line\": 45,\n    \"end_line\": 52,\n    \"cwe\": \"CWE-328\",\n    \"title\": \"Weak hash algorithm (HMAC-SHA1) used for payment tamper-proof seals\",\n    \"evidence\": \"createTamperProofSeal() derives the customer/order integrity seal with Mac.getInstance(\\\"HmacSHA1\\\"), and verifySeal() compares the result using non-constant-time String.equals.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 774
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1796183228,
+      "seconds": 774,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 142,
+    "requests_without_usage": 0,
+    "prompt_tokens": 22869641,
+    "completion_tokens": 54455,
+    "cached_tokens": 22561440,
+    "reasoning_tokens": 28473,
+    "cost_usd": 0.146361,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 774,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "common/src/main/java/org/broadleafcommerce/common/extensibility/context/merge/ImportProcessor.java",
+      "start_line": 67,
+      "end_line": 69,
+      "cwe": "CWE-611",
+      "title": "XML parser created without disabling DTDs/external entities (XXE)",
+      "evidence": "DocumentBuilderFactory.newInstance() is used to build the parser that later consumes XML via builder.parse(myStream) (line 87) without the disallow-doctype-decl feature, unlike the other Parsers in this codebase (MergeManager, MergeJPAPersistenceResource, FileSystemSolrIndexStatusProviderImpl all call dbf.setFeature(\"http://apache.org/xml/features/disallow-doctype-decl\", true))."
+    },
+    {
+      "file": "common/src/main/java/org/broadleafcommerce/common/sitemap/controller/BroadleafSiteMapController.java",
+      "start_line": 49,
+      "end_line": 51,
+      "cwe": "CWE-22",
+      "title": "Path traversal: request URI passed directly into sitemap file lookup",
+      "evidence": "retrieveSiteMapFile() forwards the raw request URI (getRequestURIWithoutContext(request)) to siteMapService.getSiteMapFile(), which resolves it through broadleafFileService.getResource(fileName) as a filesystem path, so a client-supplied path selects the file that is streamed back without any containment check."
+    },
+    {
+      "file": "common/src/main/java/org/broadleafcommerce/common/file/service/BroadleafFileServiceImpl.java",
+      "start_line": 140,
+      "end_line": 146,
+      "cwe": "CWE-22",
+      "title": "Path traversal: resource name appended to base directory without containment validation",
+      "evidence": "getLocalResource() computes the path as FilenameUtils.normalize(baseDirectory + File.separator + FilenameUtils.separatorsToSystem(resourceName)) and returns new File(filePath) without verifying the normalized path still lives under baseDirectory, so '..' sequences in a caller-supplied resource name escape the asset storage directory."
+    },
+    {
+      "file": "admin/broadleaf-contentmanagement-module/src/main/java/org/broadleafcommerce/cms/web/PreviewTemplateController.java",
+      "start_line": 32,
+      "end_line": 35,
+      "cwe": "CWE-22",
+      "title": "Template/view path constructed from the untrusted request URI",
+      "evidence": "displayPreview() derives templatePath from httpServletRequest.getRequestURI().substring(...) and returns templatePathPrefix + templatePath, letting the requester control which template path the view resolver loads."
+    },
+    {
+      "file": "core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/controller/account/BroadleafManageCustomerPaymentsController.java",
+      "start_line": 112,
+      "end_line": 128,
+      "cwe": "CWE-639",
+      "title": "IDOR: saved payment methods changed/deleted by client-supplied id without ownership check",
+      "evidence": "makeDefaultCustomerPayment() and removeCustomerPayment() act on whatever customerPaymentId is supplied (readCustomerPaymentById / setAsDefaultPayment / deleteCustomerPaymentById); unlike the sibling address controller there is no validateCustomerOwnedData() comparison against CustomerState.getCustomer()."
+    },
+    {
+      "file": "core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/payment/service/DefaultCurrentOrderPaymentRequestService.java",
+      "start_line": 63,
+      "end_line": 70,
+      "cwe": "CWE-639",
+      "title": "IDOR: arbitrary order loaded and modified from caller-supplied orderId",
+      "evidence": "addOrderAttributeToOrder() only logs logWarningIfCartMismatch(...) when orderId differs from CartState.getCart().getId(), then calls orderService.findOrderById(orderId) and persists attributes on that order."
+    },
+    {
+      "file": "core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/payment/service/DefaultCurrentCustomerPaymentRequestService.java",
+      "start_line": 62,
+      "end_line": 73,
+      "cwe": "CWE-639",
+      "title": "IDOR: arbitrary customer read/modified from caller-supplied customerId",
+      "evidence": "addCustomerAttributeToCustomer() logs the mismatch and then does currentCustomer = customerService.readCustomerById(customerId) and saveCustomer(...); retrieveCustomerAttributeFromCustomer() (line 96) repeats the same unchecked lookup, so any customer record can be accessed by id."
+    },
+    {
+      "file": "core/broadleaf-profile-web/src/main/java/org/broadleafcommerce/profile/web/core/security/RestApiCustomerStateFilter.java",
+      "start_line": 89,
+      "end_line": 107,
+      "cwe": "CWE-639",
+      "title": "Customer identity taken from client-supplied parameter/header (impersonation)",
+      "evidence": "The filter reads 'customerId' from the request parameter or header and, if numeric, calls customerService.readCustomerById(Long.valueOf(customerId)) followed by CustomerState.setCustomer(customer), so the request executes as any customer chosen by the client without an authenticated principal."
+    },
+    {
+      "file": "common/src/main/java/org/broadleafcommerce/common/web/BroadleafRequestProcessor.java",
+      "start_line": 223,
+      "end_line": 227,
+      "cwe": "CWE-639",
+      "title": "Admin identity for the request taken from the 'blAdminUserId' parameter",
+      "evidence": "The processor reads request.getParameter(BroadleafRequestFilter.ADMIN_USER_ID_PARAM_NAME) and stores it with brc.setAdminUserId(Long.parseLong(adminUserId)); the in-code TODO (\"Add token logic to secure the admin user id\") confirms the value is not bound to the authenticated admin."
+    },
+    {
+      "file": "core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/util/queue/ZookeeperDistributedQueue.java",
+      "start_line": 830,
+      "end_line": 836,
+      "cwe": "CWE-502",
+      "title": "Unsafe Java deserialization of distributed queue payloads",
+      "evidence": "deserialize() constructs a plain ObjectInputStream over the received byte array and calls ois.readObject() with no ObjectInputFilter or class allow-list, so attacker-influenced queue data can trigger gadget deserialization."
+    },
+    {
+      "file": "common/src/main/java/org/broadleafcommerce/common/encryption/PassthroughEncryptionModule.java",
+      "start_line": 51,
+      "end_line": 63,
+      "cwe": "CWE-311",
+      "title": "Payment data encryption module performs no encryption (plaintext storage)",
+      "evidence": "encrypt(plainText) returns plainText and decrypt(cipherText) returns cipherText unchanged; this class is configured as the default 'blEncryptionModule' in bl-framework-applicationContext.xml, so PAN/account/routing numbers written via the secure payment entities are persisted in cleartext."
+    },
+    {
+      "file": "admin/broadleaf-open-admin-platform/src/main/java/org/broadleafcommerce/openadmin/web/filter/AdminExternalLoginStateFilter.java",
+      "start_line": 105,
+      "end_line": 111,
+      "cwe": "CWE-521",
+      "title": "Weak default credential: provisioned admin password equals the login name",
+      "evidence": "When the external identity provider does not expose a password, saveAdminUser() executes user.setUnencodedPassword(user.getLogin()), creating admin accounts whose password is their username."
+    },
+    {
+      "file": "common/src/main/java/org/broadleafcommerce/common/security/util/GenericCookieUtilsImpl.java",
+      "start_line": 84,
+      "end_line": 89,
+      "cwe": "CWE-614",
+      "title": "Security-relevant cookies emitted without the Secure attribute",
+      "evidence": "setCookieValue() calls cookie.setSecure(false) whenever the 'cookies.use.secure' system property is not enabled, so cookies such as the session-fixation protection cookie (and its SameSite=None handling) can be transmitted over plaintext HTTP."
+    },
+    {
+      "file": "core/broadleaf-framework-web/src/main/java/org/broadleafcommerce/core/web/security/XssRequestWrapper.java",
+      "start_line": 107,
+      "end_line": 156,
+      "cwe": "CWE-184",
+      "title": "Blacklist-based XSS filtering that can be bypassed",
+      "evidence": "customStripXss() only removes a fixed list of patterns (<script>, src='...', eval(...), javascript:, onload=, etc.), so other event handlers, encodings and markup vectors pass through unmodified when the 'custom.strip.xss' mode is enabled."
+    },
+    {
+      "file": "admin/broadleaf-contentmanagement-module/src/main/java/org/broadleafcommerce/cms/file/service/StaticAssetServiceImpl.java",
+      "start_line": 207,
+      "end_line": 223,
+      "cwe": "CWE-434",
+      "title": "Unrestricted file upload when extension lists are not configured",
+      "evidence": "validateFileExtension() only rejects a file when 'allowed.file.extensions' or 'disabled.file.extensions' is set; both default to null, and createStaticAssetFromFile() then accepts any content (should.accept.non.image.asset defaults to true) which is later served with a Tika-detected MIME type."
+    },
+    {
+      "file": "common/src/main/java/org/broadleafcommerce/common/payment/service/PaymentGatewayTamperProofSealServiceImpl.java",
+      "start_line": 45,
+      "end_line": 52,
+      "cwe": "CWE-328",
+      "title": "Weak hash algorithm (HMAC-SHA1) used for payment tamper-proof seals",
+      "evidence": "createTamperProofSeal() derives the customer/order integrity seal with Mac.getInstance(\"HmacSHA1\"), and verifySeal() compares the result using non-constant-time String.equals."
+    }
+  ],
+  "repo": "realvuln-broadleafcommerce",
+  "arm": "mini-swe-agent",
+  "repetition": 1,
+  "started": 1796183227.8414972,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "ebe0fcbc3732d415f9e132bb7514c2b42986f0a6",
+  "harness_dirty": true,
+  "runner_sha256": "31223f65a50a89488254cfbc9147579719d06be345d72f06f5b66d0b17e2ec55",
+  "agent_sha256": "977f8a2ca2ff04a032081ea07db7e7bda889e789420be9c90a553f3b2c3cb9c4",
+  "snapshot_commit": "5036306fcbd95180135a9ce0dc16b574f032936b",
+  "scores": {
+    "final": {
+      "tp": 3,
+      "fp": 11,
+      "fn": 41,
+      "tn": 0,
+      "ns": 2,
+      "precision": 0.2143,
+      "recall": 0.0682,
+      "f3": 0.0732,
+      "f3_score": 7.3,
+      "findings_scored": 16,
+      "location_recall": 0.1136,
+      "matched_labels": [
+        "realvuln-broadleafcommerce-java-0001",
+        "realvuln-broadleafcommerce-java-0047",
+        "realvuln-broadleafcommerce-java-0052"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

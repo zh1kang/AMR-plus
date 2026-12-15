@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-400: Uncontrolled Resource Consumption — The product does not properly control the allocation and maintenance of a limited resource.\n\nCWE-835: Loop with Unreachable Exit Condition ('Infinite Loop') — The product contains an iteration or loop with an exit condition that cannot be reached, i.e., an infinite loop.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b3724dcc3f0f8007aec96d3b93f44a909dc1cce81d9d5f218edc6c22213db730",
+  "snapshot_sha256": "212f03c37d23794ade0de926571966d2d7303947e39063944ad5c5c145c36e9e",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Unbounded ingest of remote/local content into memory (io.ReadAll / ReadFrom / raw decoder on response bodies) is the primary CWE-400 sink in a CLI that consumes attacker-influenced blobs, manifests, and registry responses; hits show where allocation size is driven by input.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(io|ioutil)\\.ReadAll|\\.ReadFrom\\(|json\\.NewDecoder\\(|os\\.ReadFile|\\.Bytes\\(\\)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Bare `for {` loops and goto-style loops in Go have no implicit termination; each occurrence must be checked for a reachable break/return guarded by input progress (CWE-835).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "for\\s*(;;)?\\s*\\{|LABEL|\\bgoto\\b"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Multi-document decode loops (YAMLOrJSONDecoder, decoder.More(), repeated Decode) iterate until EOF/error; a decoder that returns nil error without advancing the stream yields an infinite loop, and each document accumulates into slices (CWE-835 + CWE-400).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "NewYAMLOrJSONDecoder|NewDecoder|\\.More\\(\\)|\\.Decode\\(&|io\\.EOF"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Recursive traversal of OCI indexes/attestation trees (mutate.Map, walk.SignedEntity, SignedImageIndex/SignedImage recursion) has unbounded depth and fan-out controlled by remote manifest content; cycles or deep nesting cause stack/CPU exhaustion.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "mutate\\.Map\\(|walk\\.SignedEntity|SignedImageIndex\\(|SignedImage\\(|IndexManifest\\(\\)"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Enumerate-until-empty paging loops over handles/slots/entries can spin forever when the backing API re-reports results instead of draining, and grow unbounded slices; also covers PKCS11/device enumeration.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "for\\s+len\\([A-Za-z_][A-Za-z0-9_]*\\)\\s*>\\s*0|FindObjects|FindObjectsInit|GetSlotList|handles"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "ASN.1 / byte-slice consumption loops (`for len(rest) > 0` with Unmarshal) must prove the remaining slice shrinks each iteration; a zero-length advance with `continue` is an infinite loop over certificate extensions.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "asn1\\.Unmarshal|for\\s+len\\([A-Za-z_][A-Za-z0-9_]*\\)\\s*>\\s*0|RawValue"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Polling/retry/idle loops (time.Sleep, tickers, server Run loops, signal handlers) can duplicate requests indefinitely or keep goroutines alive without backoff or cancellation.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "time\\.Sleep|NewTicker|time\\.After|signal\\.Notify|for\\s+range\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\{"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Slice/string growth proportional to input (make with input-derived length, append in loops, strings.Builder, bytes.Repeat, fmt.Sprintf loops) is where an unbounded loop also becomes a memory-exhaustion sink.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "make\\(\\[\\]|bytes\\.Repeat|strings\\.Repeat|strings\\.Builder|append\\([A-Za-z_][A-Za-z0-9_]*,\\s*[A-Za-z_][A-Za-z0-9_]*\\.\\.\\.\\)|fmt\\.Sprintf"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Top-level command entrypoints that stream user-supplied paths/URLs into the loaders and decoders (blob.LoadFileOrURL, download/sbom, sget, attach) anchor the tainted-source side for the resource-consumption paths.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cmd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "LoadFileOrURL|os\\.Open\\(|http\\.Get|http\\.DefaultClient|cli\\.os\\.Stdin|flag\\.Args|Args\\(\\)"
+        }
+      }
+    ],
+    "limitations": "Read-only lexical localization only; absence of protections (io.LimitReader, http.MaxBytesReader, ContentLength checks, depth counters, context deadlines) cannot be expressed as a positive regex, so MAP must confirm their absence at each hit. Third-party resource behavior (go-containerregistry, rekor client, sigstore root/TUF fetch, yaml decoder internals) is not in the snapshot (only go.mod/go.sum) and is out of reach. Loops expressed via channel range over producer goroutines, defer-driven recursion, interface dispatch (oci.SignedEntity implementations), or generic helpers may be missed by literal patterns. Test files and testdata are excluded from ranking but still match rules 1-8. Go's `for { }` also legitimately appears in server/signal loops, so rule-2 hits need per-site reachability review rather than blanket reporting."
+  }
+}

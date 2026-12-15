@@ -1,0 +1,166 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-shopizer-2/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java\",\n    \"start_line\": 140,\n    \"end_line\": 151,\n    \"cwe\": \"CWE-613\",\n    \"title\": \"JWT refresh ignores token validity checks (unconditional 'return true;')\",\n    \"evidence\": \"canTokenBeRefreshedWithGrace() computes isCreatedBeforeLastPasswordResetWithGrace() and isTokenExpiredWithGrace(), then discards the result and returns true (the real expression is commented out just above). The permitAll endpoint GET /api/v1/auth/refresh relies on this method, so any token, including one issued before a password change/reset, is accepted and exchanged for a newly issued token.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/populator/customer/CustomerPopulator.java\",\n    \"start_line\": 62,\n    \"end_line\": 64,\n    \"cwe\": \"CWE-915\",\n    \"title\": \"Mass assignment of the customer identifier on public self-registration\",\n    \"evidence\": \"populate() copies the client-supplied identifier (source.getId()) onto the target entity. This populator is used by the unauthenticated POST /api/v1/customer/register flow, and CustomerServiceImpl.saveOrUpdate() performs an update whenever the id is > 0, so an attacker-chosen id overwrites an existing customer record (credentials, e-mail, addresses).\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/configurations/CacheApi.java\",\n    \"start_line\": 36,\n    \"end_line\": 49,\n    \"cwe\": \"CWE-862\",\n    \"title\": \"Any authenticated customer can purge the cache of any store\",\n    \"evidence\": \"clearCache() is mapped under /api/v1/auth/cache/store/{storeId}/clear, a path that only requires the AUTH_CUSTOMER role, and takes an arbitrary store code (storeFacade.get(storeCode)) before calling cache.removeAllFromCache(merchantStore); there is no ownership or administrator role check.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/order/OrderPaymentApi.java\",\n    \"start_line\": 88,\n    \"end_line\": 107,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Unauthenticated payment initialisation on an arbitrary cart with a client-supplied amount\",\n    \"evidence\": \"The handler for POST /api/v1/cart/{code}/payment/init (outside the /private and /auth prefixes, therefore public) loads the cart only by its code, performs no customer or cart-ownership check, and calls paymentService.initTransaction(null, paymentModel, ...) with the amount taken from the request body (PersistablePaymentPopulator sets target.setAmount(pricingService.getAmount(source.getAmount()))).\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java\",\n    \"start_line\": 53,\n    \"end_line\": 61,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Origin header reflected into Allow-Origin together with Allow-Credentials: true\",\n    \"evidence\": \"The filter copies the request 'origin' header verbatim into Access-Control-Allow-Origin and sets Access-Control-Allow-Credentials to \\\"true\\\", so responses to credentialed API requests are readable by any origin.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/filter/CorsFilter.java\",\n    \"start_line\": 33,\n    \"end_line\": 40,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Permissive CORS interceptor reflecting arbitrary Origin on all requests\",\n    \"evidence\": \"The globally registered CorsFilter handler interceptor sets Access-Control-Allow-Origin to whatever value the caller sends in the 'origin' header (defaulting to \\\"*\\\"), without any allow-list validation.\"\n  },\n  {\n    \"file\": \"sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java\",\n    \"start_line\": 127,\n    \"end_line\": 137,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal when writing uploaded content files (unsanitised file name)\",\n    \"evidence\": \"addFile() builds the destination path with nodePath.append(inputStaticContentData.getFileName()) and no normalisation/validation, then calls Files.copy(..., path, REPLACE_EXISTING). The name comes from the uploaded original file name (ContentApi.upload: f.setName(file.getOriginalFilename())), allowing writes outside the per-store directory.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/facade/product/ProductCommonFacadeImpl.java\",\n    \"start_line\": 95,\n    \"end_line\": 104,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Cross-tenant modification of an arbitrary product (missing store ownership check)\",\n    \"evidence\": \"saveProduct() loads the existing product via productService.getById(product.getId()) without checking that it belongs to the caller's store, then persistableProductMapper.merge(...) sets destination.setMerchantStore(store) and persists it, so a store administrator can overwrite and take over another store's product.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java\",\n    \"start_line\": 149,\n    \"end_line\": 160,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Deletion of another store's product image by identifier\",\n    \"evidence\": \"deleteImage() on /private/product/image/{id} fetches the ProductImage with productImageService.getById(id) and deletes it without verifying that productImage.getProduct().getMerchantStore() matches the caller's merchantStore, unlike the sibling handler that uses productImageService.getProductImage(imageId, id, merchantStore).\"\n  },\n  {\n    \"file\": \"sm-core/src/main/resources/shopizer-core.properties\",\n    \"start_line\": 2,\n    \"end_line\": 2,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded AES key used to encrypt payment/shipping credentials\",\n    \"evidence\": \"secretKey=7070200000000007 is injected into EncryptionImpl (spring/shopizer-core-modules.xml) and is the key used by PaymentServiceImpl/ShippingServiceImpl to encrypt merchant integration configurations; the value ships in the repository, so every default deployment uses a publicly known key.\"\n  },\n  {\n    \"file\": \"sm-shop/src/main/java/com/salesmanager/shop/admin/security/UserServicesImpl.java\",\n    \"start_line\": 116,\n    \"end_line\": 136,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Super-administrator account created with a hardcoded default password\",\n    \"evidence\": \"createDefaultAdmin() builds the admin@shopizer.com user from the constant DEFAULT_INITIAL_PASSWORD = \\\"password\\\" (line 42) and adds it to the SUPERADMIN/ADMIN groups; InitializationLoader invokes it automatically when the database is empty.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1221
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795426436,
+      "seconds": 1221,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 199,
+    "requests_without_usage": 0,
+    "prompt_tokens": 26996178,
+    "completion_tokens": 45913,
+    "cached_tokens": 26728100,
+    "reasoning_tokens": 24238,
+    "cost_usd": 0.162507,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1221,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java",
+      "start_line": 140,
+      "end_line": 151,
+      "cwe": "CWE-613",
+      "title": "JWT refresh ignores token validity checks (unconditional 'return true;')",
+      "evidence": "canTokenBeRefreshedWithGrace() computes isCreatedBeforeLastPasswordResetWithGrace() and isTokenExpiredWithGrace(), then discards the result and returns true (the real expression is commented out just above). The permitAll endpoint GET /api/v1/auth/refresh relies on this method, so any token, including one issued before a password change/reset, is accepted and exchanged for a newly issued token."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/populator/customer/CustomerPopulator.java",
+      "start_line": 62,
+      "end_line": 64,
+      "cwe": "CWE-915",
+      "title": "Mass assignment of the customer identifier on public self-registration",
+      "evidence": "populate() copies the client-supplied identifier (source.getId()) onto the target entity. This populator is used by the unauthenticated POST /api/v1/customer/register flow, and CustomerServiceImpl.saveOrUpdate() performs an update whenever the id is > 0, so an attacker-chosen id overwrites an existing customer record (credentials, e-mail, addresses)."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/configurations/CacheApi.java",
+      "start_line": 36,
+      "end_line": 49,
+      "cwe": "CWE-862",
+      "title": "Any authenticated customer can purge the cache of any store",
+      "evidence": "clearCache() is mapped under /api/v1/auth/cache/store/{storeId}/clear, a path that only requires the AUTH_CUSTOMER role, and takes an arbitrary store code (storeFacade.get(storeCode)) before calling cache.removeAllFromCache(merchantStore); there is no ownership or administrator role check."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/order/OrderPaymentApi.java",
+      "start_line": 88,
+      "end_line": 107,
+      "cwe": "CWE-639",
+      "title": "Unauthenticated payment initialisation on an arbitrary cart with a client-supplied amount",
+      "evidence": "The handler for POST /api/v1/cart/{code}/payment/init (outside the /private and /auth prefixes, therefore public) loads the cart only by its code, performs no customer or cart-ownership check, and calls paymentService.initTransaction(null, paymentModel, ...) with the amount taken from the request body (PersistablePaymentPopulator sets target.setAmount(pricingService.getAmount(source.getAmount())))."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/AuthenticationTokenFilter.java",
+      "start_line": 53,
+      "end_line": 61,
+      "cwe": "CWE-942",
+      "title": "Origin header reflected into Allow-Origin together with Allow-Credentials: true",
+      "evidence": "The filter copies the request 'origin' header verbatim into Access-Control-Allow-Origin and sets Access-Control-Allow-Credentials to \"true\", so responses to credentialed API requests are readable by any origin."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/filter/CorsFilter.java",
+      "start_line": 33,
+      "end_line": 40,
+      "cwe": "CWE-942",
+      "title": "Permissive CORS interceptor reflecting arbitrary Origin on all requests",
+      "evidence": "The globally registered CorsFilter handler interceptor sets Access-Control-Allow-Origin to whatever value the caller sends in the 'origin' header (defaulting to \"*\"), without any allow-list validation."
+    },
+    {
+      "file": "sm-core/src/main/java/com/salesmanager/core/business/modules/cms/content/local/CmsStaticContentFileManagerImpl.java",
+      "start_line": 127,
+      "end_line": 137,
+      "cwe": "CWE-22",
+      "title": "Path traversal when writing uploaded content files (unsanitised file name)",
+      "evidence": "addFile() builds the destination path with nodePath.append(inputStaticContentData.getFileName()) and no normalisation/validation, then calls Files.copy(..., path, REPLACE_EXISTING). The name comes from the uploaded original file name (ContentApi.upload: f.setName(file.getOriginalFilename())), allowing writes outside the per-store directory."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/facade/product/ProductCommonFacadeImpl.java",
+      "start_line": 95,
+      "end_line": 104,
+      "cwe": "CWE-639",
+      "title": "Cross-tenant modification of an arbitrary product (missing store ownership check)",
+      "evidence": "saveProduct() loads the existing product via productService.getById(product.getId()) without checking that it belongs to the caller's store, then persistableProductMapper.merge(...) sets destination.setMerchantStore(store) and persists it, so a store administrator can overwrite and take over another store's product."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductImageApi.java",
+      "start_line": 149,
+      "end_line": 160,
+      "cwe": "CWE-639",
+      "title": "Deletion of another store's product image by identifier",
+      "evidence": "deleteImage() on /private/product/image/{id} fetches the ProductImage with productImageService.getById(id) and deletes it without verifying that productImage.getProduct().getMerchantStore() matches the caller's merchantStore, unlike the sibling handler that uses productImageService.getProductImage(imageId, id, merchantStore)."
+    },
+    {
+      "file": "sm-core/src/main/resources/shopizer-core.properties",
+      "start_line": 2,
+      "end_line": 2,
+      "cwe": "CWE-798",
+      "title": "Hardcoded AES key used to encrypt payment/shipping credentials",
+      "evidence": "secretKey=7070200000000007 is injected into EncryptionImpl (spring/shopizer-core-modules.xml) and is the key used by PaymentServiceImpl/ShippingServiceImpl to encrypt merchant integration configurations; the value ships in the repository, so every default deployment uses a publicly known key."
+    },
+    {
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/admin/security/UserServicesImpl.java",
+      "start_line": 116,
+      "end_line": 136,
+      "cwe": "CWE-798",
+      "title": "Super-administrator account created with a hardcoded default password",
+      "evidence": "createDefaultAdmin() builds the admin@shopizer.com user from the constant DEFAULT_INITIAL_PASSWORD = \"password\" (line 42) and adds it to the SUPERADMIN/ADMIN groups; InitializationLoader invokes it automatically when the database is empty."
+    }
+  ],
+  "repo": "realvuln-shopizer",
+  "arm": "mini-swe-agent",
+  "repetition": 2,
+  "started": 1795426435.7908504,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "6a4a0a65a3408ee8f62597b51d1b3aac24b77dee",
+  "scores": {
+    "final": {
+      "tp": 6,
+      "fp": 5,
+      "fn": 52,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.5455,
+      "recall": 0.1034,
+      "f3": 0.1126,
+      "f3_score": 11.3,
+      "findings_scored": 11,
+      "location_recall": 0.1379,
+      "matched_labels": [
+        "realvuln-shopizer-java-0008",
+        "realvuln-shopizer-java-0020",
+        "realvuln-shopizer-java-0056",
+        "realvuln-shopizer-java-0060",
+        "realvuln-shopizer-java-0061",
+        "realvuln-shopizer-java-0066"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

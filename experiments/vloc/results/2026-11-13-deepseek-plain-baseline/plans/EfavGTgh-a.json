@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-940: Improper Verification of Source of a Communication Channel — The product establishes a communication channel to handle an incoming request that has been initiated by an actor, but it does not properly verify that the request is coming from the expected origin.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b82fa5dfe7fa9bdfb47bf5d5cb39371aac2621167e5a086faeef9d57e774864b",
+  "snapshot_sha256": "78a17c190f1603555ab079872c84f81a55771c98d7ace9b5a546c2f9bbd3784a",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate every gRPC server/client channel construction and its transport credentials so MAP can check whether an incoming RPC is authenticated and its peer verified (plaintext or unverified dial options).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "grpc\\.(NewServer|WithInsecure|Creds)\\(|credentials\\.NewTLS\\(|insecure\\.NewCredentials\\(\\)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "TLS listener configuration including client-certificate verification settings; shows where a server accepts connections without demanding a peer certificate or where a client accepts any peer.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ClientAuth|ClientCAs|RequireAndVerifyClientCert|VerifyPeerCertificate|VerifyConnection|GetConfigForClient|InsecureSkipVerify"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Entry points that actually open the communication channel (TCP/unix listeners, HTTP servers), the anchor for deciding which inbound channel each handler serves.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "net\\.Listen\\(|net\\.ListenConfig|ListenAndServe|ListenAndServeTLS|http\\.Server\\{|WithTCPListener|WithUnixSocketListener|UnixListener\\(|TLSListener\\("
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Local IPC channel exposure: unix-socket file mode and loopback-only bind addresses reveal the de-facto trust boundary assumed for local clients.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.Chmod\\(|SocketFileMode|127\\.0\\.0\\.1|localhost|IsLoopback"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Server/agent-side HTTP API and operator/daemon wiring of inbound handlers and endpoints, where endpoint-per-channel verification or lack thereof is decided.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "api",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Listen\\(|TLSListener|UnixListener|http\\.Server\\{|os\\.Getuid\\(\\)|tls\\.Config"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Proxy/dataplane origin-metadata handling: whether the forwarded client address or original source address is trusted when attributing an incoming request to an origin.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/envoy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "UseRemoteAddress|XffNumTrustedHops|may_use_original_source_address|OriginalSource|X-Forwarded-For"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "External datastore channel trust: kvstore/etcd client TLS knobs where peer verification can be disabled, relevant to verifying the origin/identity of the remote endpoint.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/kvstore",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "InsecureTransport|InsecureSkipTLSVerify|insecure-skip-tls-verify|RootCAs|Certfile|Keyfile|LoadX509KeyPair"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Cluster-mesh and relay control-plane servers (peer-to-peer channels between clusters/nodes) where mutual verification of the remote cluster identity is expected.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "clustermesh-apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "tls|TLS|Cert|Listen|grpc\\.NewServer|net\\.Listen"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Hubble relay/server channel setup and its insecure-mode switches, plus unary/stream interceptors that are the only hook for source verification on inbound peers.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "hubble-relay",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Insecure|TLS|grpc\\.(NewServer|Creds|UnaryInterceptor)|WithListenAddress|DialContext"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Container-plugin / CLI local driver channel creation and any plugin socket handling that accepts requests from local actors.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "plugins",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Listen\\(|http\\.Server\\{|Serve\\(|net\\.Listen|UnixListener|Chmod"
+        }
+      }
+    ],
+    "limitations": "Repository is Cilium (Go) with a large vendor/ tree (~11.7k vendored Go files) that duplicates every gRPC/TLS idiom; no negative path matcher is expressible here, so vendor hits must be discarded manually and non-prefixed selectors (rule-2) will return them. Selectors are lexical only; they do not resolve aliasing (e.g. tls.Config built in helper packages and consumed elsewhere), config-driven enablement (Helm values, cilium-config flags) or Envoy CiliumEnvoyConfig proto literals assembled from nondeterministic struct fields, and they cannot tell whether an apparent insecure option is reachable in a given deployment. Kubernetes/Helm YAML and Envoy CiliumEnvoyConfig JSON fixtures that also determine channel trust were not covered by these patterns. Generated files (api/v1/*.gotmpl, *.pb.go, zz_generated.*) are scanned and are mostly noise adequate only as corroboration."
+  }
+}

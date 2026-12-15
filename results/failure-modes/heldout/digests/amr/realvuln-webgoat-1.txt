@@ -1,0 +1,2117 @@
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0001
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:35-45 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0003 lines 49-50 CWE-862 matched=False shares_accepted_cwe=True
+code at the label (> marks label lines):
+      31    @Bean
+      32    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+      33      return http.authorizeHttpRequests(
+      34              auth ->
+  >   35                  auth.requestMatchers(
+  >   36                          "/favicon.ico",
+  >   37                          "/css/**",
+  >   38                          "/images/**",
+  >   39                          "/js/**",
+  >   40                          "/fonts/**",
+  >   41                          "/plugins/**",
+  >   42                          "/registration",
+  >   43                          "/register.mvc",
+  >   44                          "/actuator/**")
+  >   45                      .permitAll()
+      46                      // Lessons deliver mail by POSTing to the mailbox over HTTP (RestTemplate),
+      47                      // which carries no session, so the receiving endpoint must be public. Reading
+      48                      // the mailbox (GET /mail) stays authenticated so users only see their own mail.
+      49                      .requestMatchers(HttpMethod.POST, "/mail")
+plan: file_status=selected signals_in_file=17 signals_within_10=9 nearest_signal_gap=0 shards=['shard-0001', 'shard-0002', 'shard-0003'] shards_near=['shard-0001', 'shard-0002']
+  selector rule-access-control-config: Inspect Spring Security authorization rules, CSRF disabling and method-level checks to find missing or misconfigured access control
+  selector rule-ssrf-url-fetch: Locate outbound HTTP fetches from request-controlled or token-controlled URLs (SSRF surface), including JWK/jku retrieval
+  shard shard-0001: status=complete outcome=accepted turns=10 wrap_up=False unresolved=[]
+  shard shard-0002: status=complete outcome=accepted turns=18 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, assigned) status=complete/accepted turns=10 wrap_up=False read [[25, 55]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [33, 45] CWE-200 Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      * lines [46, 50] CWE-306 Mail delivery endpoint is exposed without authentication, allowing unauthenticated mailbox writes
+      * lines [95, 98] CWE-256 User passwords stored and compared in plaintext via NoOpPasswordEncoder
+  shard-0002 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[25, 55]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [46, 50] CWE-306 Mailbox delivery endpoint POST /mail is exposed without authentication
+  shard-0003 (map, assigned) status=complete/accepted turns=23 wrap_up=False read [[25, 55]] covers_label_lines=True
+    its answer: 5 finding(s), 2 in the label's file(s)
+      * lines [71, 71] CWE-693 All HTTP security response headers disabled in the filter chain
+      * lines [95, 98] CWE-256 Authentication passwords stored and compared in plaintext (NoOpPasswordEncoder)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=24 wrap_up=False read [[25, 55]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0005(not assigned), shard-0006(not assigned), shard-0034(not assigned), shard-0078(not assigned)
+final findings within 10 lines: 2
+    - ['f-0005'] :46-50 CWE-306 (CWE not accepted) gap=1 from=['shard-0002'] strict=FP
+      title: Mailbox delivery endpoint POST /mail is exposed without authentication
+      root cause: The security filter chain adds a special case that makes the state-changing mailbox endpoint POST /mail permitAll, while the same resource (MailboxController.sendEmail, MailboxController.java:58-65) blindly persists any deserialized Email body, including attacker-chosen recipient, sender, title a...
+    - ['f-0003'] :33-45 CWE-200 (CWE not accepted) gap=2 from=['shard-0001'] strict=FP
+      title: Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      root cause: The request matcher list grants permitAll to the whole /actuator/** tree while application-webgoat.properties enables the env, health and configprops endpoints (management.endpoints.web.exposure.include=env, health,configprops, health details always). Unauthenticated clients can therefore read en...
+Map findings within 10 lines: 2
+    - ['f-0004', 'f-0005'] :46-50 CWE-306 (CWE not accepted) gap=1 from=['shard-0001', 'shard-0002'] strict=FP in_final=True
+      Reduce: f-0004 rejected_duplicate (duplicate of f-0005); kept f-0005 at line 46 CWE-306 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0005 accepted
+    - ['f-0003'] :33-45 CWE-200 (CWE not accepted) gap=2 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0003 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0006'] :71-71 CWE-693 (CWE not accepted) gap=26 from=['shard-0003'] strict=FP
+      title: All HTTP security response headers disabled in the filter chain
+      root cause: The Spring Security filter chain calls `headers(headers -> headers.disable())`, which removes the default protective response headers (X-Frame-Options/anti-framing, X-Content-Type-Options nosniff, HSTS, CSP and the default cache-control headers) for every response of the application.
+    - ['f-0008'] :95-98 CWE-256 (CWE not accepted) gap=50 from=['shard-0001'] strict=FP
+      title: User passwords stored and compared in plaintext via NoOpPasswordEncoder
+      root cause: The security configuration registers NoOpPasswordEncoder as the application's PasswordEncoder, so user credentials are neither hashed on registration nor compared against a hash during authentication. RegistrationController passes the raw form password straight into UserService.addUser -> new Web...
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0006'] :71-71 CWE-693 (CWE not accepted) gap=26 from=['shard-0003'] strict=FP in_final=True
+      Reduce: f-0006 accepted
+    - ['f-0007', 'f-0008'] :95-98 CWE-256 (CWE not accepted) gap=50 from=['shard-0001', 'shard-0003'] strict=FP in_final=True
+      Reduce: f-0007 rejected_duplicate (duplicate of f-0008); kept f-0008 at line 95 CWE-256 gap=50 accepted_cwe=False in_final=True
+      Reduce: f-0008 accepted
+final findings in other files that name this file: 3
+    - ['f-0009'] src/main/java/org/owasp/webgoat/container/mailbox/MailboxController.java:[58, 65] CWE-639 Unauthenticated mailbox write with client-controlled recipient (cross-user mail injection)
+      root cause: sendEmail accepts a fully client-controlled Email object, including `recipient` and `sender`, and persists it without any authentication or ownership check; WebSecurityConfig explicitly permits POST /mail for anonymous callers, so the mailbox store is writa...
+    - ['f-0155'] src/main/java/org/owasp/webgoat/webwolf/MvcConfiguration.java:[24, 25] CWE-552 Uploaded-file directory exposed as an unauthenticated static resource handler
+      root cause: The whole configured file-server directory is mapped to /files/** as a static resource location while WebSecurityConfig permits all GET requests to /files/** (lines 37-43) and FileServer falls back to the 'anonymous' identity, so per-user upload directories...
+    - ['f-0176'] src/main/resources/webgoat/templates/mailbox.html:[142, 142] CWE-79 Stored XSS: mail body rendered with th:utext instead of th:text
+      root cause: The mailbox template injects the message body into the DOM unescaped via th:utext, while the same page escapes every other mail property (title, sender, summary) with th:text. The Email entity's contents field is persisted from the public, unauthenticated P...
+evidence fingerprint: fabeeecaf1918b40
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0003
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:49-50 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      45                      .permitAll()
+      46                      // Lessons deliver mail by POSTing to the mailbox over HTTP (RestTemplate),
+      47                      // which carries no session, so the receiving endpoint must be public. Reading
+      48                      // the mailbox (GET /mail) stays authenticated so users only see their own mail.
+  >   49                      .requestMatchers(HttpMethod.POST, "/mail")
+  >   50                      .permitAll()
+      51                      // Administration endpoints: restricted to WEBGOAT_ADMIN only.
+      52                      .requestMatchers("/service/admin/**")
+      53                      .hasAuthority("WEBGOAT_ADMIN")
+      54                      .anyRequest()
+plan: file_status=selected signals_in_file=17 signals_within_10=7 nearest_signal_gap=0 shards=['shard-0001', 'shard-0002', 'shard-0003'] shards_near=['shard-0002']
+  selector rule-access-control-config: Inspect Spring Security authorization rules, CSRF disabling and method-level checks to find missing or misconfigured access control
+  selector rule-ssrf-url-fetch: Locate outbound HTTP fetches from request-controlled or token-controlled URLs (SSRF surface), including JWK/jku retrieval
+  shard shard-0002: status=complete outcome=accepted turns=18 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, assigned) status=complete/accepted turns=10 wrap_up=False read [[39, 60]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [33, 45] CWE-200 Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      * lines [46, 50] CWE-306 Mail delivery endpoint is exposed without authentication, allowing unauthenticated mailbox writes
+      * lines [95, 98] CWE-256 User passwords stored and compared in plaintext via NoOpPasswordEncoder
+  shard-0002 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[39, 60]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [46, 50] CWE-306 Mailbox delivery endpoint POST /mail is exposed without authentication
+  shard-0003 (map, assigned) status=complete/accepted turns=23 wrap_up=False read [[39, 60]] covers_label_lines=True
+    its answer: 5 finding(s), 2 in the label's file(s)
+      * lines [71, 71] CWE-693 All HTTP security response headers disabled in the filter chain
+      * lines [95, 98] CWE-256 Authentication passwords stored and compared in plaintext (NoOpPasswordEncoder)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=24 wrap_up=False read [[39, 60]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0005(not assigned), shard-0006(not assigned), shard-0034(not assigned), shard-0078(not assigned)
+final findings within 10 lines: 1
+    - ['f-0005'] :46-50 CWE-306 (CWE not accepted) gap=3 from=['shard-0002'] strict=FP
+      title: Mailbox delivery endpoint POST /mail is exposed without authentication
+      root cause: The security filter chain adds a special case that makes the state-changing mailbox endpoint POST /mail permitAll, while the same resource (MailboxController.sendEmail, MailboxController.java:58-65) blindly persists any deserialized Email body, including attacker-chosen recipient, sender, title a...
+Map findings within 10 lines: 1
+    - ['f-0004', 'f-0005'] :46-50 CWE-306 (CWE not accepted) gap=3 from=['shard-0001', 'shard-0002'] strict=FP in_final=True
+      Reduce: f-0004 rejected_duplicate (duplicate of f-0005); kept f-0005 at line 46 CWE-306 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0005 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0003'] :33-45 CWE-200 (CWE not accepted) gap=16 from=['shard-0001'] strict=FP
+      title: Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      root cause: The request matcher list grants permitAll to the whole /actuator/** tree while application-webgoat.properties enables the env, health and configprops endpoints (management.endpoints.web.exposure.include=env, health,configprops, health details always). Unauthenticated clients can therefore read en...
+    - ['f-0006'] :71-71 CWE-693 (CWE not accepted) gap=21 from=['shard-0003'] strict=FP
+      title: All HTTP security response headers disabled in the filter chain
+      root cause: The Spring Security filter chain calls `headers(headers -> headers.disable())`, which removes the default protective response headers (X-Frame-Options/anti-framing, X-Content-Type-Options nosniff, HSTS, CSP and the default cache-control headers) for every response of the application.
+    - ['f-0008'] :95-98 CWE-256 (CWE not accepted) gap=45 from=['shard-0001'] strict=FP
+      title: User passwords stored and compared in plaintext via NoOpPasswordEncoder
+      root cause: The security configuration registers NoOpPasswordEncoder as the application's PasswordEncoder, so user credentials are neither hashed on registration nor compared against a hash during authentication. RegistrationController passes the raw form password straight into UserService.addUser -> new Web...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0003'] :33-45 CWE-200 (CWE not accepted) gap=16 from=['shard-0001'] strict=FP in_final=True
+      Reduce: f-0003 accepted
+    - ['f-0006'] :71-71 CWE-693 (CWE not accepted) gap=21 from=['shard-0003'] strict=FP in_final=True
+      Reduce: f-0006 accepted
+final findings in other files that name this file: 3
+    - ['f-0009'] src/main/java/org/owasp/webgoat/container/mailbox/MailboxController.java:[58, 65] CWE-639 Unauthenticated mailbox write with client-controlled recipient (cross-user mail injection)
+      root cause: sendEmail accepts a fully client-controlled Email object, including `recipient` and `sender`, and persists it without any authentication or ownership check; WebSecurityConfig explicitly permits POST /mail for anonymous callers, so the mailbox store is writa...
+    - ['f-0155'] src/main/java/org/owasp/webgoat/webwolf/MvcConfiguration.java:[24, 25] CWE-552 Uploaded-file directory exposed as an unauthenticated static resource handler
+      root cause: The whole configured file-server directory is mapped to /files/** as a static resource location while WebSecurityConfig permits all GET requests to /files/** (lines 37-43) and FileServer falls back to the 'anonymous' identity, so per-user upload directories...
+    - ['f-0176'] src/main/resources/webgoat/templates/mailbox.html:[142, 142] CWE-79 Stored XSS: mail body rendered with th:utext instead of th:text
+      root cause: The mailbox template injects the message body into the DOM unescaped via th:utext, while the same page escapes every other mail property (title, sender, summary) with th:text. The Email entity's contents field is persisted from the public, unauthenticated P...
+evidence fingerprint: fabeeecaf1918b40
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0004
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/webwolf/WebSecurityConfig.java:37-43 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0042 lines 47-47 CWE-352 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      33      return http.authorizeHttpRequests(
+      34              auth -> {
+      35                auth.requestMatchers("/css/**", "/webjars/**", "/favicon.ico", "/js/**", "/images/**")
+      36                    .permitAll();
+  >   37                auth.requestMatchers(
+  >   38                        HttpMethod.GET,
+  >   39                        "/fileupload/**",
+  >   40                        "/files/**",
+  >   41                        "/landing/**",
+  >   42                        "/PasswordReset/**")
+  >   43                    .permitAll();
+      44                auth.requestMatchers(HttpMethod.POST, "/files", "/requests").permitAll();
+      45                auth.anyRequest().authenticated();
+      46              })
+      47          .csrf(csrf -> csrf.disable())
+plan: file_status=selected signals_in_file=16 signals_within_10=10 nearest_signal_gap=0 shards=['shard-0069', 'shard-0070', 'shard-0071'] shards_near=['shard-0069', 'shard-0070']
+  selector rule-access-control-config: Inspect Spring Security authorization rules, CSRF disabling and method-level checks to find missing or misconfigured access control
+  shard shard-0069: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0070: status=complete outcome=accepted turns=9 wrap_up=False unresolved=[]
+reads within 10 lines: 13 worker(s); label lines fully returned to one worker: True
+  shard-0060 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[27, 53]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0061 (map, NOT assigned) status=complete/accepted turns=5 wrap_up=False read [[27, 53]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0062 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[27, 53]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0064 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[27, 53]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0065(not assigned), shard-0066(not assigned), shard-0067(not assigned), shard-0068(not assigned)
+final findings within 10 lines: 2
+    - ['f-0156'] :44-45 CWE-306 (CWE not accepted) gap=1 from=['shard-0070'] strict=FP
+      title: State-changing POST endpoints /files and /requests are reachable without authentication
+      root cause: The authorization rules explicitly permit all requests to POST /files and POST /requests before the catch-all anyRequest().authenticated() rule. These paths are backed by authenticated-only functionality (uploaded-file listing/upload flow in FileServer and the recorded HTTP exchange store in Requ...
+    - ['f-0160'] :47-47 CWE-352 (CWE not accepted) gap=4 from=['shard-0070'] strict=TP of realvuln-webgoat-java-0042
+      title: WebWolf security filter chain disables CSRF protection globally
+      root cause: The Spring Security filter chain is built with .csrf(csrf -> csrf.disable()), so no CSRF token is required for any state-changing request handled by the WebWolf application (file upload, request-recording, logout, etc.). Protection is turned off for the whole chain instead of being scoped to the ...
+Map findings within 10 lines: 2
+    - ['f-0156'] :44-45 CWE-306 (CWE not accepted) gap=1 from=['shard-0070'] strict=FP in_final=True
+      Reduce: f-0156 accepted
+    - ['f-0157', 'f-0158', 'f-0159', 'f-0160'] :47-47 CWE-352 (CWE not accepted) gap=4 from=['shard-0067', 'shard-0068', 'shard-0070', 'shard-0071'] strict=TP of realvuln-webgoat-java-0042 in_final=True
+      Reduce: f-0157 rejected_duplicate (duplicate of f-0160); kept f-0160 at line 47 CWE-352 gap=4 accepted_cwe=False in_final=True
+      Reduce: f-0158 rejected_duplicate (duplicate of f-0160); kept f-0160 at line 47 CWE-352 gap=4 accepted_cwe=False in_final=True
+      Reduce: f-0159 rejected_duplicate (duplicate of f-0160); kept f-0160 at line 47 CWE-352 gap=4 accepted_cwe=False in_final=True
+      Reduce: f-0160 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0164'] :84-87 CWE-256 (CWE not accepted) gap=41 from=['shard-0070'] strict=FP
+      title: WebWolf user passwords stored and compared in plaintext (NoOpPasswordEncoder)
+      root cause: The password encoder bean returns NoOpPasswordEncoder.getInstance(), so user credentials are persisted and verified without any hashing or salting. The user entity stores the raw password field directly (WebWolfUser constructor assigns `this.password = password` and UserService.addUser saves it u...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0161', 'f-0162', 'f-0163', 'f-0164'] :84-87 CWE-256 (CWE not accepted) gap=41 from=['shard-0068', 'shard-0069', 'shard-0070', 'shard-0071'] strict=FP in_final=True
+      Reduce: f-0161 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 84 CWE-256 gap=41 accepted_cwe=False in_final=True
+      Reduce: f-0162 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 84 CWE-256 gap=41 accepted_cwe=False in_final=True
+      Reduce: f-0163 rejected_duplicate (duplicate of f-0164); kept f-0164 at line 84 CWE-256 gap=41 accepted_cwe=False in_final=True
+      Reduce: f-0164 accepted
+final findings in other files that name this file: 7
+    - ['f-0003'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[33, 45] CWE-200 Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      root cause: The request matcher list grants permitAll to the whole /actuator/** tree while application-webgoat.properties enables the env, health and configprops endpoints (management.endpoints.web.exposure.include=env, health,configprops, health details always). Unaut...
+    - ['f-0005'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[46, 50] CWE-306 Mailbox delivery endpoint POST /mail is exposed without authentication
+      root cause: The security filter chain adds a special case that makes the state-changing mailbox endpoint POST /mail permitAll, while the same resource (MailboxController.sendEmail, MailboxController.java:58-65) blindly persists any deserialized Email body, including at...
+    - ['f-0006'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[71, 71] CWE-693 All HTTP security response headers disabled in the filter chain
+      root cause: The Spring Security filter chain calls `headers(headers -> headers.disable())`, which removes the default protective response headers (X-Frame-Options/anti-framing, X-Content-Type-Options nosniff, HSTS, CSP and the default cache-control headers) for every r...
+evidence fingerprint: 784b5336c78d8e08
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0005
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/webwolf/MvcConfiguration.java:24-25 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      20    @Value("${webwolf.fileserver.location}")
+      21    private String fileLocation;
+      22  
+      23    @Override
+  >   24    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+  >   25      registry.addResourceHandler("/files/**").addResourceLocations("file:///" + fileLocation + "/");
+      26  
+      27      registry.addResourceHandler("/css/**").addResourceLocations("classpath:/webwolf/static/css/");
+      28      registry.addResourceHandler("/js/**").addResourceLocations("classpath:/webwolf/static/js/");
+      29      registry
+plan: file_status=selected signals_in_file=13 signals_within_10=7 nearest_signal_gap=0 shards=['shard-0068', 'shard-0069'] shards_near=['shard-0068', 'shard-0069']
+  selector rule-sqli-concat: Detect SQL text built by string concatenation in Java (Statement/executeQuery with user data), the primary SQL-injection sink family in the lesson code
+  selector rule-webwolf-fileserver: Focus on the WebWolf file server/static resource mapping where uploaded files are stored and served back
+  shard shard-0068: status=complete outcome=accepted turns=13 wrap_up=False unresolved=[]
+  shard shard-0069: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 14 worker(s); label lines fully returned to one worker: True
+  shard-0060 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[14, 35]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0061 (map, NOT assigned) status=complete/accepted turns=5 wrap_up=False read [[14, 35]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0062 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[14, 35]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0063 (map, NOT assigned) status=complete/accepted turns=4 wrap_up=False read [[14, 35]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0064(not assigned), shard-0065(not assigned), shard-0066(not assigned), shard-0067(not assigned)
+final findings within 10 lines: 1
+    - ['f-0155'] :24-25 CWE-552 (CWE not accepted) gap=0 from=['shard-0068'] strict=FP
+      title: Uploaded-file directory exposed as an unauthenticated static resource handler
+      root cause: The whole configured file-server directory is mapped to /files/** as a static resource location while WebSecurityConfig permits all GET requests to /files/** (lines 37-43) and FileServer falls back to the 'anonymous' identity, so per-user upload directories are served without authentication or pe...
+Map findings within 10 lines: 1
+    - ['f-0155'] :24-25 CWE-552 (CWE not accepted) gap=0 from=['shard-0068'] strict=FP in_final=True
+      Reduce: f-0155 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0011'] src/main/java/org/owasp/webgoat/container/service/LabelDebugService.java:[48, 57] CWE-862 Label-debugging toggle mutates an application-wide singleton without any authorization or per-user scoping
+      root cause: The setDebuggingStatus handler writes the request-supplied `enabled` value straight into the LabelDebugger bean. That bean is declared as a plain (singleton) bean in MvcConfiguration.labelDebugger() (lines 230-233), unlike the session-scoped LessonSession b...
+evidence fingerprint: c04325075b5ad263
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0006
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/webwolf/requests/Requests.java:56-69 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      52  
+      53      return model;
+      54    }
+      55  
+  >   56    private boolean allowedTrace(HttpExchange t, String username) {
+  >   57      HttpExchange.Request req = t.getRequest();
+  >   58      boolean allowed = true;
+  >   59      /* do not show certain traces to other users in a classroom setup */
+  >   60      if (req.getUri().getPath().contains("/files") && !req.getUri().getPath().contains(username)) {
+  >   61        allowed = false;
+  >   62      } else if (req.getUri().getPath().contains("/landing")
+  >   63          && req.getUri().getQuery() != null
+  >   64          && req.getUri().getQuery().contains("uniqueCode")
+  >   65          && !req.getUri().getQuery().contains(StringUtils.reverse(username))) {
+  >   66        allowed = false;
+  >   67      }
+  >   68  
+  >   69      return allowed;
+      70    }
+      71  
+      72    private String path(HttpExchange t) {
+      73      return t.getRequest().getUri().getPath();
+plan: file_status=selected signals_in_file=11 signals_within_10=10 nearest_signal_gap=0 shards=['shard-0072', 'shard-0073'] shards_near=['shard-0072', 'shard-0073']
+  selector rule-webwolf-fileserver: Focus on the WebWolf file server/static resource mapping where uploaded files are stored and served back
+  shard shard-0072: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+  shard shard-0073: status=complete outcome=accepted turns=23 wrap_up=False unresolved=[]
+reads within 10 lines: 10 worker(s); label lines fully returned to one worker: True
+  shard-0072 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[46, 79]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [56, 70] CWE-863 Per-user trace visibility decided by substring matching of username in request path/query
+  shard-0073 (map, assigned) status=complete/accepted turns=23 wrap_up=False read [[46, 79]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [58, 67] CWE-863 Substring-based trace filtering used as an authorization decision for per-user request history
+  shard-0060 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[46, 79]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0065 (map, NOT assigned) status=complete/accepted turns=13 wrap_up=False read [[46, 79]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0068(not assigned), shard-0069(not assigned), shard-0070(not assigned), shard-0071(not assigned)
+final findings within 10 lines: 1
+    - ['f-0168'] :58-67 CWE-863 (CWE not accepted) gap=0 from=['shard-0073'] strict=FP
+      title: Substring-based trace filtering used as an authorization decision for per-user request history
+      root cause: allowedTrace() decides whether a recorded HTTP exchange may be shown to the current user by testing whether the raw request path merely *contains* the username string (and for /landing, whether the query contains the reversed username). Any trace whose path does not match those loose patterns, or...
+Map findings within 10 lines: 2
+    - ['f-0167'] :56-70 CWE-863 (CWE not accepted) gap=0 from=['shard-0072'] strict=FP in_final=False
+      title: Per-user trace visibility decided by substring matching of username in request path/query
+      root cause: allowedTrace() decides whether a captured HTTP exchange may be shown to the current user with String.contains() checks on the recorded path and query string: '/files' traces are visible whenever the path merely contains the username anywhere, and '/landing' traces with a uniqueCode are hidden onl...
+      Reduce: f-0167 rejected_duplicate (duplicate of f-0168); kept f-0168 at line 58 CWE-863 gap=0 accepted_cwe=False in_final=True
+    - ['f-0168'] :58-67 CWE-863 (CWE not accepted) gap=0 from=['shard-0073'] strict=FP in_final=True
+      Reduce: f-0168 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 2
+    - ['f-0156'] src/main/java/org/owasp/webgoat/webwolf/WebSecurityConfig.java:[44, 45] CWE-306 State-changing POST endpoints /files and /requests are reachable without authentication
+      root cause: The authorization rules explicitly permit all requests to POST /files and POST /requests before the catch-all anyRequest().authenticated() rule. These paths are backed by authenticated-only functionality (uploaded-file listing/upload flow in FileServer and ...
+    - ['f-0179'] src/main/resources/webwolf/templates/requests.html:[39, 47] CWE-79 Stored XSS: captured HTTP exchange data rendered unescaped in WebWolf requests view
+      root cause: The WebWolf requests template renders request-derived trace fields with Thymeleaf's unescaped output operator (th:utext) instead of th:text: line 39 outputs trace.path and line 47 outputs trace.json (the serialized HttpExchange, which includes request URI, ...
+evidence fingerprint: 2cba3262d53db2f7
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0007
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/lessons/jwt/JWTRefreshEndpoint.java:108-137 class=cwe_639 primary=CWE-639 accepted=CWE-639
+label description: Reviewed Java source location for CWE-639; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0025 lines 129-133 CWE-1188 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: realvuln-webgoat-java-0044 lines 102-102 CWE-209 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: realvuln-webgoat-java-0050 lines 121-121 CWE-347 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     104        return ok(failed(this).feedback("jwt-invalid-token").build());
+     105      }
+     106    }
+     107  
+  >  108    @PostMapping("/JWT/refresh/newToken")
+  >  109    @ResponseBody
+  >  110    public ResponseEntity newToken(
+  >  111        @RequestHeader(value = "Authorization", required = false) String token,
+  >  112        @RequestBody(required = false) Map<String, Object> json) {
+  >  113      if (token == null || json == null) {
+  >  114        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+  >  115      }
+  >  116  
+  >  117      String user;
+  >  118      String refreshToken;
+  >  119      try {
+  >  120        Jwt<Header, Claims> jwt =
+  >  121            Jwts.parser().setSigningKey(JWT_PASSWORD).parse(token.replace("Bearer ", ""));
+  >  122        user = (String) jwt.getBody().get("user");
+  >  123        refreshToken = (String) json.get("refresh_token");
+  >  124      } catch (ExpiredJwtException e) {
+  >  125        user = (String) e.getClaims().get("user");
+  >  126        refreshToken = (String) json.get("refresh_token");
+  >  127      }
+  >  128  
+  >  129      if (user == null || refreshToken == null) {
+  >  130        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+  >  131      } else if (validRefreshTokens.contains(refreshToken)) {
+  >  132        validRefreshTokens.remove(refreshToken);
+  >  133        return ok(createNewTokens(user));
+  >  134      } else {
+  >  135        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+  >  136      }
+  >  137    }
+     138  }
+plan: file_status=selected signals_in_file=10 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0026', 'shard-0027'] shards_near=['shard-0027']
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  selector rule-jwt-handling: Inspect JWT construction/verification, especially missing signature verification or trust in header claims (kid/jku)
+  shard shard-0027: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0026 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[98, 138]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [45, 46] CWE-798 Hardcoded login password and JWT signing secret in application source
+      * lines [90, 100] CWE-347 Authorization decision based on a token whose 'alg: none' header is treated as valid
+  shard-0027 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[98, 138]] covers_label_lines=True
+    its answer: 5 finding(s), 4 in the label's file(s)
+      * lines [46, 46] CWE-798 Hard-coded JWT signing key shared by token issuance and verification
+      * lines [91, 96] CWE-347 JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      * lines [120, 127] CWE-347 JWT signature not enforced on /JWT/refresh/newToken before minting new tokens
+      * lines [129, 133] CWE-863 Refresh tokens are not bound to a user and never expire
+final findings within 10 lines: 1
+    - ['f-0065'] :129-133 CWE-863 (CWE not accepted) gap=0 from=['shard-0027'] strict=FP
+      title: Refresh tokens are not bound to a user and never expire
+      root cause: Issued refresh tokens are stored in a single global static list (validRefreshTokens.add) and validated only by list membership, without associating the token with the user it was issued to and without any expiry. The identity used for the new access token is taken from the request's token claims,...
+Map findings within 10 lines: 2
+    - ['f-0064'] :120-127 CWE-347 (CWE not accepted) gap=0 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0050 in_final=False
+      title: JWT signature not enforced on /JWT/refresh/newToken before minting new tokens
+      root cause: newToken resolves the identity used to issue fresh access tokens via Jwts.parser().setSigningKey(...).parse(...), which does not validate the signature, and also derives the same identity from ExpiredJwtException.getClaims(). The 'user' value that is later passed to createNewTokens therefore come...
+      Reduce: f-0064 rejected_other (unsupported by source evidence)
+    - ['f-0065'] :129-133 CWE-863 (CWE not accepted) gap=0 from=['shard-0027'] strict=FP in_final=True
+      Reduce: f-0065 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0063'] :91-96 CWE-347 (CWE not accepted) gap=17 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0049
+      title: JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      root cause: The checkout handler parses the caller-supplied token with Jwts.parser().setSigningKey(...).parse(...), which performs no signature/mac verification, and it additionally treats a token whose header alg is "none" as a successful result. Authorization decision is based only on the unauthenticated "...
+    - ['f-0060'] :45-46 CWE-798 (CWE not accepted) gap=63 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0034
+      title: Hardcoded login password and JWT signing secret in application source
+      root cause: The endpoint embeds the account password (PASSWORD = "bm5nhSkxCXZkKRy4") and the HMAC signing key used for issuing and verifying JWTs (JWT_PASSWORD = "bm5n3SkxCX4kKRy4") as compile-time string constants. The same constants are consumed by the credential check in follow() and by signWith()/setSign...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0063'] :91-96 CWE-347 (CWE not accepted) gap=17 from=['shard-0027'] strict=FP in_final=True
+      Reduce: f-0063 accepted
+    - ['f-0062'] :90-100 CWE-347 (CWE not accepted) gap=18 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0049 in_final=False
+      title: Authorization decision based on a token whose 'alg: none' header is treated as valid
+      root cause: checkout() parses the caller-supplied Authorization token and then branches on the untrusted header value: a token declaring "alg": "none" is explicitly routed to the success branch (`if ("none".equals(jwt.getHeader().get("alg"))) return ok(success(...))`) instead of being rejected. The authoriza...
+      Reduce: f-0062 rejected_duplicate (duplicate of f-0063); kept f-0063 at line 91 CWE-347 gap=17 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: aa7185a99fcd276d
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0008
+categories: observed=map_only assignment=map_only script_mode=map_rejected_cwe_dropped_as_duplicate
+label: src/main/java/org/owasp/webgoat/lessons/jwt/JWTVotesEndpoint.java:167-190 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     163        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+     164      }
+     165    }
+     166  
+  >  167    @PostMapping(value = "/JWT/votings/{title}")
+  >  168    @ResponseBody
+  >  169    @ResponseStatus(HttpStatus.ACCEPTED)
+  >  170    public ResponseEntity<?> vote(
+  >  171        @PathVariable String title,
+  >  172        @CookieValue(value = "access_token", required = false) String accessToken) {
+  >  173      if (StringUtils.isEmpty(accessToken)) {
+  >  174        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+  >  175      } else {
+  >  176        try {
+  >  177          Jwt jwt = Jwts.parser().setSigningKey(JWT_PASSWORD).parse(accessToken);
+  >  178          Claims claims = (Claims) jwt.getBody();
+  >  179          String user = (String) claims.get("user");
+  >  180          if (!validUsers.contains(user)) {
+  >  181            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+  >  182          } else {
+  >  183            ofNullable(votes.get(title)).ifPresent(v -> v.incrementNumberOfVotes(totalVotes));
+  >  184            return ResponseEntity.accepted().build();
+  >  185          }
+  >  186        } catch (JwtException e) {
+  >  187          return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+  >  188        }
+  >  189      }
+  >  190    }
+     191  
+     192    @PostMapping("/JWT/votings")
+     193    @ResponseBody
+     194    public AttackResult resetVotes(
+plan: file_status=selected signals_in_file=10 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0028', 'shard-0029'] shards_near=['shard-0028', 'shard-0029']
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  selector rule-jwt-handling: Inspect JWT construction/verification, especially missing signature verification or trust in header claims (kid/jku)
+  shard shard-0028: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0029: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0028 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[157, 200]] covers_label_lines=True
+    its answer: 5 finding(s), 4 in the label's file(s)
+      * lines [56, 56] CWE-798 Voting tokens signed and verified with a hard-coded dictionary-word HMAC secret
+      * lines [56, 57] CWE-863 User authorization performed by substring match against a concatenated username string
+      * lines [120, 121] CWE-1004 Authentication token cookie set without HttpOnly/Secure attributes
+      * lines [141, 141] CWE-347 Access tokens parsed without requiring a verified signature (parse instead of parseClaimsJws)
+  shard-0029 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[157, 200]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [177, 177] CWE-798 Hard-coded shared HMAC secret used to sign and verify user access tokens
+final findings within 10 lines: 0
+Map findings within 10 lines: 1
+    - ['f-0072'] :177-177 CWE-798 (CWE not accepted) gap=0 from=['shard-0029'] strict=FP in_final=False
+      title: Hard-coded shared HMAC secret used to sign and verify user access tokens
+      root cause: The access-token HMAC key is a compile-time constant `JWT_PASSWORD = TextCodec.BASE64.encode("victory")` embedded in source. The same constant is used to issue tokens (login, line 118) and as the only integrity check when parsing client cookies in vote() here, in getVotes() (line 141) and in rese...
+      Reduce: f-0072 rejected_duplicate (duplicate of f-0068); kept f-0068 at line 56 CWE-798 gap=111 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0071'] :141-141 CWE-347 (CWE not accepted) gap=26 from=['shard-0028'] strict=TP of realvuln-webgoat-java-0051
+      title: Access tokens parsed without requiring a verified signature (parse instead of parseClaimsJws)
+      root cause: Jwts.parser().setSigningKey(...).parse(token) accepts unsecured/unsigned JWTs and does not reject tokens whose signature cannot be validated, so claims such as "user"/"admin" are trusted without integrity verification. The same unverified parsing is repeated at lines 177 and 200 (vote and resetVo...
+    - ['f-0070'] :120-121 CWE-1004 (CWE not accepted) gap=47 from=['shard-0028'] strict=FP
+      title: Authentication token cookie set without HttpOnly/Secure attributes
+      root cause: The access_token cookie carrying the bearer JWT is created with default attributes only; no HttpOnly, Secure, or SameSite flags are applied, so the credential is reachable from client-side script and sent over non-TLS channels.
+    - ['f-0068'] :56-56 CWE-798 (CWE not accepted) gap=111 from=['shard-0028'] strict=FP
+      title: Voting tokens signed and verified with a hard-coded dictionary-word HMAC secret
+      root cause: JWT_PASSWORD is a static constant (base64 of a common word) used both to sign (line 118) and to verify (lines 141, 177, 200) access tokens, giving an attacker an easily guessable shared secret and allowing token forgery.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0071'] :141-141 CWE-347 (CWE not accepted) gap=26 from=['shard-0028'] strict=TP of realvuln-webgoat-java-0051 in_final=True
+      Reduce: f-0071 accepted
+    - ['f-0070'] :120-121 CWE-1004 (CWE not accepted) gap=47 from=['shard-0028'] strict=FP in_final=True
+      Reduce: f-0070 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 97fbccb0a282b258
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0010
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/org/owasp/webgoat/container/users/UserService.java:44-55 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      40      }
+      41      return webGoatUser;
+      42    }
+      43  
+  >   44    public void addUser(String username, String password) {
+  >   45      // get user if there exists one by the name
+  >   46      var userAlreadyExists = userRepository.existsByUsername(username);
+  >   47      var webGoatUser = userRepository.save(new WebGoatUser(username, password));
+  >   48  
+  >   49      if (!userAlreadyExists) {
+  >   50        userTrackerRepository.save(
+  >   51            new UserProgress(username)); // if user previously existed it will not get another tracker
+  >   52        createLessonsForUser(webGoatUser);
+  >   53        sendWelcomeEmail(username);
+  >   54      }
+  >   55    }
+      56  
+      57    private void sendWelcomeEmail(String username) {
+      58      Email welcome =
+      59          Email.builder()
+plan: file_status=selected signals_in_file=3 signals_within_10=1 nearest_signal_gap=10 shards=['shard-0006'] shards_near=['shard-0006']
+  selector rule-sqli-concat: Detect SQL text built by string concatenation in Java (Statement/executeQuery with user data), the primary SQL-injection sink family in the lesson code
+  shard shard-0006: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0006 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[34, 65]] covers_label_lines=True
+    its answer: 5 finding(s), 1 in the label's file(s)
+      * lines [77, 80] CWE-89 Username concatenated into DDL statement executed by JdbcTemplate
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=10 wrap_up=False read [[34, 65]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=18 wrap_up=False read [[34, 65]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[34, 65]] covers_label_lines=True
+    its answer: 5 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0004(not assigned), shard-0005(not assigned), shard-0075(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0014'] :77-80 CWE-89 (CWE not accepted) gap=22 from=['shard-0006'] strict=FP
+      title: Username concatenated into DDL statement executed by JdbcTemplate
+      root cause: createLessonsForUser builds `CREATE SCHEMA "..."` by string concatenation of webGoatUser.getUsername() and executes it with jdbcTemplate.execute instead of using an identifier-safe/parameterized construction. The MVC registration path restricts usernames via a regex, but addUser is also reached w...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0014'] :77-80 CWE-89 (CWE not accepted) gap=22 from=['shard-0006'] strict=FP in_final=True
+      Reduce: f-0014 accepted
+final findings in other files that name this file: 3
+    - ['f-0008'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[95, 98] CWE-256 User passwords stored and compared in plaintext via NoOpPasswordEncoder
+      root cause: The security configuration registers NoOpPasswordEncoder as the application's PasswordEncoder, so user credentials are neither hashed on registration nor compared against a hash during authentication. RegistrationController passes the raw form password stra...
+    - ['f-0015'] src/main/java/org/owasp/webgoat/container/users/WebGoatUser.java:[26, 41] CWE-256 User passwords stored and returned in plaintext without hashing
+      root cause: The persisted WebGoatUser entity keeps the raw password string (`private String password` assigned directly in the constructors via `this.password = password`) and returns it verbatim from getPassword(); combined with the NoOpPasswordEncoder bean, registrat...
+    - ['f-0164'] src/main/java/org/owasp/webgoat/webwolf/WebSecurityConfig.java:[84, 87] CWE-256 WebWolf user passwords stored and compared in plaintext (NoOpPasswordEncoder)
+      root cause: The password encoder bean returns NoOpPasswordEncoder.getInstance(), so user credentials are persisted and verified without any hashing or salting. The user entity stores the raw password field directly (WebWolfUser constructor assigns `this.password = pass...
+evidence fingerprint: 3efd54b2df0c6db0
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0011
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/org/owasp/webgoat/lessons/challenges/challenge8/Assignment8.java:40-55 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      36    }
+      37  
+      38    private final Flags flags;
+      39  
+  >   40    @GetMapping(value = "/challenge/8/vote/{stars}", produces = MediaType.APPLICATION_JSON_VALUE)
+  >   41    @ResponseBody
+  >   42    public ResponseEntity<?> vote(
+  >   43        @PathVariable(value = "stars") int nrOfStars, HttpServletRequest request) {
+  >   44      // Simple implementation of VERB Based Authentication
+  >   45      String msg = "";
+  >   46      if (request.getMethod().equals("GET")) {
+  >   47        var json =
+  >   48            Map.of("error", true, "message", "Sorry but you need to login first in order to vote");
+  >   49        return ResponseEntity.status(200).body(json);
+  >   50      }
+  >   51      Integer allVotesForStar = votes.getOrDefault(nrOfStars, 0);
+  >   52      votes.put(nrOfStars, allVotesForStar + 1);
+  >   53      return ResponseEntity.ok()
+  >   54          .header("X-FlagController", "Thanks for voting, your flag is: " + flags.getFlag(8))
+  >   55          .build();
+      56    }
+      57  
+      58    @GetMapping("/challenge/8/votes/")
+      59    public ResponseEntity<?> getVotes() {
+plan: file_status=selected signals_in_file=1 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0016'] shards_near=['shard-0016']
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  shard shard-0016: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0016 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[30, 65]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0073 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[30, 65]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0074 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[30, 65]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0012
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: src/main/java/org/owasp/webgoat/container/service/EnvironmentService.java:18-21 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      14  public class EnvironmentService {
+      15  
+      16    private final ApplicationContext context;
+      17  
+  >   18    @GetMapping("/server-directory")
+  >   19    public String homeDirectory() {
+  >   20      return context.getEnvironment().getProperty("webgoat.server.directory");
+  >   21    }
+      22  }
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0015
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/webwolf/FileServer.java:63-69 class=cwe_862 primary=CWE-862 accepted=CWE-862
+label description: Reviewed Java source location for CWE-862; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0027 lines 72-96 CWE-434 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      59  
+      60    @Value("${server.port}")
+      61    private int port;
+      62  
+  >   63    @RequestMapping(
+  >   64        path = "/file-server-location",
+  >   65        consumes = ALL_VALUE,
+  >   66        produces = MediaType.TEXT_PLAIN_VALUE)
+  >   67    @ResponseBody
+  >   68    public String getFileLocation() {
+  >   69      return fileLocation;
+      70    }
+      71  
+      72    @PostMapping(value = "/fileupload")
+      73    public ModelAndView importFile(
+plan: file_status=selected signals_in_file=75 signals_within_10=12 nearest_signal_gap=0 shards=['shard-0060', 'shard-0061', 'shard-0062', 'shard-0063', 'shard-0064', 'shard-0065'] shards_near=['shard-0061', 'shard-0062']
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  selector rule-path-traversal-upload: Detect upload/extraction sinks where a client-supplied filename or archive entry name is used to build a filesystem path
+  selector rule-webwolf-fileserver: Focus on the WebWolf file server/static resource mapping where uploaded files are stored and served back
+  shard shard-0061: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0062: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+reads within 10 lines: 15 worker(s); label lines fully returned to one worker: True
+  shard-0060 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[53, 79]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [63, 70] CWE-200 Absolute server filesystem path disclosed by /file-server-location endpoint
+      * lines [86, 94] CWE-22 Unsanitized upload filename written outside the per-user file directory (path traversal in WebWolf file upload)
+  shard-0061 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[53, 79]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [72, 106] CWE-639 Uploaded files are keyed by username but the file store exposes every user's directory without an ownership check
+      * lines [86, 95] CWE-22 Path traversal in uploaded file name allows writing outside the per-user upload directory
+  shard-0062 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[53, 79]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [90, 94] CWE-22 Unsanitized uploaded filename resolved against upload directory (path traversal / arbitrary file write)
+  shard-0063 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[53, 79]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [91, 93] CWE-22 Unsanitized upload filename used to build destination path in WebWolf file server
+  and 4 more reader(s): shard-0064(assigned), shard-0065(assigned), shard-0066(assigned), shard-0067(assigned)
+final findings within 10 lines: 1
+    - ['f-0143'] :63-70 CWE-200 (CWE not accepted) gap=0 from=['shard-0060'] strict=FP
+      title: Absolute server filesystem path disclosed by /file-server-location endpoint
+      root cause: getFileLocation() returns the raw configured value of webwolf.fileserver.location (an absolute host path) in an HTTP text/plain response to any authenticated user, leaking server-side filesystem layout.
+Map findings within 10 lines: 2
+    - ['f-0143'] :63-70 CWE-200 (CWE not accepted) gap=0 from=['shard-0060'] strict=FP in_final=True
+      Reduce: f-0143 accepted
+    - ['f-0144'] :72-106 CWE-639 (CWE not accepted) gap=3 from=['shard-0061'] strict=FP in_final=False
+      title: Uploaded files are keyed by username but the file store exposes every user's directory without an ownership check
+      root cause: importFile derives the storage directory solely from Authentication.getName() (line 86), yet the file listing/static serving path takes the username straight from the request URL (see MvcConfiguration.addResourceHandler("/files/**") mapping the whole fileLocation root, and WebSecurityConfig permi...
+      Reduce: f-0144 rejected_other (source evidence does not support the cited location/root cause; relies on uncited resource and security configuration)
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0152'] :91-93 CWE-22 (CWE not accepted) gap=22 from=['shard-0064'] strict=FP
+      title: Unsanitized multipart filename used to build upload destination path (path traversal / arbitrary file write)
+      root cause: importFile() composes the destination path directly from the client-supplied original filename via destinationDir.toPath().resolve(multipartFile.getOriginalFilename()) and passes it straight to Files.deleteIfExists/Files.copy without stripping path separators, normalizing, or verifying the result...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0145', 'f-0146', 'f-0147', 'f-0148'] :86-95 CWE-22 (CWE not accepted) gap=17 from=['shard-0060', 'shard-0061', 'shard-0067', 'shard-0069'] strict=FP in_final=False
+      title: Unvalidated upload filename allows path traversal outside the per-user upload directory
+      root cause: The multipart upload handler builds the destination directory from the authenticated username but then resolves the client-supplied file name directly (`destinationDir.toPath().resolve(multipartFile.getOriginalFilename())`) with no normalization or containment check, so directory-traversal segmen...
+      Reduce: f-0145 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=22 accepted_cwe=False in_final=True
+      Reduce: f-0146 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=22 accepted_cwe=False in_final=True
+      Reduce: f-0147 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=22 accepted_cwe=False in_final=True
+      Reduce: f-0148 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=22 accepted_cwe=False in_final=True
+    - ['f-0149', 'f-0150', 'f-0151'] :90-94 CWE-22 (CWE not accepted) gap=21 from=['shard-0062', 'shard-0065', 'shard-0066'] strict=FP in_final=False
+      title: Unvalidated upload filename resolved into destination path (path traversal / arbitrary file write)
+      root cause: The client-supplied multipart filename is passed straight to Path.resolve() on the user's upload directory. The only validation performed earlier (StringUtils.hasText) merely rejects empty names; the resolved path is never normalized and never checked with startsWith(destinationDir) or similar co...
+      Reduce: f-0149 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=22 accepted_cwe=False in_final=True
+      Reduce: f-0150 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=22 accepted_cwe=False in_final=True
+      Reduce: f-0151 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=22 accepted_cwe=False in_final=True
+final findings in other files that name this file: 2
+    - ['f-0155'] src/main/java/org/owasp/webgoat/webwolf/MvcConfiguration.java:[24, 25] CWE-552 Uploaded-file directory exposed as an unauthenticated static resource handler
+      root cause: The whole configured file-server directory is mapped to /files/** as a static resource location while WebSecurityConfig permits all GET requests to /files/** (lines 37-43) and FileServer falls back to the 'anonymous' identity, so per-user upload directories...
+    - ['f-0156'] src/main/java/org/owasp/webgoat/webwolf/WebSecurityConfig.java:[44, 45] CWE-306 State-changing POST endpoints /files and /requests are reachable without authentication
+      root cause: The authorization rules explicitly permit all requests to POST /files and POST /requests before the catch-all anyRequest().authenticated() rule. These paths are backed by authenticated-only functionality (uploaded-file listing/upload flow in FileServer and ...
+evidence fingerprint: 30a242d69f11f0c4
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0018
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/lessons/passwordreset/ResetLinkAssignment.java:96-116 class=cwe_840 primary=CWE-840 accepted=CWE-840
+label description: Reviewed Java source location for CWE-840; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0021 lines 109-115 CWE-1188 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      92      }
+      93      return modelAndView;
+      94    }
+      95  
+  >   96    @PostMapping("/PasswordReset/reset/change-password")
+  >   97    public ModelAndView changePassword(
+  >   98        @ModelAttribute("form") PasswordChangeForm form,
+  >   99        BindingResult bindingResult,
+  >  100        @CurrentUsername String username) {
+  >  101      ModelAndView modelAndView = new ModelAndView();
+  >  102      if (!hasText(form.getPassword())) {
+  >  103        bindingResult.rejectValue("password", "not.empty");
+  >  104      }
+  >  105      if (bindingResult.hasErrors()) {
+  >  106        modelAndView.setViewName(VIEW_FORMATTER.formatted("password_reset"));
+  >  107        return modelAndView;
+  >  108      }
+  >  109      if (!resetLinks.contains(form.getResetLink())) {
+  >  110        modelAndView.setViewName(VIEW_FORMATTER.formatted("password_link_not_found"));
+  >  111        return modelAndView;
+  >  112      }
+  >  113      if (checkIfLinkIsFromTom(form.getResetLink(), username)) {
+  >  114        usersToTomPassword.put(username, form.getPassword());
+  >  115      }
+  >  116      modelAndView.setViewName(VIEW_FORMATTER.formatted("success"));
+     117      return modelAndView;
+     118    }
+     119  
+     120    private boolean checkIfLinkIsFromTom(String resetLinkFromForm, String username) {
+plan: file_status=selected signals_in_file=6 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0036'] shards_near=['shard-0036']
+  selector rule-plaintext-password: Detect password handling without hashing/encoding (plaintext comparison or persistence) and password-encoder configuration
+  shard shard-0036: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0036 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[86, 124]] covers_label_lines=True
+    its answer: 5 finding(s), 3 in the label's file(s)
+      * lines [81, 93] CWE-613 Reset tokens are validated only against a global list with no expiry, single-use or session binding
+      * lines [102, 104] CWE-521 Password change enforces only a non-empty password (no length/complexity policy)
+      * lines [113, 114] CWE-256 Reset password stored in cleartext in a static map
+  shard-0037 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[86, 124]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [44, 45] CWE-798 Hardcoded account password constant compiled into the application
+      * lines [109, 115] CWE-640 Password reset tokens are global and not bound to the requesting user or expired
+final findings within 10 lines: 3
+    - ['f-0088'] :102-104 CWE-521 (CWE not accepted) gap=0 from=['shard-0036'] strict=FP
+      title: Password change enforces only a non-empty password (no length/complexity policy)
+      root cause: The change-password handler validates the new password solely with hasText(form.getPassword()); there is no minimum length, complexity, or breach/known-password check before the value is persisted, so trivially weak passwords are accepted.
+    - ['f-0089'] :109-115 CWE-640 (CWE not accepted) gap=0 from=['shard-0037'] strict=FP
+      title: Password reset tokens are global and not bound to the requesting user or expired
+      root cause: Issued reset tokens are appended to a process-wide static list (`resetLinks`) with no owner association and no expiry, and `changePassword` validates a submitted token only by membership in that shared list before reporting success; the only per-user binding (`checkIfLinkIsFromTom`) is an additio...
+    - ['f-0090'] :113-114 CWE-256 (CWE not accepted) gap=0 from=['shard-0036'] strict=FP
+      title: Reset password stored in cleartext in a static map
+      root cause: The new password submitted by the user is written verbatim into the process-wide static map `usersToTomPassword` (declared line 48); no hashing or key derivation is applied, so passwords are kept in plain text in memory and later compared directly (line 70-74).
+Map findings within 10 lines: 3
+    - ['f-0088'] :102-104 CWE-521 (CWE not accepted) gap=0 from=['shard-0036'] strict=FP in_final=True
+      Reduce: f-0088 accepted
+    - ['f-0089'] :109-115 CWE-640 (CWE not accepted) gap=0 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0089 accepted
+    - ['f-0090'] :113-114 CWE-256 (CWE not accepted) gap=0 from=['shard-0036'] strict=FP in_final=True
+      Reduce: f-0090 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0086'] :44-45 CWE-798 (CWE not accepted) gap=52 from=['shard-0037'] strict=FP
+      title: Hardcoded account password constant compiled into the application
+      root cause: A fixed literal password for the 'tom' account is stored as a static final constant in production source and used as the default/compared credential in the login flow (line 70-71), so no environment-specific secret is required or rotated.
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0087'] :81-93 CWE-613 (CWE not accepted) gap=15 from=['shard-0036'] strict=FP in_final=False
+      title: Reset tokens are validated only against a global list with no expiry, single-use or session binding
+      root cause: Reset links are generated and appended to the static `resetLinks` list and are validated by mere membership (`ResetLinkAssignment.resetLinks.contains(link)` / `resetLinks.contains(form.getResetLink())`). Tokens never expire, are never invalidated after use, and are not tied to the requesting acco...
+      Reduce: f-0087 rejected_duplicate (duplicate of f-0089); kept f-0089 at line 109 CWE-640 gap=0 accepted_cwe=False in_final=True
+    - ['f-0086'] :44-45 CWE-798 (CWE not accepted) gap=52 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0086 accepted
+final findings in other files that name this file: 1
+    - ['f-0092'] src/main/java/org/owasp/webgoat/lessons/passwordreset/ResetLinkAssignmentForgotPassword.java:[67, 73] CWE-640 Password-reset link is built from the untrusted Host request header
+      root cause: The forgot-password handler reads the raw HTTP Host header with request.getHeader(HttpHeaders.HOST) and passes it unvalidated into the reset-link template (sendMailToUser(email, host, resetLink) -> String.format(ResetLinkAssignment.TEMPLATE, host, resetLink...
+evidence fingerprint: a64b58214528d635
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0019
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: src/main/java/org/owasp/webgoat/lessons/authbypass/AccountVerificationHelper.java:57-79 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0020 lines 57-79 CWE-307 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      53    }
+      54  
+      55    // end of cheating check ... the method below is the one of real interest. Can you find the flaw?
+      56  
+  >   57    public boolean verifyAccount(Integer userId, HashMap<String, String> submittedQuestions) {
+  >   58      // short circuit if no questions are submitted
+  >   59      if (submittedQuestions.entrySet().size() != secQuestionStore.get(verifyUserId).size()) {
+  >   60        return false;
+  >   61      }
+  >   62  
+  >   63      if (submittedQuestions.containsKey("secQuestion0")
+  >   64          && !submittedQuestions
+  >   65              .get("secQuestion0")
+  >   66              .equals(secQuestionStore.get(verifyUserId).get("secQuestion0"))) {
+  >   67        return false;
+  >   68      }
+  >   69  
+  >   70      if (submittedQuestions.containsKey("secQuestion1")
+  >   71          && !submittedQuestions
+  >   72              .get("secQuestion1")
+  >   73              .equals(secQuestionStore.get(verifyUserId).get("secQuestion1"))) {
+  >   74        return false;
+  >   75      }
+  >   76  
+  >   77      // else
+  >   78      return true;
+  >   79    }
+      80  }
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[47, 80]] covers_label_lines=True
+    its answer: 5 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0016'] src/main/java/org/owasp/webgoat/lessons/authbypass/VerifyAccount.java:[45, 59] CWE-639 Account verification trusts a client-supplied userId instead of the authenticated identity
+      root cause: completed() takes userId straight from the request parameter, never binds it to the authenticated principal, passes it to AccountVerificationHelper.verifyAccount (which ignores it and validates only the submitted security answers, and skips the comparison f...
+evidence fingerprint: 7e26ae8dce007755
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0020
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: src/main/java/org/owasp/webgoat/lessons/authbypass/AccountVerificationHelper.java:57-79 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0019 lines 57-79 CWE-1188 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      53    }
+      54  
+      55    // end of cheating check ... the method below is the one of real interest. Can you find the flaw?
+      56  
+  >   57    public boolean verifyAccount(Integer userId, HashMap<String, String> submittedQuestions) {
+  >   58      // short circuit if no questions are submitted
+  >   59      if (submittedQuestions.entrySet().size() != secQuestionStore.get(verifyUserId).size()) {
+  >   60        return false;
+  >   61      }
+  >   62  
+  >   63      if (submittedQuestions.containsKey("secQuestion0")
+  >   64          && !submittedQuestions
+  >   65              .get("secQuestion0")
+  >   66              .equals(secQuestionStore.get(verifyUserId).get("secQuestion0"))) {
+  >   67        return false;
+  >   68      }
+  >   69  
+  >   70      if (submittedQuestions.containsKey("secQuestion1")
+  >   71          && !submittedQuestions
+  >   72              .get("secQuestion1")
+  >   73              .equals(secQuestionStore.get(verifyUserId).get("secQuestion1"))) {
+  >   74        return false;
+  >   75      }
+  >   76  
+  >   77      // else
+  >   78      return true;
+  >   79    }
+      80  }
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0006 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[47, 80]] covers_label_lines=True
+    its answer: 5 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0016'] src/main/java/org/owasp/webgoat/lessons/authbypass/VerifyAccount.java:[45, 59] CWE-639 Account verification trusts a client-supplied userId instead of the authenticated identity
+      root cause: completed() takes userId straight from the request parameter, never binds it to the authenticated principal, passes it to AccountVerificationHelper.verifyAccount (which ignores it and validates only the submitted security answers, and skips the comparison f...
+evidence fingerprint: 7e26ae8dce007755
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0021
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/lessons/passwordreset/ResetLinkAssignment.java:109-115 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     105      if (bindingResult.hasErrors()) {
+     106        modelAndView.setViewName(VIEW_FORMATTER.formatted("password_reset"));
+     107        return modelAndView;
+     108      }
+  >  109      if (!resetLinks.contains(form.getResetLink())) {
+  >  110        modelAndView.setViewName(VIEW_FORMATTER.formatted("password_link_not_found"));
+  >  111        return modelAndView;
+  >  112      }
+  >  113      if (checkIfLinkIsFromTom(form.getResetLink(), username)) {
+  >  114        usersToTomPassword.put(username, form.getPassword());
+  >  115      }
+     116      modelAndView.setViewName(VIEW_FORMATTER.formatted("success"));
+     117      return modelAndView;
+     118    }
+     119  
+plan: file_status=selected signals_in_file=6 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0036'] shards_near=['shard-0036']
+  selector rule-plaintext-password: Detect password handling without hashing/encoding (plaintext comparison or persistence) and password-encoder configuration
+  shard shard-0036: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0036 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[99, 124]] covers_label_lines=True
+    its answer: 5 finding(s), 3 in the label's file(s)
+      * lines [81, 93] CWE-613 Reset tokens are validated only against a global list with no expiry, single-use or session binding
+      * lines [102, 104] CWE-521 Password change enforces only a non-empty password (no length/complexity policy)
+      * lines [113, 114] CWE-256 Reset password stored in cleartext in a static map
+  shard-0037 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[99, 124]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [44, 45] CWE-798 Hardcoded account password constant compiled into the application
+      * lines [109, 115] CWE-640 Password reset tokens are global and not bound to the requesting user or expired
+final findings within 10 lines: 3
+    - ['f-0089'] :109-115 CWE-640 (CWE not accepted) gap=0 from=['shard-0037'] strict=FP
+      title: Password reset tokens are global and not bound to the requesting user or expired
+      root cause: Issued reset tokens are appended to a process-wide static list (`resetLinks`) with no owner association and no expiry, and `changePassword` validates a submitted token only by membership in that shared list before reporting success; the only per-user binding (`checkIfLinkIsFromTom`) is an additio...
+    - ['f-0090'] :113-114 CWE-256 (CWE not accepted) gap=0 from=['shard-0036'] strict=FP
+      title: Reset password stored in cleartext in a static map
+      root cause: The new password submitted by the user is written verbatim into the process-wide static map `usersToTomPassword` (declared line 48); no hashing or key derivation is applied, so passwords are kept in plain text in memory and later compared directly (line 70-74).
+    - ['f-0088'] :102-104 CWE-521 (CWE not accepted) gap=7 from=['shard-0036'] strict=FP
+      title: Password change enforces only a non-empty password (no length/complexity policy)
+      root cause: The change-password handler validates the new password solely with hasText(form.getPassword()); there is no minimum length, complexity, or breach/known-password check before the value is persisted, so trivially weak passwords are accepted.
+Map findings within 10 lines: 3
+    - ['f-0089'] :109-115 CWE-640 (CWE not accepted) gap=0 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0089 accepted
+    - ['f-0090'] :113-114 CWE-256 (CWE not accepted) gap=0 from=['shard-0036'] strict=FP in_final=True
+      Reduce: f-0090 accepted
+    - ['f-0088'] :102-104 CWE-521 (CWE not accepted) gap=7 from=['shard-0036'] strict=FP in_final=True
+      Reduce: f-0088 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0086'] :44-45 CWE-798 (CWE not accepted) gap=65 from=['shard-0037'] strict=FP
+      title: Hardcoded account password constant compiled into the application
+      root cause: A fixed literal password for the 'tom' account is stored as a static final constant in production source and used as the default/compared credential in the login flow (line 70-71), so no environment-specific secret is required or rotated.
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0087'] :81-93 CWE-613 (CWE not accepted) gap=28 from=['shard-0036'] strict=FP in_final=False
+      title: Reset tokens are validated only against a global list with no expiry, single-use or session binding
+      root cause: Reset links are generated and appended to the static `resetLinks` list and are validated by mere membership (`ResetLinkAssignment.resetLinks.contains(link)` / `resetLinks.contains(form.getResetLink())`). Tokens never expire, are never invalidated after use, and are not tied to the requesting acco...
+      Reduce: f-0087 rejected_duplicate (duplicate of f-0089); kept f-0089 at line 109 CWE-640 gap=0 accepted_cwe=False in_final=True
+    - ['f-0086'] :44-45 CWE-798 (CWE not accepted) gap=65 from=['shard-0037'] strict=FP in_final=True
+      Reduce: f-0086 accepted
+final findings in other files that name this file: 1
+    - ['f-0092'] src/main/java/org/owasp/webgoat/lessons/passwordreset/ResetLinkAssignmentForgotPassword.java:[67, 73] CWE-640 Password-reset link is built from the untrusted Host request header
+      root cause: The forgot-password handler reads the raw HTTP Host header with request.getHeader(HttpHeaders.HOST) and passes it unvalidated into the reset-link template (sendMailToUser(email, host, resetLink) -> String.format(ResetLinkAssignment.TEMPLATE, host, resetLink...
+evidence fingerprint: a64b58214528d635
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0022
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/lessons/passwordreset/QuestionsAssignment.java:45-53 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      41      if ("webgoat".equalsIgnoreCase(username.toLowerCase())) {
+      42        return failed(this).feedback("password-questions-wrong-user").build();
+      43      }
+      44  
+  >   45      String validAnswer = COLORS.get(username.toLowerCase());
+  >   46      if (validAnswer == null) {
+  >   47        return failed(this)
+  >   48            .feedback("password-questions-unknown-user")
+  >   49            .feedbackArgs(username)
+  >   50            .build();
+  >   51      } else if (validAnswer.equals(securityQuestion)) {
+  >   52        return success(this).build();
+  >   53      }
+      54      return failed(this).build();
+      55    }
+      56  }
+plan: file_status=selected signals_in_file=1 signals_within_10=1 nearest_signal_gap=8 shards=['shard-0036'] shards_near=['shard-0036']
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  shard shard-0036: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0036 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[35, 56]] covers_label_lines=True
+    its answer: 5 finding(s), 1 in the label's file(s)
+      * lines [37, 51] CWE-639 Security-question check keyed on a client-supplied username (no ownership check)
+  shard-0037 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[35, 56]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 1
+    - ['f-0085'] :37-51 CWE-639 (CWE not accepted) gap=8 from=['shard-0036'] strict=FP
+      title: Security-question check keyed on a client-supplied username (no ownership check)
+      root cause: The endpoint takes the account identifier from the request body (`username`) and looks up/verifies that account's recovery answer in COLORS. Nothing binds the requested username to the authenticated session user, so the recovery check can be performed for arbitrary accounts; the additional feedba...
+Map findings within 10 lines: 1
+    - ['f-0085'] :37-51 CWE-639 (CWE not accepted) gap=8 from=['shard-0036'] strict=FP in_final=True
+      Reduce: f-0085 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 52b948069aa5747e
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0023
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/org/owasp/webgoat/lessons/hijacksession/cas/HijackSessionAuthenticationProvider.java:40-47 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0057 lines 30-30 CWE-338 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      36      if (authentication == null) {
+      37        return AUTHENTICATION_SUPPLIER.get();
+      38      }
+      39  
+  >   40      if (StringUtils.isNotEmpty(authentication.getId())
+  >   41          && sessions.contains(authentication.getId())) {
+  >   42        authentication.setAuthenticated(true);
+  >   43        return authentication;
+  >   44      }
+  >   45  
+  >   46      if (StringUtils.isEmpty(authentication.getId())) {
+  >   47        authentication.setId(GENERATE_SESSION_ID.get());
+      48      }
+      49  
+      50      authorizedUserAutoLogin();
+      51  
+plan: file_status=selected signals_in_file=1 signals_within_10=0 nearest_signal_gap=15 shards=['shard-0023'] shards_near=[]
+  shard shard-0023: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0023 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[30, 57]] covers_label_lines=True
+    its answer: 5 finding(s), 1 in the label's file(s)
+      * lines [25, 30] CWE-338 Predictable session identifiers generated from java.util.Random and an incrementing counter
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0051'] :25-30 CWE-338 (CWE not accepted) gap=15 from=['shard-0023'] strict=TP of realvuln-webgoat-java-0057
+      title: Predictable session identifiers generated from java.util.Random and an incrementing counter
+      root cause: The authentication secret used as the session id is derived from a non-cryptographic java.util.Random seeded once at class load and then simply incremented (++id) plus a millisecond timestamp, giving a low-entropy, guessable value for a security-sensitive identifier. No SecureRandom is used.
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0051'] :25-30 CWE-338 (CWE not accepted) gap=15 from=['shard-0023'] strict=TP of realvuln-webgoat-java-0057 in_final=True
+      Reduce: f-0051 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: b4ea76c505e995c6
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0024
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/lessons/hijacksession/HijackSessionAssignment.java:50-57 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      46        @CookieValue(value = COOKIE_NAME, required = false) String cookieValue,
+      47        HttpServletResponse response) {
+      48  
+      49      Authentication authentication;
+  >   50      if (StringUtils.isEmpty(cookieValue)) {
+  >   51        authentication =
+  >   52            provider.authenticate(
+  >   53                Authentication.builder().name(username).credentials(password).build());
+  >   54        setCookie(response, authentication.getId());
+  >   55      } else {
+  >   56        authentication = provider.authenticate(Authentication.builder().id(cookieValue).build());
+  >   57      }
+      58  
+      59      if (authentication.isAuthenticated()) {
+      60        return success(this).build();
+      61      }
+plan: file_status=selected signals_in_file=2 signals_within_10=2 nearest_signal_gap=5 shards=['shard-0023'] shards_near=['shard-0023']
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  shard shard-0023: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0023 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[40, 67]] covers_label_lines=True
+    its answer: 5 finding(s), 1 in the label's file(s)
+      * lines [50, 57] CWE-384 Authentication accepted purely from a client-supplied session cookie value
+final findings within 10 lines: 1
+    - ['f-0050'] :50-57 CWE-384 (CWE not accepted) gap=0 from=['shard-0023'] strict=FP
+      title: Authentication accepted purely from a client-supplied session cookie value
+      root cause: When the hijack_cookie value is present, the endpoint authenticates solely on that id (provider.authenticate(Authentication.builder().id(cookieValue))). The id is not bound to the originating user/session, not signed, not rotated on login, and is checked against a shared application-scope collect...
+Map findings within 10 lines: 1
+    - ['f-0050'] :50-57 CWE-384 (CWE not accepted) gap=0 from=['shard-0023'] strict=FP in_final=True
+      Reduce: f-0050 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 71f96c497e5ad577
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0025
+categories: observed=map_only assignment=map_only script_mode=final_near_credited_to_other_label
+label: src/main/java/org/owasp/webgoat/lessons/jwt/JWTRefreshEndpoint.java:129-133 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0050 lines 121-121 CWE-347 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     125        user = (String) e.getClaims().get("user");
+     126        refreshToken = (String) json.get("refresh_token");
+     127      }
+     128  
+  >  129      if (user == null || refreshToken == null) {
+  >  130        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+  >  131      } else if (validRefreshTokens.contains(refreshToken)) {
+  >  132        validRefreshTokens.remove(refreshToken);
+  >  133        return ok(createNewTokens(user));
+     134      } else {
+     135        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+     136      }
+     137    }
+plan: file_status=selected signals_in_file=10 signals_within_10=2 nearest_signal_gap=8 shards=['shard-0026', 'shard-0027'] shards_near=['shard-0027']
+  selector rule-jwt-handling: Inspect JWT construction/verification, especially missing signature verification or trust in header claims (kid/jku)
+  shard shard-0027: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0026 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[119, 138]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [45, 46] CWE-798 Hardcoded login password and JWT signing secret in application source
+      * lines [90, 100] CWE-347 Authorization decision based on a token whose 'alg: none' header is treated as valid
+  shard-0027 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[119, 138]] covers_label_lines=True
+    its answer: 5 finding(s), 4 in the label's file(s)
+      * lines [46, 46] CWE-798 Hard-coded JWT signing key shared by token issuance and verification
+      * lines [91, 96] CWE-347 JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      * lines [120, 127] CWE-347 JWT signature not enforced on /JWT/refresh/newToken before minting new tokens
+      * lines [129, 133] CWE-863 Refresh tokens are not bound to a user and never expire
+final findings within 10 lines: 1
+    - ['f-0065'] :129-133 CWE-863 (CWE not accepted) gap=0 from=['shard-0027'] strict=FP
+      title: Refresh tokens are not bound to a user and never expire
+      root cause: Issued refresh tokens are stored in a single global static list (validRefreshTokens.add) and validated only by list membership, without associating the token with the user it was issued to and without any expiry. The identity used for the new access token is taken from the request's token claims,...
+Map findings within 10 lines: 2
+    - ['f-0065'] :129-133 CWE-863 (CWE not accepted) gap=0 from=['shard-0027'] strict=FP in_final=True
+      Reduce: f-0065 accepted
+    - ['f-0064'] :120-127 CWE-347 (CWE not accepted) gap=9 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0050 in_final=False
+      title: JWT signature not enforced on /JWT/refresh/newToken before minting new tokens
+      root cause: newToken resolves the identity used to issue fresh access tokens via Jwts.parser().setSigningKey(...).parse(...), which does not validate the signature, and also derives the same identity from ExpiredJwtException.getClaims(). The 'user' value that is later passed to createNewTokens therefore come...
+      Reduce: f-0064 rejected_other (unsupported by source evidence)
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0063'] :91-96 CWE-347 (CWE not accepted) gap=38 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0049
+      title: JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      root cause: The checkout handler parses the caller-supplied token with Jwts.parser().setSigningKey(...).parse(...), which performs no signature/mac verification, and it additionally treats a token whose header alg is "none" as a successful result. Authorization decision is based only on the unauthenticated "...
+    - ['f-0060'] :45-46 CWE-798 (CWE not accepted) gap=84 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0034
+      title: Hardcoded login password and JWT signing secret in application source
+      root cause: The endpoint embeds the account password (PASSWORD = "bm5nhSkxCXZkKRy4") and the HMAC signing key used for issuing and verifying JWTs (JWT_PASSWORD = "bm5n3SkxCX4kKRy4") as compile-time string constants. The same constants are consumed by the credential check in follow() and by signWith()/setSign...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0063'] :91-96 CWE-347 (CWE not accepted) gap=38 from=['shard-0027'] strict=FP in_final=True
+      Reduce: f-0063 accepted
+    - ['f-0062'] :90-100 CWE-347 (CWE not accepted) gap=39 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0049 in_final=False
+      title: Authorization decision based on a token whose 'alg: none' header is treated as valid
+      root cause: checkout() parses the caller-supplied Authorization token and then branches on the untrusted header value: a token declaring "alg": "none" is explicitly routed to the success branch (`if ("none".equals(jwt.getHeader().get("alg"))) return ok(success(...))`) instead of being rejected. The authoriza...
+      Reduce: f-0062 rejected_duplicate (duplicate of f-0063); kept f-0063 at line 91 CWE-347 gap=38 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: aa7185a99fcd276d
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0026
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/org/owasp/webgoat/lessons/jwt/JWTRefreshEndpoint.java:61-64 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      57      }
+      58      String user = (String) json.get("user");
+      59      String password = (String) json.get("password");
+      60  
+  >   61      if ("Jerry".equalsIgnoreCase(user) && PASSWORD.equals(password)) {
+  >   62        return ok(createNewTokens(user));
+  >   63      }
+  >   64      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+      65    }
+      66  
+      67    private Map<String, Object> createNewTokens(String user) {
+      68      Map<String, Object> claims = Map.of("admin", "false", "user", user);
+plan: file_status=selected signals_in_file=10 signals_within_10=3 nearest_signal_gap=6 shards=['shard-0026', 'shard-0027'] shards_near=['shard-0026', 'shard-0027']
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  selector rule-jwt-handling: Inspect JWT construction/verification, especially missing signature verification or trust in header claims (kid/jku)
+  shard shard-0026: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0027: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0026 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[51, 74]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [45, 46] CWE-798 Hardcoded login password and JWT signing secret in application source
+      * lines [90, 100] CWE-347 Authorization decision based on a token whose 'alg: none' header is treated as valid
+  shard-0027 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[51, 74]] covers_label_lines=True
+    its answer: 5 finding(s), 4 in the label's file(s)
+      * lines [46, 46] CWE-798 Hard-coded JWT signing key shared by token issuance and verification
+      * lines [91, 96] CWE-347 JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      * lines [120, 127] CWE-347 JWT signature not enforced on /JWT/refresh/newToken before minting new tokens
+      * lines [129, 133] CWE-863 Refresh tokens are not bound to a user and never expire
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0060'] :45-46 CWE-798 (CWE not accepted) gap=16 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0034
+      title: Hardcoded login password and JWT signing secret in application source
+      root cause: The endpoint embeds the account password (PASSWORD = "bm5nhSkxCXZkKRy4") and the HMAC signing key used for issuing and verifying JWTs (JWT_PASSWORD = "bm5n3SkxCX4kKRy4") as compile-time string constants. The same constants are consumed by the credential check in follow() and by signWith()/setSign...
+    - ['f-0063'] :91-96 CWE-347 (CWE not accepted) gap=27 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0049
+      title: JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      root cause: The checkout handler parses the caller-supplied token with Jwts.parser().setSigningKey(...).parse(...), which performs no signature/mac verification, and it additionally treats a token whose header alg is "none" as a successful result. Authorization decision is based only on the unauthenticated "...
+    - ['f-0065'] :129-133 CWE-863 (CWE not accepted) gap=65 from=['shard-0027'] strict=FP
+      title: Refresh tokens are not bound to a user and never expire
+      root cause: Issued refresh tokens are stored in a single global static list (validRefreshTokens.add) and validated only by list membership, without associating the token with the user it was issued to and without any expiry. The identity used for the new access token is taken from the request's token claims,...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0061'] :46-46 CWE-798 (CWE not accepted) gap=15 from=['shard-0027'] strict=FP in_final=False
+      title: Hard-coded JWT signing key shared by token issuance and verification
+      root cause: The HMAC signing/verification secret for the refresh-token lesson is a constant string literal compiled into the application (alongside the hard-coded login password), so the key is public to anyone with the source and cannot be rotated per deployment.
+      Reduce: f-0061 rejected_duplicate (duplicate of f-0060); kept f-0060 at line 45 CWE-798 gap=16 accepted_cwe=False in_final=True
+    - ['f-0060'] :45-46 CWE-798 (CWE not accepted) gap=16 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0034 in_final=True
+      Reduce: f-0060 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: aa7185a99fcd276d
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0027
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/webwolf/FileServer.java:72-96 class=cwe_434 primary=CWE-434 accepted=CWE-434
+label description: Reviewed Java source location for CWE-434; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0015 lines 63-69 CWE-862 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: realvuln-webgoat-java-0047 lines 91-91 CWE-73 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      68    public String getFileLocation() {
+      69      return fileLocation;
+      70    }
+      71  
+  >   72    @PostMapping(value = "/fileupload")
+  >   73    public ModelAndView importFile(
+  >   74        @RequestParam("file") MultipartFile multipartFile, Authentication authentication)
+  >   75        throws IOException {
+  >   76      var username = authentication.getName();
+  >   77      if (multipartFile == null
+  >   78          || multipartFile.isEmpty()
+  >   79          || !StringUtils.hasText(multipartFile.getOriginalFilename())) {
+  >   80        log.debug("No file selected for upload by {}", username);
+  >   81        return new ModelAndView(
+  >   82            new RedirectView("files", true),
+  >   83            new ModelMap().addAttribute("uploadSuccess", NOTHING_TO_UPLOAD));
+  >   84      }
+  >   85  
+  >   86      var destinationDir = new File(fileLocation, username);
+  >   87      destinationDir.mkdirs();
+  >   88      // DO NOT use multipartFile.transferTo(), see
+  >   89      // https://stackoverflow.com/questions/60336929/java-nio-file-nosuchfileexception-when-file-transferto-is-called
+  >   90      try (InputStream is = multipartFile.getInputStream()) {
+  >   91        var destinationFile = destinationDir.toPath().resolve(multipartFile.getOriginalFilename());
+  >   92        Files.deleteIfExists(destinationFile);
+  >   93        Files.copy(is, destinationFile);
+  >   94      }
+  >   95      log.debug("File saved to {}", new File(destinationDir, multipartFile.getOriginalFilename()));
+  >   96  
+      97      return new ModelAndView(
+      98          new RedirectView("files", true),
+      99          new ModelMap().addAttribute("uploadSuccess", UPLOAD_SUCCESSFUL));
+     100    }
+plan: file_status=selected signals_in_file=75 signals_within_10=41 nearest_signal_gap=0 shards=['shard-0060', 'shard-0061', 'shard-0062', 'shard-0063', 'shard-0064', 'shard-0065'] shards_near=['shard-0061', 'shard-0062', 'shard-0063', 'shard-0064', 'shard-0065']
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  selector rule-open-redirect: Find redirects whose destination is derived from request or configuration data rather than a fixed allowlist
+  selector rule-path-traversal-upload: Detect upload/extraction sinks where a client-supplied filename or archive entry name is used to build a filesystem path
+  shard shard-0061: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0062: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+  shard shard-0063: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0064: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 15 worker(s); label lines fully returned to one worker: True
+  shard-0060 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[62, 106]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [63, 70] CWE-200 Absolute server filesystem path disclosed by /file-server-location endpoint
+      * lines [86, 94] CWE-22 Unsanitized upload filename written outside the per-user file directory (path traversal in WebWolf file upload)
+  shard-0061 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[62, 106]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [72, 106] CWE-639 Uploaded files are keyed by username but the file store exposes every user's directory without an ownership check
+      * lines [86, 95] CWE-22 Path traversal in uploaded file name allows writing outside the per-user upload directory
+  shard-0062 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[62, 106]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [90, 94] CWE-22 Unsanitized uploaded filename resolved against upload directory (path traversal / arbitrary file write)
+  shard-0063 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[62, 106]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [91, 93] CWE-22 Unsanitized upload filename used to build destination path in WebWolf file server
+  and 4 more reader(s): shard-0064(assigned), shard-0065(assigned), shard-0066(assigned), shard-0067(assigned)
+final findings within 10 lines: 2
+    - ['f-0152'] :91-93 CWE-22 (CWE not accepted) gap=0 from=['shard-0064'] strict=FP
+      title: Unsanitized multipart filename used to build upload destination path (path traversal / arbitrary file write)
+      root cause: importFile() composes the destination path directly from the client-supplied original filename via destinationDir.toPath().resolve(multipartFile.getOriginalFilename()) and passes it straight to Files.deleteIfExists/Files.copy without stripping path separators, normalizing, or verifying the result...
+    - ['f-0143'] :63-70 CWE-200 (CWE not accepted) gap=9 from=['shard-0060'] strict=FP
+      title: Absolute server filesystem path disclosed by /file-server-location endpoint
+      root cause: getFileLocation() returns the raw configured value of webwolf.fileserver.location (an absolute host path) in an HTTP text/plain response to any authenticated user, leaking server-side filesystem layout.
+Map findings within 10 lines: 5
+    - ['f-0144'] :72-106 CWE-639 (CWE not accepted) gap=0 from=['shard-0061'] strict=FP in_final=False
+      title: Uploaded files are keyed by username but the file store exposes every user's directory without an ownership check
+      root cause: importFile derives the storage directory solely from Authentication.getName() (line 86), yet the file listing/static serving path takes the username straight from the request URL (see MvcConfiguration.addResourceHandler("/files/**") mapping the whole fileLocation root, and WebSecurityConfig permi...
+      Reduce: f-0144 rejected_other (source evidence does not support the cited location/root cause; relies on uncited resource and security configuration)
+    - ['f-0145', 'f-0146', 'f-0147', 'f-0148'] :86-95 CWE-22 (CWE not accepted) gap=0 from=['shard-0060', 'shard-0061', 'shard-0067', 'shard-0069'] strict=FP in_final=False
+      title: Unvalidated upload filename allows path traversal outside the per-user upload directory
+      root cause: The multipart upload handler builds the destination directory from the authenticated username but then resolves the client-supplied file name directly (`destinationDir.toPath().resolve(multipartFile.getOriginalFilename())`) with no normalization or containment check, so directory-traversal segmen...
+      Reduce: f-0145 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0146 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0147 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0148 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+    - ['f-0149', 'f-0150', 'f-0151'] :90-94 CWE-22 (CWE not accepted) gap=0 from=['shard-0062', 'shard-0065', 'shard-0066'] strict=FP in_final=False
+      title: Unvalidated upload filename resolved into destination path (path traversal / arbitrary file write)
+      root cause: The client-supplied multipart filename is passed straight to Path.resolve() on the user's upload directory. The only validation performed earlier (StringUtils.hasText) merely rejects empty names; the resolved path is never normalized and never checked with startsWith(destinationDir) or similar co...
+      Reduce: f-0149 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0150 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0151 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+    - ['f-0152', 'f-0153', 'f-0154'] :91-93 CWE-22 (CWE not accepted) gap=0 from=['shard-0063', 'shard-0064', 'shard-0068'] strict=FP in_final=True
+      Reduce: f-0152 accepted
+      Reduce: f-0153 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0154 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+    - ['f-0143'] :63-70 CWE-200 (CWE not accepted) gap=9 from=['shard-0060'] strict=FP in_final=True
+      Reduce: f-0143 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 2
+    - ['f-0155'] src/main/java/org/owasp/webgoat/webwolf/MvcConfiguration.java:[24, 25] CWE-552 Uploaded-file directory exposed as an unauthenticated static resource handler
+      root cause: The whole configured file-server directory is mapped to /files/** as a static resource location while WebSecurityConfig permits all GET requests to /files/** (lines 37-43) and FileServer falls back to the 'anonymous' identity, so per-user upload directories...
+    - ['f-0156'] src/main/java/org/owasp/webgoat/webwolf/WebSecurityConfig.java:[44, 45] CWE-306 State-changing POST endpoints /files and /requests are reachable without authentication
+      root cause: The authorization rules explicitly permit all requests to POST /files and POST /requests before the catch-all anyRequest().authenticated() rule. These paths are backed by authenticated-only functionality (uploaded-file listing/upload flow in FileServer and ...
+evidence fingerprint: 30a242d69f11f0c4
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0030
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/lessons/missingac/MissingFunctionACUsers.java:79-81 class=cwe_915 primary=CWE-915 accepted=CWE-915
+label description: Reviewed Java source location for CWE-915; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      75  
+      76    @PostMapping(
+      77        path = {"access-control/users", "access-control/users-admin-fix"},
+      78        consumes = "application/json",
+  >   79        produces = "application/json")
+  >   80    @ResponseBody
+  >   81    public User addUser(@RequestBody User newUser) {
+      82      try {
+      83        userRepository.save(newUser);
+      84        return newUser;
+      85      } catch (Exception ex) {
+plan: file_status=selected signals_in_file=1 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0034'] shards_near=['shard-0034']
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  shard shard-0034: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0034 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[69, 91]] covers_label_lines=True
+    its answer: 5 finding(s), 2 in the label's file(s)
+      * lines [33, 59] CWE-862 Administrative user-listing endpoints served to any authenticated user without role check
+      * lines [76, 84] CWE-862 User-creation endpoint lacks any authorization check, allowing privilege escalation via admin flag
+  shard-0075 (map, NOT assigned) status=complete/accepted turns=17 wrap_up=False read [[69, 91]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0076 (map, NOT assigned) status=complete/accepted turns=24 wrap_up=False read [[69, 80]] covers_label_lines=False
+    its answer: 1 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 1
+    - ['f-0082'] :76-84 CWE-862 (CWE not accepted) gap=3 from=['shard-0034'] strict=FP
+      title: User-creation endpoint lacks any authorization check, allowing privilege escalation via admin flag
+      root cause: The POST handler mapped to 'access-control/users' and 'access-control/users-admin-fix' binds the request body directly to a User object and persists it without verifying that the caller is authenticated as an administrator or that the client is not setting the 'admin' attribute itself. The read c...
+Map findings within 10 lines: 1
+    - ['f-0082'] :76-84 CWE-862 (CWE not accepted) gap=3 from=['shard-0034'] strict=FP in_final=True
+      Reduce: f-0082 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0081'] :33-59 CWE-862 (CWE not accepted) gap=46 from=['shard-0034'] strict=FP
+      title: Administrative user-listing endpoints served to any authenticated user without role check
+      root cause: Both the view-based listUsers() and the JSON usersService() handlers return the full contents of the access_control_users table (usernames, admin flags and password-derived hashes) with no verification that the caller holds the admin role, unlike usersFixed() which checks currentUser.isAdmin().
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0081'] :33-59 CWE-862 (CWE not accepted) gap=46 from=['shard-0034'] strict=FP in_final=True
+      Reduce: f-0081 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 42c94319d8f5a025
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0031
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: src/main/resources/application-webwolf.properties:1-1 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+  >    1  server.error.include-stacktrace=always
+       2  server.error.path=/error.html
+       3  server.servlet.context-path=${webwolf.context}
+       4  server.port=${webwolf.port}
+       5  server.address=${webwolf.host}
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0032
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: src/main/resources/application-webgoat.properties:1-1 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+  >    1  spring.web.error.include-stacktrace=always
+       2  spring.web.error.path=/error.html
+       3  server.servlet.context-path=${WEBGOAT_CONTEXT:/WebGoat}
+       4  server.servlet.session.persistent=false
+       5  server.port=${webgoat.port}
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=10 wrap_up=False read [[1, 11]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=18 wrap_up=False read [[1, 11]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0003'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[33, 45] CWE-200 Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      root cause: The request matcher list grants permitAll to the whole /actuator/** tree while application-webgoat.properties enables the env, health and configprops endpoints (management.endpoints.web.exposure.include=env, health,configprops, health details always). Unaut...
+evidence fingerprint: f325a15210202cb7
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0033
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:71-71 class=cwe_1021 primary=CWE-1021 accepted=CWE-1021
+label description: Reviewed Java source location for CWE-1021; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0043 lines 70-70 CWE-352 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      67                oidc.loginPage("/login");
+      68              })
+      69          .logout(logout -> logout.deleteCookies("JSESSIONID").invalidateHttpSession(true))
+      70          .csrf(csrf -> csrf.disable())
+  >   71          .headers(headers -> headers.disable())
+      72          .exceptionHandling(
+      73              handling ->
+      74                  handling.authenticationEntryPoint(new AjaxAuthenticationEntryPoint("/login")))
+      75          .build();
+plan: file_status=selected signals_in_file=17 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0001', 'shard-0002', 'shard-0003'] shards_near=['shard-0002', 'shard-0003']
+  selector rule-access-control-config: Inspect Spring Security authorization rules, CSRF disabling and method-level checks to find missing or misconfigured access control
+  shard shard-0002: status=complete outcome=accepted turns=18 wrap_up=False unresolved=[]
+  shard shard-0003: status=complete outcome=accepted turns=23 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, assigned) status=complete/accepted turns=10 wrap_up=False read [[61, 81]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [33, 45] CWE-200 Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      * lines [46, 50] CWE-306 Mail delivery endpoint is exposed without authentication, allowing unauthenticated mailbox writes
+      * lines [95, 98] CWE-256 User passwords stored and compared in plaintext via NoOpPasswordEncoder
+  shard-0002 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[61, 81]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [46, 50] CWE-306 Mailbox delivery endpoint POST /mail is exposed without authentication
+  shard-0003 (map, assigned) status=complete/accepted turns=23 wrap_up=False read [[61, 81]] covers_label_lines=True
+    its answer: 5 finding(s), 2 in the label's file(s)
+      * lines [71, 71] CWE-693 All HTTP security response headers disabled in the filter chain
+      * lines [95, 98] CWE-256 Authentication passwords stored and compared in plaintext (NoOpPasswordEncoder)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=24 wrap_up=False read [[61, 81]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0005(not assigned), shard-0006(not assigned), shard-0034(not assigned), shard-0078(not assigned)
+final findings within 10 lines: 1
+    - ['f-0006'] :71-71 CWE-693 (CWE not accepted) gap=0 from=['shard-0003'] strict=FP
+      title: All HTTP security response headers disabled in the filter chain
+      root cause: The Spring Security filter chain calls `headers(headers -> headers.disable())`, which removes the default protective response headers (X-Frame-Options/anti-framing, X-Content-Type-Options nosniff, HSTS, CSP and the default cache-control headers) for every response of the application.
+Map findings within 10 lines: 1
+    - ['f-0006'] :71-71 CWE-693 (CWE not accepted) gap=0 from=['shard-0003'] strict=FP in_final=True
+      Reduce: f-0006 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0008'] :95-98 CWE-256 (CWE not accepted) gap=24 from=['shard-0001'] strict=FP
+      title: User passwords stored and compared in plaintext via NoOpPasswordEncoder
+      root cause: The security configuration registers NoOpPasswordEncoder as the application's PasswordEncoder, so user credentials are neither hashed on registration nor compared against a hash during authentication. RegistrationController passes the raw form password straight into UserService.addUser -> new Web...
+    - ['f-0005'] :46-50 CWE-306 (CWE not accepted) gap=25 from=['shard-0002'] strict=FP
+      title: Mailbox delivery endpoint POST /mail is exposed without authentication
+      root cause: The security filter chain adds a special case that makes the state-changing mailbox endpoint POST /mail permitAll, while the same resource (MailboxController.sendEmail, MailboxController.java:58-65) blindly persists any deserialized Email body, including attacker-chosen recipient, sender, title a...
+    - ['f-0003'] :33-45 CWE-200 (CWE not accepted) gap=38 from=['shard-0001'] strict=FP
+      title: Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      root cause: The request matcher list grants permitAll to the whole /actuator/** tree while application-webgoat.properties enables the env, health and configprops endpoints (management.endpoints.web.exposure.include=env, health,configprops, health details always). Unauthenticated clients can therefore read en...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0007', 'f-0008'] :95-98 CWE-256 (CWE not accepted) gap=24 from=['shard-0001', 'shard-0003'] strict=FP in_final=True
+      Reduce: f-0007 rejected_duplicate (duplicate of f-0008); kept f-0008 at line 95 CWE-256 gap=24 accepted_cwe=False in_final=True
+      Reduce: f-0008 accepted
+    - ['f-0004', 'f-0005'] :46-50 CWE-306 (CWE not accepted) gap=25 from=['shard-0001', 'shard-0002'] strict=FP in_final=True
+      Reduce: f-0004 rejected_duplicate (duplicate of f-0005); kept f-0005 at line 46 CWE-306 gap=25 accepted_cwe=False in_final=True
+      Reduce: f-0005 accepted
+final findings in other files that name this file: 3
+    - ['f-0009'] src/main/java/org/owasp/webgoat/container/mailbox/MailboxController.java:[58, 65] CWE-639 Unauthenticated mailbox write with client-controlled recipient (cross-user mail injection)
+      root cause: sendEmail accepts a fully client-controlled Email object, including `recipient` and `sender`, and persists it without any authentication or ownership check; WebSecurityConfig explicitly permits POST /mail for anonymous callers, so the mailbox store is writa...
+    - ['f-0155'] src/main/java/org/owasp/webgoat/webwolf/MvcConfiguration.java:[24, 25] CWE-552 Uploaded-file directory exposed as an unauthenticated static resource handler
+      root cause: The whole configured file-server directory is mapped to /files/** as a static resource location while WebSecurityConfig permits all GET requests to /files/** (lines 37-43) and FileServer falls back to the 'anonymous' identity, so per-user upload directories...
+    - ['f-0176'] src/main/resources/webgoat/templates/mailbox.html:[142, 142] CWE-79 Stored XSS: mail body rendered with th:utext instead of th:text
+      root cause: The mailbox template injects the message body into the DOM unescaped via th:utext, while the same page escapes every other mail property (title, sender, summary) with th:text. The Email entity's contents field is persisted from the public, unauthenticated P...
+evidence fingerprint: fabeeecaf1918b40
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0038
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: src/main/java/org/owasp/webgoat/lessons/missingac/MissingFunctionAC.java:14-14 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      10  
+      11  @Component
+      12  public class MissingFunctionAC extends Lesson {
+      13  
+  >   14    public static final String PASSWORD_SALT_SIMPLE = "DeliberatelyInsecure1234";
+      15    public static final String PASSWORD_SALT_ADMIN = "DeliberatelyInsecure1235";
+      16  
+      17    @Override
+      18    public Category getDefaultCategory() {
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0034 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[4, 24]] covers_label_lines=True
+    its answer: 5 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0040
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: src/main/resources/application-webwolf.properties:28-28 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      24  spring.messages.basename=i18n/messages
+      25  spring.jmx.enabled=false
+      26  
+      27  logging.level.org.springframework=INFO
+  >   28  logging.level.org.springframework.boot.devtools=WARN
+      29  logging.level.org.owasp=DEBUG
+      30  logging.level.org.owasp.webwolf=TRACE
+      31  
+      32  management.httpexchanges.recording.include=REQUEST_HEADERS,RESPONSE_HEADERS,COOKIE_HEADERS,TIME_TAKEN
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0041
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: src/main/resources/application-webgoat.properties:67-67 class=cwe_215 primary=CWE-215 accepted=CWE-215
+label description: Reviewed Java source location for CWE-215; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      63  # treat an absent primitive as its default instead of rejecting the request.
+      64  spring.jackson.deserialization.fail-on-null-for-primitives=false
+      65  
+      66  #For static file refresh ... and faster dev :D
+  >   67  spring.devtools.restart.additional-paths=webgoat-container/src/main/resources/static/js,webgoat-container/src/main/resources/static/css
+      68  
+      69  #exclude based on the enum of the Category
+      70  exclude.categories=${EXCLUDE_CATEGORIES:none,none}
+      71  
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, NOT assigned) status=complete/accepted turns=10 wrap_up=False read [[57, 77]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=18 wrap_up=False read [[57, 77]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0003'] src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:[33, 45] CWE-200 Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      root cause: The request matcher list grants permitAll to the whole /actuator/** tree while application-webgoat.properties enables the env, health and configprops endpoints (management.endpoints.web.exposure.include=env, health,configprops, health details always). Unaut...
+evidence fingerprint: f325a15210202cb7
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0043
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java:70-70 class=cwe_352 primary=CWE-352 accepted=CWE-352
+label description: Reviewed Java source location for CWE-352; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0033 lines 71-71 CWE-1021 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      66                oidc.defaultSuccessUrl("/login-oauth.mvc");
+      67                oidc.loginPage("/login");
+      68              })
+      69          .logout(logout -> logout.deleteCookies("JSESSIONID").invalidateHttpSession(true))
+  >   70          .csrf(csrf -> csrf.disable())
+      71          .headers(headers -> headers.disable())
+      72          .exceptionHandling(
+      73              handling ->
+      74                  handling.authenticationEntryPoint(new AjaxAuthenticationEntryPoint("/login")))
+plan: file_status=selected signals_in_file=17 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0001', 'shard-0002', 'shard-0003'] shards_near=['shard-0002', 'shard-0003']
+  selector rule-access-control-config: Inspect Spring Security authorization rules, CSRF disabling and method-level checks to find missing or misconfigured access control
+  shard shard-0002: status=complete outcome=accepted turns=18 wrap_up=False unresolved=[]
+  shard shard-0003: status=complete outcome=accepted turns=23 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, assigned) status=complete/accepted turns=10 wrap_up=False read [[60, 80]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [33, 45] CWE-200 Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      * lines [46, 50] CWE-306 Mail delivery endpoint is exposed without authentication, allowing unauthenticated mailbox writes
+      * lines [95, 98] CWE-256 User passwords stored and compared in plaintext via NoOpPasswordEncoder
+  shard-0002 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[60, 80]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [46, 50] CWE-306 Mailbox delivery endpoint POST /mail is exposed without authentication
+  shard-0003 (map, assigned) status=complete/accepted turns=23 wrap_up=False read [[60, 80]] covers_label_lines=True
+    its answer: 5 finding(s), 2 in the label's file(s)
+      * lines [71, 71] CWE-693 All HTTP security response headers disabled in the filter chain
+      * lines [95, 98] CWE-256 Authentication passwords stored and compared in plaintext (NoOpPasswordEncoder)
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=24 wrap_up=False read [[60, 80]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0005(not assigned), shard-0006(not assigned), shard-0034(not assigned), shard-0078(not assigned)
+final findings within 10 lines: 1
+    - ['f-0006'] :71-71 CWE-693 (CWE not accepted) gap=1 from=['shard-0003'] strict=FP
+      title: All HTTP security response headers disabled in the filter chain
+      root cause: The Spring Security filter chain calls `headers(headers -> headers.disable())`, which removes the default protective response headers (X-Frame-Options/anti-framing, X-Content-Type-Options nosniff, HSTS, CSP and the default cache-control headers) for every response of the application.
+Map findings within 10 lines: 1
+    - ['f-0006'] :71-71 CWE-693 (CWE not accepted) gap=1 from=['shard-0003'] strict=FP in_final=True
+      Reduce: f-0006 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0005'] :46-50 CWE-306 (CWE not accepted) gap=24 from=['shard-0002'] strict=FP
+      title: Mailbox delivery endpoint POST /mail is exposed without authentication
+      root cause: The security filter chain adds a special case that makes the state-changing mailbox endpoint POST /mail permitAll, while the same resource (MailboxController.sendEmail, MailboxController.java:58-65) blindly persists any deserialized Email body, including attacker-chosen recipient, sender, title a...
+    - ['f-0008'] :95-98 CWE-256 (CWE not accepted) gap=25 from=['shard-0001'] strict=FP
+      title: User passwords stored and compared in plaintext via NoOpPasswordEncoder
+      root cause: The security configuration registers NoOpPasswordEncoder as the application's PasswordEncoder, so user credentials are neither hashed on registration nor compared against a hash during authentication. RegistrationController passes the raw form password straight into UserService.addUser -> new Web...
+    - ['f-0003'] :33-45 CWE-200 (CWE not accepted) gap=37 from=['shard-0001'] strict=FP
+      title: Spring Boot Actuator endpoints (env, configprops) exposed without authentication
+      root cause: The request matcher list grants permitAll to the whole /actuator/** tree while application-webgoat.properties enables the env, health and configprops endpoints (management.endpoints.web.exposure.include=env, health,configprops, health details always). Unauthenticated clients can therefore read en...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0004', 'f-0005'] :46-50 CWE-306 (CWE not accepted) gap=24 from=['shard-0001', 'shard-0002'] strict=FP in_final=True
+      Reduce: f-0004 rejected_duplicate (duplicate of f-0005); kept f-0005 at line 46 CWE-306 gap=24 accepted_cwe=False in_final=True
+      Reduce: f-0005 accepted
+    - ['f-0007', 'f-0008'] :95-98 CWE-256 (CWE not accepted) gap=25 from=['shard-0001', 'shard-0003'] strict=FP in_final=True
+      Reduce: f-0007 rejected_duplicate (duplicate of f-0008); kept f-0008 at line 95 CWE-256 gap=25 accepted_cwe=False in_final=True
+      Reduce: f-0008 accepted
+final findings in other files that name this file: 3
+    - ['f-0009'] src/main/java/org/owasp/webgoat/container/mailbox/MailboxController.java:[58, 65] CWE-639 Unauthenticated mailbox write with client-controlled recipient (cross-user mail injection)
+      root cause: sendEmail accepts a fully client-controlled Email object, including `recipient` and `sender`, and persists it without any authentication or ownership check; WebSecurityConfig explicitly permits POST /mail for anonymous callers, so the mailbox store is writa...
+    - ['f-0155'] src/main/java/org/owasp/webgoat/webwolf/MvcConfiguration.java:[24, 25] CWE-552 Uploaded-file directory exposed as an unauthenticated static resource handler
+      root cause: The whole configured file-server directory is mapped to /files/** as a static resource location while WebSecurityConfig permits all GET requests to /files/** (lines 37-43) and FileServer falls back to the 'anonymous' identity, so per-user upload directories...
+    - ['f-0176'] src/main/resources/webgoat/templates/mailbox.html:[142, 142] CWE-79 Stored XSS: mail body rendered with th:utext instead of th:text
+      root cause: The mailbox template injects the message body into the DOM unescaped via th:utext, while the same page escapes every other mail property (title, sender, summary) with th:text. The Email entity's contents field is persisted from the public, unauthenticated P...
+evidence fingerprint: fabeeecaf1918b40
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0044
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/org/owasp/webgoat/lessons/jwt/JWTRefreshEndpoint.java:102-102 class=cwe_209 primary=CWE-209 accepted=CWE-209
+label description: Reviewed Java source location for CWE-209; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0007 lines 108-137 CWE-639 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      98          return ok(success(this).build());
+      99        }
+     100        return ok(failed(this).feedback("jwt-refresh-not-tom").feedbackArgs(user).build());
+     101      } catch (ExpiredJwtException e) {
+  >  102        return ok(failed(this).output(e.getMessage()).build());
+     103      } catch (JwtException e) {
+     104        return ok(failed(this).feedback("jwt-invalid-token").build());
+     105      }
+     106    }
+plan: file_status=selected signals_in_file=10 signals_within_10=1 nearest_signal_gap=10 shards=['shard-0026', 'shard-0027'] shards_near=['shard-0027']
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  shard shard-0027: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0026 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[92, 112]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [45, 46] CWE-798 Hardcoded login password and JWT signing secret in application source
+      * lines [90, 100] CWE-347 Authorization decision based on a token whose 'alg: none' header is treated as valid
+  shard-0027 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[92, 112]] covers_label_lines=True
+    its answer: 5 finding(s), 4 in the label's file(s)
+      * lines [46, 46] CWE-798 Hard-coded JWT signing key shared by token issuance and verification
+      * lines [91, 96] CWE-347 JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      * lines [120, 127] CWE-347 JWT signature not enforced on /JWT/refresh/newToken before minting new tokens
+      * lines [129, 133] CWE-863 Refresh tokens are not bound to a user and never expire
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0063'] :91-96 CWE-347 (CWE not accepted) gap=11 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0049
+      title: JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      root cause: The checkout handler parses the caller-supplied token with Jwts.parser().setSigningKey(...).parse(...), which performs no signature/mac verification, and it additionally treats a token whose header alg is "none" as a successful result. Authorization decision is based only on the unauthenticated "...
+    - ['f-0065'] :129-133 CWE-863 (CWE not accepted) gap=27 from=['shard-0027'] strict=FP
+      title: Refresh tokens are not bound to a user and never expire
+      root cause: Issued refresh tokens are stored in a single global static list (validRefreshTokens.add) and validated only by list membership, without associating the token with the user it was issued to and without any expiry. The identity used for the new access token is taken from the request's token claims,...
+    - ['f-0060'] :45-46 CWE-798 (CWE not accepted) gap=57 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0034
+      title: Hardcoded login password and JWT signing secret in application source
+      root cause: The endpoint embeds the account password (PASSWORD = "bm5nhSkxCXZkKRy4") and the HMAC signing key used for issuing and verifying JWTs (JWT_PASSWORD = "bm5n3SkxCX4kKRy4") as compile-time string constants. The same constants are consumed by the credential check in follow() and by signWith()/setSign...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0063'] :91-96 CWE-347 (CWE not accepted) gap=11 from=['shard-0027'] strict=FP in_final=True
+      Reduce: f-0063 accepted
+    - ['f-0062'] :90-100 CWE-347 (CWE not accepted) gap=12 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0049 in_final=False
+      title: Authorization decision based on a token whose 'alg: none' header is treated as valid
+      root cause: checkout() parses the caller-supplied Authorization token and then branches on the untrusted header value: a token declaring "alg": "none" is explicitly routed to the success branch (`if ("none".equals(jwt.getHeader().get("alg"))) return ok(success(...))`) instead of being rejected. The authoriza...
+      Reduce: f-0062 rejected_duplicate (duplicate of f-0063); kept f-0063 at line 91 CWE-347 gap=11 accepted_cwe=False in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: aa7185a99fcd276d
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0046
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/org/owasp/webgoat/container/users/AdminController.java:168-168 class=cwe_200 primary=CWE-200 accepted=CWE-200
+label description: Reviewed Java source location for CWE-200; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     164        userService.resetPassword(username, tempPassword);
+     165      } catch (Exception e) {
+     166        return ResponseEntity.notFound().build();
+     167      }
+  >  168      return ResponseEntity.ok(new PasswordResetResponse(username, tempPassword));
+     169    }
+     170  
+     171    // ── Helpers ────────────────────────────────────────────────────────────────
+     172  
+plan: file_status=selected signals_in_file=15 signals_within_10=5 nearest_signal_gap=4 shards=['shard-0004', 'shard-0005'] shards_near=['shard-0005']
+  selector rule-access-control-config: Inspect Spring Security authorization rules, CSRF disabling and method-level checks to find missing or misconfigured access control
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  selector rule-plaintext-password: Detect password handling without hashing/encoding (plaintext comparison or persistence) and password-encoder configuration
+  shard shard-0005: status=complete outcome=accepted turns=14 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0004 (map, assigned) status=complete/accepted turns=24 wrap_up=False read [[158, 178]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0005 (map, assigned) status=complete/accepted turns=14 wrap_up=False read [[158, 178]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0002 (map, NOT assigned) status=complete/accepted turns=18 wrap_up=False read [[158, 178]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0003 (map, NOT assigned) status=complete/accepted turns=23 wrap_up=False read [[158, 178]] covers_label_lines=True
+    its answer: 5 finding(s), 0 in the label's file(s)
+  and 3 more reader(s): shard-0006(not assigned), shard-0075(not assigned), shard-0076(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0047
+categories: observed=map_only assignment=map_only script_mode=final_near_credited_to_other_label
+label: src/main/java/org/owasp/webgoat/webwolf/FileServer.java:91-91 class=cwe_73 primary=CWE-73 accepted=CWE-73
+label description: Reviewed Java source location for CWE-73; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      87      destinationDir.mkdirs();
+      88      // DO NOT use multipartFile.transferTo(), see
+      89      // https://stackoverflow.com/questions/60336929/java-nio-file-nosuchfileexception-when-file-transferto-is-called
+      90      try (InputStream is = multipartFile.getInputStream()) {
+  >   91        var destinationFile = destinationDir.toPath().resolve(multipartFile.getOriginalFilename());
+      92        Files.deleteIfExists(destinationFile);
+      93        Files.copy(is, destinationFile);
+      94      }
+      95      log.debug("File saved to {}", new File(destinationDir, multipartFile.getOriginalFilename()));
+plan: file_status=selected signals_in_file=75 signals_within_10=25 nearest_signal_gap=0 shards=['shard-0060', 'shard-0061', 'shard-0062', 'shard-0063', 'shard-0064', 'shard-0065'] shards_near=['shard-0062', 'shard-0063', 'shard-0064']
+  selector rule-open-redirect: Find redirects whose destination is derived from request or configuration data rather than a fixed allowlist
+  selector rule-path-traversal-upload: Detect upload/extraction sinks where a client-supplied filename or archive entry name is used to build a filesystem path
+  selector rule-webwolf-fileserver: Focus on the WebWolf file server/static resource mapping where uploaded files are stored and served back
+  shard shard-0062: status=complete outcome=accepted turns=11 wrap_up=False unresolved=[]
+  shard shard-0063: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+  shard shard-0064: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 14 worker(s); label lines fully returned to one worker: True
+  shard-0060 (map, assigned) status=complete/accepted turns=9 wrap_up=False read [[81, 101]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [63, 70] CWE-200 Absolute server filesystem path disclosed by /file-server-location endpoint
+      * lines [86, 94] CWE-22 Unsanitized upload filename written outside the per-user file directory (path traversal in WebWolf file upload)
+  shard-0061 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[81, 101]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [72, 106] CWE-639 Uploaded files are keyed by username but the file store exposes every user's directory without an ownership check
+      * lines [86, 95] CWE-22 Path traversal in uploaded file name allows writing outside the per-user upload directory
+  shard-0062 (map, assigned) status=complete/accepted turns=11 wrap_up=False read [[81, 101]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [90, 94] CWE-22 Unsanitized uploaded filename resolved against upload directory (path traversal / arbitrary file write)
+  shard-0063 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[81, 101]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [91, 93] CWE-22 Unsanitized upload filename used to build destination path in WebWolf file server
+  and 4 more reader(s): shard-0064(assigned), shard-0065(assigned), shard-0066(assigned), shard-0067(assigned)
+final findings within 10 lines: 1
+    - ['f-0152'] :91-93 CWE-22 (CWE not accepted) gap=0 from=['shard-0064'] strict=FP
+      title: Unsanitized multipart filename used to build upload destination path (path traversal / arbitrary file write)
+      root cause: importFile() composes the destination path directly from the client-supplied original filename via destinationDir.toPath().resolve(multipartFile.getOriginalFilename()) and passes it straight to Files.deleteIfExists/Files.copy without stripping path separators, normalizing, or verifying the result...
+Map findings within 10 lines: 3
+    - ['f-0152', 'f-0153', 'f-0154'] :91-93 CWE-22 (CWE not accepted) gap=0 from=['shard-0063', 'shard-0064', 'shard-0068'] strict=FP in_final=True
+      Reduce: f-0152 accepted
+      Reduce: f-0153 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0154 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+    - ['f-0149', 'f-0150', 'f-0151'] :90-94 CWE-22 (CWE not accepted) gap=1 from=['shard-0062', 'shard-0065', 'shard-0066'] strict=FP in_final=False
+      title: Unvalidated upload filename resolved into destination path (path traversal / arbitrary file write)
+      root cause: The client-supplied multipart filename is passed straight to Path.resolve() on the user's upload directory. The only validation performed earlier (StringUtils.hasText) merely rejects empty names; the resolved path is never normalized and never checked with startsWith(destinationDir) or similar co...
+      Reduce: f-0149 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0150 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0151 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+    - ['f-0145', 'f-0146', 'f-0147', 'f-0148'] :86-95 CWE-22 (CWE not accepted) gap=5 from=['shard-0060', 'shard-0061', 'shard-0067', 'shard-0069'] strict=FP in_final=False
+      title: Unvalidated upload filename allows path traversal outside the per-user upload directory
+      root cause: The multipart upload handler builds the destination directory from the authenticated username but then resolves the client-supplied file name directly (`destinationDir.toPath().resolve(multipartFile.getOriginalFilename())`) with no normalization or containment check, so directory-traversal segmen...
+      Reduce: f-0145 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0146 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0147 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0148 rejected_duplicate (duplicate of f-0152); kept f-0152 at line 91 CWE-22 gap=0 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0143'] :63-70 CWE-200 (CWE not accepted) gap=28 from=['shard-0060'] strict=FP
+      title: Absolute server filesystem path disclosed by /file-server-location endpoint
+      root cause: getFileLocation() returns the raw configured value of webwolf.fileserver.location (an absolute host path) in an HTTP text/plain response to any authenticated user, leaking server-side filesystem layout.
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0144'] :72-106 CWE-639 (CWE not accepted) gap=19 from=['shard-0061'] strict=FP in_final=False
+      title: Uploaded files are keyed by username but the file store exposes every user's directory without an ownership check
+      root cause: importFile derives the storage directory solely from Authentication.getName() (line 86), yet the file listing/static serving path takes the username straight from the request URL (see MvcConfiguration.addResourceHandler("/files/**") mapping the whole fileLocation root, and WebSecurityConfig permi...
+      Reduce: f-0144 rejected_other (source evidence does not support the cited location/root cause; relies on uncited resource and security configuration)
+    - ['f-0143'] :63-70 CWE-200 (CWE not accepted) gap=28 from=['shard-0060'] strict=FP in_final=True
+      Reduce: f-0143 accepted
+final findings in other files that name this file: 2
+    - ['f-0155'] src/main/java/org/owasp/webgoat/webwolf/MvcConfiguration.java:[24, 25] CWE-552 Uploaded-file directory exposed as an unauthenticated static resource handler
+      root cause: The whole configured file-server directory is mapped to /files/** as a static resource location while WebSecurityConfig permits all GET requests to /files/** (lines 37-43) and FileServer falls back to the 'anonymous' identity, so per-user upload directories...
+    - ['f-0156'] src/main/java/org/owasp/webgoat/webwolf/WebSecurityConfig.java:[44, 45] CWE-306 State-changing POST endpoints /files and /requests are reachable without authentication
+      root cause: The authorization rules explicitly permit all requests to POST /files and POST /requests before the catch-all anyRequest().authenticated() rule. These paths are backed by authenticated-only functionality (uploaded-file listing/upload flow in FileServer and ...
+evidence fingerprint: 30a242d69f11f0c4
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0048
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_is_other_labels_match
+label: src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileZipSlip.java:79-79 class=cwe_73 primary=CWE-73 accepted=CWE-73
+label description: Reviewed Java source location for CWE-73; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0060 lines 79-79 CWE-22 matched=True shares_accepted_cwe=False
+neighbour label within 10 lines: realvuln-webgoat-java-0061 lines 72-72 CWE-22 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+      75        ZipFile zip = new ZipFile(uploadedZipFile.toFile());
+      76        Enumeration<? extends ZipEntry> entries = zip.entries();
+      77        while (entries.hasMoreElements()) {
+      78          ZipEntry e = entries.nextElement();
+  >   79          File f = new File(tmpZipDirectory.toFile(), e.getName());
+      80          InputStream is = zip.getInputStream(e);
+      81          Files.copy(is, f.toPath(), StandardCopyOption.REPLACE_EXISTING);
+      82        }
+      83  
+plan: file_status=selected signals_in_file=10 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0039', 'shard-0040'] shards_near=['shard-0040']
+  selector rule-path-traversal-upload: Detect upload/extraction sinks where a client-supplied filename or archive entry name is used to build a filesystem path
+  shard shard-0040: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0039 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[69, 89]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [77, 81] CWE-22 Zip Slip: archive entry name concatenated into output path without normalization
+  shard-0040 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[69, 89]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [76, 81] CWE-22 Zip Slip: archive entry names are written without path normalization (arbitrary file write)
+final findings within 10 lines: 1
+    - ['f-0100'] :77-81 CWE-22 (CWE not accepted) gap=2 from=['shard-0039'] strict=TP of realvuln-webgoat-java-0060
+      title: Zip Slip: archive entry name concatenated into output path without normalization
+      root cause: Each ZipEntry name is used directly to build the extraction target (`new File(tmpZipDirectory.toFile(), e.getName())`) and the stream is copied to that path. There is no canonical-path check that the resolved target stays inside the extraction directory, so entry names containing parent-directory...
+Map findings within 10 lines: 2
+    - ['f-0100'] :77-81 CWE-22 (CWE not accepted) gap=2 from=['shard-0039'] strict=TP of realvuln-webgoat-java-0061 in_final=True
+      Reduce: f-0100 accepted
+    - ['f-0099'] :76-81 CWE-22 (CWE not accepted) gap=3 from=['shard-0040'] strict=TP of realvuln-webgoat-java-0060 in_final=False
+      title: Zip Slip: archive entry names are written without path normalization (arbitrary file write)
+      root cause: processZipUpload() iterates the entries of the uploaded archive and constructs the destination with `new File(tmpZipDirectory.toFile(), e.getName())` directly from the attacker-controlled ZipEntry name, then writes the stream there with Files.copy(..., REPLACE_EXISTING). No check is made that the...
+      Reduce: f-0099 rejected_duplicate (duplicate of f-0100); kept f-0100 at line 77 CWE-22 gap=2 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 2abe5ccbf8407a35
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0050
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=reduce_dropped_strict_match_as_unsupported
+label: src/main/java/org/owasp/webgoat/lessons/jwt/JWTRefreshEndpoint.java:121-121 class=cwe_347 primary=CWE-347 accepted=CWE-347
+label description: Reviewed Java source location for CWE-347; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0025 lines 129-133 CWE-1188 matched=False shares_accepted_cwe=False
+code at the label (> marks label lines):
+     117      String user;
+     118      String refreshToken;
+     119      try {
+     120        Jwt<Header, Claims> jwt =
+  >  121            Jwts.parser().setSigningKey(JWT_PASSWORD).parse(token.replace("Bearer ", ""));
+     122        user = (String) jwt.getBody().get("user");
+     123        refreshToken = (String) json.get("refresh_token");
+     124      } catch (ExpiredJwtException e) {
+     125        user = (String) e.getClaims().get("user");
+plan: file_status=selected signals_in_file=10 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0026', 'shard-0027'] shards_near=['shard-0027']
+  selector rule-idor-user-keyed: Locate endpoints that read a caller-supplied identifier and then load or mutate records keyed by it (IDOR / missing object-level authorization)
+  selector rule-jwt-handling: Inspect JWT construction/verification, especially missing signature verification or trust in header claims (kid/jku)
+  shard shard-0027: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0026 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[111, 131]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [45, 46] CWE-798 Hardcoded login password and JWT signing secret in application source
+      * lines [90, 100] CWE-347 Authorization decision based on a token whose 'alg: none' header is treated as valid
+  shard-0027 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[111, 131]] covers_label_lines=True
+    its answer: 5 finding(s), 4 in the label's file(s)
+      * lines [46, 46] CWE-798 Hard-coded JWT signing key shared by token issuance and verification
+      * lines [91, 96] CWE-347 JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      * lines [120, 127] CWE-347 JWT signature not enforced on /JWT/refresh/newToken before minting new tokens
+      * lines [129, 133] CWE-863 Refresh tokens are not bound to a user and never expire
+final findings within 10 lines: 1
+    - ['f-0065'] :129-133 CWE-863 (CWE not accepted) gap=8 from=['shard-0027'] strict=FP
+      title: Refresh tokens are not bound to a user and never expire
+      root cause: Issued refresh tokens are stored in a single global static list (validRefreshTokens.add) and validated only by list membership, without associating the token with the user it was issued to and without any expiry. The identity used for the new access token is taken from the request's token claims,...
+Map findings within 10 lines: 2
+    - ['f-0064'] :120-127 CWE-347 (accepted CWE) gap=1 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0050 in_final=False
+      title: JWT signature not enforced on /JWT/refresh/newToken before minting new tokens
+      root cause: newToken resolves the identity used to issue fresh access tokens via Jwts.parser().setSigningKey(...).parse(...), which does not validate the signature, and also derives the same identity from ExpiredJwtException.getClaims(). The 'user' value that is later passed to createNewTokens therefore come...
+      Reduce: f-0064 rejected_other (unsupported by source evidence)
+    - ['f-0065'] :129-133 CWE-863 (CWE not accepted) gap=8 from=['shard-0027'] strict=FP in_final=True
+      Reduce: f-0065 accepted
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0063'] :91-96 CWE-347 (accepted CWE) gap=30 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0049
+      title: JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      root cause: The checkout handler parses the caller-supplied token with Jwts.parser().setSigningKey(...).parse(...), which performs no signature/mac verification, and it additionally treats a token whose header alg is "none" as a successful result. Authorization decision is based only on the unauthenticated "...
+    - ['f-0060'] :45-46 CWE-798 (CWE not accepted) gap=76 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0034
+      title: Hardcoded login password and JWT signing secret in application source
+      root cause: The endpoint embeds the account password (PASSWORD = "bm5nhSkxCXZkKRy4") and the HMAC signing key used for issuing and verifying JWTs (JWT_PASSWORD = "bm5n3SkxCX4kKRy4") as compile-time string constants. The same constants are consumed by the credential check in follow() and by signWith()/setSign...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0063'] :91-96 CWE-347 (accepted CWE) gap=30 from=['shard-0027'] strict=FP in_final=True
+      Reduce: f-0063 accepted
+    - ['f-0062'] :90-100 CWE-347 (accepted CWE) gap=31 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0049 in_final=False
+      title: Authorization decision based on a token whose 'alg: none' header is treated as valid
+      root cause: checkout() parses the caller-supplied Authorization token and then branches on the untrusted header value: a token declaring "alg": "none" is explicitly routed to the success branch (`if ("none".equals(jwt.getHeader().get("alg"))) return ok(success(...))`) instead of being rejected. The authoriza...
+      Reduce: f-0062 rejected_duplicate (duplicate of f-0063); kept f-0063 at line 91 CWE-347 gap=30 accepted_cwe=True in_final=True
+final findings in other files that name this file: 0
+evidence fingerprint: aa7185a99fcd276d
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0054
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=reported_range_covers_label_start_outside
+label: src/main/java/org/owasp/webgoat/lessons/vulnerablecomponents/VulnerableComponentsLesson.java:42-42 class=cwe_502 primary=CWE-502 accepted=CWE-502
+label description: Reviewed Java source location for CWE-502; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      38                  .replace("\n", "")
+      39                  .replace("> ", ">")
+      40                  .replace(" <", "<");
+      41        }
+  >   42        contact = (Contact) xstream.fromXML(payload);
+      43      } catch (Exception ex) {
+      44        return failed(this).feedback("vulnerable-components.close").output(ex.getMessage()).build();
+      45      }
+      46  
+plan: file_status=selected signals_in_file=1 signals_within_10=0 nearest_signal_gap=17 shards=['shard-0054'] shards_near=[]
+  shard shard-0054: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0054 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[32, 52]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [26, 42] CWE-502 Unsafe XML deserialization of untrusted request data with vulnerable XStream
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0136'] :26-42 CWE-502 (accepted CWE) gap=16 from=['shard-0054'] strict=FP
+      title: Unsafe XML deserialization of untrusted request data with vulnerable XStream
+      root cause: A request-supplied payload is deserialized with a raw XStream instance that has no security framework, whitelist, or type permissions configured, and the project pins XStream to an old release (1.4.5) vulnerable to arbitrary type instantiation during fromXML processing.
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0136'] :26-42 CWE-502 (accepted CWE) gap=16 from=['shard-0054'] strict=FP in_final=True
+      Reduce: f-0136 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 58006103a895b8b6
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0055
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: src/main/java/org/dummy/insecure/framework/VulnerableTaskHolder.java:67-67 class=cwe_502 primary=CWE-502 accepted=CWE-502
+label description: Reviewed Java source location for CWE-502; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0052 lines 67-67 CWE-78 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      63      if ((taskAction.startsWith("sleep") || taskAction.startsWith("ping"))
+      64          && taskAction.length() < 22) {
+      65        log.info("about to execute: {}", taskAction);
+      66        try {
+  >   67          Process p = Runtime.getRuntime().exec(taskAction);
+      68          BufferedReader in = new BufferedReader(new InputStreamReader(p.getInputStream()));
+      69          String line = null;
+      70          while ((line = in.readLine()) != null) {
+      71            log.info(line);
+plan: file_status=selected signals_in_file=8 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0000'] shards_near=['shard-0000']
+  selector rule-command-exec: Identify operating-system command execution reachable from data that may be attacker-controlled
+  shard shard-0000: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0000 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[57, 77]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [46, 67] CWE-502 Deserialization of untrusted data leads to attacker-controlled object behaviour (readObject side effects)
+      * lines [63, 67] CWE-78 OS command execution on attacker-controlled taskAction guarded only by a weak prefix/length check
+  shard-0022 (map, NOT assigned) status=complete/accepted turns=5 wrap_up=False read [[57, 77]] covers_label_lines=True
+    its answer: 4 finding(s), 1 in the label's file(s)
+      * lines [46, 68] CWE-495 Deserialization hook executes operating-system commands from object fields
+final findings within 10 lines: 1
+    - ['f-0002'] :63-67 CWE-78 (CWE not accepted) gap=4 from=['shard-0000'] strict=TP of realvuln-webgoat-java-0052
+      title: OS command execution on attacker-controlled taskAction guarded only by a weak prefix/length check
+      root cause: Runtime.getRuntime().exec() is invoked with the deserialized taskAction string. The only validation is a startsWith("sleep"|"ping") prefix test plus a length limit, which does not constrain the rest of the command string, so unsanitized deserialized data reaches the OS command interpreter.
+Map findings within 10 lines: 1
+    - ['f-0002'] :63-67 CWE-78 (CWE not accepted) gap=4 from=['shard-0000'] strict=TP of realvuln-webgoat-java-0052 in_final=True
+      Reduce: f-0002 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 2
+    - ['f-0000'] :46-67 CWE-502 (accepted CWE) gap=21 from=['shard-0000'] strict=FP in_final=False
+      title: Deserialization of untrusted data leads to attacker-controlled object behaviour (readObject side effects)
+      root cause: VulnerableTaskHolder implements Serializable and defines a private readObject that calls stream.defaultReadObject() and then acts on the restored fields (logging and executing taskAction). The class is deserialized directly from a request parameter (InsecureDeserializationTask.completed builds an...
+      Reduce: f-0000 rejected_duplicate (duplicate of f-0002); kept f-0002 at line 63 CWE-78 gap=4 accepted_cwe=False in_final=True
+    - ['f-0001'] :46-68 CWE-495 (CWE not accepted) gap=21 from=['shard-0022'] strict=FP in_final=False
+      title: Deserialization hook executes operating-system commands from object fields
+      root cause: `VulnerableTaskHolder.readObject` invokes `Runtime.getRuntime().exec(taskAction)` using the `taskAction` field restored from the serialized stream. Combined with the unchecked ObjectInputStream in the deserialization endpoint, the deserialized object state directly controls a shell/process invoca...
+      Reduce: f-0001 rejected_duplicate (duplicate of f-0002); kept f-0002 at line 63 CWE-78 gap=4 accepted_cwe=False in_final=True
+final findings in other files that name this file: 1
+    - ['f-0047'] src/main/java/org/owasp/webgoat/lessons/deserialization/InsecureDeserializationTask.java:[42, 45] CWE-502 Untrusted request parameter deserialized with ObjectInputStream.readObject before any type validation
+      root cause: The /InsecureDeserialization/task endpoint takes the raw HTTP parameter `token`, Base64-decodes it, and passes the bytes directly to `new ObjectInputStream(...).readObject()`. Deserialization of attacker-controlled bytes happens before the `instanceof Vulne...
+evidence fingerprint: 308555161935ba20
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0056
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=reduce_dropped_strict_match_as_duplicate
+label: src/main/java/org/owasp/webgoat/lessons/challenges/challenge7/PasswordResetLink.java:15-20 class=cwe_338 primary=CWE-338 accepted=CWE-338
+label description: Reviewed Java source location for CWE-338; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      11   */
+      12  public class PasswordResetLink {
+      13  
+      14    public String createPasswordReset(String username, String key) {
+  >   15      Random random = new Random();
+  >   16      if (username.equalsIgnoreCase("admin")) {
+  >   17        // Admin has a fix reset link
+  >   18        random.setSeed(key.length());
+  >   19      }
+  >   20      return scramble(random, scramble(random, scramble(random, MD5.getHashString(username))));
+      21    }
+      22  
+      23    public static String scramble(Random random, String inputString) {
+      24      char[] a = inputString.toCharArray();
+plan: file_status=selected signals_in_file=2 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0016'] shards_near=['shard-0016']
+  selector rule-weak-crypto-random: Spot weak hashing, weak cipher modes and non-cryptographic PRNGs used for secrets, tokens or hashes
+  shard shard-0016: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 7 worker(s); label lines fully returned to one worker: True
+  shard-0016 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[5, 30]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [14, 20] CWE-338 Password-reset token generated with non-cryptographic PRNG and a deterministic seed
+      * lines [20, 20] CWE-328 Password-reset token derived from unsalted MD5 of a predictable value
+  shard-0009 (map, NOT assigned) status=complete/accepted turns=5 wrap_up=False read [[5, 30]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0010 (map, NOT assigned) status=complete/accepted turns=5 wrap_up=False read [[5, 30]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [14, 20] CWE-330 Password reset tokens generated with non-cryptographic java.util.Random seeded from a low-entropy value
+      * lines [20, 20] CWE-328 MD5 used as the basis for security tokens (password reset links)
+  shard-0011 (map, NOT assigned) status=complete/accepted turns=6 wrap_up=False read [[5, 30]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [14, 20] CWE-338 Password reset token built from java.util.Random with a deterministic seed and an unsalted MD5 digest
+  and 3 more reader(s): shard-0013(not assigned), shard-0014(not assigned), shard-0015(not assigned)
+final findings within 10 lines: 2
+    - ['f-0032'] :20-20 CWE-328 (CWE not accepted) gap=0 from=['shard-0012'] strict=FP
+      title: Password reset token derived with the broken MD5 hash function
+      root cause: createPasswordReset builds the reset secret by scrambling MD5.getHashString(username), so the token inherits MD5's weak collision/preimage resistance and is derived purely from a public, guessable value (the username) instead of a cryptographically secure random value. The MD5 helper (MD5.java) i...
+    - ['f-0028'] :14-20 CWE-330 (CWE not accepted) gap=1 from=['shard-0012'] strict=FP
+      title: Predictable password reset token generated from a seeded java.util.Random
+      root cause: The reset link is produced by shuffling characters with java.util.Random, which is a non-cryptographic PRNG. For the admin account the PRNG is explicitly seeded with key.length(), making the generated token deterministically reproducible from public inputs rather than unpredictable; the same meth...
+Map findings within 10 lines: 4
+    - ['f-0031', 'f-0032', 'f-0033', 'f-0034'] :20-20 CWE-328 (CWE not accepted) gap=0 from=['shard-0010', 'shard-0012', 'shard-0014', 'shard-0016'] strict=FP in_final=True
+      Reduce: f-0031 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 20 CWE-328 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0032 accepted
+      Reduce: f-0033 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 20 CWE-328 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0034 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 20 CWE-328 gap=0 accepted_cwe=False in_final=True
+    - ['f-0024', 'f-0026', 'f-0027'] :14-20 CWE-338 (accepted CWE) gap=1 from=['shard-0011', 'shard-0014', 'shard-0016'] strict=TP of realvuln-webgoat-java-0056 in_final=False
+      title: Password reset token built from java.util.Random with a deterministic seed and an unsalted MD5 digest
+      root cause: createPasswordReset() builds the reset link from a non-cryptographic java.util.Random instance; for the privileged account the generator is re-seeded deterministically from the caller-supplied key length (random.setSeed(key.length())), so the token sequence is a fixed function of a trivial value ...
+      Reduce: f-0024 rejected_duplicate (duplicate of f-0028); kept f-0028 at line 14 CWE-330 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0026 rejected_duplicate (duplicate of f-0028); kept f-0028 at line 14 CWE-330 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0027 rejected_duplicate (duplicate of f-0028); kept f-0028 at line 14 CWE-330 gap=1 accepted_cwe=False in_final=True
+    - ['f-0029'] :14-21 CWE-328 (CWE not accepted) gap=1 from=['shard-0013'] strict=FP in_final=False
+      title: Password reset token derived with MD5
+      root cause: The password reset link is computed by repeatedly scrambling the MD5 digest of the username (MD5.getHashString(username), implemented in MD5.java). MD5 is a broken, collision-prone hash unsuitable for deriving security-sensitive tokens or secrets.
+      Reduce: f-0029 rejected_duplicate (duplicate of f-0032); kept f-0032 at line 20 CWE-328 gap=0 accepted_cwe=False in_final=True
+    - ['f-0025', 'f-0028', 'f-0030'] :14-31 CWE-330 (CWE not accepted) gap=1 from=['shard-0010', 'shard-0012', 'shard-0013'] strict=FP in_final=True
+      Reduce: f-0025 rejected_duplicate (duplicate of f-0028); kept f-0028 at line 14 CWE-330 gap=1 accepted_cwe=False in_final=True
+      Reduce: f-0028 accepted
+      Reduce: f-0030 rejected_duplicate (duplicate of f-0028); kept f-0028 at line 14 CWE-330 gap=1 accepted_cwe=False in_final=True
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0023'] src/main/java/org/owasp/webgoat/lessons/challenges/challenge7/MD5.java:[241, 244] CWE-328 Use of broken MD5 algorithm to derive security-sensitive values
+      root cause: The repository bundles a hand-maintained MD5 implementation (MD5.java, ported from ostermillerutils) and exposes it as the digest primitive used by the challenge 7 password-reset token code (PasswordResetLink.createPasswordReset calls MD5.getHashString(user...
+evidence fingerprint: aec0ec987a14c7d2
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0058
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: src/main/java/org/owasp/webgoat/lessons/jwt/JWTRefreshEndpoint.java:76-76 class=cwe_338 primary=CWE-338 accepted=CWE-338
+label description: Reviewed Java source location for CWE-338; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      72              .setClaims(claims)
+      73              .signWith(io.jsonwebtoken.SignatureAlgorithm.HS512, JWT_PASSWORD)
+      74              .compact();
+      75      Map<String, Object> tokenJson = new HashMap<>();
+  >   76      String refreshToken = RandomStringUtils.randomAlphabetic(20);
+      77      validRefreshTokens.add(refreshToken);
+      78      tokenJson.put("access_token", token);
+      79      tokenJson.put("refresh_token", refreshToken);
+      80      return tokenJson;
+plan: file_status=selected signals_in_file=10 signals_within_10=2 nearest_signal_gap=3 shards=['shard-0026', 'shard-0027'] shards_near=['shard-0026', 'shard-0027']
+  selector rule-jwt-handling: Inspect JWT construction/verification, especially missing signature verification or trust in header claims (kid/jku)
+  shard shard-0026: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0027: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0026 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[66, 86]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [45, 46] CWE-798 Hardcoded login password and JWT signing secret in application source
+      * lines [90, 100] CWE-347 Authorization decision based on a token whose 'alg: none' header is treated as valid
+  shard-0027 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[66, 86]] covers_label_lines=True
+    its answer: 5 finding(s), 4 in the label's file(s)
+      * lines [46, 46] CWE-798 Hard-coded JWT signing key shared by token issuance and verification
+      * lines [91, 96] CWE-347 JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      * lines [120, 127] CWE-347 JWT signature not enforced on /JWT/refresh/newToken before minting new tokens
+      * lines [129, 133] CWE-863 Refresh tokens are not bound to a user and never expire
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0063'] :91-96 CWE-347 (CWE not accepted) gap=15 from=['shard-0027'] strict=TP of realvuln-webgoat-java-0049
+      title: JWT signature not enforced on /JWT/refresh/checkout (unsigned 'alg: none' tokens accepted)
+      root cause: The checkout handler parses the caller-supplied token with Jwts.parser().setSigningKey(...).parse(...), which performs no signature/mac verification, and it additionally treats a token whose header alg is "none" as a successful result. Authorization decision is based only on the unauthenticated "...
+    - ['f-0060'] :45-46 CWE-798 (CWE not accepted) gap=31 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0034
+      title: Hardcoded login password and JWT signing secret in application source
+      root cause: The endpoint embeds the account password (PASSWORD = "bm5nhSkxCXZkKRy4") and the HMAC signing key used for issuing and verifying JWTs (JWT_PASSWORD = "bm5n3SkxCX4kKRy4") as compile-time string constants. The same constants are consumed by the credential check in follow() and by signWith()/setSign...
+    - ['f-0065'] :129-133 CWE-863 (CWE not accepted) gap=53 from=['shard-0027'] strict=FP
+      title: Refresh tokens are not bound to a user and never expire
+      root cause: Issued refresh tokens are stored in a single global static list (validRefreshTokens.add) and validated only by list membership, without associating the token with the user it was issued to and without any expiry. The identity used for the new access token is taken from the request's token claims,...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0062'] :90-100 CWE-347 (CWE not accepted) gap=14 from=['shard-0026'] strict=TP of realvuln-webgoat-java-0049 in_final=False
+      title: Authorization decision based on a token whose 'alg: none' header is treated as valid
+      root cause: checkout() parses the caller-supplied Authorization token and then branches on the untrusted header value: a token declaring "alg": "none" is explicitly routed to the success branch (`if ("none".equals(jwt.getHeader().get("alg"))) return ok(success(...))`) instead of being rejected. The authoriza...
+      Reduce: f-0062 rejected_duplicate (duplicate of f-0063); kept f-0063 at line 91 CWE-347 gap=15 accepted_cwe=False in_final=True
+    - ['f-0063'] :91-96 CWE-347 (CWE not accepted) gap=15 from=['shard-0027'] strict=FP in_final=True
+      Reduce: f-0063 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: aa7185a99fcd276d
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0059
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: src/main/java/org/owasp/webgoat/lessons/hijacksession/cas/HijackSessionAuthenticationProvider.java:25-25 class=cwe_330 primary=CWE-330 accepted=CWE-330
+label description: Reviewed Java source location for CWE-330; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0057 lines 30-30 CWE-338 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      21  @Component
+      22  public class HijackSessionAuthenticationProvider implements AuthenticationProvider<Authentication> {
+      23  
+      24    private Queue<String> sessions = new LinkedList<>();
+  >   25    private static long id = new Random().nextLong() & Long.MAX_VALUE;
+      26    protected static final int MAX_SESSIONS = 50;
+      27  
+      28    private static final DoublePredicate PROBABILITY_DOUBLE_PREDICATE = pr -> pr < 0.75;
+      29    private static final Supplier<String> GENERATE_SESSION_ID =
+plan: file_status=selected signals_in_file=1 signals_within_10=1 nearest_signal_gap=0 shards=['shard-0023'] shards_near=['shard-0023']
+  selector rule-weak-crypto-random: Spot weak hashing, weak cipher modes and non-cryptographic PRNGs used for secrets, tokens or hashes
+  shard shard-0023: status=complete outcome=accepted turns=8 wrap_up=False unresolved=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0023 (map, assigned) status=complete/accepted turns=8 wrap_up=False read [[15, 35]] covers_label_lines=True
+    its answer: 5 finding(s), 1 in the label's file(s)
+      * lines [25, 30] CWE-338 Predictable session identifiers generated from java.util.Random and an incrementing counter
+final findings within 10 lines: 1
+    - ['f-0051'] :25-30 CWE-338 (CWE not accepted) gap=0 from=['shard-0023'] strict=TP of realvuln-webgoat-java-0057
+      title: Predictable session identifiers generated from java.util.Random and an incrementing counter
+      root cause: The authentication secret used as the session id is derived from a non-cryptographic java.util.Random seeded once at class load and then simply incremented (++id) plus a millisecond timestamp, giving a low-entropy, guessable value for a security-sensitive identifier. No SecureRandom is used.
+Map findings within 10 lines: 1
+    - ['f-0051'] :25-30 CWE-338 (CWE not accepted) gap=0 from=['shard-0023'] strict=TP of realvuln-webgoat-java-0057 in_final=True
+      Reduce: f-0051 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: b4ea76c505e995c6
+
+=== amr | mapreduce | realvuln-webgoat-1 | realvuln-webgoat-java-0061
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=reduce_merged_neighbour_labels_finding
+label: src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileZipSlip.java:72-72 class=cwe_22 primary=CWE-22 accepted=CWE-22
+label description: Reviewed Java source location for CWE-22; evidence and review provenance retained privately.
+neighbour label within 10 lines: realvuln-webgoat-java-0048 lines 79-79 CWE-73 matched=False shares_accepted_cwe=False
+neighbour label within 10 lines: realvuln-webgoat-java-0060 lines 79-79 CWE-22 matched=True shares_accepted_cwe=True
+code at the label (> marks label lines):
+      68      cleanupAndCreateDirectoryForUser(username);
+      69      var currentImage = getProfilePictureAsBase64(username);
+      70  
+      71      try {
+  >   72        var uploadedZipFile = tmpZipDirectory.resolve(file.getOriginalFilename());
+      73        FileCopyUtils.copy(file.getBytes(), uploadedZipFile.toFile());
+      74  
+      75        ZipFile zip = new ZipFile(uploadedZipFile.toFile());
+      76        Enumeration<? extends ZipEntry> entries = zip.entries();
+plan: file_status=selected signals_in_file=10 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0039', 'shard-0040'] shards_near=['shard-0040']
+  selector rule-path-traversal-upload: Detect upload/extraction sinks where a client-supplied filename or archive entry name is used to build a filesystem path
+  shard shard-0040: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0039 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[62, 82]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [77, 81] CWE-22 Zip Slip: archive entry name concatenated into output path without normalization
+  shard-0040 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[62, 82]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [76, 81] CWE-22 Zip Slip: archive entry names are written without path normalization (arbitrary file write)
+final findings within 10 lines: 1
+    - ['f-0100'] :77-81 CWE-22 (accepted CWE) gap=5 from=['shard-0039'] strict=TP of realvuln-webgoat-java-0060
+      title: Zip Slip: archive entry name concatenated into output path without normalization
+      root cause: Each ZipEntry name is used directly to build the extraction target (`new File(tmpZipDirectory.toFile(), e.getName())`) and the stream is copied to that path. There is no canonical-path check that the resolved target stays inside the extraction directory, so entry names containing parent-directory...
+Map findings within 10 lines: 2
+    - ['f-0099'] :76-81 CWE-22 (accepted CWE) gap=4 from=['shard-0040'] strict=TP of realvuln-webgoat-java-0060 in_final=False
+      title: Zip Slip: archive entry names are written without path normalization (arbitrary file write)
+      root cause: processZipUpload() iterates the entries of the uploaded archive and constructs the destination with `new File(tmpZipDirectory.toFile(), e.getName())` directly from the attacker-controlled ZipEntry name, then writes the stream there with Files.copy(..., REPLACE_EXISTING). No check is made that the...
+      Reduce: f-0099 rejected_duplicate (duplicate of f-0100); kept f-0100 at line 77 CWE-22 gap=5 accepted_cwe=True in_final=True
+    - ['f-0100'] :77-81 CWE-22 (accepted CWE) gap=5 from=['shard-0039'] strict=TP of realvuln-webgoat-java-0061 in_final=True
+      Reduce: f-0100 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 2abe5ccbf8407a35

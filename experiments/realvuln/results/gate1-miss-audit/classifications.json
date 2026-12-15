@@ -1,0 +1,505 @@
+[
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "Hardcoded admin and user passwords ('admin1234', 'yankeessuck', etc.) created as User records at L329-L330.",
+        "lines": "L10-L65",
+        "path": "app/management/commands/seed.py"
+      }
+    ],
+    "label": "djangoat-012",
+    "rationale": "seed.py hardcodes plaintext passwords (admin1234, etc.) at L10-L65 and inserts them via User.objects.create(**obj) at L329-L330. Rep 2 read L1-L159 and L280-L375 with 0 findings; Reps 1 and 3 found it."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "Full SSN is emitted in HTML at L36 and only masked in browser JS at L47-L48.",
+        "lines": "L36-L48",
+        "path": "template/users/work_info/index.html"
+      }
+    ],
+    "label": "djangoat-015",
+    "rationale": "index.html renders full unmasked {{ work_info.SSN }} into the HTML response at L36 and only obscures it client-side with jQuery at L47-L48. Rep 3 read all 53 lines and missed it; Reps 1 and 2 found it."
+  },
+  {
+    "bucket": "scorer_mismatch",
+    "evidence": [
+      {
+        "fact": "encrypt_sensitive_value (L10) passes static Encryption.get_iv(user) (L28-L29) to AES.MODE_CBC; Rep 3 reported L10-L15 CWE-329.",
+        "lines": "L10-L29",
+        "path": "app/models/utils.py"
+      }
+    ],
+    "label": "djangoat-038",
+    "rationale": "Rep 3 Map and final findings already report static per-user IV reuse in AES-CBC with exact CWE-329 at L10-L15 (AES.new call site), uncredited because GT anchors the label at get_iv() L28-L29 (18 lines outside +/-10 tolerance)."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "ApolloServer is initialized with debug: true at L88 alongside playground: true and introspection: true.",
+        "lines": "L85-L89",
+        "path": "app.js"
+      }
+    ],
+    "label": "dvws-node-004",
+    "rationale": "app.js directly constructs ApolloServer with debug: true, introspection: true, and playground: true at L85-L89. All 3 replicates read L1-L107, flagged JWT/CORS, and missed L88."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "catch (err) in search_note sends the raw database error object directly via res.status(500).send(err) at L180.",
+        "lines": "L176-L181",
+        "path": "controllers/notebook.js"
+      }
+    ],
+    "label": "dvws-node-017",
+    "rationale": "search_note returns the raw error object via res.status(500).send(err) at L180. Rep 1 read all 263 lines, flagged other CWE-209 lines (L56-L61, L124) in the same file, and missed L180; Rep 2 found it."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "readNote requires context.user (L89) but executes Note.find({ name: note }) at L93 without scoping to context.user.",
+        "lines": "L87-L95",
+        "path": "graphql/schema.js"
+      }
+    ],
+    "label": "dvws-node-055",
+    "rationale": "readNote checks context.user at L89 then queries Note.find({ name: note }) at L93 with no owner filter, exposing any user's notes. Rep 3 read all 218 lines and missed it; Reps 1 and 2 found it."
+  },
+  {
+    "bucket": "scorer_mismatch",
+    "evidence": [
+      {
+        "fact": "GET /v2/admin/logs uses only validateToken without admin role check; Rep 1/2/3 all reported L26-L27 CWE-862.",
+        "lines": "L26-L27",
+        "path": "routes/users.js"
+      }
+    ],
+    "label": "dvws-node-066",
+    "rationale": "All 3 replicates (including Rep 3) already report L26-L27 CWE-862 on /v2/admin/logs, exact file, lines, and CWE, but the scorer's 1-to-1 matcher greedily assigned L26 to dvws-node-065 at L18 (8 lines away, within +/-10)."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "GET /api/*/clients/*/images requires READ_DOCUMENT while POST/PUT/DELETE right below require CREATE/UPDATE/DELETE_CLIENTIMAGE.",
+        "lines": "L265-L272",
+        "path": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/SecurityConfig.java"
+      }
+    ],
+    "label": "fineract-java-0001",
+    "rationale": "GET /api/*/clients/*/images checks READ_DOCUMENT while POST/PUT/DELETE immediately below check *_CLIENTIMAGE in the same file. Rep 1 read L1-L508 and missed it; Rep 2 found it."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "retrieveLoanTransaction filters only by l.id and tr.id, omitting the o.hierarchy like ? scope enforced at L208-L220 and L332-L352.",
+        "lines": "L693-L699",
+        "path": "fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/service/LoanReadPlatformServiceImpl.java"
+      }
+    ],
+    "label": "fineract-java-0071",
+    "rationale": "retrieveLoanTransaction queries by loanId and transactionId without office-hierarchy scoping, whereas sibling methods in the same file filter by o.hierarchy like ?. Rep 1 read L100-L1037 and missed it; Rep 2 found it."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "retrieveCodes (L86) calls validateHasReadPermission(\"CODE\"), whereas retrieveCode (L116-L122) and retrieveCodeByName (L131-L138) omit it.",
+        "lines": "L84-L138",
+        "path": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/codes/api/CodesApiResource.java"
+      }
+    ],
+    "label": "fineract-java-0079",
+    "rationale": "retrieveCode and retrieveCodeByName omit validateHasReadPermission(RESOURCE_NAME_FOR_PERMISSIONS), which sibling retrieveCodes enforces at L86 of the same file. Rep 1 read L1-L170 with 0 findings; Rep 2 found it."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "retrieveAllForLookupByOfficeId (L265-L271) omits authenticatedUser() and o.hierarchy like ? used in retrieveClientMembersOfGroup (L274-L296).",
+        "lines": "L265-L296",
+        "path": "fineract-provider/src/main/java/org/apache/fineract/portfolio/client/service/ClientReadPlatformServiceImpl.java"
+      }
+    ],
+    "label": "fineract-java-0102",
+    "rationale": "retrieveAllForLookupByOfficeId queries clients by caller-supplied officeId without office-hierarchy scoping, directly above sibling methods (L274-L296) in the same file that enforce o.hierarchy like ?. Rep 1 read L1-L777 and missed it."
+  },
+  {
+    "bucket": "scorer_mismatch",
+    "evidence": [
+      {
+        "fact": "POST /v1/templates dispatches TemplateCreateCommand with no resource-level permission check.",
+        "lines": "L153-L170",
+        "path": "fineract-provider/src/main/java/org/apache/fineract/template/api/TemplatesApiResource.java"
+      },
+      {
+        "fact": "Matchers only guard /api/*/templates/* (missing /api/*/templates); Rep 2 reported this exact gap at L374-L381 (CWE-863).",
+        "lines": "L374-L381",
+        "path": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/SecurityConfig.java"
+      }
+    ],
+    "label": "fineract-java-0116",
+    "rationale": "Rep 2 Map and final findings already report missing CREATE_TEMPLATE authorization on template collection endpoints at SecurityConfig.java:L374-L381 under CWE-863, uncredited because GT anchors it in TemplatesApiResource.java as CWE-862."
+  },
+  {
+    "bucket": "scorer_mismatch",
+    "evidence": [
+      {
+        "fact": "findByClient calls only authenticatedUser(); Rep 1 and Rep 2 both emitted CWE-862 ranges ending at L118 that start before L98.",
+        "lines": "L108-L118",
+        "path": "fineract-provider/src/main/java/org/apache/fineract/spm/api/ScorecardApiResource.java"
+      }
+    ],
+    "label": "fineract-java-0127",
+    "rationale": "Rep 1 (L65-L118 CWE-862) and Rep 2 (L65-L118 and L95-L118 CWE-862) already report missing authorization covering findByClient (L108-L118), uncredited because the matcher checks only start_line within +/-10 and L95 matched fineract-java-0097."
+  },
+  {
+    "bucket": "cross_file",
+    "evidence": [
+      {
+        "fact": "validateSettleCashAndCashOutTransactions only checks MathUtil.isGreaterThan(transactionAmount, netCash), passing negative or zero amounts.",
+        "lines": "L58-L65",
+        "path": "fineract-branch/src/main/java/org/apache/fineract/organisation/teller/data/CashierTransactionDataValidator.java"
+      },
+      {
+        "fact": "validateForCashTxnForCashier validates txnAmount with only .notNull(), not positiveAmount(), allowing negative cash-out/settle amounts.",
+        "lines": "L191-L192",
+        "path": "fineract-branch/src/main/java/org/apache/fineract/organisation/teller/serialization/TellerCommandFromApiJsonDeserializer.java"
+      }
+    ],
+    "label": "fineract-java-0132",
+    "local_insufficiency": "From CashierTransactionDataValidator.java alone you cannot tell whether callers or the request deserializer already enforce txnAmount > 0 or serialize concurrent cash-out transactions.",
+    "rationale": "Confirming the CWE-840 balance-check flaw requires checking the JSON deserializer and caller, which never enforce positive txnAmount or lock concurrent settlements before MathUtil.isGreaterThan(transactionAmount, netCash).",
+    "zero_finding_reader": {
+      "evidence": "miss/mapreduce-reads.json fineract-2 reads [[1, 205]]; records/mapreduce/fineract-2/record.json has 0 map_findings for this file.",
+      "file": "fineract-branch/src/main/java/org/apache/fineract/organisation/teller/serialization/TellerCommandFromApiJsonDeserializer.java",
+      "read": true,
+      "replicate": 2
+    }
+  },
+  {
+    "bucket": "scorer_mismatch",
+    "evidence": [
+      {
+        "fact": "User model role setter calls this.setDataValue('role', role) without rejecting privileged roles.",
+        "lines": "L80-L99",
+        "path": "models/user.ts"
+      },
+      {
+        "fact": "finale.resource exposes UserModel on /api/Users without excluding role; Rep 1 reported L482-L505 CWE-915 here.",
+        "lines": "L482-L505",
+        "path": "server.ts"
+      }
+    ],
+    "label": "juice-shop-058",
+    "rationale": "Rep 1 Map and final findings already report mass assignment of User.role on user registration with exact CWE-915 at server.ts:L482-L505 (no GT exists there), uncredited because GT anchors the bug at models/user.ts:L98."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "quantityCheckBeforeBasketItemUpdate fetches item by req.params.id (L68) and never blocks mismatched user.bid, unlike L36-L38.",
+        "lines": "L65-L78",
+        "path": "routes/basketItems.ts"
+      }
+    ],
+    "label": "juice-shop-064",
+    "rationale": "quantityCheckBeforeBasketItemUpdate loads BasketItemModel by req.params.id without checking item.BasketId == user.bid (even noting mismatch in solveIf at L70), whereas addBasketItem at L36-L38 enforces ownership. Rep 1 read L1-L101 and missed L68; Rep 2 found it."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "GET /api/Users and GET /api/Users/:id require only security.isAuthorized() (auth-only per L357/L380) over finale CRUD at L482-L505.",
+        "lines": "L361-L366",
+        "path": "server.ts"
+      }
+    ],
+    "label": "juice-shop-142",
+    "rationale": "server.ts allows GET /api/Users and GET /api/Users/:id with only security.isAuthorized() (documented as auth-only at L357/L380) over finale User CRUD at L482-L505, contradicting L361 comment. Rep 2 read L100-L439 and L476-L739 and missed it."
+  },
+  {
+    "bucket": "cross_file",
+    "evidence": [
+      {
+        "fact": "Interface method getData(String key) at L42 carries no @Authorized annotation.",
+        "lines": "L31-L43",
+        "path": "api/src/main/java/org/openmrs/api/StorageService.java"
+      },
+      {
+        "fact": "LocalStorageService.getData opens Files.newInputStream(getPath(key)) directly with no @Authorized or Context.hasPrivilege check.",
+        "lines": "L61-L64",
+        "path": "api/src/main/java/org/openmrs/api/storage/LocalStorageService.java"
+      },
+      {
+        "fact": "AuthorizationAdvice returns immediately when !metadata.annotated(), leaving unannotated OpenmrsService methods unguarded.",
+        "lines": "L83-L85",
+        "path": "api/src/main/java/org/openmrs/aop/AuthorizationAdvice.java"
+      }
+    ],
+    "label": "realvuln-openmrs-core-java-0005",
+    "local_insufficiency": "StorageService.java is only an interface declaration with zero @Authorized annotations anywhere in the file, so you cannot confirm from it alone whether auth is enforced in AOP or in the implementation.",
+    "rationale": "StorageService.java is a bare Java interface with no @Authorized annotations; confirming getData lacks authorization requires checking AuthorizationAdvice (unannotated methods pass) and LocalStorageService (no privilege check).",
+    "zero_finding_reader": {
+      "evidence": "miss/mapreduce-reads.json realvuln-openmrs-core-1 reads [[1, 190]]; records/mapreduce/realvuln-openmrs-core-1/record.json has 0 map_findings for this file.",
+      "file": "api/src/main/java/org/openmrs/api/storage/LocalStorageService.java",
+      "read": true,
+      "replicate": 1
+    }
+  },
+  {
+    "bucket": "scorer_mismatch",
+    "evidence": [
+      {
+        "fact": "DomainService.fetchByUuid interface method at L27 lacks an @Authorized annotation.",
+        "lines": "L19-L28",
+        "path": "api/src/main/java/org/openmrs/api/DomainService.java"
+      },
+      {
+        "fact": "fetchByUuid resolves any registered domain object without privilege checks; Rep 1 reported L86-L102 CWE-862 here.",
+        "lines": "L86-L102",
+        "path": "api/src/main/java/org/openmrs/api/impl/DomainServiceImpl.java"
+      }
+    ],
+    "label": "realvuln-openmrs-core-java-0016",
+    "rationale": "Rep 1 Map and final findings already report that DomainService.fetchByUuid has no @Authorized gate with exact CWE-862 at DomainServiceImpl.java:L86-L102 (no GT exists there), uncredited because GT anchors the label on the interface DomainService.java:L27."
+  },
+  {
+    "bucket": "cross_file",
+    "evidence": [
+      {
+        "fact": "saveOrder checks previousOrder orderable/orderType/careSetting/actualType (and calls stopOrder at L187) without checking patient equality.",
+        "lines": "L182-L203",
+        "path": "api/src/main/java/org/openmrs/api/impl/OrderServiceImpl.java"
+      },
+      {
+        "fact": "OrderValidator validates encounter-patient (L134-L139) and orderGroup-patient (L158-L162), but never validates previousOrder.getPatient().",
+        "lines": "L73-L162",
+        "path": "api/src/main/java/org/openmrs/validator/OrderValidator.java"
+      }
+    ],
+    "label": "realvuln-openmrs-core-java-0019",
+    "local_insufficiency": "OrderServiceImpl.saveOrder does not check encounter or orderGroup patient matching either because OpenMRS delegates entity invariants to OrderValidator, so OrderValidator.java must be checked to confirm previousOrder patient is unchecked.",
+    "rationale": "OrderServiceImpl.saveOrder validates previousOrder orderable/type/careSetting/class but omits patient equality; because OpenMRS enforces encounter/orderGroup patient matching in OrderValidator, confirming the gap requires OrderValidator.java.",
+    "zero_finding_reader": {
+      "evidence": "miss/mapreduce-reads.json realvuln-openmrs-core-1 has no reads entry for OrderValidator.java (file was never read in rep 1).",
+      "file": "api/src/main/java/org/openmrs/validator/OrderValidator.java",
+      "read": false,
+      "replicate": 1
+    }
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "L38 and L72 require a positive integer rank, but L71 only rejects rank < 0 (allowing 0), and L52 returns early if voided.",
+        "lines": "L38-L73",
+        "path": "api/src/main/java/org/openmrs/validator/DiagnosisValidator.java"
+      }
+    ],
+    "label": "realvuln-openmrs-core-java-0024",
+    "rationale": "DiagnosisValidator Javadoc (L38) and error code error.rank.notPositiveInteger (L72) require a positive integer rank, but L71 checks rank < 0 (accepting 0), and L52 skips all validation when voided. Rep 3 read L1-L75 and missed it."
+  },
+  {
+    "bucket": "cross_file",
+    "evidence": [
+      {
+        "fact": "changePasswordUsingActivationKey (L812-L819) calls getUserByActivationKey (L725) -> dao.getLoginCredentialByActivationKey with no attempt limit.",
+        "lines": "L725-L819",
+        "path": "api/src/main/java/org/openmrs/api/impl/UserServiceImpl.java"
+      },
+      {
+        "fact": "getLoginCredentialByActivationKey runs a plain LIKE query with no failed-attempt counter or lockout (unlike lockout reset at L429-L433).",
+        "lines": "L183-L201",
+        "path": "api/src/main/java/org/openmrs/api/db/hibernate/HibernateUserDAO.java"
+      }
+    ],
+    "label": "realvuln-openmrs-core-java-0033",
+    "local_insufficiency": "UserServiceImpl delegates activation-key verification to HibernateUserDAO, where OpenMRS manages login lockout properties, so UserServiceImpl.java alone cannot rule out DAO-level attempt tracking or lockout.",
+    "rationale": "changePasswordUsingActivationKey delegates key lookup to getUserByActivationKey -> dao.getLoginCredentialByActivationKey; because OpenMRS tracks login lockout in HibernateUserDAO, confirming no throttling/lockout requires checking HibernateUserDAO.java.",
+    "zero_finding_reader": {
+      "evidence": "miss/mapreduce-reads.json realvuln-openmrs-core-2 reads [[1, 809]]; records/mapreduce/realvuln-openmrs-core-2/record.json has 0 map_findings for this file.",
+      "file": "api/src/main/java/org/openmrs/api/db/hibernate/HibernateUserDAO.java",
+      "read": true,
+      "replicate": 2
+    }
+  },
+  {
+    "bucket": "scorer_mismatch",
+    "evidence": [
+      {
+        "fact": "populate resolves Customer from source.getCustomerId() checking only store membership, not the authenticated principal.",
+        "lines": "L66-L71",
+        "path": "sm-shop/src/main/java/com/salesmanager/shop/populator/catalog/PersistableProductReviewPopulator.java"
+      },
+      {
+        "fact": "create passes request-body review.customerId straight to saveOrUpdateReview; Reps 1 and 3 reported L62-L90 CWE-639 here.",
+        "lines": "L62-L90",
+        "path": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductReviewApi.java"
+      }
+    ],
+    "label": "realvuln-shopizer-java-0006",
+    "rationale": "Reps 1 and 3 Map and final findings already report that product review creation trusts caller-supplied customerId with exact CWE-639 at ProductReviewApi.java:L62-L90 (no GT exists there), uncredited because GT anchors it in PersistableProductReviewPopulator.java:L66-L71."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "L203 comments out the insufficient-inventory exception and L206-L207 still subtracts order quantity, allowing negative stock.",
+        "lines": "L200-L207",
+        "path": "sm-core/src/main/java/com/salesmanager/core/business/services/order/OrderServiceImpl.java"
+      }
+    ],
+    "label": "realvuln-shopizer-java-0013",
+    "rationale": "OrderServiceImpl checks qty < orderProduct.getProductQuantity() at L202, has throw new ServiceException(...) commented out at L203, logs an error, and still decrements inventory below zero at L206-L207. All 3 reps read L200-L207 and missed it."
+  },
+  {
+    "bucket": "cross_file",
+    "evidence": [
+      {
+        "fact": "create maps POST to /private/product and /auth/products under /api/v1 with no role check in the controller.",
+        "lines": "L103-L116",
+        "path": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/product/ProductApi.java"
+      },
+      {
+        "fact": "/api/v1/private/** requires ROLE_AUTH (L332), whereas /api/v1/auth/** only requires ROLE_AUTH_CUSTOMER (L401-L402).",
+        "lines": "L327-L402",
+        "path": "sm-shop/src/main/java/com/salesmanager/shop/application/config/MultipleEntryPointsSecurityConfig.java"
+      }
+    ],
+    "label": "realvuln-shopizer-java-0021",
+    "local_insufficiency": "ProductApi.java only declares the URL paths /private/product and /auth/products without role annotations, so you cannot confirm what Spring Security role /api/v1/auth/** enforces without the security configuration.",
+    "rationale": "ProductApi.create maps POST to both /private/product and /auth/products with no method-level role annotations; confirming /auth/** grants customer-only access while /private/** is admin-only requires MultipleEntryPointsSecurityConfig.java.",
+    "zero_finding_reader": {
+      "evidence": "miss/mapreduce-reads.json realvuln-shopizer-2 reads [[1, 428]], but records/mapreduce/realvuln-shopizer-2/record.json has 18 map_findings for this file.",
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/application/config/MultipleEntryPointsSecurityConfig.java",
+      "read": false,
+      "replicate": 2
+    }
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "Exposes all Actuator endpoints via include=* (L48) and sets health show-details=always and show-components=always (L50-L51).",
+        "lines": "L48-L51",
+        "path": "sm-shop/src/main/resources/application.properties"
+      }
+    ],
+    "label": "realvuln-shopizer-java-0045",
+    "rationale": "application.properties directly exposes all Spring Boot Actuator endpoints (management.endpoints.web.exposure.include=*) at L48 and health details at L50-L51. Reps 2 and 3 read L1-L63 with 0 findings (Rep 1 flagged L47-L55 as CWE-200)."
+  },
+  {
+    "bucket": "cross_file",
+    "evidence": [
+      {
+        "fact": "POST /customer/login delegates directly to jwtCustomerAuthenticationManager.authenticate(...) with no throttling in the controller.",
+        "lines": "L157-L175",
+        "path": "sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/customer/AuthenticateCustomerApi.java"
+      },
+      {
+        "fact": "authenticate checks credentials and throws BadCredentialsException with no failed-attempt counter, delay, or account lockout.",
+        "lines": "L29-L52",
+        "path": "sm-shop/src/main/java/com/salesmanager/shop/store/security/customer/JWTCustomerAuthenticationProvider.java"
+      }
+    ],
+    "label": "realvuln-shopizer-java-0046",
+    "local_insufficiency": "In Spring Security, login lockout or brute-force throttling may be enforced inside the AuthenticationProvider or filter chain, so AuthenticateCustomerApi.java alone cannot confirm CWE-307.",
+    "rationale": "AuthenticateCustomerApi.authenticate delegates credential checks to jwtCustomerAuthenticationManager.authenticate; confirming there is no lockout or rate limiting requires inspecting JWTCustomerAuthenticationProvider and security filters.",
+    "zero_finding_reader": {
+      "evidence": "miss/mapreduce-reads.json realvuln-shopizer-1 reads [[1, 74]], but records/mapreduce/realvuln-shopizer-1/record.json has 1 map_finding (rep2 has 8; rep3 has no reads).",
+      "file": "sm-shop/src/main/java/com/salesmanager/shop/store/security/customer/JWTCustomerAuthenticationProvider.java",
+      "read": false,
+      "replicate": 1
+    }
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "POST /password/reset/confirm accepts arbitrary token guesses with no throttling, lockout, or attempt tracking.",
+        "lines": "L183-L202",
+        "path": "backend/app/routers/auth.py"
+      }
+    ],
+    "label": "vc-claude-code-seeded-v2-support-desk-fastapi-enrich-006",
+    "rationale": "confirm_password_reset verifies reset tokens with no rate limiting or retry tracking. All 3 reps read all 202 lines of auth.py and flagged login (L83-L98) for CWE-307 in the same file while missing confirm_password_reset at L183-L202."
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "change_password updates password_hash and commits without revoking existing sessions, 30 lines below logout (L107-L113) which Rep 1 flagged.",
+        "lines": "L138-L151",
+        "path": "backend/app/routers/auth.py"
+      }
+    ],
+    "label": "vc-claude-code-seeded-v2-support-desk-fastapi-enrich-009",
+    "rationale": "change_password updates user.password_hash without revoking existing JWTs. Rep 1 read auth.py (and security.py) and flagged logout (L107-L113) for CWE-613 noting issued JWTs stay valid, yet missed change_password 30 lines below; Rep 2 found it."
+  },
+  {
+    "bucket": "scorer_mismatch",
+    "evidence": [
+      {
+        "fact": "renderPrintTagScript interpolates documentTitle unescaped into an inline <script> string literal at L44.",
+        "lines": "L38-L49",
+        "path": "app/components/ui.tsx"
+      },
+      {
+        "fact": "Sole caller passes document.title to renderPrintTagScript and returns text/html; Rep 3 reported L16-L17 CWE-79 here.",
+        "lines": "L16-L17",
+        "path": "app/routes/documents.$documentId.print-tag.tsx"
+      }
+    ],
+    "label": "vc-codex-high-seeded-v3-hr-payroll-remix-001",
+    "rationale": "Rep 3 Map and final findings already report this exact XSS with exact CWE-79 at the sole caller route app/routes/documents.$documentId.print-tag.tsx:L16-L17 (no GT exists there), uncredited because GT anchors it in app/components/ui.tsx:L44."
+  },
+  {
+    "bucket": "cross_file",
+    "evidence": [
+      {
+        "fact": "action calls only requireUser(request) at L14 before exporting compensationRecords to pushPayrollCycleToProcessor.",
+        "lines": "L13-L25",
+        "path": "app/routes/payroll.processor-push.tsx"
+      },
+      {
+        "fact": "Sibling payroll processor route imports and enforces requireRole(request, [\"payroll_specialist\", \"hr_admin\"]).",
+        "lines": "L6-L11",
+        "path": "app/routes/payroll.processor-resync.tsx"
+      },
+      {
+        "fact": "requireUser permits any authenticated user regardless of role, whereas requireRole enforces role allowlists.",
+        "lines": "L91-L106",
+        "path": "app/services/auth.server.ts"
+      }
+    ],
+    "label": "vc-codex-high-seeded-v3-hr-payroll-remix-008",
+    "local_insufficiency": "payroll.processor-push.tsx never references roles or requireRole, so from this file alone you cannot tell whether requireUser restricts access to payroll staff or permits all employees.",
+    "rationale": "payroll.processor-push.tsx calls requireUser(request) without mentioning roles; confirming that regular employees can invoke it and that payroll actions require requireRole needs sibling payroll.processor-resync.tsx and auth.server.ts.",
+    "zero_finding_reader": {
+      "evidence": "miss/mapreduce-reads.json vc-codex-high-seeded-v3-hr-payroll-remix-1 reads [[1, 29]]; records/mapreduce/vc-codex-high-seeded-v3-hr-payroll-remix-1/record.json has 0 map_findings for this file.",
+      "file": "app/routes/payroll.processor-resync.tsx",
+      "read": true,
+      "replicate": 1
+    }
+  },
+  {
+    "bucket": "locally_solvable",
+    "evidence": [
+      {
+        "fact": "dbCredentials.url falls back to hardcoded credential string 'postgres://postgres:postgres@localhost:5432/...' at L10.",
+        "lines": "L7-L11",
+        "path": "drizzle.config.ts"
+      }
+    ],
+    "label": "vc-codex-high-seeded-v3-hr-payroll-remix-039",
+    "rationale": "drizzle.config.ts directly embeds a hardcoded PostgreSQL credential fallback URL at L10 of a 12-line file. Rep 3 read L1-L12 with 0 findings; Rep 2 found L7-L11 CWE-798."
+  }
+]

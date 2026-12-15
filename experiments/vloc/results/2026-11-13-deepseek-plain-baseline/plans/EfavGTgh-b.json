@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-940: Improper Verification of Source of a Communication Channel — The product establishes a communication channel to handle an incoming request that has been initiated by an actor, but it does not properly verify that the request is coming from the expected origin.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b82fa5dfe7fa9bdfb47bf5d5cb39371aac2621167e5a086faeef9d57e774864b",
+  "snapshot_sha256": "c636f31dd8affcbb88d77ad3a433a699b792b1c0e95ec1bb16809b853b9fe5da",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate accept loops on locally-bound listeners (unix sockets/unixpacket) where Cilium serves privileged control or data-plane APIs; these are the channels where the identity of the connecting actor must be established rather than assumed.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "net\\.Listen(Unix|Unixgram)?\\(|AcceptUnix\\(|\\.Accept\\(\\)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Socket file mode/ownership handling is the only source-authentication mechanism for many Cilium unix-socket channels; find where permissions are (or are defaulted to) group/world accessible.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SetDefaultPermissions|SocketFileMode|os\\.(Chmod|Chown)\\(|0[67]6[06]"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Find HTTP listeners constructed directly in the agent/operator/health components so MAP can check whether any origin, client-certificate, or caller-origin verification is applied before the request is acted upon.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "http\\.(ListenAndServe|Server\\{|Serve\\()"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Request-origin signals (Host header, Origin, forwarded-for headers, RemoteAddr) show where the code reads claimed caller origin; absence of checks around privileged handlers is the core CWE-940 signal.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Header\\.Get\\(|r\\.Host|RemoteAddr\\(\\)|X-Forwarded-For|X-Real-IP|\\bOrigin\\b"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "TLS server configuration points (ClientAuth, client CAs, peer-certificate verification) determine whether the communicating peer on TLS channels is actually verified as the expected origin.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "tls\\.Config|ClientAuth|RequireAndVerifyClientCert|VerifyPeerCertificate|InsecureSkipVerify|ClientCAs"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "gRPC servers registered for hubble peer/observer/relay and xDS APIs; inspect whether interceptors or transport credentials bind requests to an expected origin, and where peer information is derived.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "grpc\\.NewServer|UnaryInterceptor|StreamInterceptor|peer\\.FromContext|credentials\\.NewTLS"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Envoy xDS control channel and the unixpacket access-log ingestion channel accept protobuf messages that drive per-endpoint policy/stat updates; verify whether the sender is validated beyond filesystem permissions.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/envoy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "StartAccessLogServer|startXDSGRPCServer|ReadMsgUnix|ProxyGID|net\\.Listen"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "DNS proxy attributes each query to an endpoint via the transport source address/port (TPROXY-style); wrong or unverified source attribution here means requests from an unexpected origin are handled as if from a legitimate endpoint.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/fqdn",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ServeDNS|RemoteAddr|LookupEndpointByIP|lookupTargetDNSServer|CheckAllowed"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Hubble observer/relay/peer services expose flow and peer data over tcp plus optional TLS; locate listener setup, dial/peer verification, and TLS option handling.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/hubble",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "net\\.Listen|WithTLS|TLSConfig|WithoutTLS|Dial|NewServer\\("
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "The Docker/libnetwork plugin driver and WireGuard UAPI listener are additional local channels initiated by external processes; enumerate where they accept connections without caller verification.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "UAPIListen|IpcHandle|net\\.Listen\\(\"unix\"|http\\.Serve\\(listener"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Generated REST server wiring (go-swagger/go-restful) is where per-route middleware such as auth/CORS would be installed; useful to confirm that CORS/origin policy is not configured for the agent, operator, health, and clustermesh health APIs.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "SetCORS|CORS|cors_filter|NewContainer\\(|api\\.Serve\\(nil\\)|Serve\\(nil\\)"
+        }
+      }
+    ],
+    "limitations": "Repository is Cilium (Go + vendored deps); all patterns are lexical and will also match generated swagger/protobuf code and _test.go files, which must be filtered downstream. Third-party trees under vendor/ (e.g. go-restful cors_filter, gorilla/websocket, controller-runtime webhook TLS defaults) are reachable by the unscoped selectors and are dependency behavior, not first-party implementation. Enforcement performed outside Go (Envoy/Cilium C++ proxy filters, iptables/eBPF TPROXY marks, kernel VFS socket permissions, Kubernetes service exposure, Helm values that bind servers to pod IPs) is not visible in this inventory and can mask or compensate for code-level origin checks. Patterns keyed on words like Origin/RemoteAddr/peer.FromContext will miss implicit trust assumptions expressed via helper wrappers (e.g. custom listener wrappers, hubble/observer option plumbing, cilium-health client re-use) where no origin token appears near the accept/handler site; AST selectors were not used because the analysis target is Go and the schema only supports python/javascript node kinds."
+  }
+}

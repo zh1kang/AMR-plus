@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "b7facebf9df7c7f6ea81e78cd6dfc40f1fd021e89d7d32a7d833bd4566519b53",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Enumerate per-route privilege gates in the daemon's API endpoint table, i.e. where an actor's rights are declared (allowAuthenticated = any authenticated client, allowProjectPermission(feature, permission) = project-scoped RBAC, no AccessHandler = admin-only implicit gate, AllowUntrusted = unauthenticated reachable). These declarations are the primary surface for mis-assigned privilege in this repo.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "AccessHandler:\\s*allow|AllowUntrusted:\\s*true|AccessHandler:\\s*func|AllowUntrusted:\\s*false"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Locate the shared authorization helpers and the request-context access object that every project/RBAC decision depends on, including the admin shortcut that bypasses per-project checks.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func allowAuthenticated|func allowProjectPermission|func UserIsAdmin|func UserHasPermission|CtxAccess|rbac\\.UserIsAdmin|rbac\\.UserHasPermission|ua\\.Admin|ua\\.Projects"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Identify where privilege is granted, modified or revoked through the certificate/trust store and TLS authentication paths (trust password, CA-signed certificates, client vs server certificate type, mutual TLS checks). This is the actor-privilege assignment path for TLS identities.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "core\\.trust_password|trust_password|CertificateType(Client|Server)|CertificateAPITypeToDBType|CheckMutualTLS|CheckCASignature|trust_ca_certificates|CreateCertificate|UpdateCertificate|DeleteCertificate"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Trace authentication-vs-authorization separation in the request pipeline: Authenticate() returning (trusted, username, protocol), the userAccess derivation that defaults Admin=true for unix/cluster/tls callers, and the fallback admin gate when a handler has no AccessHandler.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func \\(d \\*Daemon\\) Authenticate|func \\(d \\*Daemon\\) checkTrustedClient|d\\.Authenticate\\(|ua\\.Admin = true|Require admin privileges|func handleRequest|protocol == \"(tls|unix|cluster|candid)\""
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Find project-level restriction enforcement that constrains what a non-admin project user may do inside their sphere of control (privileged/nesting containers, raw.lxc low-level keys, device pass-through, restricted project mode). Weak or skipped checks here widen a project user's effective privileges.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/project",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "restricted\\.(containers|devices|virtual-machines)|security\\.privileged|security\\.idmap\\.isolated|raw\\.lxc|func checkRestrictions|func AllowInstanceCreation|func AllowProjectUpdate|func AllowVolumeCreation|isRestricted"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Inspect trust-boundary handling of forwarded/impersonated identities and cluster notifications, where the acting identity (X-LXD-forwarded-username/protocol, notifier user-agent) is taken from the request and could grant another actor's privileges.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "X-LXD-forwarded-(username|protocol|address)|HeaderForwarded(Username|Protocol|Address)|CtxForwarded(Username|Protocol|Address)|isClusterNotification|func forwardedResponseIfTargetIsRemote|UserAgentNotifier|X-LXD-authenticated"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Cover project-scoped RBAC plumbing on the RBAC server client (permission cache, admin sync, per-project permission lookup) and project config validation that accepts restricted/project ownership settings, since privilege state is cached and keyed by user and project.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/rbac",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "func \\(r \\*Server\\) UserAccess|func \\(r \\*Server\\) syncPermissions|func \\(r \\*Server\\) syncAdmin|permissions\\[|permissionsLock|FlushPermissions|\"admin\""
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical only; Go AST matching was not used because the schema limits ast matchers to python/javascript. RBAC/permission behaviour implemented indirectly (e.g. per-handler inline checks using request.UserIsAdmin/ctx values, group/permission strings resolved by the external RBAC service, or sql/update logic) may not be captured. Endpoint tables defined outside lxd/*.go (e.g. devlxd, internal endpoints, cluster request wrappers) and the lxc client side are only partially covered. Docs, api-extensions and test files were intentionally excluded, so documented-but-unimplemented permission semantics are not surfaced. Matching is text-based: it will return both the enforcement code and mirror/dead copies, and it will not distinguish allow-paths from deny-paths; data-flow and reachability reasoning is left to MAP."
+  }
+}

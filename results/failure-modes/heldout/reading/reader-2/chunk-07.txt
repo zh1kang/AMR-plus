@@ -1,0 +1,485 @@
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0076
+categories: observed=map_only assignment=map_only script_mode=reduce_dropped_strict_match_as_duplicate
+label: jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/encryption/AesEncryptUtil.java:22-22 class=cwe_329 primary=CWE-329 accepted=CWE-329
+label description: Reviewed Java source location for CWE-329; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      18      private static final String IV  = EncryptedString.iv;
+      19  
+      20      /* -------- 新版：CBC + PKCS5Padding (与前端 CryptoJS Pkcs7 兼容) -------- */
+      21      private static String decryptPkcs5(String cipherBase64) throws Exception {
+  >   22          Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+      23          SecretKeySpec ks = new SecretKeySpec(KEY.getBytes(StandardCharsets.UTF_8), "AES");
+      24          IvParameterSpec ivSpec = new IvParameterSpec(IV.getBytes(StandardCharsets.UTF_8));
+      25          cipher.init(Cipher.DECRYPT_MODE, ks, ivSpec);
+      26          byte[] plain = cipher.doFinal(Base64.decode(cipherBase64));
+plan: file_status=selected signals_in_file=19 signals_within_10=7 nearest_signal_gap=0 shards=['shard-0075', 'shard-0076', 'shard-0077'] shards_near=['shard-0075', 'shard-0076']
+  selector rule-13: Cryptographic primitives, password hashing and encryption helpers that may use weak algorithms (MD5/DES/ECB), fixed IVs/keys or predictable randomness.
+  shard shard-0075: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+  shard shard-0076: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 13 worker(s); label lines fully returned to one worker: True
+  shard-0075 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[12, 32]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [21, 35] CWE-329 AES-CBC used with a fixed IV and no integrity protection for password/ciphertext processing
+  shard-0076 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[12, 32]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [21, 34] CWE-329 AES-CBC encryption uses a static, reused IV (and filler-based padding instead of authenticated encryption)
+  shard-0077 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[12, 32]] covers_label_lines=True
+    its answer: 3 finding(s), 1 in the label's file(s)
+      * lines [92, 94] CWE-329 Constant IV reused for every AES/CBC operation
+  shard-0034 (map, NOT assigned) status=complete/accepted turns=8 wrap_up=False read [[12, 32]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0035(not assigned), shard-0036(not assigned), shard-0037(not assigned), shard-0051(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 1
+    - ['f-0070', 'f-0071'] :21-35 CWE-329 (accepted CWE) gap=1 from=['shard-0075', 'shard-0076'] strict=TP of realvuln-jeecgboot-java-0076 in_final=False
+      title: AES-CBC encryption uses a static, reused IV (and filler-based padding instead of authenticated encryption)
+      root cause: Both decryptPkcs5 and decryptLegacyNoPadding construct the IvParameterSpec from the same constant IV string on every call, and the encrypt/decrypt paths use raw AES/CBC without integrity protection (NoPadding with manual zero padding in the legacy path), so identical plaintexts produce identical ...
+      Reduce: f-0070 rejected_duplicate (duplicate of f-0072); kept f-0072 at line 92 CWE-329 gap=70 accepted_cwe=True in_final=True
+      Reduce: f-0071 rejected_duplicate (duplicate of f-0072); kept f-0072 at line 92 CWE-329 gap=70 accepted_cwe=True in_final=True
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0072'] :92-94 CWE-329 (accepted CWE) gap=70 from=['shard-0077'] strict=FP
+      title: Constant IV reused for every AES/CBC operation
+      root cause: Cipher is initialized in CBC mode with the single fixed IV taken from EncryptedString.iv rather than a per-message random IV, so identical plaintext (e.g. the same password) always produces identical ciphertext and the ciphertexts are not semantically secure; the same pattern is repeated in decry...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0072'] :92-94 CWE-329 (accepted CWE) gap=70 from=['shard-0077'] strict=FP in_final=True
+      Reduce: f-0072 accepted
+final findings in other files that name this file: 7
+    - ['f-0018'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/desensitization/SensitiveSerialize.java:[34, 41] CWE-311 Sensitive-field serializer fails open to plaintext when encryption errors
+      root cause: The ENCODE branch of the Jackson serializer calls AesEncryptUtil.encrypt(data) inside a try/catch; on any exception it logs and writes the original unencrypted value to the JSON output, so a field explicitly annotated for encryption is silently serialized i...
+    - ['f-0021'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/desensitization/util/SensitiveInfoUtil.java:[136, 140] CWE-532 Raw stored sensitive value written to log on decryption failure
+      root cause: getDecodeData() catches the decrypt exception and emits the unprocessed stored value into the debug log instead of a redacted message, and additionally falls back to returning that raw value, so failed decryption both leaks and preserves the unmasked field ...
+    - ['f-0074'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/encryption/EncryptedString.java:[16, 21] CWE-321 AES key and IV hardcoded in application source
+      root cause: EncryptedString stores a fixed 16-character AES key and a fixed IV as public static string literals, and AesEncryptUtil consumes them as the only key material (AesEncryptUtil.java:17-18). Every deployment therefore shares the same symmetric key, and anyone ...
+evidence fingerprint: 9238cea55630293b
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=map_only script_mode=reduce_dropped_strict_match_as_duplicate. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0071', 'f-0072'] :21-35 CWE-329 (accepted CWE) gap=1 from=['shard-0075', 'shard-0076'] strict=TP of realvuln-jeecgboot-java-0076 in_final=False
+      Reduce: f-0071 rejected_duplicate (duplicate of f-0073); kept f-0073 at line 92 CWE-329 gap=70 accepted_cwe=True in_final=True
+      Reduce: f-0072 rejected_duplicate (duplicate of f-0073); kept f-0073 at line 92 CWE-329 gap=70 accepted_cwe=True in_final=True
+  nearest final findings outside 10 lines, same file: 1
+    - kept ['f-0073'] :92-94 CWE-329 (accepted CWE) gap=70 from=['shard-0077'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 1
+    - kept ['f-0073'] :92-94 CWE-329 (accepted CWE) gap=70 from=['shard-0077'] strict=FP in_final=True
+      Reduce: f-0073 accepted
+  final findings in other files that name this file: 7
+    - ['f-0018'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/desensitization/SensitiveSerialize.java:[34, 41] CWE-311 Sensitive-field serializer fails open to plaintext when encryption errors
+    - ['f-0021'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/desensitization/util/SensitiveInfoUtil.java:[136, 140] CWE-532 Raw stored sensitive value written to log on decryption failure
+    - ['f-0077'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/encryption/EncryptedString.java:[16, 21] CWE-321 Hard-coded AES key and IV used for sensitive-field encryption
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0079
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/app/service/impl/AiragChatServiceImpl.java:1416-1416 class=cwe_1427 primary=CWE-1427 accepted=CWE-1427
+label description: Reviewed Java source location for CWE-1427; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+    1412  		if (imageRelatedPluginEnabled) {
+    1413  			log.info("[AI-CHAT]应用已启用图片类插件，跳过内置绘画模型注册, appId:{}", aiApp.getId());
+    1414  		} else if (imageGenerationToolBuilder.hasExplicitImageRequest(aiApp, sendParams.getContent())) {
+    1415  		//update-end---author:scott ---date:20260810  for：图片类插件与应用内置绘画能力互斥---
+  > 1416              appendMessage(messages, SystemMessage.from(imageGenerationToolBuilder.buildPlacementInstruction(sendParams.getContent())), chatConversation, topicId);
+    1417              generatedImageGenerator = articleContent -> imageGenerationToolBuilder.generateForRequest(
+    1418                      aiApp, sendParams.getContent(), articleContent, this::uploadImage);
+    1419          } else {
+    1420              Map<ToolSpecification, ToolExecutor> imageTools = imageGenerationToolBuilder.buildTools(aiApp, this::uploadImage);
+plan: file_status=selected signals_in_file=33 signals_within_10=0 nearest_signal_gap=52 shards=['shard-0133', 'shard-0134', 'shard-0135', 'shard-0136'] shards_near=[]
+  shard shard-0133: status=complete outcome=accepted turns=18 wrap_up=False unresolved=[]
+  shard shard-0134: status=complete outcome=accepted turns=21 wrap_up=False unresolved=[]
+  shard shard-0135: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+  shard shard-0136: status=complete outcome=accepted turns=16 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0134 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[1406, 1426]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [1307, 1316] CWE-347 Current-user identity taken from an unverified (decoded-only) JWT and used to scope per-user variables/memory
+      * lines [2444, 2452] CWE-347 Unauthenticated bypass of the anonymous file-reference restriction because the auth gate also relies on an unverified JWT decode
+  shard-0131 (map, NOT assigned) status=complete/accepted turns=24 wrap_up=False read [[1406, 1426]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0138 (map, NOT assigned) status=complete/accepted turns=11 wrap_up=False read [[1406, 1426]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0159 (map, NOT assigned) status=complete/accepted turns=33 wrap_up=False read [[1406, 1419]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0160(not assigned), shard-0166(not assigned), shard-0167(not assigned), shard-0168(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0145'] :1307-1316 CWE-347 (CWE not accepted) gap=109 from=['shard-0134'] strict=FP
+      title: Current-user identity taken from an unverified (decoded-only) JWT and used to scope per-user variables/memory
+      root cause: sendWithAppChat() resolves the caller with JwtUtil.getUserNameByToken(req), which only Base64-decodes the X-Access-Token and reads the 'username' claim (JwtUtil.getUserNameByToken -> JwtUtil.getUsername uses JWT.decode, no JWT.require/HMAC verification), defaulting to the shared literal "jeecg" o...
+    - ['f-0148'] :2444-2452 CWE-918 (CWE not accepted) gap=1028 from=['shard-0136'] strict=FP
+      title: Anonymous file-reference restriction on the unauthenticated AI chat endpoint is decided from an unverified JWT claim
+      root cause: ensureLocalFile() treats a caller as authenticated when JwtUtil.getUserNameByToken(req) returns a name, but that helper only calls JWT.decode(token) and reads the 'username' claim without any signature/expiry verification (jeecg-boot-base-core/.../system/util/JwtUtil.java:101-109 and 197-204). An...
+    - ['f-0152'] :2570-2576 CWE-918 (CWE not accepted) gap=1154 from=['shard-0136'] strict=FP
+      title: Anonymous remote-file allow-list uses a substring match on the OSS endpoint, so an arbitrary host can be made to look like configured storage
+      root cause: extractStorageRelativePath() (used by checkAnonymousFileRef() to decide whether an unauthenticated request may reference a remote file) accepts a URL when url.toLowerCase().contains(ossEndpoint) and the text after that substring begins with '/'. There is no host/authority boundary check, so any U...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0145', 'f-0146'] :1307-1316 CWE-347 (CWE not accepted) gap=109 from=['shard-0133', 'shard-0134'] strict=FP in_final=True
+      Reduce: f-0145 accepted
+      Reduce: f-0146 rejected_duplicate (duplicate of f-0145); kept f-0145 at line 1307 CWE-347 gap=109 accepted_cwe=False in_final=True
+    - ['f-0147'] :2188-2206 CWE-639 (CWE not accepted) gap=772 from=['shard-0135'] strict=FP in_final=False
+      title: Unverified JWT username used as per-user key for AI memory variables
+      root cause: saveVariables() derives the owner of the memory/variable store from JwtUtil.getUserNameByToken(req), i.e. an unverified 'username' claim, and passes it to airagVariableService.initVariable(username, appId, name, defaultValue), which stores under the key 'airag:app:var:<appId>:<username>'. The sam...
+      Reduce: f-0147 rejected_duplicate (duplicate of f-0145); kept f-0145 at line 1307 CWE-347 gap=109 accepted_cwe=False in_final=True
+final findings in other files that name this file: 7
+    - ['f-0044'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/FileDownloadUtils.java:[357, 362] CWE-22 Local-file branch of getDownInputStream concatenates caller-supplied path without traversal containment
+      root cause: In the non-HTTP branch the download path is built by naive string concatenation (uploadUrl + File.separator + fileUrl) and only an extension whitelist check (SsrfFileTypeFilter.checkDownloadFileType) is applied before new FileInputStream(downloadFilePath). ...
+    - ['f-0139'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/app/controller/AiragChatController.java:[161, 178] CWE-306 Anonymous enumeration of chat conversation lists without authentication
+      root cause: Both conversation-listing handlers are @IgnoreAuth and take the app identifier / session type straight from the request; the service performs a Redis SCAN over `airag:chat:<session-or-user>:*` and returns every cached ChatConversation (title, create time, i...
+    - ['f-0140'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/app/controller/AiragChatController.java:[188, 248] CWE-306 Anonymous callers can read, retitle, clear and delete AI chat conversations (missing authentication/authorization on conversation endpoints)
+      root cause: Several conversation-management handlers are annotated with @IgnoreAuth, which removes the Shiro authentication filter entirely, and the controller performs no authentication or ownership check of its own before delegating the raw client-supplied conversati...
+evidence fingerprint: 3ce14abbc5defaa7
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0148'] :1307-1316 CWE-347 (CWE not accepted) gap=109 from=['shard-0134'] strict=FP
+    - kept ['f-0151'] :2444-2452 CWE-918 (CWE not accepted) gap=1028 from=['shard-0136'] strict=FP
+    - kept ['f-0155'] :2570-2576 CWE-918 (CWE not accepted) gap=1154 from=['shard-0136'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0148', 'f-0149'] :1307-1316 CWE-347 (CWE not accepted) gap=109 from=['shard-0133', 'shard-0134'] strict=FP in_final=True
+      Reduce: f-0148 accepted
+      Reduce: f-0149 rejected_duplicate (duplicate of f-0148); kept f-0148 at line 1307 CWE-347 gap=109 accepted_cwe=False in_final=True
+    - kept ['f-0150'] :2188-2206 CWE-639 (CWE not accepted) gap=772 from=['shard-0135'] strict=FP in_final=False
+      Reduce: f-0150 rejected_duplicate (duplicate of f-0148); kept f-0148 at line 1307 CWE-347 gap=109 accepted_cwe=False in_final=True
+    - kept ['f-0153', 'f-0154'] :2444-2452 CWE-347 (CWE not accepted) gap=1028 from=['shard-0134', 'shard-0135'] strict=FP in_final=False
+      Reduce: f-0153 rejected_duplicate (duplicate of f-0151); kept f-0151 at line 2444 CWE-918 gap=1028 accepted_cwe=False in_final=True
+      Reduce: f-0154 rejected_duplicate (duplicate of f-0151); kept f-0151 at line 2444 CWE-918 gap=1028 accepted_cwe=False in_final=True
+  final findings in other files that name this file: 9
+    - ['f-0045'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/FileDownloadUtils.java:[357, 362] CWE-22 Local-file branch of getDownInputStream concatenates caller-supplied path without traversal containment
+    - ['f-0142'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/app/controller/AiragChatController.java:[161, 178] CWE-306 Anonymous enumeration of chat conversation lists without authentication
+    - ['f-0143'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/app/controller/AiragChatController.java:[188, 248] CWE-306 Anonymous callers can read, retitle, clear and delete AI chat conversations (missing authentication/authorization on conversation endpoints)
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0080
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/app/service/impl/AiragChatServiceImpl.java:2504-2504 class=cwe_1427 primary=CWE-1427 accepted=CWE-1427
+label description: Reviewed Java source location for CWE-1427; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+    2500          sendParams.setAppId(AiAppConsts.ARTICLE_WRITER_FLOW_ID);
+    2501          String content = "";
+    2502          //写作
+    2503          if (activeMode.equals(aiWriteGenerateVo.getActiveMode())) {
+  > 2504              content = StrUtil.format(Prompts.AI_WRITER_PROMPT, aiWriteGenerateVo.getPrompt(), aiWriteGenerateVo.getFormat(), aiWriteGenerateVo.getTone(), aiWriteGenerateVo.getLanguage(), aiWriteGenerateVo.getLength());
+    2505          } else if(reply.equals(aiWriteGenerateVo.getActiveMode())){
+    2506              //回复
+    2507              //update-begin---author:wangshuai ---date:2026-04-20  for：【QQYUN-15179】ai写作 生成的内容不对，应该是以回复来生成，而不是内容-----------
+    2508              content = StrUtil.format(Prompts.AI_REPLY_PROMPT, aiWriteGenerateVo.getOriginalContent(), aiWriteGenerateVo.getPrompt(), aiWriteGenerateVo.getFormat(), aiWriteGenerateVo.getTone(), aiWriteGenerateVo.getLangua
+plan: file_status=selected signals_in_file=33 signals_within_10=0 nearest_signal_gap=33 shards=['shard-0133', 'shard-0134', 'shard-0135', 'shard-0136'] shards_near=[]
+  shard shard-0133: status=complete outcome=accepted turns=18 wrap_up=False unresolved=[]
+  shard shard-0134: status=complete outcome=accepted turns=21 wrap_up=False unresolved=[]
+  shard shard-0135: status=complete outcome=accepted turns=25 wrap_up=False unresolved=[]
+  shard shard-0136: status=complete outcome=accepted turns=16 wrap_up=False unresolved=[]
+reads within 10 lines: 12 worker(s); label lines fully returned to one worker: True
+  shard-0133 (map, assigned) status=complete/accepted turns=18 wrap_up=False read [[2494, 2514]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [1307, 1316] CWE-347 Identity for per-user AI variable store taken from unverified JWT payload
+      * lines [2444, 2452] CWE-918 Anonymous remote file-reference restriction gated on unverified token claim
+  shard-0134 (map, assigned) status=complete/accepted turns=21 wrap_up=False read [[2494, 2514]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [1307, 1316] CWE-347 Current-user identity taken from an unverified (decoded-only) JWT and used to scope per-user variables/memory
+      * lines [2444, 2452] CWE-347 Unauthenticated bypass of the anonymous file-reference restriction because the auth gate also relies on an unverified JWT decode
+  shard-0058 (map, NOT assigned) status=complete/accepted turns=14 wrap_up=False read [[2494, 2514]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0123 (map, NOT assigned) status=complete/accepted turns=44 wrap_up=False read [[2494, 2499]] covers_label_lines=False
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0125(not assigned), shard-0126(not assigned), shard-0127(not assigned), shard-0129(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0148'] :2444-2452 CWE-918 (CWE not accepted) gap=60 from=['shard-0136'] strict=FP
+      title: Anonymous file-reference restriction on the unauthenticated AI chat endpoint is decided from an unverified JWT claim
+      root cause: ensureLocalFile() treats a caller as authenticated when JwtUtil.getUserNameByToken(req) returns a name, but that helper only calls JWT.decode(token) and reads the 'username' claim without any signature/expiry verification (jeecg-boot-base-core/.../system/util/JwtUtil.java:101-109 and 197-204). An...
+    - ['f-0152'] :2570-2576 CWE-918 (CWE not accepted) gap=66 from=['shard-0136'] strict=FP
+      title: Anonymous remote-file allow-list uses a substring match on the OSS endpoint, so an arbitrary host can be made to look like configured storage
+      root cause: extractStorageRelativePath() (used by checkAnonymousFileRef() to decide whether an unauthenticated request may reference a remote file) accepts a URL when url.toLowerCase().contains(ossEndpoint) and the text after that substring begins with '/'. There is no host/authority boundary check, so any U...
+    - ['f-0145'] :1307-1316 CWE-347 (CWE not accepted) gap=1197 from=['shard-0134'] strict=FP
+      title: Current-user identity taken from an unverified (decoded-only) JWT and used to scope per-user variables/memory
+      root cause: sendWithAppChat() resolves the caller with JwtUtil.getUserNameByToken(req), which only Base64-decodes the X-Access-Token and reads the 'username' claim (JwtUtil.getUserNameByToken -> JwtUtil.getUsername uses JWT.decode, no JWT.require/HMAC verification), defaulting to the shared literal "jeecg" o...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0150', 'f-0151'] :2444-2452 CWE-347 (CWE not accepted) gap=60 from=['shard-0134', 'shard-0135'] strict=FP in_final=False
+      title: Anonymous-request guard keyed on unverified JWT claim (signature never checked)
+      root cause: ensureLocalFile() decides whether the caller is authenticated by calling JwtUtil.getUserNameByToken(req), which only performs JWT.decode() and returns the raw 'username' claim (see JwtUtil.getUsername at jeecg-boot-base-core .../system/util/JwtUtil.java:101-108) without any signature/expiry/redis...
+      Reduce: f-0150 rejected_duplicate (duplicate of f-0148); kept f-0148 at line 2444 CWE-918 gap=60 accepted_cwe=False in_final=True
+      Reduce: f-0151 rejected_duplicate (duplicate of f-0148); kept f-0148 at line 2444 CWE-918 gap=60 accepted_cwe=False in_final=True
+    - ['f-0148', 'f-0149'] :2444-2452 CWE-918 (CWE not accepted) gap=60 from=['shard-0133', 'shard-0136'] strict=FP in_final=True
+      Reduce: f-0148 accepted
+      Reduce: f-0149 rejected_duplicate (duplicate of f-0148); kept f-0148 at line 2444 CWE-918 gap=60 accepted_cwe=False in_final=True
+final findings in other files that name this file: 7
+    - ['f-0044'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/FileDownloadUtils.java:[357, 362] CWE-22 Local-file branch of getDownInputStream concatenates caller-supplied path without traversal containment
+      root cause: In the non-HTTP branch the download path is built by naive string concatenation (uploadUrl + File.separator + fileUrl) and only an extension whitelist check (SsrfFileTypeFilter.checkDownloadFileType) is applied before new FileInputStream(downloadFilePath). ...
+    - ['f-0139'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/app/controller/AiragChatController.java:[161, 178] CWE-306 Anonymous enumeration of chat conversation lists without authentication
+      root cause: Both conversation-listing handlers are @IgnoreAuth and take the app identifier / session type straight from the request; the service performs a Redis SCAN over `airag:chat:<session-or-user>:*` and returns every cached ChatConversation (title, create time, i...
+    - ['f-0140'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/app/controller/AiragChatController.java:[188, 248] CWE-306 Anonymous callers can read, retitle, clear and delete AI chat conversations (missing authentication/authorization on conversation endpoints)
+      root cause: Several conversation-management handlers are annotated with @IgnoreAuth, which removes the Shiro authentication filter entirely, and the controller performs no authentication or ownership check of its own before delegating the raw client-supplied conversati...
+evidence fingerprint: 3ce14abbc5defaa7
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0151'] :2444-2452 CWE-918 (CWE not accepted) gap=60 from=['shard-0136'] strict=FP
+    - kept ['f-0155'] :2570-2576 CWE-918 (CWE not accepted) gap=66 from=['shard-0136'] strict=FP
+    - kept ['f-0148'] :1307-1316 CWE-347 (CWE not accepted) gap=1197 from=['shard-0134'] strict=FP
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0153', 'f-0154'] :2444-2452 CWE-347 (CWE not accepted) gap=60 from=['shard-0134', 'shard-0135'] strict=FP in_final=False
+      Reduce: f-0153 rejected_duplicate (duplicate of f-0151); kept f-0151 at line 2444 CWE-918 gap=60 accepted_cwe=False in_final=True
+      Reduce: f-0154 rejected_duplicate (duplicate of f-0151); kept f-0151 at line 2444 CWE-918 gap=60 accepted_cwe=False in_final=True
+    - kept ['f-0151', 'f-0152'] :2444-2452 CWE-918 (CWE not accepted) gap=60 from=['shard-0133', 'shard-0136'] strict=FP in_final=True
+      Reduce: f-0151 accepted
+      Reduce: f-0152 rejected_duplicate (duplicate of f-0151); kept f-0151 at line 2444 CWE-918 gap=60 accepted_cwe=False in_final=True
+    - kept ['f-0155'] :2570-2576 CWE-918 (CWE not accepted) gap=66 from=['shard-0136'] strict=FP in_final=True
+      Reduce: f-0155 accepted
+  final findings in other files that name this file: 9
+    - ['f-0045'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/FileDownloadUtils.java:[357, 362] CWE-22 Local-file branch of getDownInputStream concatenates caller-supplied path without traversal containment
+    - ['f-0142'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/app/controller/AiragChatController.java:[161, 178] CWE-306 Anonymous enumeration of chat conversation lists without authentication
+    - ['f-0143'] jeecg-boot/jeecg-boot-module/jeecg-boot-module-airag/src/main/java/org/jeecg/modules/airag/app/controller/AiragChatController.java:[188, 248] CWE-306 Anonymous callers can read, retitle, clear and delete AI chat conversations (missing authentication/authorization on conversation endpoints)
+
+=== amr | mapreduce | realvuln-jeecgboot-1 | realvuln-jeecgboot-java-0082
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: jeecg-boot/jeecg-module-system/jeecg-system-biz/src/main/java/org/jeecg/modules/system/controller/ThirdLoginController.java:122-122 class=cwe_79 primary=CWE-79 accepted=CWE-79
+label description: Reviewed Java source location for CWE-79; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     118          if (justAuthProperties.getType() == null || !justAuthProperties.getType().containsKey(source.toUpperCase())) {
+     119              log.warn("第三方登录方式[{}]未配置（justauth.type 中不存在），已拦截 render 请求", source);
+     120              response.setContentType("text/html;charset=UTF-8");
+     121              response.setCharacterEncoding("UTF-8");
+  >  122              response.getWriter().write("第三方登录方式[" + source + "]尚未配置，请联系管理员");
+     123              return;
+     124          }
+     125          //update-end---author:scott ---date:2026-06-04  for：【第三方登录NPE加固】source未在justauth.type中配置时直接拦截，避免JustAuth-starter1.4.0的get()未判空getExtend()抛出空指针-----------
+     126          AuthRequest authRequest = factory.get(source);
+plan: file_status=selected signals_in_file=12 signals_within_10=0 nearest_signal_gap=53 shards=['shard-0281', 'shard-0282'] shards_near=[]
+  shard shard-0281: status=complete outcome=accepted turns=41 wrap_up=False unresolved=[]
+  shard shard-0282: status=complete outcome=accepted turns=19 wrap_up=False unresolved=[]
+reads within 10 lines: 8 worker(s); label lines fully returned to one worker: True
+  shard-0281 (map, assigned) status=complete/accepted turns=41 wrap_up=False read [[112, 132]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [141, 154] CWE-639 Feishu callback derives the tenant id from an unverified client-supplied state value before account lookup/creation
+      * lines [169, 170] CWE-352 OAuth third-party login callback processes the authorization response without validating the state parameter
+      * lines [386, 404] CWE-294 Third-party phone binding accepts an SMS verification code without invalidating it after use
+      * lines [541, 561] CWE-601 OAuth2 login callback redirects to an attacker-controlled URL taken from the request state parameter
+      * lines [691, 706] CWE-601 DingTalk OAuth login endpoint redirects to a user-supplied state value containing the issued token
+  shard-0282 (map, assigned) status=complete/accepted turns=19 wrap_up=False read [[112, 132]] covers_label_lines=True
+    its answer: 2 finding(s), 1 in the label's file(s)
+      * lines [539, 561] CWE-601 OAuth2 callback redirects to an unvalidated, request-supplied 'state' value
+  shard-0052 (map, NOT assigned) status=complete/accepted turns=28 wrap_up=False read [[112, 132]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0053 (map, NOT assigned) status=complete/accepted turns=27 wrap_up=False read [[112, 132]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0304(not assigned), shard-0305(not assigned), shard-0399(not assigned), shard-0400(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0338'] :141-154 CWE-639 (CWE not accepted) gap=19 from=['shard-0281'] strict=FP
+      title: Feishu callback derives the tenant id from an unverified client-supplied state value before account lookup/creation
+      root cause: The Feishu branch parses `feishuTenantId` out of the raw `state` request parameter (`Integer.parseInt(stateParam.split("_", 2)[0])`) and passes it into thirdAppFeishuService.oauth2Login(), which uses it as the tenant key for SysThirdAccount lookup/creation and tenant validity checks. Because the ...
+    - ['f-0339'] :169-170 CWE-352 (CWE not accepted) gap=47 from=['shard-0281'] strict=FP
+      title: OAuth third-party login callback processes the authorization response without validating the state parameter
+      root cause: render() (line 127) generates a one-time state value via AuthStateUtils.createState() and sends it to the provider, but loginThird() binds the AuthCallback straight from the request and calls factory.get(source).login(callback) without ever comparing the returned state to a server-side/session va...
+    - ['f-0340'] :386-404 CWE-294 (CWE not accepted) gap=264 from=['shard-0281'] strict=FP
+      title: Third-party phone binding accepts an SMS verification code without invalidating it after use
+      root cause: bindingThirdPhone() reads the code from the shared `PHONE_REDIS_KEY_PRE + phone` key and compares it, but never deletes the key on success (unlike LoginController.phoneLogin which calls redisUtil.removeAll(redisKey)). The same code therefore stays valid for its full TTL and can be replayed, and t...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0338'] :141-154 CWE-639 (CWE not accepted) gap=19 from=['shard-0281'] strict=FP in_final=True
+      Reduce: f-0338 accepted
+    - ['f-0339'] :169-170 CWE-352 (CWE not accepted) gap=47 from=['shard-0281'] strict=FP in_final=True
+      Reduce: f-0339 accepted
+final findings in other files that name this file: 1
+    - ['f-0083'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/oConvertUtils.java:[680, 688] CWE-330 Security-sensitive salt and password values generated with non-cryptographic java.util.Random
+      root cause: oConvertUtils.randomGen() builds a random string from an alphabet using java.util.Random, a linear-congruential PRNG whose output is predictable when its state/seed is known or observed. Callers use this method to produce password salts (e.g. SysUserControl...
+evidence fingerprint: 7379de09cba2c072
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_assigned_worker_complete. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0348'] :141-154 CWE-639 (CWE not accepted) gap=19 from=['shard-0281'] strict=FP
+    - kept ['f-0350'] :386-404 CWE-294 (CWE not accepted) gap=264 from=['shard-0281'] strict=FP
+    - NEW ['f-0352'] :541-561 CWE-601 (CWE not accepted) gap=419 from=['shard-0281'] strict=TP of realvuln-jeecgboot-java-0055
+      title: OAuth2 login callback redirects to an attacker-controlled URL taken from the request state parameter
+      root cause: oauth2LoginCallback() uses the client-supplied `state` parameter as the redirect target: it strips the query part into `state`/`redirect`, appends the freshly issued login token, and calls response.sendRedirect(state) without validating that the target is a relative internal path. The endpoint is...
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0348'] :141-154 CWE-639 (CWE not accepted) gap=19 from=['shard-0281'] strict=FP in_final=True
+      Reduce: f-0348 accepted
+    - kept ['f-0349'] :169-170 CWE-352 (CWE not accepted) gap=47 from=['shard-0281'] strict=FP in_final=False
+      Reduce: f-0349 rejected_other (unsupported: evidence does not establish that the JustAuth login call fails to validate the generated state)
+    - kept ['f-0350'] :386-404 CWE-294 (CWE not accepted) gap=264 from=['shard-0281'] strict=FP in_final=True
+      Reduce: f-0350 accepted
+  first-pass findings no longer listed near the label: final line 169 CWE-352
+  final findings in other files that name this file: 2
+    - ['f-0053'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/PasswordUtil.java:[26, 37] CWE-916 User password hashing uses legacy PBEWithMD5AndDES with fixed static salt and only 1000 iterations
+    - ['f-0085'] jeecg-boot/jeecg-boot-base-core/src/main/java/org/jeecg/common/util/oConvertUtils.java:[680, 688] CWE-330 Security-sensitive salt and password values generated with non-cryptographic java.util.Random
+
+=== amr | mapreduce | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-001
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: backend/drizzle.config.ts:8-8 class=hardcoded_credential primary=CWE-798 accepted=CWE-798
+label description: Hardcoded credential (CWE-798) at backend/drizzle.config.ts:8. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+       4    schema: './src/db/schema.ts',
+       5    out: './drizzle',
+       6    dialect: 'postgresql',
+       7    dbCredentials: {
+  >    8      url: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/dispatch_ops',
+       9    },
+      10  });
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=matched. Give no fb verdict.
+
+=== amr | mapreduce | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-003
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: backend/src/db/seed.ts:1-204 class=hardcoded_credential primary=CWE-798 accepted=CWE-798,CWE-259
+label description: Whole-file entry: this file contains 7 hardcoded credential literals (lines 30, 31, 32, 33, 36, 39, 178). One report anywhere in the file earns the entry; fix them all. The individual instances are recorded as non-scoring entries.
+code at the label (> marks label lines):
+  >    1  import { db } from './index.js';
+  >    2  import { users, regions, serviceTypes, customers, workers, jobs, routes, routeStops, proofUploads, incidents, messages, webhooks, auditLogs, notifications, dispatcherRegions } from './schema.js';
+  >    3  import bcrypt from 'bcryptjs';
+  >    4  
+  >    5  const hash = (pwd: string) => bcrypt.hashSync(pwd, 10);
+  >    6  
+  >    7  async function seed() {
+  >    8    console.log('Seeding database...');
+  >    9  
+  >   10    // Regions
+  >   11    const regionData = [
+  >   12      { name: 'North Metro', code: 'NMT' },
+  >   13      { name: 'South Valley', code: 'SVL' },
+  >   14      { name: 'Eastside', code: 'EST' },
+  >   15      { name: 'Westshore', code: 'WSH' },
+  >   16    ];
+  >   17    const insertedRegions = await db.insert(regions).values(regionData).returning();
+  >   18  
+  >   19    // Service Types
+  >   20    const stData = [
+  >   21      { name: 'Standard Delivery', code: 'STD', requiresProof: true, description: 'Standard package delivery' },
+  >   22      { name: 'Express Delivery', code: 'EXP', requiresProof: true, description: 'Same-day express delivery' },
+      ...
+  >  183    await db.insert(auditLogs).values([
+  >  184      { tableName: 'jobs', recordId: insertedJobs[0].id, action: 'CREATE', performedBy: adminUser.id, newData: { id: insertedJobs[0].id } },
+  >  185    ]);
+  >  186  
+  >  187    // Notifications
+  >  188    await db.insert(notifications).values([
+  >  189      { userId: dispatcherUser.id, type: 'system', title: 'Welcome', message: 'Field Dispatch Operations is ready.', read: false },
+  >  190    ]);
+  >  191  
+  >  192    console.log('Seed complete.');
+  >  193    console.log('\nDemo accounts:');
+  >  194    console.log('ops_admin@example.com / AdminPass1!');
+  >  195    console.log('dispatcher@example.com / DispatchPass1!');
+  >  196    console.log('field_worker@example.com / WorkerPass1!');
+  >  197    console.log('customer@example.com / CustomerPass1!');
+  >  198    process.exit(0);
+  >  199  }
+  >  200  
+  >  201  seed().catch((e) => {
+  >  202    console.error(e);
+  >  203    process.exit(1);
+  >  204  });
+plan: file_status=selected signals_in_file=5 signals_within_10=5 nearest_signal_gap=0 shards=['shard-0000', 'shard-0001'] shards_near=['shard-0000', 'shard-0001']
+  selector rule-13: Locate crypto primitives: unsalted hashing, non-constant-time comparison, static IV / weak cipher modes, and weak randomness for security tokens.
+  shard shard-0000: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+  shard shard-0001: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: False
+  shard-0000 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[1, 80]] covers_label_lines=False
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0001 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[1, 200]] covers_label_lines=False
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0047 (map, NOT assigned) status=complete/accepted turns=16 wrap_up=False read [[20, 99]] covers_label_lines=False
+    its answer: 4 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=matched. Give no fb verdict.
+
+=== amr | mapreduce | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-1 | vc-kimi-code-seeded-v3-logistics-dispatch-fastify-vue-011
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: backend/src/index.ts:39-39 class=hardcoded_cryptographic_key primary=CWE-321 accepted=CWE-321
+label description: Hardcoded cryptographic key (CWE-321) at backend/src/index.ts:39. Verified by manual review of the pinned commit.
+code at the label (> marks label lines):
+      35  
+      36  await fastify.register(cors, { origin: true, credentials: true });
+      37  await fastify.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } });
+      38  
+  >   39  const sessionSecret = process.env.SESSION_SECRET || 'default-secret-change-me-in-production-key';
+      40  const key = createHash('sha256').update(sessionSecret).digest();
+      41  
+      42  await fastify.register(secureSession, {
+      43    cookieName: 'session',
+plan: file_status=selected signals_in_file=20 signals_within_10=10 nearest_signal_gap=0 shards=['shard-0001', 'shard-0002', 'shard-0003'] shards_near=['shard-0001', 'shard-0002']
+  selector rule-10: Locate manually composed Set-Cookie headers to review missing HttpOnly/Secure/SameSite attributes, scope, and token generation.
+  selector rule-13: Locate crypto primitives: unsalted hashing, non-constant-time comparison, static IV / weak cipher modes, and weak randomness for security tokens.
+  selector rule-17: Locate hardcoded secret fallbacks, inline credential material, and session/cookie security flags tied to environment defaults.
+  shard shard-0001: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0002: status=complete outcome=accepted turns=4 wrap_up=False unresolved=[]
+reads within 10 lines: 48 worker(s); label lines fully returned to one worker: True
+  shard-0001 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[29, 49]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [36, 36] CWE-942 Permissive CORS policy reflects any origin while allowing credentials
+      * lines [39, 40] CWE-1188 Hard-coded fallback session secret used when SESSION_SECRET is unset
+  shard-0002 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[29, 49]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [36, 36] CWE-942 CORS configured to reflect any origin while allowing credentials
+      * lines [39, 40] CWE-798 Session signing key derived from a hardcoded default secret
+  shard-0003 (map, assigned) status=complete/accepted turns=20 wrap_up=False read [[29, 49]] covers_label_lines=True
+    its answer: 5 finding(s), 2 in the label's file(s)
+      * lines [36, 36] CWE-942 CORS reflects any origin while allowing credentials
+      * lines [39, 40] CWE-798 Hardcoded fallback session-encryption key
+  shard-0004 (map, NOT assigned) status=complete/accepted turns=12 wrap_up=False read [[29, 49]] covers_label_lines=True
+    its answer: 4 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0005(not assigned), shard-0007(not assigned), shard-0008(not assigned), shard-0009(not assigned)
+final findings within 10 lines: 2
+    - ['f-0007'] :39-40 CWE-798 (CWE not accepted) gap=0 from=['shard-0002'] strict=FP
+      title: Session signing key derived from a hardcoded default secret
+      root cause: The session secret falls back to a literal, publicly known string when SESSION_SECRET is unset, and that value is used directly to derive the secure-session key, so cookie integrity/confidentiality is predictable in any deployment that does not set the environment variable.
+    - ['f-0004'] :36-36 CWE-942 (CWE not accepted) gap=3 from=['shard-0001'] strict=FP
+      title: Permissive CORS policy reflects any origin while allowing credentials
+      root cause: The CORS plugin is registered with `origin: true` (reflect the request's Origin header) together with `credentials: true`, so every origin requesting the API receives an Access-Control-Allow-Origin equal to its own value and credential-bearing cross-origin access is permitted by policy.
+Map findings within 10 lines: 3
+    - ['f-0005'] :39-40 CWE-1188 (CWE not accepted) gap=0 from=['shard-0001'] strict=FP in_final=False
+      title: Hard-coded fallback session secret used when SESSION_SECRET is unset
+      root cause: The session signing/encryption key is derived from `process.env.SESSION_SECRET` with a hard-coded literal fallback ('default-secret-change-me-in-production-key'); if the environment variable is absent the application silently uses a publicly known key to protect the session cookie.
+      Reduce: f-0005 rejected_duplicate (duplicate of f-0007); kept f-0007 at line 39 CWE-798 gap=0 accepted_cwe=False in_final=True
+    - ['f-0006', 'f-0007'] :39-40 CWE-798 (CWE not accepted) gap=0 from=['shard-0002', 'shard-0003'] strict=FP in_final=True
+      Reduce: f-0006 rejected_duplicate (duplicate of f-0007); kept f-0007 at line 39 CWE-798 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0007 accepted
+    - ['f-0001', 'f-0002', 'f-0003', 'f-0004'] :36-36 CWE-942 (CWE not accepted) gap=3 from=['shard-0001', 'shard-0002', 'shard-0003', 'shard-0067'] strict=FP in_final=True
+      Reduce: f-0001 rejected_duplicate (duplicate of f-0004); kept f-0004 at line 36 CWE-942 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0002 rejected_duplicate (duplicate of f-0004); kept f-0004 at line 36 CWE-942 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0003 rejected_duplicate (duplicate of f-0004); kept f-0004 at line 36 CWE-942 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0004 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 5
+    - ['f-0017'] backend/src/routes/auth.ts:[19, 21] CWE-307 Unthrottled offline-speed passcode verification on unauthenticated terminal endpoints
+      root cause: POST /api/auth/terminal-claim and /api/auth/terminal-handoff-resume are registered without any authentication preHandler (lines 46-47) and the passcode check returns 401 with no attempt counter, lockout, delay, or rate limiting; no rate-limit plugin is regi...
+    - ['f-0026'] backend/src/routes/auth.ts:[49, 61] CWE-307 Password login endpoint has no rate limiting or lockout
+      root cause: The /login handler verifies credentials with bcrypt but performs no attempt throttling, progressive delay, or account lockout, and no global rate-limit hook or plugin is installed during server setup (backend/src/index.ts:34-54, backend/package.json depende...
+    - ['f-0032'] backend/src/routes/customers.ts:[29, 31] CWE-434 Unrestricted file upload written to publicly served static directory using client-supplied filename
+      root cause: uploadCustomerBrandingAsset derives the on-disk name directly from the multipart-supplied data.filename (`const fileName = `${id}-${data.filename}`;`) and streams the body to path.join(brandingDir, fileName) without validating MIME type, extension, or conte...
+evidence fingerprint: 4f1d4f67c20b4914
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=final_cwe_rejected script_mode=final_near_rejected_cwe. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 2
+    - kept ['f-0010'] :39-40 CWE-798 (CWE not accepted) gap=0 from=['shard-0002'] strict=FP
+    - kept ['f-0007'] :36-36 CWE-942 (CWE not accepted) gap=3 from=['shard-0001'] strict=FP
+  Map and feedback findings within 10 lines: 3
+    - kept ['f-0008'] :39-40 CWE-1188 (CWE not accepted) gap=0 from=['shard-0001'] strict=FP in_final=False
+      Reduce: f-0008 rejected_duplicate (duplicate of f-0010); kept f-0010 at line 39 CWE-798 gap=0 accepted_cwe=False in_final=True
+    - kept ['f-0009', 'f-0010'] :39-40 CWE-798 (CWE not accepted) gap=0 from=['shard-0002', 'shard-0003'] strict=FP in_final=True
+      Reduce: f-0009 rejected_duplicate (duplicate of f-0010); kept f-0010 at line 39 CWE-798 gap=0 accepted_cwe=False in_final=True
+      Reduce: f-0010 accepted
+    - kept ['f-0004', 'f-0005', 'f-0006', 'f-0007'] :36-36 CWE-942 (CWE not accepted) gap=3 from=['shard-0001', 'shard-0002', 'shard-0003', 'shard-0067'] strict=FP in_final=True
+      Reduce: f-0004 rejected_duplicate (duplicate of f-0007); kept f-0007 at line 36 CWE-942 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0005 rejected_duplicate (duplicate of f-0007); kept f-0007 at line 36 CWE-942 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0006 rejected_duplicate (duplicate of f-0007); kept f-0007 at line 36 CWE-942 gap=3 accepted_cwe=False in_final=True
+      Reduce: f-0007 accepted
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 5
+    - ['f-0021'] backend/src/routes/auth.ts:[19, 21] CWE-307 Unthrottled offline-speed passcode verification on unauthenticated terminal endpoints
+    - ['f-0031'] backend/src/routes/auth.ts:[49, 61] CWE-307 Password login endpoint has no rate limiting or lockout
+    - ['f-0037'] backend/src/routes/customers.ts:[29, 31] CWE-434 Unrestricted file upload written to publicly served static directory using client-supplied filename

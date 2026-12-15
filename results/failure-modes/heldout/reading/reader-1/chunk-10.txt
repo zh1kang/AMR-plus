@@ -1,0 +1,477 @@
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-051
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: introduction/views.py:831-833 class=hardcoded_credentials primary=CWE-798 accepted=CWE-798,CWE-259
+label description: Hardcoded credentials: username 'John'/'reaper' and 'admin'/'admin_pass' are hardcoded in the view
+neighbour label within 10 lines: pygoat-014 lines 837-841 CWE-862 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+     827      elif request.method == 'POST':
+     828          username = request.POST["username"]
+     829          password = request.POST["password"]
+     830  
+  >  831          if username == 'John' and password == 'reaper':
+  >  832              return render(request,'Lab_2021/A1_BrokenAccessControl/broken_access_lab_3.html', {'loggedin':True, 'admin': False})
+  >  833          elif username == 'admin' and password == 'admin_pass':
+     834              return render(request,'Lab_2021/A1_BrokenAccessControl/broken_access_lab_3.html', {'loggedin':True, 'admin': True})
+     835          return render(request, 'Lab_2021/A1_BrokenAccessControl/broken_access_lab_3.html', {'loggedin':False})
+     836  
+     837  def a1_broken_access_lab3_secret(request):
+plan: file_status=selected signals_in_file=262 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0031', 'shard-0032', 'shard-0033', 'shard-0034', 'shard-0035', 'shard-0036'] shards_near=['shard-0048']
+  selector rule-12: Authentication and authorization decisions based on client-controlled cookies/headers or missing checks
+  selector rule-20: Credential handling via string equality, plaintext storage, or credential material dumped in models/settings
+  selector rule-7: Path traversal / arbitrary file read where request data is joined to a filesystem path or opened directly
+  shard shard-0048: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0046 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[821, 838]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [679, 680] CWE-338 Ticket codes generated with non-cryptographic PRNG
+      * lines [758, 775] CWE-639 Admin authorization decided by client-controlled cookie (a1_broken_access_lab_1)
+      * lines [766, 766] CWE-798 Hardcoded user credentials in source comparison
+      * lines [791, 797] CWE-290 Admin privilege granted based on spoofable User-Agent header (a1_broken_access_lab_2)
+  shard-0047 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[821, 843]] covers_label_lines=True
+    its answer: 7 finding(s), 7 in the label's file(s)
+      * lines [753, 756] CWE-532 Plaintext password written to server logs/stdout
+      * lines [758, 758] CWE-565 Authorization decision based on client-controlled, unsigned cookie
+      * lines [766, 766] CWE-798 Hardcoded plaintext credentials used for authentication
+      * lines [774, 774] CWE-1004 Security-relevant cookie set without HttpOnly/Secure/SameSite attributes
+      * lines [782, 783] CWE-352 CSRF protection disabled on credential-processing / cookie-setting view
+      * lines [791, 797] CWE-290 Admin privilege granted based on spoofable User-Agent header
+  shard-0048 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[821, 843]] covers_label_lines=True
+    its answer: 5 finding(s), 5 in the label's file(s)
+      * lines [757, 765] CWE-807 Authorization decision made from an unauthenticated client cookie
+      * lines [806, 815] CWE-798 Hardcoded plaintext credentials used for authentication decisions
+      * lines [837, 841] CWE-862 Missing authorization check on admin secret endpoint
+      * lines [854, 856] CWE-352 CSRF protection disabled on state-changing SQL/credentials POST view
+      * lines [864, 878] CWE-89 SQL injection via string-concatenated raw query in injection_sql_lab
+  shard-0049 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[830, 843]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [858, 878] CWE-89 SQL injection via string-concatenated raw SQL query in injection_sql_lab
+  and 1 more reader(s): shard-0050(assigned)
+final findings within 10 lines: 1
+    - ['f-0151'] :837-841 CWE-862 (CWE not accepted) gap=4 from=['shard-0048'] strict=TP of pygoat-014
+      title: Missing authorization check on admin secret endpoint
+      root cause: a1_broken_access_lab3_secret renders the protected 'secret.html' page for any authenticated user; after the `is_authenticated` redirect guard it returns the secret with an explicit 'no checking applied here' comment, so the admin role established by a1_broken_access_lab_3 is never verified before...
+Map findings within 10 lines: 1
+    - ['f-0151'] :837-841 CWE-862 (CWE not accepted) gap=4 from=['shard-0048'] strict=TP of pygoat-014 in_final=True
+      Reduce: f-0151 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0152'] :854-856 CWE-352 (CWE not accepted) gap=21 from=['shard-0048'] strict=TP of pygoat-fp-024
+      title: CSRF protection disabled on state-changing SQL/credentials POST view
+      root cause: `@csrf_exempt` is applied to injection_sql_lab, a POST-only handler that reads credentials from the body, executes a raw query, and writes rows to the database. Exempting the view from Django's CSRF middleware lets cross-site requests be processed with the victim's session and removes the anti-fo...
+    - ['f-0149'] :806-806 CWE-798 (accepted CWE) gap=25 from=['shard-0047'] strict=FP
+      title: Duplicate hardcoded plaintext credentials in second broken-access view
+      root cause: The second lab view repeats the same anti-pattern, authenticating with literal credentials compiled into the source instead of a stored, hashed password verified by Django's auth framework.
+    - ['f-0153'] :858-878 CWE-89 (CWE not accepted) gap=25 from=['shard-0049'] strict=TP of pygoat-002
+      title: SQL injection via string-concatenated raw SQL query in injection_sql_lab
+      root cause: The view reads the untrusted 'name' and 'pass' POST parameters and interpolates them directly into a SQL statement using string concatenation, then executes it with sql_lab_table.objects.raw(sql_query), so attacker-controlled text is parsed as SQL instead of data; no parameter binding or Django O...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0152'] :854-856 CWE-352 (CWE not accepted) gap=21 from=['shard-0048'] strict=TP of pygoat-fp-024 in_final=True
+      Reduce: f-0152 accepted
+    - ['f-0149', 'f-0150'] :806-815 CWE-798 (accepted CWE) gap=25 from=['shard-0047', 'shard-0048'] strict=FP in_final=True
+      Reduce: f-0149 accepted
+      Reduce: f-0150 rejected_duplicate (duplicate of f-0149); kept f-0149 at line 806 CWE-798 gap=25 accepted_cwe=True in_final=True
+final findings in other files that name this file: 7
+    - ['f-0027'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+      root cause: UserData declares credit_card, ssn and api_key as plain CharField columns (mirrored in migration 0001_initial.py lines 21-23) with no encryption, hashing or tokenization layer, and the code comments explicitly note the missing protection ('probly should enc...
+    - ['f-0075'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+      root cause: The authentication models (authLogin at models.py:33, login at models.py:23, sql_lab_table at models.py:51) declare password as a plain CharField and the application stores/comparison user-supplied passwords directly (views.py:287 authLogin.objects.create(....
+    - ['f-0093'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+      root cause: The xss_lab view passes the unvalidated GET parameter 'q' straight into the template context as 'query' (introduction/views.py:95, :101) and the template renders it with the 'safe' filter, which disables Django's HTML escaping for attacker-influenced text.
+evidence fingerprint: e9fd9842a879202d
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=final_near_credited_to_other_label. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 1
+    - kept ['f-0171'] :837-841 CWE-862 (CWE not accepted) gap=4 from=['shard-0048'] strict=TP of pygoat-014
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0171'] :837-841 CWE-862 (CWE not accepted) gap=4 from=['shard-0048'] strict=TP of pygoat-014 in_final=True
+      Reduce: f-0171 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0172'] :854-856 CWE-352 (CWE not accepted) gap=21 from=['shard-0048'] strict=TP of pygoat-fp-024
+    - kept ['f-0169'] :806-806 CWE-798 (accepted CWE) gap=25 from=['shard-0047'] strict=FP
+    - kept ['f-0173'] :858-878 CWE-89 (CWE not accepted) gap=25 from=['shard-0049'] strict=TP of pygoat-002
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0172'] :854-856 CWE-352 (CWE not accepted) gap=21 from=['shard-0048'] strict=TP of pygoat-fp-024 in_final=True
+      Reduce: f-0172 accepted
+    - kept ['f-0169', 'f-0170'] :806-815 CWE-798 (accepted CWE) gap=25 from=['shard-0047', 'shard-0048'] strict=FP in_final=True
+      Reduce: f-0169 accepted
+      Reduce: f-0170 rejected_duplicate (duplicate of f-0169); kept f-0169 at line 806 CWE-798 gap=25 accepted_cwe=True in_final=True
+    - kept ['f-0173'] :858-878 CWE-89 (CWE not accepted) gap=25 from=['shard-0049'] strict=TP of pygoat-002 in_final=True
+      Reduce: f-0173 accepted
+  final findings in other files that name this file: 8
+    - ['f-0034'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+    - ['f-0089'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+    - ['f-0109'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-053
+categories: observed=map_only assignment=map_only script_mode=reduce_merged_neighbour_labels_finding
+label: introduction/mitre.py:233-233 class=command_injection primary=CWE-78 accepted=CWE-78,CWE-77
+label description: Unsafe subprocess execution: subprocess.Popen(command, shell=True, ...) accepts arbitrary command strings with shell=True, called from mitre_lab_17_api with user input
+neighbour label within 10 lines: pygoat-027 lines 241-242 CWE-78 matched=True shares_accepted_cwe=True
+code at the label (> marks label lines):
+     229  def mitre_lab_17(request):
+     230      return render(request, 'mitre/mitre_lab_17.html')
+     231  
+     232  def command_out(command):
+  >  233      process = subprocess.Popen(command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+     234      return process.communicate()
+     235      
+     236  
+     237  @csrf_exempt
+plan: file_status=selected signals_in_file=33 signals_within_10=6 nearest_signal_gap=0 shards=['shard-0019', 'shard-0020', 'shard-0021', 'shard-0022'] shards_near=['shard-0021', 'shard-0022']
+  selector rule-14: CSRF protection disabled on state-changing endpoints
+  selector rule-2: OS command execution sinks: subprocess, shell=True, os.system/popen, including f-string and .format- built command lines
+  selector rule-21: Server-side template/HTTP client calls where user string reaches a shell or subprocess builder through format/f-string concatenation
+  shard shard-0021: status=complete outcome=accepted turns=3 wrap_up=False unresolved=[]
+  shard shard-0022: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+reads within 10 lines: 3 worker(s); label lines fully returned to one worker: True
+  shard-0019 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[223, 243]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [159, 162] CWE-328 Passwords hashed with unsalted MD5
+      * lines [169, 169] CWE-798 Hard-coded JWT signing secret used for authentication tokens
+      * lines [169, 171] CWE-1004 Authentication token cookie set without HttpOnly/Secure flags
+      * lines [176, 177] CWE-352 CSRF protection disabled on cookie-authenticated state-changing views
+  shard-0021 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[223, 243]] covers_label_lines=True
+    its answer: 4 finding(s), 4 in the label's file(s)
+      * lines [176, 178] CWE-352 CSRF protection disabled on state-changing money-transfer endpoint
+      * lines [199, 207] CWE-362 Non-atomic balance transfer (read-check-write race / TOCTOU)
+      * lines [214, 219] CWE-95 Unauthenticated code injection via eval() on request POST parameter
+      * lines [232, 242] CWE-78 OS command injection in nmap wrapper (shell=True with user input)
+  shard-0022 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[223, 243]] covers_label_lines=True
+    its answer: 4 finding(s), 2 in the label's file(s)
+      * lines [233, 242] CWE-78 Unauthenticated OS command injection in nmap scan API
+      * lines [237, 241] CWE-352 CSRF protection disabled on unauthenticated state-changing endpoint
+final findings within 10 lines: 1
+    - ['f-0073'] :233-242 CWE-78 (accepted CWE) gap=0 from=['shard-0022'] strict=TP of pygoat-027
+      title: Unauthenticated OS command injection in nmap scan API
+      root cause: command_out() executes its argument through subprocess.Popen(..., shell=True), and mitre_lab_17_api builds that argument by concatenating unsanitized request.POST['ip'] onto "nmap ". The view is also reachable without the authentication_decorator used elsewhere in the module, so arbitrary user in...
+Map findings within 10 lines: 3
+    - ['f-0073'] :233-242 CWE-78 (accepted CWE) gap=0 from=['shard-0022'] strict=TP of pygoat-053 in_final=True
+      Reduce: f-0073 accepted
+    - ['f-0072'] :232-242 CWE-78 (accepted CWE) gap=1 from=['shard-0021'] strict=TP of pygoat-027 in_final=False
+      title: OS command injection in nmap wrapper (shell=True with user input)
+      root cause: command_out() executes its argument through subprocess.Popen(..., shell=True), and mitre_lab_17_api concatenates the user-supplied 'ip' POST parameter into the command string ("nmap " + ip) before passing it to that helper, so shell metacharacters in the input are interpreted by /bin/sh.
+      Reduce: f-0072 rejected_duplicate (duplicate of f-0073); kept f-0073 at line 233 CWE-78 gap=0 accepted_cwe=True in_final=True
+    - ['f-0074'] :237-241 CWE-352 (CWE not accepted) gap=4 from=['shard-0022'] strict=FP in_final=False
+      title: CSRF protection disabled on unauthenticated state-changing endpoint
+      root cause: The @csrf_exempt decorator removes Django's cross-site request forgery protection from mitre_lab_17_api, a POST endpoint that triggers server-side side effects (outbound nmap execution) and has no authentication/authorization check of its own.
+      Reduce: f-0074 rejected_other (unsupported: endpoint is unauthenticated, so missing CSRF protection is not a CSRF vulnerability)
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0071'] :214-219 CWE-95 (CWE not accepted) gap=19 from=['shard-0021'] strict=TP of pygoat-026
+      title: Unauthenticated code injection via eval() on request POST parameter
+      root cause: The view mitre_lab_25_api takes the raw 'expression' value from request.POST and passes it directly to eval() without authentication (the authentication_decorator is commented out) and without any allowlist or sanitization, so arbitrary Python is executed in the server process.
+    - ['f-0070'] :199-207 CWE-362 (CWE not accepted) gap=34 from=['shard-0021'] strict=FP
+      title: Non-atomic balance transfer (read-check-write race / TOCTOU)
+      root cause: csrf_transfer_monei_api reads User[0].balance, validates amount <= balance, then mutates and saves recipient and sender balances as separate non-transactional operations with no select_for_update/locking or F() expression, so concurrent requests can pass the balance check and overdraw or double-s...
+    - ['f-0069'] :191-208 CWE-352 (CWE not accepted) gap=42 from=['shard-0020'] strict=TP of pygoat-025
+      title: State-changing money transfer performed on GET without any CSRF protection
+      root cause: The transfer endpoint `csrf_transfer_monei_api` authenticates solely from an ambient cookie (`request.COOKIES['auth_cookiee']`) and mutates account balances inside a `request.method == "GET"` branch, with no CSRF token check (and the sibling lab view is explicitly marked `@csrf_exempt` at line 17...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0071'] :214-219 CWE-95 (CWE not accepted) gap=19 from=['shard-0021'] strict=TP of pygoat-026 in_final=True
+      Reduce: f-0071 accepted
+    - ['f-0070'] :199-207 CWE-362 (CWE not accepted) gap=34 from=['shard-0021'] strict=FP in_final=True
+      Reduce: f-0070 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: e43b8cfae41ed635
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=map_only script_mode=reduce_merged_neighbour_labels_finding. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0000 read [[223, 243]] status=complete/accepted turns=19 wrap_up=True; 2 finding(s); question: Do the client-side scripts read attacker-influenced sources (location.hash/search, postMessage, fetched response bodies) and write them into HTML/script sinks such as innerHTML, document.write, eva...
+  feedback worker refine-0002 read [[223, 243]] status=complete/accepted turns=13 wrap_up=True; 3 finding(s); question: In the mitre lab templates and the CMD/XXE/sec_mis lab templates, are server-supplied context values emitted with autoescape disabled or interpolated into JavaScript/handler attributes, and do any ...
+  final findings within 10 lines: 1
+    - kept ['f-0087'] :233-242 CWE-78 (accepted CWE) gap=0 from=['shard-0022'] strict=TP of pygoat-027
+  Map and feedback findings within 10 lines: 3
+    - kept ['f-0087'] :233-242 CWE-78 (accepted CWE) gap=0 from=['shard-0022'] strict=TP of pygoat-053 in_final=True
+      Reduce: f-0087 accepted
+    - kept ['f-0086'] :232-242 CWE-78 (accepted CWE) gap=1 from=['shard-0021'] strict=TP of pygoat-027 in_final=False
+      Reduce: f-0086 rejected_duplicate (duplicate of f-0087); kept f-0087 at line 233 CWE-78 gap=0 accepted_cwe=True in_final=True
+    - kept ['f-0088'] :237-241 CWE-352 (CWE not accepted) gap=4 from=['shard-0022'] strict=FP in_final=False
+      Reduce: f-0088 rejected_other (source evidence does not support a CSRF vulnerability on an unauthenticated endpoint)
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0084'] :214-219 CWE-95 (CWE not accepted) gap=19 from=['shard-0021'] strict=TP of pygoat-026
+    - kept ['f-0083'] :199-207 CWE-362 (CWE not accepted) gap=34 from=['shard-0021'] strict=FP
+    - kept ['f-0082'] :191-208 CWE-352 (CWE not accepted) gap=42 from=['shard-0020'] strict=TP of pygoat-025
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0084', 'f-0085'] :214-219 CWE-95 (CWE not accepted) gap=19 from=['refine-0002', 'shard-0021'] strict=TP of pygoat-026 in_final=True
+      Reduce: f-0084 accepted
+      Reduce: f-0085 rejected_duplicate (duplicate of f-0084); kept f-0084 at line 214 CWE-95 gap=19 accepted_cwe=False in_final=True
+    - kept ['f-0083'] :199-207 CWE-362 (CWE not accepted) gap=34 from=['shard-0021'] strict=FP in_final=True
+      Reduce: f-0083 accepted
+    - kept ['f-0082'] :191-208 CWE-352 (CWE not accepted) gap=42 from=['shard-0020'] strict=TP of pygoat-025 in_final=True
+      Reduce: f-0082 accepted
+  final findings in other files that name this file: 1
+    - ['f-0114'] introduction/templates/mitre/mitre_lab_17.html:[41, 42] CWE-79 Nmap scan output concatenated into innerHTML without escaping
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-054
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: dockerized_labs/sensitive_data_exposure/templates/profile.html:123-133 class=sensitive_data_exposure primary=CWE-615 accepted=CWE-615,CWE-200,CWE-312
+label description: Sensitive PII (full credit card number, full SSN, API key) rendered in HTML comments using Django template variables {{ user_data.credit_card }}, {{ user_data.ssn }}, {{ user_data.api_key }}. HTML comments are visible to anyone viewing page source.
+code at the label (> marks label lines):
+     119                              For security reasons, we only display partial information.
+     120                          </p>
+     121                          
+     122                          <!-- Hidden comment with sensitive information -->
+  >  123                          <!-- 
+  >  124                              This comment shows how developers sometimes leave sensitive data in HTML comments.
+  >  125                              In real applications, attackers usually check source code for such information.
+  >  126                              
+  >  127                              CHALLENGE: Find these exposed credentials!
+  >  128                              User's full credit card: {{ user_data.credit_card }}
+  >  129                              User's full SSN: {{ user_data.ssn }}
+  >  130                              User's API Key: {{ user_data.api_key }}
+  >  131                              In real world, this would be a serious security issue.
+  >  132                              We should always review our code for sensitive data before deploying it.
+  >  133                          -->
+     134                          
+     135                          <div class="mt-4">
+     136                              <h5>API Access</h5>
+     137                              <p>You can access your data programmatically through our API.</p>
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=matched. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-058
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: dockerized_labs/sensitive_data_exposure/templates/profile.html:216-230 class=sensitive_data_exposure primary=CWE-922 accepted=CWE-922,CWE-200
+label description: API key exposed in client-side JavaScript variable and stored in localStorage: localStorage.setItem('user_api_key', "{{ user_data.api_key }}"). Accessible via XSS, browser extensions, dev tools, and persists across sessions.
+code at the label (> marks label lines):
+     212      <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+     213      <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+     214      <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+     215  
+  >  216      <script type="text/javascript">
+  >  217          var userData = {
+  >  218              username: "{{ user.username }}",
+  >  219              apiKey: "{{ user_data.api_key }}" // Yeah it is necessary for this lab.
+  >  220          };
+  >  221          
+  >  222          localStorage.setItem('user_api_key', "{{ user_data.api_key }}");
+  >  223          
+  >  224          console.log("Sensitive data exposed in console - check browser dev tools!");
+  >  225          
+  >  226          // more bad practices
+  >  227          // function checkAdminStatus() {
+  >  228          //    const adminPassword = "super_secure_admin_pw123"; // Hard-coded credentials
+  >  229          // }
+  >  230      </script>
+     231  </body>
+     232  </html>
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_in_unassigned_file. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0003 read [[206, 232]] status=complete/accepted turns=9 wrap_up=False; 7 finding(s); question: Do the dockerized broken-auth and sensitive-data labs enforce authentication/authorization and output masking in their forms, URL routes and templates (registration, profile, dashboard, password re...
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 1
+    - NEW ['f-0058'] :122-133 CWE-200 (accepted CWE) gap=94 from=['refine-0003'] strict=TP of pygoat-054
+      title: Profile template renders full credit card, SSN and API key into client-visible HTML
+      root cause: The masked values at lines 95/103 are undermined by unmasked template output of the same model fields inside an HTML comment (and again at lines 217-222 in a JS object and localStorage.setItem), so masking is cosmetic and the full PAN/SSN/API key are shipped to the browser.
+  nearest Map and feedback findings outside 10 lines, same file: 1
+    - NEW ['f-0058'] :122-133 CWE-200 (accepted CWE) gap=94 from=['refine-0003'] strict=TP of pygoat-054 in_final=True
+      title: Profile template renders full credit card, SSN and API key into client-visible HTML
+      root cause: The masked values at lines 95/103 are undermined by unmasked template output of the same model fields inside an HTML comment (and again at lines 217-222 in a JS object and localStorage.setItem), so masking is cosmetic and the full PAN/SSN/API key are shipped to the browser.
+      Reduce: f-0058 accepted
+  final findings in other files that name this file: 0
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-063
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: introduction/templates/mitre/mitre_lab_17.html:42-42 class=dom_xss primary=CWE-79 accepted=CWE-79,CWE-80
+label description: DOM XSS via innerHTML in nmap results: output.innerHTML += "<span>" + ports[p] + "</span><br>" inserts nmap API output into DOM without sanitization. Since the nmap command is constructed from user input via command injection (mitre_lab_17_api), attacker-crafted output could contain malicious HTML/JavaScript.
+code at the label (> marks label lines):
+      38                  .then(result => {
+      39                      var data = JSON.parse(result);
+      40                      ports = data.ports;
+      41                      for (p in data.ports){
+  >   42                          output.innerHTML += "<span>" + ports[p] + "</span><br>";}
+      43                  })
+      44                  .catch(
+      45                      error => {console.log("error", error);
+      46                      output.innerHTML = "error";}
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=matched. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-065
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: introduction/templates/Lab_2021/A3_Injection/sql_lab.html:29-31 class=sensitive_data_exposure primary=CWE-209 accepted=CWE-209,CWE-200
+label description: SQL query structure exposed in error template: {{ sql_error }} renders the raw SQL query to the user on failed login attempts, revealing table names, column names, and query structure that aids SQL injection attacks.
+code at the label (> marks label lines):
+      25      </h4>
+      26  
+      27      {% elif wrongpass %}
+      28      <h4> The password you have entered doesnt match the username!</h4>
+  >   29      <h4> The SQL query being submitted is <br><br>
+  >   30          <pre>{{ sql_error }}</pre>
+  >   31      </h4>
+      32  
+      33      {% elif no %}
+      34      <h4>User Not Found </h4>
+      35      {% else %}
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 1
+    - ['f-0103'] introduction/views.py:[150, 162] CWE-89 SQL injection via string-concatenated raw() query in sql_lab view
+      root cause: User-controlled POST parameters 'name' and 'pass' are concatenated directly into a SQL statement string, which is then executed through login.objects.raw(), instead of using parameterized queries or the ORM's filtered lookup.
+evidence fingerprint: 23a07ace0d7009b8
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-066
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=final_near_credited_to_other_label
+label: dockerized_labs/sensitive_data_exposure/dataexposure/views.py:20-36 class=missing_rate_limiting primary=CWE-307 accepted=CWE-307,CWE-799
+label description: No rate limiting or account lockout on login endpoint. Unlimited authentication attempts allowed, enabling brute-force attacks against accounts that protect sensitive PII (credit cards, SSNs, API keys).
+neighbour label within 10 lines: pygoat-057 lines 38-42 CWE-330 matched=True shares_accepted_cwe=False
+code at the label (> marks label lines):
+      16  def about(request):
+      17      # about pg nothing special
+      18      return render(request, 'about.html')
+      19  
+  >   20  def login_view(request):
+  >   21      if request.method == 'POST':
+  >   22          form = UserLoginForm(request.POST)
+  >   23          if form.is_valid():
+  >   24              username = form.cleaned_data.get('username')
+  >   25              password = form.cleaned_data.get('password')
+  >   26              user = authenticate(username=username, password=password)
+  >   27              if user is not None:
+  >   28                  login(request, user)
+  >   29                  messages.success(request, f'Welcome back, {username}! You are now logged in.')
+  >   30                  return redirect('profile')
+  >   31              else:
+  >   32                  messages.error(request, 'Invalid username or password. Please try again.')
+  >   33      else:
+  >   34          form = UserLoginForm()
+  >   35      
+  >   36      return render(request, 'login.html', {'form': form})
+      37  
+      38  def generate_api_key():
+      39      # generate a random api key
+      40      # I should probably use a better method but this works for now
+plan: file_status=selected signals_in_file=39 signals_within_10=8 nearest_signal_gap=0 shards=['shard-0007', 'shard-0008', 'shard-0009', 'shard-0010', 'shard-0011'] shards_near=['shard-0007', 'shard-0008']
+  selector rule-11: Weak randomness used for security tokens, OTPs, API keys or ticket identifiers
+  selector rule-19: Sensitive data exposure: full credentials/PII/keys returned in responses or rendered into pages
+  selector rule-20: Credential handling via string equality, plaintext storage, or credential material dumped in models/settings
+  shard shard-0007: status=complete outcome=accepted turns=6 wrap_up=False unresolved=[]
+  shard shard-0008: status=complete outcome=accepted turns=5 wrap_up=False unresolved=[]
+reads within 10 lines: 5 worker(s); label lines fully returned to one worker: True
+  shard-0007 (map, assigned) status=complete/accepted turns=6 wrap_up=False read [[10, 46]] covers_label_lines=True
+    its answer: 6 finding(s), 2 in the label's file(s)
+      * lines [38, 42] CWE-338 API keys generated with non-cryptographic PRNG
+      * lines [112, 132] CWE-359 Unauthenticated endpoint dumps all users' card numbers, SSNs and API keys
+  shard-0008 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[10, 46]] covers_label_lines=True
+    its answer: 3 finding(s), 3 in the label's file(s)
+      * lines [38, 42] CWE-338 Predictable API keys generated with non-cryptographic PRNG
+      * lines [54, 59] CWE-798 Hardcoded card number and SSN literals embedded in application source
+      * lines [112, 132] CWE-862 Unauthenticated endpoint returns every user's full PII and API keys
+  shard-0009 (map, assigned) status=complete/accepted turns=4 wrap_up=False read [[10, 46]] covers_label_lines=True
+    its answer: 5 finding(s), 4 in the label's file(s)
+      * lines [38, 42] CWE-338 API keys generated with non-cryptographic PRNG
+      * lines [54, 58] CWE-798 Hard-coded card number and SSN literals embedded in application source
+      * lines [101, 109] CWE-200 Profile API returns full unmasked credit card, SSN and API key
+      * lines [112, 132] CWE-306 Unauthenticated endpoint returns every user's credit card, SSN and API key
+  shard-0010 (map, assigned) status=complete/accepted turns=3 wrap_up=False read [[10, 46]] covers_label_lines=True
+    its answer: 4 finding(s), 3 in the label's file(s)
+      * lines [38, 42] CWE-338 API keys generated with non-cryptographic PRNG (random.choices) and low entropy
+      * lines [101, 109] CWE-200 Profile API returns sensitive fields in cleartext without masking or filtering
+      * lines [119, 132] CWE-200 Unauthenticated endpoint returns all users' PII (card, SSN, API key)
+  and 1 more reader(s): shard-0011(assigned)
+final findings within 10 lines: 1
+    - ['f-0030'] :38-42 CWE-338 (CWE not accepted) gap=2 from=['shard-0008'] strict=TP of pygoat-057
+      title: Predictable API keys generated with non-cryptographic PRNG
+      root cause: generate_api_key() builds secrets from `random.choices` (the Mersenne Twister PRNG from the `random` module) over a small 36-character alphabet, instead of a cryptographically secure source such as `secrets.token_*`/`os.urandom`. Tokens are simultaneously used for per-user API keys created at reg...
+Map findings within 10 lines: 1
+    - ['f-0029', 'f-0030'] :38-42 CWE-338 (CWE not accepted) gap=2 from=['shard-0007', 'shard-0008'] strict=TP of pygoat-057 in_final=True
+      Reduce: f-0029 rejected_duplicate (duplicate of f-0030); kept f-0030 at line 38 CWE-338 gap=2 accepted_cwe=False in_final=True
+      Reduce: f-0030 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0031'] :54-58 CWE-798 (CWE not accepted) gap=18 from=['shard-0009'] strict=FP
+      title: Hard-coded card number and SSN literals embedded in application source
+      root cause: Sensitive data values are hard-coded in the view source (and again in api_data_view at lines 94-98) rather than loaded from configuration or generated, so the same fixed secrets are provisioned for every user and leak with the codebase.
+    - ['f-0034'] :101-109 CWE-200 (CWE not accepted) gap=65 from=['shard-0010'] strict=TP of pygoat-046
+      title: Profile API returns sensitive fields in cleartext without masking or filtering
+      root cause: api_data_view builds a response dict containing the full credit card number, full SSN and API key with no masking, redaction, or field allow-listing, then returns it via JsonResponse.
+    - ['f-0038'] :112-132 CWE-862 (CWE not accepted) gap=76 from=['shard-0008'] strict=TP of pygoat-045
+      title: Unauthenticated endpoint returns every user's full PII and API keys
+      root cause: all_users_data_view has no `@login_required`, no staff/ownership check, and iterates `UserData.objects.all()`, serializing plaintext credit_card, ssn and api_key for all users into the JSON response. Authorization logic is only present as commented-out pseudo-code.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0031', 'f-0032'] :54-59 CWE-798 (CWE not accepted) gap=18 from=['shard-0008', 'shard-0009'] strict=FP in_final=True
+      Reduce: f-0031 accepted
+      Reduce: f-0032 rejected_duplicate (duplicate of f-0031); kept f-0031 at line 54 CWE-798 gap=18 accepted_cwe=False in_final=True
+    - ['f-0033', 'f-0034'] :101-109 CWE-200 (CWE not accepted) gap=65 from=['shard-0009', 'shard-0010'] strict=TP of pygoat-046 in_final=True
+      Reduce: f-0033 rejected_duplicate (duplicate of f-0034); kept f-0034 at line 101 CWE-200 gap=65 accepted_cwe=False in_final=True
+      Reduce: f-0034 accepted
+final findings in other files that name this file: 11
+    - ['f-0027'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+      root cause: UserData declares credit_card, ssn and api_key as plain CharField columns (mirrored in migration 0001_initial.py lines 21-23) with no encryption, hashing or tokenization layer, and the code comments explicitly note the missing protection ('probly should enc...
+    - ['f-0075'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+      root cause: The authentication models (authLogin at models.py:33, login at models.py:23, sql_lab_table at models.py:51) declare password as a plain CharField and the application stores/comparison user-supplied passwords directly (views.py:287 authLogin.objects.create(....
+    - ['f-0093'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+      root cause: The xss_lab view passes the unvalidated GET parameter 'q' straight into the template context as 'query' (introduction/views.py:95, :101) and the template renders it with the 'safe' filter, which disables Django's HTML escaping for attacker-influenced text.
+evidence fingerprint: 2445dfa645a85af1
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=final_near_credited_to_other_label. Finding ids below are ids of the AMR+ run.
+  feedback worker refine-0003 read [[10, 46]] status=complete/accepted turns=9 wrap_up=False; 7 finding(s); question: Do the dockerized broken-auth and sensitive-data labs enforce authentication/authorization and output masking in their forms, URL routes and templates (registration, profile, dashboard, password re...
+  final findings within 10 lines: 1
+    - kept ['f-0037'] :38-42 CWE-338 (CWE not accepted) gap=2 from=['shard-0008'] strict=TP of pygoat-057
+  Map and feedback findings within 10 lines: 1
+    - kept ['f-0036', 'f-0037'] :38-42 CWE-338 (CWE not accepted) gap=2 from=['shard-0007', 'shard-0008'] strict=TP of pygoat-057 in_final=True
+      Reduce: f-0036 rejected_duplicate (duplicate of f-0037); kept f-0037 at line 38 CWE-338 gap=2 accepted_cwe=False in_final=True
+      Reduce: f-0037 accepted
+  nearest final findings outside 10 lines, same file: 3
+    - kept ['f-0038'] :54-58 CWE-798 (CWE not accepted) gap=18 from=['shard-0009'] strict=FP
+    - kept ['f-0041'] :101-109 CWE-200 (CWE not accepted) gap=65 from=['shard-0010'] strict=TP of pygoat-046
+    - kept ['f-0047'] :112-132 CWE-862 (CWE not accepted) gap=76 from=['shard-0011'] strict=TP of pygoat-045
+  nearest Map and feedback findings outside 10 lines, same file: 3
+    - kept ['f-0038', 'f-0039'] :54-59 CWE-798 (CWE not accepted) gap=18 from=['shard-0008', 'shard-0009'] strict=FP in_final=True
+      Reduce: f-0038 accepted
+      Reduce: f-0039 rejected_duplicate (duplicate of f-0038); kept f-0038 at line 54 CWE-798 gap=18 accepted_cwe=False in_final=True
+    - kept ['f-0040', 'f-0041', 'f-0042'] :101-109 CWE-200 (CWE not accepted) gap=65 from=['refine-0003', 'shard-0009', 'shard-0010'] strict=TP of pygoat-046 in_final=True
+      Reduce: f-0040 rejected_duplicate (duplicate of f-0041); kept f-0041 at line 101 CWE-200 gap=65 accepted_cwe=False in_final=True
+      Reduce: f-0041 accepted
+      Reduce: f-0042 rejected_duplicate (duplicate of f-0041); kept f-0041 at line 101 CWE-200 gap=65 accepted_cwe=False in_final=True
+    - kept ['f-0043'] :101-109 CWE-359 (CWE not accepted) gap=65 from=['shard-0011'] strict=FP in_final=False
+      Reduce: f-0043 rejected_duplicate (duplicate of f-0041); kept f-0041 at line 101 CWE-200 gap=65 accepted_cwe=False in_final=True
+  final findings in other files that name this file: 14
+    - ['f-0034'] dockerized_labs/sensitive_data_exposure/dataexposure/models.py:[6, 8] CWE-312 Card number, SSN and API key persisted in cleartext fields
+    - ['f-0089'] introduction/models.py:[30, 33] CWE-256 User credentials persisted in plaintext (no password hashing)
+    - ['f-0109'] introduction/templates/Lab/XSS/xss_lab.html:[27, 27] CWE-79 Reflected cross-site scripting via |safe-disabled autoescaping of the 'query' context variable
+
+=== amr | mapreduce | realvuln-pygoat-1 | pygoat-069
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: introduction/templates/Lab_2021/A1_BrokenAccessControl/broken_access_lab_2.html:50-51 class=information_disclosure primary=CWE-200 accepted=CWE-200,CWE-862,CWE-615
+label description: HTML comments reveal access control bypass method: comments disclose that admin access is controlled by User-Agent header value 'pygoat_admin', directly enabling exploitation of pygoat-013 (broken access control via User-Agent).
+code at the label (> marks label lines):
+      46          Details</button></div>
+      47  
+      48  </p>
+      49  
+  >   50  <!--Admins don't use Browsers like Google Chrome or Firefox etc-->
+  >   51  <!--Admins only use pygoat_admin browser-->
+      52  
+      53  {% endblock %}
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 1 worker(s); label lines fully returned to one worker: True
+  shard-0047 (map, NOT assigned) status=complete/accepted turns=4 wrap_up=False read [[40, 53]] covers_label_lines=True
+    its answer: 7 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.

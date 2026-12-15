@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "006a1f51b23c3f30f7fa93b63892b86251b68458899d6194e74c45c0bdda5959",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate the RBAC authorization decision points where a request's actor is mapped to a project-level permission (admin shortcut, permission lookup, project scope from URL) — the core privilege-check surface for CWE-269.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "allowProjectPermission|AllowProjectPermission|UserHasPermission|UserIsAdmin|UserAccess|CtxAccess"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Locate where privileges are assigned per API route: access handlers, untrusted exemptions, and endpoint action tables; mis-wired handlers here create unintended spheres of control.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "AccessHandler|AllowUntrusted|allowAuthenticated|authenticationRequired|checkTrustedClient"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Locate restricted-project enforcement checks (restricted.* keys, low-level option blocklists, device/permission gates) that bound what a non-admin project user may do.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/project",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "restricted\\.|AllowInstanceCreation|AllowInstanceUpdate|AllowVolumeUpdate|AllowProfileUpdate|AllowProjectUpdate|checkRestrictions|isContainerLowLevelOptionForbidden|isVMLowLevelOptionForbidden"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Locate validation and mutation of project feature/restriction config (restricted flag, features.profiles/images/storage.volumes) where privilege-relevant project settings are accepted or rejected.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "features\\.(profiles|images|storage\\.volumes)|\\[\\\"restricted\\\"\\]|isEitherAllowOrBlock|projectFeatures"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Locate certificate trust and restricted-certificate privilege handling (trust password path, restricted flag, allowed project list, CA/revocation checks) since certificate state determines actor privilege.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "trust_password|TrustPassword|req\\.Restricted|cert\\.Restricted|\\bRestricted\\b|CertificateType(Server|Client)|CheckCASignature|CheckMutualTLS"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Locate RBAC server-side privilege bookkeeping: project resource sync, per-user admin/permission sync, and resource posting that track an actor's privileges.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/rbac",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "postResources|SyncProjects|syncPermissions|syncAdmin|flushCache|AddProject|DeleteProject|RenameProject"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Locate the /dev/lxd and devlxd endpoint access control (root-only restriction, per-feature security.devlxd.* gates) that decide container-local caller privileges.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "devlxd[A-Za-z]*Handler|Access denied|security\\.devlxd|@devlxd"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Locate kernel credential extraction used to decide privilege for local unix-socket API requests (uid/gid based trust).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd/ucred",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "GetCredFromContext|Uid|Gid|PeerCred|SO_PEERCRED"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Locate project-scope resolution from the request (projectParam and query parameters) to verify which project's permission domain a privileged action is evaluated against.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "projectParam|ProjectParam|project\\.Default|GetCurrentProject|IsDefaultProject"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Locate operation-level and instance/volume-scoped authorization checks (operation access handlers, restricted volume guards) where a caller's authority over an existing object is verified.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "operationsGetByType|Operation[A-Za-z]*Access|restricted volume|IsRestricted|checkTrustedClient|AllowVolumeUpdate"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "Locate cluster membership/join-token and trusted-server-cert paths that grant elevated cluster-level authority to a connecting actor.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "lxd",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ClusterMemberJoinToken|clusterMemberJoinToken|isClusterNotification|CertificateTypeServer|peerCert|PeerCertificates"
+        }
+      }
+    ],
+    "limitations": "Lexical Go regexes only; no data-flow, call-graph, or coverage proof. Generated *.mapper.go files, shared/ subpackages outside the chosen prefixes, and non-Go assets (doc/*.md, doc/rest-api.yaml, test/suites/*.sh) are only partially covered, so authorization logic expressed there or in generated SQL predicates may be missed. Selectors will also hit *_test.go files and comments, which must be filtered downstream. Project/instance/storage handler files were sampled but not exhaustively enumerated, so route-level AccessHandler wiring in less common endpoints could be absent from these patterns."
+  }
+}

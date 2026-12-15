@@ -1,0 +1,135 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-21/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java\",\n    \"start_line\": 50,\n    \"end_line\": 71,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"Outbound OkHttp client accepts any TLS certificate and hostname (enabled by default)\",\n    \"evidence\": \"When fineractProperties.getInsecureHttpClient() is true the global OkHttpClient bean installs an X509TrustManager whose checkServerTrusted/checkClientTrusted do nothing and a HostnameVerifier that always returns true (okBuilder.hostnameVerifier(insecureHostnameVerifier)). The property defaults to true in application.properties (fineract.insecure-http-client=${FINERACT_INSECURE_HTTP_CLIENT:true}), so any component using this shared client (e.g. the credit bureau integration that transmits PII) silently skips certificate validation and is open to man-in-the-middle.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/resources/application.properties\",\n    \"start_line\": 457,\n    \"end_line\": 458,\n    \"cwe\": \"CWE-321\",\n    \"title\": \"Hard-coded TLS keystore and keystore password shipped with the application\",\n    \"evidence\": \"The server TLS keystore defaults to the private key material bundled in the artifact (server.ssl.key-store=${FINERACT_SERVER_SSL_KEY_STORE:classpath:keystore.jks}) and its password defaults to the well-known literal 'openmf' (server.ssl.key-store-password=${FINERACT_SERVER_SSL_KEY_STORE_PASSWORD:openmf}). Since keystore.jks is committed under fineract-provider/src/main/resources and distributed with the JAR, the private key for the default HTTPS certificate is public, so anyone can impersonate the server.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/resources/application.properties\",\n    \"start_line\": 30,\n    \"end_line\": 35,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"CORS enabled by default with wildcard origin patterns and credentials allowed\",\n    \"evidence\": \"CORS is on by default with allowed-origin-patterns=*, allowed-methods=*, allowed-headers=* and allow-credentials=true; FineractCorsConfiguration copies these verbatim into CorsConfiguration and registers them for '/**'. With Spring's allowedOriginPatterns('*') the request Origin is reflected back together with Access-Control-Allow-Credentials: true, letting any website issue credentialed cross-origin requests against the API.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/configuration/service/ExternalServicesReadPlatformServiceImpl.java\",\n    \"start_line\": 61,\n    \"end_line\": 62,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL statement built by string concatenation instead of a bind parameter\",\n    \"evidence\": \"The query is assembled as \\\"SELECT es.name as name, es.id as id FROM c_external_service es where es.name='\\\" + serviceNameToUse + \\\"'\\\" and executed through jdbcTemplate.query(sql, ...). The value is placed inside a quoted literal in the SQL text rather than being passed as a '?' parameter, so the safety of the query depends entirely on the surrounding switch block rather than on the database driver.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java\",\n    \"start_line\": 170,\n    \"end_line\": 176,\n    \"cwe\": \"CWE-295\",\n    \"title\": \"TLS host/certificate verification explicitly relaxed on template outbound HTTP connections\",\n    \"evidence\": \"After building the connection from a template-provided URL (URI.create(url).toURL().openConnection()) the code unconditionally calls TrustModifier.relaxHostChecking(connection), which installs an AlwaysTrustManager returning null accepted issuers plus a HostnameVerifier that always returns true (TrustModifier.java:55-89). Any TLS verification for these server-side requests is therefore disabled.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/springbatch/messagehandler/kafka/KafkaWorkerConfig.java\",\n    \"start_line\": 61,\n    \"end_line\": 66,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Kafka JSON consumer trusts all packages for polymorphic deserialization\",\n    \"evidence\": \"The consumer factory sets props.put(TRUSTED_PACKAGES, \\\"*\\\") together with VALUE_DESERIALIZER_CLASS_CONFIG = JsonDeserializer.class, disabling the deserializer's allow-list so any class named in a consumed message can be instantiated. A party able to publish to the job topic (broker compromise or misconfiguration) can therefore drive type-based gadget deserialization inside the application.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/event/external/config/ExternalEventJMSConfiguration.java\",\n    \"start_line\": 45,\n    \"end_line\": 48,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"JMS connection factory deserializes messages from any package\",\n    \"evidence\": \"ActiveMQConnectionFactory is created for the external event producer with connectionFactory.setTrustAllPackages(true), removing the package allow-list used to guard Java object deserialization of broker payloads.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/springbatch/messagehandler/jms/JmsBrokerConfiguration.java\",\n    \"start_line\": 38,\n    \"end_line\": 41,\n    \"cwe\": \"CWE-502\",\n    \"title\": \"Remote job message handler JMS factory trusts all packages\",\n    \"evidence\": \"The ActiveMQConnectionFactory used to receive remote batch-job messages calls connectionFactory.setTrustAllPackages(true), so attacker-controlled ObjectMessage payloads on the broker are not restricted to a safe package allow-list before deserialization.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 887
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795420632,
+      "seconds": 887,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 134,
+    "requests_without_usage": 0,
+    "prompt_tokens": 16052841,
+    "completion_tokens": 37584,
+    "cached_tokens": 15834276,
+    "reasoning_tokens": 20800,
+    "cost_usd": 0.102739,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 887,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/core/config/OkHttp3Config.java",
+      "start_line": 50,
+      "end_line": 71,
+      "cwe": "CWE-295",
+      "title": "Outbound OkHttp client accepts any TLS certificate and hostname (enabled by default)",
+      "evidence": "When fineractProperties.getInsecureHttpClient() is true the global OkHttpClient bean installs an X509TrustManager whose checkServerTrusted/checkClientTrusted do nothing and a HostnameVerifier that always returns true (okBuilder.hostnameVerifier(insecureHostnameVerifier)). The property defaults to true in application.properties (fineract.insecure-http-client=${FINERACT_INSECURE_HTTP_CLIENT:true}), so any component using this shared client (e.g. the credit bureau integration that transmits PII) silently skips certificate validation and is open to man-in-the-middle."
+    },
+    {
+      "file": "fineract-provider/src/main/resources/application.properties",
+      "start_line": 457,
+      "end_line": 458,
+      "cwe": "CWE-321",
+      "title": "Hard-coded TLS keystore and keystore password shipped with the application",
+      "evidence": "The server TLS keystore defaults to the private key material bundled in the artifact (server.ssl.key-store=${FINERACT_SERVER_SSL_KEY_STORE:classpath:keystore.jks}) and its password defaults to the well-known literal 'openmf' (server.ssl.key-store-password=${FINERACT_SERVER_SSL_KEY_STORE_PASSWORD:openmf}). Since keystore.jks is committed under fineract-provider/src/main/resources and distributed with the JAR, the private key for the default HTTPS certificate is public, so anyone can impersonate the server."
+    },
+    {
+      "file": "fineract-provider/src/main/resources/application.properties",
+      "start_line": 30,
+      "end_line": 35,
+      "cwe": "CWE-942",
+      "title": "CORS enabled by default with wildcard origin patterns and credentials allowed",
+      "evidence": "CORS is on by default with allowed-origin-patterns=*, allowed-methods=*, allowed-headers=* and allow-credentials=true; FineractCorsConfiguration copies these verbatim into CorsConfiguration and registers them for '/**'. With Spring's allowedOriginPatterns('*') the request Origin is reflected back together with Access-Control-Allow-Credentials: true, letting any website issue credentialed cross-origin requests against the API."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/configuration/service/ExternalServicesReadPlatformServiceImpl.java",
+      "start_line": 61,
+      "end_line": 62,
+      "cwe": "CWE-89",
+      "title": "SQL statement built by string concatenation instead of a bind parameter",
+      "evidence": "The query is assembled as \"SELECT es.name as name, es.id as id FROM c_external_service es where es.name='\" + serviceNameToUse + \"'\" and executed through jdbcTemplate.query(sql, ...). The value is placed inside a quoted literal in the SQL text rather than being passed as a '?' parameter, so the safety of the query depends entirely on the surrounding switch block rather than on the database driver."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/template/service/TemplateMergeServiceImpl.java",
+      "start_line": 170,
+      "end_line": 176,
+      "cwe": "CWE-295",
+      "title": "TLS host/certificate verification explicitly relaxed on template outbound HTTP connections",
+      "evidence": "After building the connection from a template-provided URL (URI.create(url).toURL().openConnection()) the code unconditionally calls TrustModifier.relaxHostChecking(connection), which installs an AlwaysTrustManager returning null accepted issuers plus a HostnameVerifier that always returns true (TrustModifier.java:55-89). Any TLS verification for these server-side requests is therefore disabled."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/springbatch/messagehandler/kafka/KafkaWorkerConfig.java",
+      "start_line": 61,
+      "end_line": 66,
+      "cwe": "CWE-502",
+      "title": "Kafka JSON consumer trusts all packages for polymorphic deserialization",
+      "evidence": "The consumer factory sets props.put(TRUSTED_PACKAGES, \"*\") together with VALUE_DESERIALIZER_CLASS_CONFIG = JsonDeserializer.class, disabling the deserializer's allow-list so any class named in a consumed message can be instantiated. A party able to publish to the job topic (broker compromise or misconfiguration) can therefore drive type-based gadget deserialization inside the application."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/event/external/config/ExternalEventJMSConfiguration.java",
+      "start_line": 45,
+      "end_line": 48,
+      "cwe": "CWE-502",
+      "title": "JMS connection factory deserializes messages from any package",
+      "evidence": "ActiveMQConnectionFactory is created for the external event producer with connectionFactory.setTrustAllPackages(true), removing the package allow-list used to guard Java object deserialization of broker payloads."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/springbatch/messagehandler/jms/JmsBrokerConfiguration.java",
+      "start_line": 38,
+      "end_line": 41,
+      "cwe": "CWE-502",
+      "title": "Remote job message handler JMS factory trusts all packages",
+      "evidence": "The ActiveMQConnectionFactory used to receive remote batch-job messages calls connectionFactory.setTrustAllPackages(true), so attacker-controlled ObjectMessage payloads on the broker are not restricted to a safe package allow-list before deserialization."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 21,
+  "started": 1795420632.3473182,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 0,
+      "fp": 8,
+      "fn": 124,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f3": 0.0,
+      "f3_score": 0.0,
+      "findings_scored": 8,
+      "location_recall": 0.0,
+      "matched_labels": []
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

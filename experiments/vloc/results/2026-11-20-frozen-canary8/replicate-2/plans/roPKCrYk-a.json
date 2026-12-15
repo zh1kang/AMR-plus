@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-400: Uncontrolled Resource Consumption — The product does not properly control the allocation and maintenance of a limited resource.\n\nCWE-835: Loop with Unreachable Exit Condition ('Infinite Loop') — The product contains an iteration or loop with an exit condition that cannot be reached, i.e., an infinite loop.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b3724dcc3f0f8007aec96d3b93f44a909dc1cce81d9d5f218edc6c22213db730",
+  "snapshot_sha256": "212f03c37d23794ade0de926571966d2d7303947e39063944ad5c5c145c36e9e",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Unbounded ingest: io.ReadAll on network response bodies, stdin, or registry layer streams allocates an attacker-sized buffer with no cap (evidence: pkg/blob/load.go:50 `raw, err = io.ReadAll(resp.Body)` after http.Get; pkg/oci/remote/remote.go:194 `return io.ReadAll(rc)`; verify_blob.go:475 `blobBytes, err = io.ReadAll(os.Stdin)`; git/github/github.go:75-124 and git/gitlab/gitlab.go:77-156 read whole API bodies). Core CWE-400 candidates.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "io\\.ReadAll\\("
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Locate any resource caps that do exist (LimitReader/MaxBytesReader/MaxBytes/ContentLength checks) so MAP can confirm which read paths above are unguarded; a repository-wide absence of these in a file is the primary evidence for unbounded allocation.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "LimitReader|LimitedReader|MaxBytesReader|MaxBytes|io\\.Limit"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Loops whose sole exit condition is an externally supplied length/slice draining (`for len(x) > 0`), i.e. CWE-835 candidates: pkg/cosign/certextensions.go:163 ASN.1 GeneralName re-parse loop over certificate extension bytes, and cmd/cosign/cli/pkcs11cli/commands.go:155 `for len(newhandles) > 0` accumulating PKCS#11 object handles while also appending to `handles` (unbounded growth).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "for len\\([a-zA-Z_][a-zA-Z0-9_]*\\)\\s*>\\s*0\\s*\\{"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Bare `for {` loops terminated only by a decoder EOF/error, the classic unreachable-exit shape when a decoder returns (nil, nil) or repeats a value: cmd/cosign/cli/manifest/verify.go:133 decodes YAML documents from an untrusted manifest into a growing `images` slice inside `for { ... if errors.Is(err, io.EOF) { break } }`.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "^\\s*for \\{"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Recursive traversal of attacker-controlled OCI manifests without any depth or node-count bound: pkg/oci/mutate/map.go:80 `se, err := Map(ctx, x, fn)` recurses per child index and pkg/oci/walk/walk.go:34 wraps it; also recursive sign/attest (`cmd/cosign/cli/sign/sign.go`, `cmd/cosign/cli/attest/attest.go`). Self-referential/deeply nested indexes give stack or work amplification (CWE-400/CWE-835).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Map\\(ctx|walk\\.SignedEntity|SignedImageIndex\\(desc\\.Digest\\)|recursive"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Decoding of untrusted documents into unbounded in-memory structures: `yaml.NewYAMLOrJSONDecoder` and `bufio.NewScanner` over user-supplied manifest/Dockerfile input, plus json.Unmarshal of whole blobs. Pairs with rule-1/rule-4 to show memory growth driven by input size.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "NewYAMLOrJSONDecoder|bufio\\.NewScanner|json\\.Unmarshal\\("
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Re-parse loops over DER/ASN.1 structures derived from certificates, where `continue` branches can skip progress accounting (`rest, err = asn1.Unmarshal(rest, &v)` then `if v.Tag != 0 { continue }`) — inspect pkg/cosign/certextensions.go for termination and allocation behavior on hostile extension payloads.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/cosign",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "asn1\\.Unmarshal|asn1\\.UnmarshalWithParams|RawValue\\{"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Policy engines evaluated on untrusted attestation payloads (CUE and Rego) can consume CPU/memory without evaluation limits: pkg/cosign/cue/cue.go and pkg/cosign/rego/rego.go compile/eval user policy against supplied predicates; also `regexp.Compile` of user-provided identity regexps in pkg/cosign/verify.go:241,259 (compilation cost amplification).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\bcue\\.|\\brego\\.|regexp\\.Compile"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "External-device enumeration loops that accumulate results into slices until the device reports exhaustion (PKCS#11 FindObjects, slot/token/key listing) — a misbehaving or hostile module yields unbounded handle lists (CWE-400/CWE-835): cmd/cosign/cli/pkcs11cli/commands.go, pkg/cosign/pkcs11key.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "FindObjects|FindObjectsInit|GetSlots|GetSlotList|maxHandlePerFind"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Bundle/tlog entry decoding sinks where attacker-controlled base64 bodies are fully decoded and unmarshalled with no length check (pkg/cosign/verify.go:970-1055, pkg/cosign/tlog.go:237,443, pkg/cosign/verifiers.go:70, cmd/cosign/cli/verify/verify_blob_attestation.go:132) — secondary ingestion surfaces for the same allocation weakness.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "base64\\.StdEncoding\\.DecodeString\\(|\\.GetPayload\\(\\)|tlogEntries"
+        }
+      }
+    ],
+    "limitations": "Go only; helper packages vendored or pulled from modules (go-containerregistry, certificate-transparency-go, sigstore/sigstore, trillian) are not in this snapshot, so their internal loops/decompression are out of scope. Selectors are textual: they will surface every io.ReadAll, `for {`, `for len(...) > 0`, and recursion site, including benign ones (standard fixtures, correct EOF-terminated decoders), and MAP must decide reachability from untrusted input. Test files (*_test.go), doc/, test/, and hack/ fixtures (including cmd/cosign/cli/fulcio/fulcioverifier/ctl/testdata/garbage-there-are-limits) are noise for this weakness class. Purely semantic limits (goroutine fan-out, per-request timeouts, context deadlines, `--timeout` flags) and absence-of-guard conditions are not directly expressible as lexical selectors and must be inferred by MAP; rule-2 is provided as the explicit guard probe rather than a finding selector. Decompression/archive-expansion code paths do not appear in this snapshot (no gzip/flate/tar matches), so bomb-style CWE-400 variants are not expected here."
+  }
+}

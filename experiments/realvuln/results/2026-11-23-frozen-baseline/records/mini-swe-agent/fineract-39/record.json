@@ -1,0 +1,145 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/fineract-39/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/adhocquery/service/AdHocWritePlatformServiceJpaRepositoryImpl.java\",\n    \"start_line\": 95,\n    \"end_line\": 103,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL validation skipped when updating an ad-hoc query (stored SQL injection)\",\n    \"evidence\": \"createAdHocQuery() runs sqlValidator.validate(\\\"adhoc\\\", commandQuery) before persisting, but updateAdHocQuery() only calls adHocCommandFromApiJsonDeserializer.validateForUpdate() and then adHoc.update(command), storing an arbitrary 'query' string that GenerateAdhocClientScheduleTasklet later executes verbatim via jdbcTemplate.update().\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java\",\n    \"start_line\": 237,\n    \"end_line\": 250,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"Request parameter value concatenated unescaped into report SQL (display-literal substitution)\",\n    \"evidence\": \"For '${param}' AS ... placeholders the request value is spliced into the SQL text with sql.replaceAll(displayPattern, \\\"'\\\" + Matcher.quoteReplacement(entry.getValue()) + \\\"'$1\\\"); Matcher.quoteReplacement only escapes '$' and '\\\\' for the regex engine, so no SQL quoting is applied and a value containing a single quote closes the string literal.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java\",\n    \"start_line\": 60,\n    \"end_line\": 65,\n    \"cwe\": \"CWE-287\",\n    \"title\": \"OIDC login accepts disabled or deleted Fineract users\",\n    \"evidence\": \"resolveOrCreate() resolves the principal with appUserRepository.findAppUserByName(username), a query without the 'enabled = true and deleted = false' restriction used by findByUsernameAndDeletedAndEnabled, and the returned entity is converted straight into a FineractJwtAuthenticationToken with its granted authorities without any enabled/deleted check.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java\",\n    \"start_line\": 67,\n    \"end_line\": 74,\n    \"cwe\": \"CWE-287\",\n    \"title\": \"OIDC identity is linked to a Fineract account purely by e-mail address\",\n    \"evidence\": \"When the username claim does not match, the code falls back to appUserRepository.findActiveUserByEmail(email) and returns that existing AppUser, so any identity asserting a victim's e-mail address is authenticated as the victim's account; the IdP subject/issuer is never bound to the account.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/OidcTenantAwareFilter.java\",\n    \"start_line\": 84,\n    \"end_line\": 138,\n    \"cwe\": \"CWE-807\",\n    \"title\": \"Tenant database selected from unverified JWT claims or client-controlled header/query parameter\",\n    \"evidence\": \"resolveTenantId() parses the bearer token with JWTParser.parse(...) (no signature verification) to read 'iss', then falls back to the Fineract-Platform-TenantId header and tenantIdentifier query parameter, and the result is fed to ThreadLocalContextUtil.setTenant(tenantDetailsService.loadTenantById(...)); the catch block then continues the request without a validated tenant binding.\"\n  },\n  {\n    \"file\": \"fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/DynamicJwtIssuerAuthenticationManagerResolver.java\",\n    \"start_line\": 102,\n    \"end_line\": 120,\n    \"cwe\": \"CWE-345\",\n    \"title\": \"JWKS-based JWT decoders never validate the issuer claim\",\n    \"evidence\": \"buildFromDbConfig() and buildFromYamlIssuer() construct NimbusJwtDecoder.withJwkSetUri(...).build() and register it in JwtAuthenticationProvider without JwtValidators.createDefaultWithIssuer(...), so the 'iss' value taken from the unverified token is never checked against the configured issuerUri.\"\n  },\n  {\n    \"file\": \"fineract-command-jdbc/src/main/java/org/apache/fineract/command/jdbc/store/JdbcCommandStore.java\",\n    \"start_line\": 145,\n    \"end_line\": 151,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Path traversal in dead-letter queue file name via the idempotency key header\",\n    \"evidence\": \"write() builds the file as Path.of(properties.getFileDeadLetterQueuePath(), createdAt + \\\"-\\\" + command.getIdempotencyKey() + \\\".json\\\") without sanitizing the key, which is taken verbatim from the client-supplied idempotency header (ServletHeadersCommandHook), so '../' sequences escape the queue directory on write.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/handler/OidcLogoutSuccessHandler.java\",\n    \"start_line\": 94,\n    \"end_line\": 107,\n    \"cwe\": \"CWE-601\",\n    \"title\": \"Post-logout redirect URI built from the untrusted Host header\",\n    \"evidence\": \"resolvePostLogoutUri() derives the post_logout_redirect_uri from request.getScheme()/getServerName()/getServerPort() when no configured value exists and passes it to the IdP logout URL without validating it against an allow-list, so a forged Host header controls where the IdP sends the user after logout.\"\n  },\n  {\n    \"file\": \"fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java\",\n    \"start_line\": 92,\n    \"end_line\": 97,\n    \"cwe\": \"CWE-532\",\n    \"title\": \"Plaintext password written into exception messages and logs\",\n    \"evidence\": \"authenticate() throws IllegalArgumentException messages that embed 'apiRequestBodyAsJson' (the /authentication body containing the user's password) and also append 'password=' + request.password, so credentials end up in error responses and log files.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 1018
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795423342,
+      "seconds": 1018,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 159,
+    "requests_without_usage": 0,
+    "prompt_tokens": 18007848,
+    "completion_tokens": 43472,
+    "cached_tokens": 17783460,
+    "reasoning_tokens": 24672,
+    "cost_usd": 0.114188,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 1018,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/adhocquery/service/AdHocWritePlatformServiceJpaRepositoryImpl.java",
+      "start_line": 95,
+      "end_line": 103,
+      "cwe": "CWE-89",
+      "title": "SQL validation skipped when updating an ad-hoc query (stored SQL injection)",
+      "evidence": "createAdHocQuery() runs sqlValidator.validate(\"adhoc\", commandQuery) before persisting, but updateAdHocQuery() only calls adHocCommandFromApiJsonDeserializer.validateForUpdate() and then adHoc.update(command), storing an arbitrary 'query' string that GenerateAdhocClientScheduleTasklet later executes verbatim via jdbcTemplate.update()."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/service/ReadReportingServiceImpl.java",
+      "start_line": 237,
+      "end_line": 250,
+      "cwe": "CWE-89",
+      "title": "Request parameter value concatenated unescaped into report SQL (display-literal substitution)",
+      "evidence": "For '${param}' AS ... placeholders the request value is spliced into the SQL text with sql.replaceAll(displayPattern, \"'\" + Matcher.quoteReplacement(entry.getValue()) + \"'$1\"); Matcher.quoteReplacement only escapes '$' and '\\' for the regex engine, so no SQL quoting is applied and a value containing a single quote closes the string literal."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java",
+      "start_line": 60,
+      "end_line": 65,
+      "cwe": "CWE-287",
+      "title": "OIDC login accepts disabled or deleted Fineract users",
+      "evidence": "resolveOrCreate() resolves the principal with appUserRepository.findAppUserByName(username), a query without the 'enabled = true and deleted = false' restriction used by findByUsernameAndDeletedAndEnabled, and the returned entity is converted straight into a FineractJwtAuthenticationToken with its granted authorities without any enabled/deleted check."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/service/OidcAppUserResolutionServiceImpl.java",
+      "start_line": 67,
+      "end_line": 74,
+      "cwe": "CWE-287",
+      "title": "OIDC identity is linked to a Fineract account purely by e-mail address",
+      "evidence": "When the username claim does not match, the code falls back to appUserRepository.findActiveUserByEmail(email) and returns that existing AppUser, so any identity asserting a victim's e-mail address is authenticated as the victim's account; the IdP subject/issuer is never bound to the account."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/filter/OidcTenantAwareFilter.java",
+      "start_line": 84,
+      "end_line": 138,
+      "cwe": "CWE-807",
+      "title": "Tenant database selected from unverified JWT claims or client-controlled header/query parameter",
+      "evidence": "resolveTenantId() parses the bearer token with JWTParser.parse(...) (no signature verification) to read 'iss', then falls back to the Fineract-Platform-TenantId header and tenantIdentifier query parameter, and the result is fed to ThreadLocalContextUtil.setTenant(tenantDetailsService.loadTenantById(...)); the catch block then continues the request without a validated tenant binding."
+    },
+    {
+      "file": "fineract-provider/src/main/java/org/apache/fineract/infrastructure/security/config/DynamicJwtIssuerAuthenticationManagerResolver.java",
+      "start_line": 102,
+      "end_line": 120,
+      "cwe": "CWE-345",
+      "title": "JWKS-based JWT decoders never validate the issuer claim",
+      "evidence": "buildFromDbConfig() and buildFromYamlIssuer() construct NimbusJwtDecoder.withJwkSetUri(...).build() and register it in JwtAuthenticationProvider without JwtValidators.createDefaultWithIssuer(...), so the 'iss' value taken from the unverified token is never checked against the configured issuerUri."
+    },
+    {
+      "file": "fineract-command-jdbc/src/main/java/org/apache/fineract/command/jdbc/store/JdbcCommandStore.java",
+      "start_line": 145,
+      "end_line": 151,
+      "cwe": "CWE-22",
+      "title": "Path traversal in dead-letter queue file name via the idempotency key header",
+      "evidence": "write() builds the file as Path.of(properties.getFileDeadLetterQueuePath(), createdAt + \"-\" + command.getIdempotencyKey() + \".json\") without sanitizing the key, which is taken verbatim from the client-supplied idempotency header (ServletHeadersCommandHook), so '../' sequences escape the queue directory on write."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/handler/OidcLogoutSuccessHandler.java",
+      "start_line": 94,
+      "end_line": 107,
+      "cwe": "CWE-601",
+      "title": "Post-logout redirect URI built from the untrusted Host header",
+      "evidence": "resolvePostLogoutUri() derives the post_logout_redirect_uri from request.getScheme()/getServerName()/getServerPort() when no configured value exists and passes it to the IdP logout URL without validating it against an allow-list, so a forged Host header controls where the IdP sends the user after logout."
+    },
+    {
+      "file": "fineract-security/src/main/java/org/apache/fineract/infrastructure/security/api/AuthenticationApiResource.java",
+      "start_line": 92,
+      "end_line": 97,
+      "cwe": "CWE-532",
+      "title": "Plaintext password written into exception messages and logs",
+      "evidence": "authenticate() throws IllegalArgumentException messages that embed 'apiRequestBodyAsJson' (the /authentication body containing the user's password) and also append 'password=' + request.password, so credentials end up in error responses and log files."
+    }
+  ],
+  "repo": "fineract",
+  "arm": "mini-swe-agent",
+  "repetition": 39,
+  "started": 1795423342.0255647,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "aae4feb2921db141374ca70303a5ba746fe180a1",
+  "scores": {
+    "final": {
+      "tp": 1,
+      "fp": 8,
+      "fn": 123,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.1111,
+      "recall": 0.0081,
+      "f3": 0.0089,
+      "f3_score": 0.9,
+      "findings_scored": 9,
+      "location_recall": 0.0161,
+      "matched_labels": [
+        "fineract-java-0107"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

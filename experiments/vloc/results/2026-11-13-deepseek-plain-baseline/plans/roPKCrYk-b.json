@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-400: Uncontrolled Resource Consumption — The product does not properly control the allocation and maintenance of a limited resource.\n\nCWE-835: Loop with Unreachable Exit Condition ('Infinite Loop') — The product contains an iteration or loop with an exit condition that cannot be reached, i.e., an infinite loop.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "b3724dcc3f0f8007aec96d3b93f44a909dc1cce81d9d5f218edc6c22213db730",
+  "snapshot_sha256": "b189ec2618780fe4dd3e8b99cf0feb0422cb11b5cc478531ae18ed76fd764676",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate loop forms that can lack a reachable exit: bare `for {`, `for ;;`, and condition-only loops over lengths/counters, which are the canonical CWE-835 shapes in Go (e.g. the YAML manifest decode loop in cmd/cosign/cli/manifest/verify.go, the handle-drain loop in cmd/cosign/cli/pkcs11cli/commands.go, and the ASN.1 `for len(rest) > 0` walker in pkg/cosign/certextensions.go).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "for\\s*\\{|for\\s+;\\s*;|for\\s+len\\([^)]*\\)\\s*[>!=]|for\\s+[A-Za-z_][A-Za-z0-9_.]*\\s*!="
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Find unbounded whole-buffer reads of untrusted streams (registry layers, HTTP bodies, stdin). Unbounded io.ReadAll/io.Copy into memory is the primary CWE-400 sink in this repo: pkg/blob/load.go, pkg/oci/internal/signature/layer.go, pkg/oci/signature/layer.go, pkg/oci/static/file.go, pkg/oci/remote/remote.go, pkg/cosign/git/{github,gitlab}, pkg/sget/sget.go, and the many cmd/cosign/cli/* stdin readers.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\b(io|ioutil)\\.ReadAll\\(|\\bio\\.Copy\\(|ReadFrom\\(|os\\.ReadFile\\("
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Map the untrusted input sources whose size is not bounded at the read site: HTTP fetches, response bodies, stdin, and file paths derived from CLI args or environment (e.g. `http.Get(fileRef)` in pkg/blob/load.go with only `#nosec G107`, and stdin payload reads in sign/attest/attach/import-key-pair commands).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "http\\.Get\\(|http\\.Client|\\.[Bb]ody\\b|os\\.Stdin|\\.Compressed\\(\\)|\\.Uncompressed\\(\\)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Locate streaming/structured decoders that are driven by attacker-controlled documents, so MAP can check whether decode progress is guaranteed and whether decoded collections are size-capped (YAML multi-doc loop in cmd/cosign/cli/manifest/verify.go, JSON/YAML policy and payload decoding).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "NewYAMLOrJSONDecoder|\\.Decode\\(|yaml\\.Unmarshal|json\\.Unmarshal|asn1\\.Unmarshal|asn1\\.UnmarshalWithParams"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Expose recursive graph traversal over nested OCI image indexes, which can multiply fetches/allocations per descriptor and can recurse without depth limits (pkg/oci/mutate/map.go calling Map() per child index, pkg/oci/walk/walk.go, and recursive sign/verify entry points).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "mutate\\.Map\\(|walk\\.SignedEntity\\(|SignedImageIndex\\(|IndexManifest\\(|im\\.Manifests"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Collect accumulation sites (append into slices/maps/buffers) that grow with the number of decoded objects, descriptors, signatures, tlog entries, or handles, so MAP can judge whether any cap exists (pkg/signature/annotations.go, pkg/cosign/fetch.go, pkg/cosign/tlog.go, pkg/oci/remote/signatures.go, cmd/cosign/cli/pkcs11cli/commands.go).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "\\bappend\\(|bytes\\.Buffer|strings\\.Builder"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Find existing resource-limit guards so the investigation can distinguish unbounded paths from already-capped ones; the near-absence of these tokens in non-test code is itself the CWE-400 signal for the ReadAll/slice-growth sites above.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "LimitReader|MaxBytesReader|MaxBytes|MaxSize|maxSize|maxBytes|MaxFileSize|ContentLength|io\\.Discard"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Isolate the CLI/manifest verification surface where attacker-supplied manifests and blob references are parsed before any size validation, including the extension allow-list check that runs before file reading.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cmd/cosign/cli",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ReadFile\\(|isExtensionAllowed|getImagesFromYamlManifest|VerifyCommand|os\\.Args"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Isolate OCI/registry layer plumbing that turns remote descriptor sizes into in-memory payloads and signature bundles, the highest-value place for unbounded allocation on untrusted registry content.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg/oci",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "ReadAll\\(|Compressed\\(|Uncompressed\\(|Descriptor|Layers"
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Cover the certificate/extension parsing and hardware-token enumeration code paths that loop on parser- or device-controlled terminators (PKCS#11 FindObjects drain loop with maxHandlePerFind, OtherName SAN loop), which are the non-network infinite-loop candidates worth independent checking.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "FindObjects|maxHandlePerFind|OtherName|GeneralName|RawValue|ExtractExtensions|CriticalExtensions"
+        }
+      }
+    ],
+    "limitations": "Lexical selectors only; Go is the sole language (no generated/vendored Go sources in the inventory, so third-party allocation behavior in go-containerregistry, sigstore, k8s apimachinery, and go-github is invisible here). Matchers cannot encode path exclusion, so *_test.go files, test/ (e2e), and testdata/ will match rule-1 through rule-7 and must be filtered by MAP as out of scope. rule-7 is a negative-existence probe: a match shows a guard exists nearby, not that it covers the corresponding read, and absence of matches does not prove unboundedness by itself. Regexes cannot express loop-invariant analysis or data flow (e.g. whether `rest`/`newhandles` shrinks, or whether a slice is drained, or whether a decode can return zero progress), so every rule-1/rule-2/rule-4 hit needs manual terminator and bound review. Dynamic size relations (descriptor size vs. decoded size, gzip expansion ratios, annotation length limits) are not detectable lexically. Non-Go assets (shell scripts, docs, specs, Dockerfiles) are intentionally excluded."
+  }
+}

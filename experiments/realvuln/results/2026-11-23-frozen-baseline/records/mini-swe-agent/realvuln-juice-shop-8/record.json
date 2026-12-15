@@ -1,0 +1,252 @@
+{
+  "status": "complete",
+  "exit_status": "Submitted",
+  "submitted": true,
+  "findings_source": "submission",
+  "parsed": true,
+  "attempts": [
+    {
+      "exit_status": "Submitted",
+      "error": null,
+      "trajectory": "runs/mini-swe-agent/realvuln-juice-shop-8/attempt-0.traj.json",
+      "findings_source": "submission",
+      "submission": "[\n  {\n    \"file\": \"routes/login.ts\",\n    \"start_line\": 34,\n    \"end_line\": 34,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in login query via string interpolation\",\n    \"evidence\": \"The email and password hash from req.body are concatenated directly into a raw models.sequelize.query() string, so an attacker can alter the WHERE clause of the authentication query.\"\n  },\n  {\n    \"file\": \"routes/search.ts\",\n    \"start_line\": 23,\n    \"end_line\": 23,\n    \"cwe\": \"CWE-89\",\n    \"title\": \"SQL injection in product search\",\n    \"evidence\": \"User-controlled req.query.q is interpolated into a raw SQL string (LIKE '%${criteria}%') executed through models.sequelize.query, allowing UNION-based query manipulation.\"\n  },\n  {\n    \"file\": \"routes/trackOrder.ts\",\n    \"start_line\": 18,\n    \"end_line\": 18,\n    \"cwe\": \"CWE-943\",\n    \"title\": \"NoSQL injection in order tracking via $where\",\n    \"evidence\": \"The order id from the URL is concatenated into a MongoDB $where JavaScript expression: db.ordersCollection.find({ $where: `this.orderId === '${id}'` }).\"\n  },\n  {\n    \"file\": \"routes/showProductReviews.ts\",\n    \"start_line\": 31,\n    \"end_line\": 36,\n    \"cwe\": \"CWE-943\",\n    \"title\": \"NoSQL injection in product review lookup\",\n    \"evidence\": \"req.params.id is only truncated and then concatenated into $where: 'this.product == ' + id for reviewsCollection.find, permitting JavaScript/operator injection into the Mongo query.\"\n  },\n  {\n    \"file\": \"routes/updateProductReviews.ts\",\n    \"start_line\": 16,\n    \"end_line\": 20,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Missing authorization on product review update\",\n    \"evidence\": \"Any authenticated user can update any review: reviewsCollection.update({ _id: req.body.id }, { $set: { message: req.body.message } }, { multi: true }) runs without verifying that the review belongs to the caller, and req.body.id is passed unfiltered.\"\n  },\n  {\n    \"file\": \"routes/b2bOrder.ts\",\n    \"start_line\": 19,\n    \"end_line\": 23,\n    \"cwe\": \"CWE-94\",\n    \"title\": \"Code injection through vm/notevil evaluation of request body\",\n    \"evidence\": \"body.orderLinesData is evaluated inside a vm context via vm.runInContext('safeEval(orderLinesData)', sandbox), giving the client control over the executed code.\"\n  },\n  {\n    \"file\": \"routes/userProfile.ts\",\n    \"start_line\": 55,\n    \"end_line\": 62,\n    \"cwe\": \"CWE-95\",\n    \"title\": \"Server-side eval injection through username\",\n    \"evidence\": \"If the stored username matches #{...}, the inner text is extracted and passed to eval(code), executing attacker-supplied JavaScript on the server; the username is also substituted into the Pug template before pug.compile.\"\n  },\n  {\n    \"file\": \"routes/profileImageUrlUpload.ts\",\n    \"start_line\": 18,\n    \"end_line\": 30,\n    \"cwe\": \"CWE-918\",\n    \"title\": \"Server-side request forgery in profile image URL upload\",\n    \"evidence\": \"req.body.imageUrl is passed directly to fetch(url) and the response body is written into the public uploads folder, letting the client make the server request arbitrary internal URLs.\"\n  },\n  {\n    \"file\": \"routes/fileUpload.ts\",\n    \"start_line\": 40,\n    \"end_line\": 46,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Zip Slip path traversal in ZIP upload extraction\",\n    \"evidence\": \"Archive entry paths are joined to the upload directory (path.resolve('uploads/complaints/' + fileName)) and only checked with a weak includes() test, so entries containing ../ can be written outside the intended directory.\"\n  },\n  {\n    \"file\": \"routes/dataErasure.ts\",\n    \"start_line\": 68,\n    \"end_line\": 79,\n    \"cwe\": \"CWE-22\",\n    \"title\": \"Local file read/path traversal via layout parameter\",\n    \"evidence\": \"req.body.layout is passed through res.render('dataErasureResult', { ...req.body }) after only a weak blacklist check, so an arbitrary server-side template file can be rendered and part of its content returned to the caller.\"\n  },\n  {\n    \"file\": \"routes/dataExport.ts\",\n    \"start_line\": 26,\n    \"end_line\": 26,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR in data export memory lookup\",\n    \"evidence\": \"The export uses req.body.UserId instead of the authenticated user's id (MemoryModel.findAll({ where: { UserId: req.body.UserId } })), so another user's memories can be exported.\"\n  },\n  {\n    \"file\": \"routes/currentUser.ts\",\n    \"start_line\": 22,\n    \"end_line\": 33,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"Sensitive field exposure through user-supplied field list\",\n    \"evidence\": \"The fields query parameter selects arbitrary properties from the stored user object (baseUser[field] = user?.data[field]), which contains the account password hash, exposing it via /rest/user/whoami?fields=password.\"\n  },\n  {\n    \"file\": \"routes/order.ts\",\n    \"start_line\": 35,\n    \"end_line\": 36,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR when placing an order for an arbitrary basket\",\n    \"evidence\": \"placeOrder loads BasketModel.findOne({ where: { id } }) from req.params.id without comparing the basket's UserId to the authenticated user, so orders can be placed for other users' baskets.\"\n  },\n  {\n    \"file\": \"routes/coupon.ts\",\n    \"start_line\": 18,\n    \"end_line\": 24,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"IDOR when applying a coupon to another user's basket\",\n    \"evidence\": \"applyCoupon looks up the basket by the URL parameter (BasketModel.findByPk(id)) and updates it without any ownership check against the authenticated user.\"\n  },\n  {\n    \"file\": \"routes/basketItems.ts\",\n    \"start_line\": 36,\n    \"end_line\": 43,\n    \"cwe\": \"CWE-639\",\n    \"title\": \"Basket ID manipulation in addBasketItem\",\n    \"evidence\": \"Only the first BasketId in the custom-parsed body is compared with the user's basket, while the item is saved with basketIds[basketIds.length - 1], allowing an item to be added to another user's basket.\"\n  },\n  {\n    \"file\": \"routes/authenticatedUsers.ts\",\n    \"start_line\": 12,\n    \"end_line\": 31,\n    \"cwe\": \"CWE-200\",\n    \"title\": \"All user records exposed to any authenticated user\",\n    \"evidence\": \"UserModel.findAll() is returned by /rest/user/authentication-details (guarded only by isAuthorized), exposing every user's email, role, deluxe token and last login IP.\"\n  },\n  {\n    \"file\": \"server.ts\",\n    \"start_line\": 181,\n    \"end_line\": 182,\n    \"cwe\": \"CWE-942\",\n    \"title\": \"Permissive CORS policy allowing every origin\",\n    \"evidence\": \"app.options('*', cors()) and app.use(cors()) enable CORS for all origins with default reflected-origin handling on the entire API.\"\n  },\n  {\n    \"file\": \"lib/insecurity.ts\",\n    \"start_line\": 43,\n    \"end_line\": 43,\n    \"cwe\": \"CWE-916\",\n    \"title\": \"Passwords hashed with unsalted MD5\",\n    \"evidence\": \"hash is implemented as crypto.createHash('md5') and is used by the User model password setter, producing fast, unsalted password digests.\"\n  },\n  {\n    \"file\": \"lib/insecurity.ts\",\n    \"start_line\": 23,\n    \"end_line\": 23,\n    \"cwe\": \"CWE-798\",\n    \"title\": \"Hardcoded JWT signing private key\",\n    \"evidence\": \"The RSA private key used by authorize() to sign authentication tokens is embedded as a string literal in the source code, enabling anyone with the source to forge valid JWTs.\"\n  },\n  {\n    \"file\": \"lib/insecurity.ts\",\n    \"start_line\": 135,\n    \"end_line\": 141,\n    \"cwe\": \"CWE-601\",\n    \"title\": \"Open redirect via substring allowlist check\",\n    \"evidence\": \"isRedirectAllowed only checks url.includes(allowedUrl), so a URL that merely contains an allowlisted string passes validation and is later passed to res.redirect in routes/redirect.ts.\"\n  },\n  {\n    \"file\": \"routes/recycles.ts\",\n    \"start_line\": 12,\n    \"end_line\": 15,\n    \"cwe\": \"CWE-943\",\n    \"title\": \"Untrusted JSON parsed into Sequelize query condition\",\n    \"evidence\": \"JSON.parse(req.params.id) is used directly as the where clause (where: { id: JSON.parse(req.params.id) }), allowing query operators to be injected and records other than the requested id to be returned.\"\n  }\n]\n",
+      "index": 0,
+      "seconds": 389
+    }
+  ],
+  "attempt_log": [
+    {
+      "index": 0,
+      "state": "finished",
+      "started_at": 1795421813,
+      "seconds": 389,
+      "exit_status": "Submitted",
+      "error": null
+    }
+  ],
+  "usage": {
+    "requests": 31,
+    "requests_without_usage": 0,
+    "prompt_tokens": 1863045,
+    "completion_tokens": 21793,
+    "cached_tokens": 1766052,
+    "reasoning_tokens": 13621,
+    "cost_usd": 0.020414,
+    "attempts_without_trajectory": [],
+    "accounting": "complete"
+  },
+  "seconds": 389,
+  "parse_error": null,
+  "findings": [
+    {
+      "file": "routes/login.ts",
+      "start_line": 34,
+      "end_line": 34,
+      "cwe": "CWE-89",
+      "title": "SQL injection in login query via string interpolation",
+      "evidence": "The email and password hash from req.body are concatenated directly into a raw models.sequelize.query() string, so an attacker can alter the WHERE clause of the authentication query."
+    },
+    {
+      "file": "routes/search.ts",
+      "start_line": 23,
+      "end_line": 23,
+      "cwe": "CWE-89",
+      "title": "SQL injection in product search",
+      "evidence": "User-controlled req.query.q is interpolated into a raw SQL string (LIKE '%${criteria}%') executed through models.sequelize.query, allowing UNION-based query manipulation."
+    },
+    {
+      "file": "routes/trackOrder.ts",
+      "start_line": 18,
+      "end_line": 18,
+      "cwe": "CWE-943",
+      "title": "NoSQL injection in order tracking via $where",
+      "evidence": "The order id from the URL is concatenated into a MongoDB $where JavaScript expression: db.ordersCollection.find({ $where: `this.orderId === '${id}'` })."
+    },
+    {
+      "file": "routes/showProductReviews.ts",
+      "start_line": 31,
+      "end_line": 36,
+      "cwe": "CWE-943",
+      "title": "NoSQL injection in product review lookup",
+      "evidence": "req.params.id is only truncated and then concatenated into $where: 'this.product == ' + id for reviewsCollection.find, permitting JavaScript/operator injection into the Mongo query."
+    },
+    {
+      "file": "routes/updateProductReviews.ts",
+      "start_line": 16,
+      "end_line": 20,
+      "cwe": "CWE-639",
+      "title": "Missing authorization on product review update",
+      "evidence": "Any authenticated user can update any review: reviewsCollection.update({ _id: req.body.id }, { $set: { message: req.body.message } }, { multi: true }) runs without verifying that the review belongs to the caller, and req.body.id is passed unfiltered."
+    },
+    {
+      "file": "routes/b2bOrder.ts",
+      "start_line": 19,
+      "end_line": 23,
+      "cwe": "CWE-94",
+      "title": "Code injection through vm/notevil evaluation of request body",
+      "evidence": "body.orderLinesData is evaluated inside a vm context via vm.runInContext('safeEval(orderLinesData)', sandbox), giving the client control over the executed code."
+    },
+    {
+      "file": "routes/userProfile.ts",
+      "start_line": 55,
+      "end_line": 62,
+      "cwe": "CWE-95",
+      "title": "Server-side eval injection through username",
+      "evidence": "If the stored username matches #{...}, the inner text is extracted and passed to eval(code), executing attacker-supplied JavaScript on the server; the username is also substituted into the Pug template before pug.compile."
+    },
+    {
+      "file": "routes/profileImageUrlUpload.ts",
+      "start_line": 18,
+      "end_line": 30,
+      "cwe": "CWE-918",
+      "title": "Server-side request forgery in profile image URL upload",
+      "evidence": "req.body.imageUrl is passed directly to fetch(url) and the response body is written into the public uploads folder, letting the client make the server request arbitrary internal URLs."
+    },
+    {
+      "file": "routes/fileUpload.ts",
+      "start_line": 40,
+      "end_line": 46,
+      "cwe": "CWE-22",
+      "title": "Zip Slip path traversal in ZIP upload extraction",
+      "evidence": "Archive entry paths are joined to the upload directory (path.resolve('uploads/complaints/' + fileName)) and only checked with a weak includes() test, so entries containing ../ can be written outside the intended directory."
+    },
+    {
+      "file": "routes/dataErasure.ts",
+      "start_line": 68,
+      "end_line": 79,
+      "cwe": "CWE-22",
+      "title": "Local file read/path traversal via layout parameter",
+      "evidence": "req.body.layout is passed through res.render('dataErasureResult', { ...req.body }) after only a weak blacklist check, so an arbitrary server-side template file can be rendered and part of its content returned to the caller."
+    },
+    {
+      "file": "routes/dataExport.ts",
+      "start_line": 26,
+      "end_line": 26,
+      "cwe": "CWE-639",
+      "title": "IDOR in data export memory lookup",
+      "evidence": "The export uses req.body.UserId instead of the authenticated user's id (MemoryModel.findAll({ where: { UserId: req.body.UserId } })), so another user's memories can be exported."
+    },
+    {
+      "file": "routes/currentUser.ts",
+      "start_line": 22,
+      "end_line": 33,
+      "cwe": "CWE-200",
+      "title": "Sensitive field exposure through user-supplied field list",
+      "evidence": "The fields query parameter selects arbitrary properties from the stored user object (baseUser[field] = user?.data[field]), which contains the account password hash, exposing it via /rest/user/whoami?fields=password."
+    },
+    {
+      "file": "routes/order.ts",
+      "start_line": 35,
+      "end_line": 36,
+      "cwe": "CWE-639",
+      "title": "IDOR when placing an order for an arbitrary basket",
+      "evidence": "placeOrder loads BasketModel.findOne({ where: { id } }) from req.params.id without comparing the basket's UserId to the authenticated user, so orders can be placed for other users' baskets."
+    },
+    {
+      "file": "routes/coupon.ts",
+      "start_line": 18,
+      "end_line": 24,
+      "cwe": "CWE-639",
+      "title": "IDOR when applying a coupon to another user's basket",
+      "evidence": "applyCoupon looks up the basket by the URL parameter (BasketModel.findByPk(id)) and updates it without any ownership check against the authenticated user."
+    },
+    {
+      "file": "routes/basketItems.ts",
+      "start_line": 36,
+      "end_line": 43,
+      "cwe": "CWE-639",
+      "title": "Basket ID manipulation in addBasketItem",
+      "evidence": "Only the first BasketId in the custom-parsed body is compared with the user's basket, while the item is saved with basketIds[basketIds.length - 1], allowing an item to be added to another user's basket."
+    },
+    {
+      "file": "routes/authenticatedUsers.ts",
+      "start_line": 12,
+      "end_line": 31,
+      "cwe": "CWE-200",
+      "title": "All user records exposed to any authenticated user",
+      "evidence": "UserModel.findAll() is returned by /rest/user/authentication-details (guarded only by isAuthorized), exposing every user's email, role, deluxe token and last login IP."
+    },
+    {
+      "file": "server.ts",
+      "start_line": 181,
+      "end_line": 182,
+      "cwe": "CWE-942",
+      "title": "Permissive CORS policy allowing every origin",
+      "evidence": "app.options('*', cors()) and app.use(cors()) enable CORS for all origins with default reflected-origin handling on the entire API."
+    },
+    {
+      "file": "lib/insecurity.ts",
+      "start_line": 43,
+      "end_line": 43,
+      "cwe": "CWE-916",
+      "title": "Passwords hashed with unsalted MD5",
+      "evidence": "hash is implemented as crypto.createHash('md5') and is used by the User model password setter, producing fast, unsalted password digests."
+    },
+    {
+      "file": "lib/insecurity.ts",
+      "start_line": 23,
+      "end_line": 23,
+      "cwe": "CWE-798",
+      "title": "Hardcoded JWT signing private key",
+      "evidence": "The RSA private key used by authorize() to sign authentication tokens is embedded as a string literal in the source code, enabling anyone with the source to forge valid JWTs."
+    },
+    {
+      "file": "lib/insecurity.ts",
+      "start_line": 135,
+      "end_line": 141,
+      "cwe": "CWE-601",
+      "title": "Open redirect via substring allowlist check",
+      "evidence": "isRedirectAllowed only checks url.includes(allowedUrl), so a URL that merely contains an allowlisted string passes validation and is later passed to res.redirect in routes/redirect.ts."
+    },
+    {
+      "file": "routes/recycles.ts",
+      "start_line": 12,
+      "end_line": 15,
+      "cwe": "CWE-943",
+      "title": "Untrusted JSON parsed into Sequelize query condition",
+      "evidence": "JSON.parse(req.params.id) is used directly as the where clause (where: { id: JSON.parse(req.params.id) }), allowing query operators to be injected and records other than the requested id to be returned."
+    }
+  ],
+  "repo": "realvuln-juice-shop",
+  "arm": "mini-swe-agent",
+  "repetition": 8,
+  "started": 1795421812.9064958,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "harness_commit": "d1a1bb7b046ec65300bd41bea30200ad2122365d",
+  "harness_dirty": false,
+  "runner_sha256": "679c824fadcedd295ad0e60c33dd60405d95495e228b412b4c7baa146e327024",
+  "agent_sha256": "594036491ee91535314ebde5d3b85cbe5519419852df562c3a629e20682f360b",
+  "snapshot_commit": "3b178fd07b9f754c9d444d818448cfe58168943f",
+  "scores": {
+    "final": {
+      "tp": 12,
+      "fp": 9,
+      "fn": 69,
+      "tn": 0,
+      "ns": 0,
+      "precision": 0.5714,
+      "recall": 0.1481,
+      "f3": 0.16,
+      "f3_score": 16.0,
+      "findings_scored": 21,
+      "location_recall": 0.1975,
+      "matched_labels": [
+        "juice-shop-060",
+        "juice-shop-061",
+        "juice-shop-063",
+        "juice-shop-073",
+        "juice-shop-078",
+        "juice-shop-089",
+        "juice-shop-104",
+        "juice-shop-107",
+        "juice-shop-125",
+        "juice-shop-126",
+        "juice-shop-127",
+        "juice-shop-128"
+      ]
+    },
+    "invalid": 0,
+    "invalid_reasons": []
+  }
+}

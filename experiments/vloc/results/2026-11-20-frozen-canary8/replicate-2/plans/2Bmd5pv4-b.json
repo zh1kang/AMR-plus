@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-61: UNIX Symbolic Link (Symlink) Following — The product, when opening a file or directory, does not sufficiently account for when the file is a symbolic link that resolves to a target outside of the intended control sphere. This could allow an attacker to cause the product to operate on unauthorized files.\n\nCWE-363: Race Condition Enabling Link Following — The product checks the status of a file or directory before accessing it, which produces a race condition in which the file can be replaced with a link before the access is performed, causing the product to access the wrong file.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "602964ef991ed554d9df463202728a8ad831866a0f7ba643e55d6b3ff721f0eb",
+  "snapshot_sha256": "340e1d86723924c5f6d4ab45233b806d3dc75a3402e9b61caea896512d31d5a7",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Locate xattr label operations that resolve symlinks (Setxattr/Getxattr) versus the no-follow variants (Lsetxattr/Lgetxattr) in the SELinux label API, the core of CWE-61 exposure when a caller-supplied path is a symlink pointing outside the intended tree.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(unix\\.(Setxattr|Getxattr|Lsetxattr|Lgetxattr)|do(l)?getxattr|(l)?getxattr|(l)?SetFileLabel|(l)?FileLabel)"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Mark recursive relabel entry points (chcon/rchcon/Relabel) where a status check (lFileLabel) precedes the label write (lSetFileLabel), matching the CWE-363 check-then-use pattern on a path string.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(func (chcon|rchcon)|\\.Chcon\\(|func Relabel|lFileLabel\\(p\\)|lSetFileLabel\\(p,)"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "Path-string opens of policy/config and procfs files whose target could be a symlink redirected by a local attacker (os.Open/os.OpenFile/os.ReadFile/os.Readlink/os.Lstat).",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.(OpenFile|Open|ReadFile|Readlink|Lstat|Stat|Symlink)\\("
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Identify traversal sections feeding path strings into callbacks that later reopen the path (filepath.Walk/WalkDir, pwalkdir.Walk/WalkN, pwalk.Walk/WalkN), where a between-traversal replacement changes which object is operated on.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(filepath\\.Walk(Dir)?|pwalkdir\\.Walk[N]?|WalkN\\(|walkFn\\(|walkArgs\\{)"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Locate the symlink-safe /proc handle helpers used as the intended mitigation boundary, so MAP can judge which call sites are guarded versus which fall back to raw path operations.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(pathrs\\.Reopen|OpenProcRoot|OpenThreadSelf|OpenSelf|OpenPid|openProc(ThreadSelf|Self|Pid|Pid)?\\()"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Enumerate any remaining symlink-propagation primitives (EvalSymlinks, ModeSymlink, os.Symlink, O_NOFOLLOW/AT_SYMLINK flags) to confirm where link resolution is or is not explicitly handled in non-test code.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "go-selinux",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(EvalSymlinks|ModeSymlink|O_NOFOLLOW|AT_SYMLINK_NOFOLLOW|Lchown|Readlink)"
+        }
+      }
+    ],
+    "limitations": "Selectors are lexical only; CWE-363 resolution requires MAP data-flow (alias of `p` from the walk callback into lSetFileLabel/lFileLabel, and rchcon's fastMode short-circuit). Tests (pwalk_test.go, pwalkdir_test.go, selinux_linux_test.go, label_*_test.go) are in scope for the prefixes but were inspected for exclusion of test-only evidence only. Paths built at runtime via filepath.Join(policyRoot(), ...) and constants (selinuxConfig, contextFile, selinuxfsMount) are not string-matched, so callers passing attacker-controlled fpath into Chcon/Relabel/SetFileLabel/SetFileDirLabel outside this repository are invisible. Dependency behavior (pathrs-lite/procfs, golang.org/x/sys/unix) and go.sum are not analyzed; non-Go files (Makefile, README, CODEOWNERS) were not searched. No AST matcher is available for Go, so node-level precision is not offered."
+  }
+}

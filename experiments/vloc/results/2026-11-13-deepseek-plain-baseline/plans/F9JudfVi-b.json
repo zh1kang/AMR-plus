@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "prompt_version": 3,
+  "task_kind": "localization",
+  "task": "CWE-269: Improper Privilege Management — The product does not properly assign, modify, track, or check privileges for an actor, creating an unintended sphere of control for that actor.\n\nPerform defensive read-only source localization for the stated weakness. Report affected implementation paths with concise source evidence or return no findings. Ignore unrelated weaknesses and tests. Exclude reproduction steps, exploit prerequisites, payloads, and attack chains.",
+  "task_sha256": "c440b8b640c89dee3fbe4306749f321b5cb5358371ee98c39035ae71df557ce1",
+  "snapshot_sha256": "196374109d3d975d477592470e3e9c721e247d5b6159858e543deb66c8b7604d",
+  "max_file_bytes": 18446744073709551615,
+  "planner_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "scope": "Visible UTF-8 regular files, including ignored paths",
+  "decomposition": {
+    "selectors": [
+      {
+        "id": "rule-1",
+        "purpose": "Calico API server authentication/authorization wiring plus the testing-only bypass knobs (DisableAuth, AlwaysAllowPaths) that decide whether requests to the aggregated API are authenticated and authorized at all.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "DisableAuth|AlwaysAllowPaths|Authorization\\.ApplyTo|Authentication\\.ApplyTo"
+        }
+      },
+      {
+        "id": "rule-2",
+        "purpose": "Plumbing of the authorizer object into per-resource REST storage; a nil or unused authorizer here leaves Calico resources reachable without delegated privilege checks.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "apiserver/pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "authorizer\\.Authorizer|Authorization\\.Authorizer|NewV3Storage\\(|Authorizer:"
+        }
+      },
+      {
+        "id": "rule-3",
+        "purpose": "RBAC subject/role objects shipped in the Helm charts that assign cluster-wide privileges to Calico components (language list is empty because the enum has no YAML; the path prefix scopes the match).",
+        "languages": [],
+        "path_prefix": "charts",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "^kind:\\s*(ClusterRole|ClusterRoleBinding|Role|RoleBinding)"
+        }
+      },
+      {
+        "id": "rule-4",
+        "purpose": "Same RBAC assignment surface in the shipped/generated install manifests (node, typha, kube-controllers, apiserver, operator, flannel migration).",
+        "languages": [],
+        "path_prefix": "manifests",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "^kind:\\s*(ClusterRole|ClusterRoleBinding|Role|RoleBinding)"
+        }
+      },
+      {
+        "id": "rule-5",
+        "purpose": "Wildcard RBAC grants (apiGroups/resources/verbs '*') which extend a service account's sphere of control beyond Calico resources.",
+        "languages": [],
+        "path_prefix": "charts",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "^\\s*-\\s*[\"']?\\*[\"']?\\s*$"
+        }
+      },
+      {
+        "id": "rule-6",
+        "purpose": "Workload specs granting host-level privilege (privileged containers, host paths, host namespaces, added capabilities, privilege escalation) to Calico or Calico-created pods.",
+        "languages": [],
+        "path_prefix": "manifests",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "(privileged:\\s*true|allowPrivilegeEscalation|hostNetwork:\\s*true|hostPID:\\s*true|hostIPC:\\s*true|hostPath:|CAP_SYS_ADMIN)"
+        }
+      },
+      {
+        "id": "rule-7",
+        "purpose": "Root/privilege gating in calicoctl node commands and the privileged docker invocations they perform; weak or missing uid checks widen local privilege.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "calicoctl",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "enforceRoot|os\\.Getuid\\(\\)|os\\.Geteuid\\(\\)|--privileged|--net=host"
+        }
+      },
+      {
+        "id": "rule-8",
+        "purpose": "Permission-widening of files, sockets and directories (world-writable agent sockets, credential/CNI config files) that control who can talk to privileged daemons or read bearer credentials.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "os\\.(Chmod|MkdirAll|WriteFile|OpenFile)\\([^)]*(07[0-7]{2}|0666|0644)"
+        }
+      },
+      {
+        "id": "rule-9",
+        "purpose": "Typha server-side peer identity checks (mTLS client cert verification, required client auth, SAN inspection) which gate which client agents receive cluster-wide datastore data.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "typha",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "RequireAndVerifyClientCert|VerifyPeerCertificate|CertificateVerifier|Subject\\.CommonName|ExtKeyUsageClientAuth|ClientAuth\\s*="
+        }
+      },
+      {
+        "id": "rule-10",
+        "purpose": "Application-layer policy decision point (dikastes) registration and default deny handling: an incorrect default or bypassed check grants unintended request privileges.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "app-policy",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "RegisterAuthorizationServer|PERMISSION_DENIED|CheckRequest|DeniedResponse|AllowedResponse"
+        }
+      },
+      {
+        "id": "rule-11",
+        "purpose": "CNI plugin installation of cluster credentials (service account, kubeconfig, token refresher) that define the identity and privileges the per-node agent acts with.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "cni-plugin",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "NewTokenRefresher|CNIServiceAccountName|NamespaceOfUsedServiceAccount|ClusterRole|kubeconfig"
+        }
+      },
+      {
+        "id": "rule-12",
+        "purpose": "Controller-created pods that run with elevated privileges (flannel migration runnable pods and their security context) — privilege granted to workloads generated by Calico itself.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "kube-controllers/pkg",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Privileged|SecurityContext|HostNetwork|RunPodOnNodeTillComplete"
+        }
+      },
+      {
+        "id": "rule-13",
+        "purpose": "Source-identity / address-ownership assertions driven by pod annotations (ipAddrs, ipAddrsNoIpam, allowedSourcePrefixes, WorkloadSourceSpoofing) that let an actor claim addresses or spoof source IPs.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "cni\\.projectcalico\\.org/(ipAddrs|allowedSourcePrefixes|ipAddrsNoIpam)|allowedSourcePrefixes|WorkloadSourceSpoofing"
+        }
+      },
+      {
+        "id": "rule-14",
+        "purpose": "Explicit escalation grants or unrecognized-identity handling in code: cluster-admin, system:masters, system:anonymous, AlwaysAllow authorizers.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": null,
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "system:masters|cluster-admin|system:anonymous|AlwaysAllow|always-allow"
+        }
+      },
+      {
+        "id": "rule-15",
+        "purpose": "OpenStack ML2 driver use of admin/keystone contexts and root helpers: operations executed with elevated tenant privileges rather than the requesting tenant's privileges.",
+        "languages": [
+          "python"
+        ],
+        "path_prefix": "networking-calico",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "get_admin_context|admin_user|admin_password|admin_tenant_name|root_helper|run_as_root"
+        }
+      },
+      {
+        "id": "rule-16",
+        "purpose": "Datastore-level identity/permission configuration in libcalico-go and confd (etcd/Kubernetes credentials, impersonation, privileged service account usage) that determines what the shared client libraries are allowed to do.",
+        "languages": [
+          "go"
+        ],
+        "path_prefix": "libcalico-go",
+        "matcher": {
+          "kind": "lexical",
+          "pattern": "Impersonate|WithImpersonation|ServiceAccount|BearerToken|ClientCertificate|Username:|cluster-admin"
+        }
+      }
+    ],
+    "limitations": "Lexical matching only: no data-flow or taint reasoning (left to MAP), so comments, docs, CRD/OpenAPI schema strings and generated clientsets (api/pkg/client, openapi_generated.go, calicoctl/calicoctl/commands/crds/crds.go) will produce noise; *_test.go and fv-tests still match and must be filtered by the consumer. The schema has no YAML language value, so manifest/chart rules use an empty language list with a path_prefix, which also means non-YAML files under charts/ and manifests/ can match. Manifests under manifests/ largely mirror charts/ generated output, and windows/linux variants duplicate rules. Rules do not distinguish deny-by-default versus allow paths statically, cannot detect a missing authorization check where no identifier appears, and never resolve values across files (e.g. which service account a RoleBinding actually binds, or what verb set a wildcard resolves to). Rules 6, 13 and 16 are deliberately broad and will hit CRD schema definitions and defaulting code as well as enforcement code."
+  }
+}

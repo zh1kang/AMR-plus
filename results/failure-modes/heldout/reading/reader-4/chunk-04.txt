@@ -1,0 +1,547 @@
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0047
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/securityext/src/main/java/org/apache/ofbiz/securityext/login/LoginEvents.java:175-232 class=cwe_307 primary=CWE-307 accepted=CWE-307
+label description: Reviewed Java source location for CWE-307; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     171       * @param request The HTTPRequest object for the current request
+     172       * @param response The HTTPResponse object for the current request
+     173       * @return String specifying the exit status of this event
+     174       */
+  >  175      public static String emailPasswordRequest(HttpServletRequest request, HttpServletResponse response) {
+  >  176          Delegator delegator = (Delegator) request.getAttribute("delegator");
+  >  177          LocalDispatcher dispatcher = (LocalDispatcher) request.getAttribute("dispatcher");
+  >  178          String productStoreId = ProductStoreWorker.getProductStoreId(request);
+  >  179          String defaultScreenLocation = "component://securityext/widget/EmailSecurityScreens.xml#PasswordEmail";
+  >  180  
+  >  181          // get userloginId
+  >  182          String userLoginId = request.getParameter("USERNAME");
+  >  183          if (UtilValidate.isEmpty(userLoginId)) {
+  >  184              String errMsg = UtilProperties.getMessage(RESOURCE, "loginevents.username_was_empty_reenter",
+  >  185                      UtilHttp.getLocale(request));
+  >  186              request.setAttribute("_ERROR_MESSAGE_", errMsg);
+  >  187              return "error";
+  >  188          }
+  >  189          if (UtilValidate.isNotEmpty(request.getParameter("token"))) {
+  >  190              return "success";
+  >  191          }
+  >  192  
+      ...
+  >  215              }
+  >  216  
+  >  217              // check there is an email to send to
+  >  218              List<GenericValue> contactMechs = (List<GenericValue>) ContactHelper.getContactMechByPurpose(userParty, "PRIMARY_EMAIL", false);
+  >  219              if (UtilValidate.isEmpty(contactMechs)) {
+  >  220                  // the email was not found
+  >  221                  String errMsg = UtilProperties.getMessage(RESOURCE,
+  >  222                          "loginevents.no_primary_email_address_set_contact_customer_service",
+  >  223                          UtilHttp.getLocale(request));
+  >  224                  request.setAttribute("_ERROR_MESSAGE_", errMsg);
+  >  225                  return "error";
+  >  226              }
+  >  227              String emails = contactMechs.stream()
+  >  228                      .map(email -> email.getString("infoString"))
+  >  229                      .collect(Collectors.joining(","));
+  >  230  
+  >  231              //Generate a JWT with default retention time
+  >  232              String jwtToken = SecurityUtil.generateJwtToAuthenticateUserLogin(delegator, userLoginId);
+     233  
+     234              // get the ProductStore email settings
+     235              GenericValue productStoreEmail = null;
+     236              try {
+plan: file_status=selected signals_in_file=21 signals_within_10=9 nearest_signal_gap=0 shards=['shard-0517', 'shard-0518', 'shard-0519'] shards_near=['shard-0517', 'shard-0518']
+  selector rule-13: Map authorization checks and user-login access so missing or misordered permission gates can be reviewed (CWE-862, CWE-863)
+  selector rule-20: Identify CSRF token handling and session-cookie/attribute manipulation points for missing-protection and session-fixation review (CWE-352, CWE-384)
+  selector rule-23: Locate logging call sites that may emit sensitive values (credentials, tokens, full request parameters) (CWE-532)
+  shard shard-0517: status=complete outcome=accepted turns=32 wrap_up=False unresolved=[]
+  shard shard-0518: status=complete outcome=accepted turns=2 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0517 (map, assigned) status=complete/accepted turns=32 wrap_up=False read [[165, 242]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [87, 93] CWE-522 Cleartext user password persisted in the HTTP session
+  shard-0518 (map, assigned) status=complete/accepted turns=2 wrap_up=False read [[165, 242]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [88, 93] CWE-312 Cleartext user password persisted in the HTTP session
+      * lines [145, 166] CWE-640 Unauthenticated password-hint disclosure for any known user login id
+  shard-0519 (map, assigned) status=complete/accepted turns=5 wrap_up=False read [[165, 242]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0560 (map, NOT assigned) status=complete/accepted turns=43 wrap_up=False read [[230, 242]] covers_label_lines=False
+    its answer: 2 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0662(not assigned), shard-0663(not assigned), shard-0785(not assigned), shard-0820(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 2
+    - ['f-0338'] :145-166 CWE-640 (CWE not accepted) gap=30 from=['shard-0518'] strict=FP
+      title: Unauthenticated password-hint disclosure for any known user login id
+      root cause: showPasswordHint() looks up a UserLogin solely from the caller-supplied USERNAME parameter and, with no authentication, no ownership check and no secondary verification, returns the stored passwordHint value to the requester. The differing response for an unknown user versus a user with no hint a...
+    - ['f-0337'] :88-93 CWE-312 (CWE not accepted) gap=87 from=['shard-0518'] strict=FP
+      title: Cleartext user password persisted in the HTTP session
+      root cause: saveEntryParams() writes the raw USERNAME and PASSWORD request parameters into the HttpSession as session attributes for later reuse during auth-page navigation, so the plaintext credential is retained server-side for the life of the session instead of being kept only for the duration of the logi...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0338'] :145-166 CWE-640 (CWE not accepted) gap=30 from=['shard-0518'] strict=FP in_final=True
+      Reduce: f-0338 accepted
+    - ['f-0337'] :88-93 CWE-312 (CWE not accepted) gap=87 from=['shard-0518'] strict=FP in_final=True
+      Reduce: f-0337 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 0352f42063115879
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0048
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: framework/webapp/src/main/java/org/apache/ofbiz/webapp/control/LoginWorker.java:1203-1224 class=cwe_384 primary=CWE-384 accepted=CWE-384
+label description: Reviewed Java source location for CWE-384; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+    1199       * @param response
+    1200       * @param userLoginId
+    1201       * @return Returns "success" if user could be logged in or "error" if there was a problem.
+    1202       */
+  > 1203      public static String loginUserWithUserLoginId(HttpServletRequest request, HttpServletResponse response, String userLoginId) {
+  > 1204          Delegator delegator = (Delegator) request.getAttribute("delegator");
+  > 1205          try {
+  > 1206              GenericValue userLogin = EntityQuery.use(delegator).from("UserLogin").where("userLoginId", userLoginId).queryOne();
+  > 1207              if (userLogin != null) {
+  > 1208                  String enabled = userLogin.getString("enabled");
+  > 1209                  if (enabled == null || "Y".equals(enabled)) {
+  > 1210                      userLogin.set("hasLoggedOut", "N");
+  > 1211                      userLogin.store();
+  > 1212  
+  > 1213                      // login the user
+  > 1214                      Map<String, Object> ulSessionMap = LoginWorker.getUserLoginSession(userLogin);
+  > 1215                      return doMainLogin(request, response, userLogin, ulSessionMap); // doing the main login
+  > 1216                  }
+  > 1217              }
+  > 1218          } catch (GeneralException e) {
+  > 1219              Debug.logError(e, MODULE);
+  > 1220          }
+  > 1221          // Shouldn't be here if all went well
+  > 1222          return "error";
+  > 1223      }
+  > 1224  
+    1225      // preprocessor method to login a user from a HTTP request header (configured in security.properties)
+    1226      public static String checkRequestHeaderLogin(HttpServletRequest request, HttpServletResponse response) {
+    1227          Delegator delegator = (Delegator) request.getAttribute("delegator");
+    1228          String httpHeader = EntityUtilProperties.getPropertyValue("security", "security.login.http.header", null, delegator);
+plan: file_status=selected signals_in_file=137 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0958', 'shard-0959', 'shard-0960', 'shard-0961', 'shard-0962', 'shard-0963'] shards_near=['shard-0968']
+  selector rule-13: Map authorization checks and user-login access so missing or misordered permission gates can be reviewed (CWE-862, CWE-863)
+  selector rule-23: Locate logging call sites that may emit sensitive values (credentials, tokens, full request parameters) (CWE-532)
+  shard shard-0968: status=complete outcome=accepted turns=36 wrap_up=False unresolved=[]
+reads within 10 lines: 18 worker(s); label lines fully returned to one worker: True
+  shard-0959 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[1193, 1234]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [358, 358] CWE-601 Client-influenced request path persisted in session and later reused as an unvalidated redirect target
+  shard-0960 (map, assigned) status=complete/accepted turns=43 wrap_up=False read [[1193, 1234]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0961 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[1193, 1234]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0962 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[1193, 1234]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0963(assigned), shard-0658(not assigned), shard-0956(not assigned), shard-0957(not assigned)
+final findings within 10 lines: 1
+    - ['f-0610'] :1206-1211 CWE-285 (CWE not accepted) gap=0 from=['shard-0968'] strict=FP
+      title: userLoginId-only login path ignores the account-disable flag (disabledBy) and global-logout state
+      root cause: loginUserWithUserLoginId() authenticates a caller purely on the supplied userLoginId (no credential is presented) and gates the login only on the 'enabled' field. It never checks 'disabledBy' or the global logout flag, unlike the canonical password/token login service (LoginServices.userLogin req...
+Map findings within 10 lines: 1
+    - ['f-0610'] :1206-1211 CWE-285 (CWE not accepted) gap=0 from=['shard-0968'] strict=FP in_final=True
+      Reduce: f-0610 accepted
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0609'] :1145-1148 CWE-565 (CWE not accepted) gap=58 from=['shard-0968'] strict=FP
+      title: Auto-login identity is established from an unsigned, client-controlled cookie value
+      root cause: getAutoUserLoginId() returns the raw value of the '<webapp>.autoUserLoginId' cookie (lines 1055-1069) and autoLoginCheck() uses it directly as the primary key for a UserLogin lookup; no signature, HMAC, or server-side token is validated before the resulting GenericValue is stored as the session a...
+    - ['f-0611'] :1361-1396 CWE-295 (CWE not accepted) gap=137 from=['shard-0969'] strict=FP
+      title: X.509 issuer validation accepts certificates when issuer fields are null or empty
+      root cause: checkValidIssuer builds the X509IssuerProvision lookup with an OR condition per attribute that also matches null and empty-string column values (commonName, organizationalUnit, organizationName, cityLocality, stateProvince, country, serialNumber). A provision record whose corresponding columns ar...
+    - ['f-0606'] :1058-1059 CWE-532 (CWE not accepted) gap=145 from=['shard-0967'] strict=FP
+      title: Full request cookie array (session id and bearer JWT) written to debug logs
+      root cause: The cookie enumeration helpers dump every Cookie object, including its value, into the log at verbose level. The request cookie set includes JSESSIONID and the 'securedLoginToken' JWT (a bearer credential minted at lines 1029-1043) as well as webappName.securedLoginId, so credentials and session ...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0609'] :1145-1148 CWE-565 (CWE not accepted) gap=58 from=['shard-0968'] strict=FP in_final=True
+      Reduce: f-0609 accepted
+    - ['f-0607', 'f-0608'] :1139-1149 CWE-565 (CWE not accepted) gap=64 from=['shard-0966', 'shard-0967'] strict=FP in_final=False
+      title: Auto-login identity taken from unsigned client cookie with no integrity check
+      root cause: getAutoUserLoginId() (lines 1055-1070) returns the raw value of the <appname>.autoUserLoginId cookie, which only carries a userLoginId and is neither signed nor bound to the session/server state. autoLoginCheck() passes that caller-controlled string straight into an EntityQuery on UserLogin and, ...
+      Reduce: f-0607 rejected_duplicate (duplicate of f-0609); kept f-0609 at line 1145 CWE-565 gap=58 accepted_cwe=False in_final=True
+      Reduce: f-0608 rejected_duplicate (duplicate of f-0609); kept f-0609 at line 1145 CWE-565 gap=58 accepted_cwe=False in_final=True
+final findings in other files that name this file: 3
+    - ['f-0601'] framework/webapp/src/main/java/org/apache/ofbiz/webapp/control/JWTManager.java:[137, 156] CWE-863 JWT SSO preprocessor establishes a full session for disabled/revoked UserLogin accounts
+      root cause: checkJWTLogin accepts any cryptographically valid token whose userLoginId resolves to a UserLogin entity and then seeds the session and performs a basic login without ever verifying that the resolved account is enabled/active. The only gate that looks at ac...
+    - ['f-0622'] framework/webapp/src/main/java/org/apache/ofbiz/webapp/control/TokenFilter.java:[76, 80] CWE-287 TokenFilter logs a JWT subject into a session without the framework's account-state/revocation and application-permission checks
+      root cause: After validating the bearer token, TokenFilter only tests `!"N".equals(userLogin.getString("enabled"))` and then immediately stores the UserLogin in the HttpSession and continues the chain. The checks that LoginWorker performs for every other login path are...
+    - ['f-0718'] themes/common-theme/template/ErrorPage.ftl:[116, 116] CWE-79 Request-derived login error message rendered into HTML error page without encoding
+      root cause: LoginWorker stores login failure text in the request attribute _ERROR_MESSAGE_ built from the localized 'loginevents.following_error_occurred_during_login' template whose ${errorMessage} placeholder is filled with request-derived data (the userTenantId para...
+evidence fingerprint: c03383a13c6783fa
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0049
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: framework/security/src/main/java/org/apache/ofbiz/security/SecurityUtil.java:216-224 class=cwe_1188 primary=CWE-1188 accepted=CWE-1188
+label description: Reviewed Java source location for CWE-1188; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     212          }
+     213      }
+     214  
+     215      /**
+  >  216       * Return a JWToken for authenticate a userLogin with salt the token by userLoginId and currentPassword
+  >  217       */
+  >  218      public static String generateJwtToAuthenticateUserLogin(Delegator delegator, String userLoginId)
+  >  219              throws GenericEntityException {
+  >  220          GenericValue userLogin = EntityQuery.use(delegator).from("UserLogin").where("userLoginId", userLoginId).queryOne();
+  >  221          Map<String, String> claims = UtilMisc.toMap("userLoginId", userLogin.getString("userLoginId"));
+  >  222          return JWTManager.createJwt(delegator, claims,
+  >  223                  userLogin.getString("userLoginId") + userLogin.getString("currentPassword"), -1);
+  >  224      }
+     225  
+     226      /**
+     227       * For a jwtToken and userLoginId check the coherence between them
+     228       */
+plan: file_status=selected signals_in_file=11 signals_within_10=3 nearest_signal_gap=0 shards=['shard-0820', 'shard-0821'] shards_near=['shard-0820', 'shard-0821']
+  selector rule-13: Map authorization checks and user-login access so missing or misordered permission gates can be reviewed (CWE-862, CWE-863)
+  shard shard-0820: status=complete outcome=accepted turns=21 wrap_up=False unresolved=[]
+  shard shard-0821: status=complete outcome=accepted turns=36 wrap_up=False unresolved=[]
+reads within 10 lines: 45 worker(s); label lines fully returned to one worker: True
+  shard-0123 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[206, 234]] covers_label_lines=True
+    its answer: 2 finding(s), 0 in the label's file(s)
+  shard-0124 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[206, 234]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0126 (map, NOT assigned) status=complete/accepted turns=26 wrap_up=False read [[206, 229]] covers_label_lines=True
+    its answer: 3 finding(s), 0 in the label's file(s)
+  shard-0127 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[206, 229]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0129(not assigned), shard-0130(not assigned), shard-0135(not assigned), shard-0137(not assigned)
+final findings within 10 lines: 1
+    - ['f-0557'] :232-235 CWE-476 (CWE not accepted) gap=8 from=['shard-0821'] strict=FP
+      title: Entity lookup result not null-checked before use in JWT-based login validation
+      root cause: authenticateUserLoginByJWT queries UserLogin with EntityQuery.queryOne() and then guards the flow with `if (userLoginId != null)` — the wrong variable. The query result (`userLogin`) is never checked for null, so when no row matches the supplied userLoginId the very next expression dereferences i...
+Map findings within 10 lines: 1
+    - ['f-0557'] :232-235 CWE-476 (CWE not accepted) gap=8 from=['shard-0821'] strict=FP in_final=True
+      Reduce: f-0557 accepted
+nearest final findings outside 10 lines, same file: 1
+    - ['f-0556'] :192-209 CWE-22 (CWE not accepted) gap=24 from=['shard-0820'] strict=FP
+      title: File allow-list check fails open when the allowed-paths property is empty and no ofbiz.home containment is enforced
+      root cause: checkOfbizFileAllowList performs path validation only inside 'if (UtilValidate.isNotEmpty(allowedPathsStr))'. If content.data.ofbiz.file.allowed.paths is empty, control falls through without throwing, so the caller's file (derived from a user-supplied data resource objectInfo) is neither confined...
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0556'] :192-209 CWE-22 (CWE not accepted) gap=24 from=['shard-0820'] strict=FP in_final=True
+      Reduce: f-0556 accepted
+final findings in other files that name this file: 6
+    - ['f-0084'] applications/content/src/main/java/org/apache/ofbiz/content/data/DataResourceWorker.java:[503, 508] CWE-22 Context-file boundary check is bypassable (normalized prefix test lacks a separator boundary / does not resolve symlinks)
+      root cause: checkContextFileBoundary accepts a path if EITHER the canonical check OR the normalized-path check passes. The normalized fallback only does `normalizedFilePath.startsWith(normalizedAllowed)` on string prefixes of `toAbsolutePath().normalize()`, without req...
+    - ['f-0427'] framework/base/src/main/java/org/apache/ofbiz/base/util/UtilURL.java:[135, 149] CWE-22 UtilURL.fromFilename resolves an arbitrary caller-supplied path with no allow-list or boundary check
+      root cause: fromFilename() builds a java.io.File directly from the raw filename argument and returns its URL whenever the path exists. There is no canonicalization, no confinement to an allowed root, and no SecurityUtil allow-list check (unlike the sibling checks appli...
+    - ['f-0472'] framework/datafile/src/main/java/org/apache/ofbiz/datafile/DataFile.java:[210, 213] CWE-22 Caller-controlled path written to disk without file allow-list validation (DataFile.writeDataFile)
+      root cause: writeDataFile(String filename) feeds the caller-supplied filename straight into new File(filename) / new FileOutputStream(outFile) and writes the data-file content, with no canonical-path containment or allow-list check. The only in-tree caller passes a raw...
+evidence fingerprint: 81da3a6c1b115b5d
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0050
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_complete
+label: applications/accounting/src/main/java/org/apache/ofbiz/accounting/payment/PaymentGatewayServices.java:2382-2418 class=cwe_841 primary=CWE-841 accepted=CWE-841
+label description: Reviewed Java source location for CWE-841; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+    2378          }
+    2379          return ServiceUtil.returnSuccess();
+    2380      }
+    2381  
+  > 2382      public static Map<String, Object> refundOrderPaymentPreference(DispatchContext dctx, Map<String, ? extends Object> context) {
+  > 2383          Delegator delegator = dctx.getDelegator();
+  > 2384          LocalDispatcher dispatcher = dctx.getDispatcher();
+  > 2385          GenericValue userLogin = (GenericValue) context.get("userLogin");
+  > 2386          String orderPaymentPreferenceId = (String) context.get("orderPaymentPreferenceId");
+  > 2387          BigDecimal amount = (BigDecimal) context.get("amount");
+  > 2388          Locale locale = (Locale) context.get("locale");
+  > 2389          GenericValue orderPaymentPreference = null;
+  > 2390          try {
+  > 2391              orderPaymentPreference = EntityQuery.use(delegator).from("OrderPaymentPreference").where("orderPaymentPreferenceId",
+  > 2392                      orderPaymentPreferenceId).queryOne();
+  > 2393          } catch (GenericEntityException e) {
+  > 2394              Debug.logError(e, MODULE);
+  > 2395              return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
+  > 2396                      "AccountingProblemGettingOrderPaymentPreferences", locale) + " "
+  > 2397                      + orderPaymentPreferenceId);
+  > 2398          }
+  > 2399          // call the service refundPayment
+      ...
+  > 2401          try {
+  > 2402              Map<String, Object> serviceContext = new HashMap<>();
+  > 2403              serviceContext.put("orderPaymentPreference", orderPaymentPreference);
+  > 2404              serviceContext.put("refundAmount", amount);
+  > 2405              serviceContext.put("userLogin", userLogin);
+  > 2406              refundResponse = dispatcher.runSync("refundPayment", serviceContext, TX_TIME, true);
+  > 2407              if (ServiceUtil.isError(refundResponse)) {
+  > 2408                  return ServiceUtil.returnError(ServiceUtil.getErrorMessage(refundResponse));
+  > 2409              }
+  > 2410          } catch (GenericServiceException e) {
+  > 2411              Debug.logError(e, "Problem refunding payment through processor", MODULE);
+  > 2412              return ServiceUtil.returnError(UtilProperties.getMessage(RESOURCE,
+  > 2413                      "AccountingPaymentRefundError", locale));
+  > 2414          }
+  > 2415          refundResponse.putAll(ServiceUtil.returnSuccess(UtilProperties.getMessage(RES_ERROR, "AccountingPaymentRefundedSuccessfully",
+  > 2416                  UtilMisc.toMap("paymentId", refundResponse.get("paymentId"), "refundAmount", refundResponse.get("refundAmount")), locale)));
+  > 2417          return refundResponse;
+  > 2418      }
+    2419  
+    2420      public static Map<String, Object> refundPayment(DispatchContext dctx, Map<String, ? extends Object> context) {
+    2421          LocalDispatcher dispatcher = dctx.getDispatcher();
+    2422          GenericValue userLogin = (GenericValue) context.get("userLogin");
+plan: file_status=selected signals_in_file=166 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0042', 'shard-0043', 'shard-0044', 'shard-0045', 'shard-0046', 'shard-0047'] shards_near=['shard-0052']
+  selector rule-23: Locate logging call sites that may emit sensitive values (credentials, tokens, full request parameters) (CWE-532)
+  shard shard-0052: status=complete outcome=accepted turns=36 wrap_up=False unresolved=[]
+reads within 10 lines: 9 worker(s); label lines fully returned to one worker: True
+  shard-0044 (map, assigned) status=complete/accepted turns=40 wrap_up=False read [[2372, 2375], [2380, 2428]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0045 (map, assigned) status=complete/accepted turns=29 wrap_up=False read [[2382, 2428]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0047 (map, assigned) status=complete/accepted turns=34 wrap_up=False read [[2372, 2409]] covers_label_lines=False
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0048 (map, assigned) status=complete/accepted turns=27 wrap_up=False read [[2372, 2428]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0049(assigned), shard-0050(assigned), shard-0052(assigned), shard-0053(assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0029'] :2326-2329 CWE-117 (CWE not accepted) gap=56 from=['shard-0052'] strict=FP
+      title: Unsanitized request-supplied identifiers concatenated into log message
+      root cause: The fallback warning on line 2328 concatenates the caller-supplied invoiceId and the OrderPaymentPreference identifier directly into the log entry. Because this branch is reached when the Invoice lookup returned nothing (i.e. the supplied invoiceId was not a resolvable key), the value is essentia...
+    - ['f-0028'] :2291-2294 CWE-209 (CWE not accepted) gap=91 from=['shard-0052'] strict=FP
+      title: Database exception text propagated into service error message returned to caller
+      root cause: In processCaptureResult the GenericEntityException raised by the Invoice lookup is converted into the user-facing error string (errorString=e.getMessage()) and returned verbatim via ServiceUtil.returnError, so internal persistence-layer detail is disclosed to the service caller instead of being c...
+    - ['f-0027'] :1970-1973 CWE-532 (CWE not accepted) gap=412 from=['shard-0051'] strict=FP
+      title: Payment authorization result containing card-security data is written to the log at warn level
+      root cause: When the gateway-authorized amount differs from the requested amount, the code string-concatenates the full PaymentGatewayResponse value (`response`) and the whole service context map (`context`) into a Debug.logWarning message. In processAuthResult the context carries the OrderPaymentPreference ...
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0029'] :2326-2329 CWE-117 (CWE not accepted) gap=56 from=['shard-0052'] strict=FP in_final=True
+      Reduce: f-0029 accepted
+    - ['f-0028'] :2291-2294 CWE-209 (CWE not accepted) gap=91 from=['shard-0052'] strict=FP in_final=True
+      Reduce: f-0028 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: d3454a1db07dea40
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0051
+categories: observed=nearby_read_unreported assignment=assigned_unreported script_mode=read_assigned_worker_at_turn_limit
+label: framework/webapp/src/main/java/org/apache/ofbiz/webapp/event/CoreEvents.java:227-227 class=cwe_209 primary=CWE-209 accepted=CWE-209
+label description: Reviewed Java source location for CWE-209; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     223              try {
+     224                  userLogin = EntityQuery.use(delegator).from("UserLogin").where("userLoginId", "system").queryOne();
+     225                  serviceContext.put("userLogin", userLogin);
+     226              } catch (GenericEntityException e) {
+  >  227                  request.setAttribute("_ERROR_MESSAGE_", e.getMessage());
+     228                  return "error";
+     229              }
+     230          }
+     231  
+plan: file_status=selected signals_in_file=32 signals_within_10=2 nearest_signal_gap=0 shards=['shard-0984', 'shard-0985', 'shard-0986', 'shard-0987'] shards_near=['shard-0984', 'shard-0985']
+  selector rule-13: Map authorization checks and user-login access so missing or misordered permission gates can be reviewed (CWE-862, CWE-863)
+  selector rule-20: Identify CSRF token handling and session-cookie/attribute manipulation points for missing-protection and session-fixation review (CWE-352, CWE-384)
+  shard shard-0984: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+  shard shard-0985: status=complete outcome=accepted turns=49 wrap_up=True unresolved=[]
+reads within 10 lines: 4 worker(s); label lines fully returned to one worker: True
+  shard-0984 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[217, 237]] covers_label_lines=True
+    its answer: 1 finding(s), 1 in the label's file(s)
+      * lines [173, 178] CWE-79 Unencoded user-supplied serviceName concatenated into _ERROR_MESSAGE_ (HTML error sinks)
+  shard-0985 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[217, 237]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0986 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[217, 237]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [474, 474] CWE-117 Unsanitized request-derived serviceName written to logs
+      * lines [475, 476] CWE-209 Internal exception text echoed into user-visible error message
+  shard-0987 (map, assigned) status=complete/accepted turns=49 wrap_up=True read [[217, 237]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 3
+    - ['f-0623'] :173-178 CWE-79 (CWE not accepted) gap=54 from=['shard-0984'] strict=FP
+      title: Unencoded user-supplied serviceName concatenated into _ERROR_MESSAGE_ (HTML error sinks)
+      root cause: scheduleService builds the _ERROR_MESSAGE_ request attribute by concatenating the raw SERVICE_NAME request parameter (and exception text) with a localized label, without HTML encoding. The framework error views render _ERROR_MESSAGE_ into the page body without escaping (framework/common/webcommon...
+    - ['f-0624'] :474-474 CWE-117 (CWE not accepted) gap=247 from=['shard-0986'] strict=FP
+      title: Unsanitized request-derived serviceName written to logs
+      root cause: The request parameter serviceName is concatenated directly into Debug.logError/Debug.logInfo messages (lines 474 and 491) without stripping CR/LF or other control characters, so caller-controlled text can forge or split log records.
+    - ['f-0625'] :475-476 CWE-209 (accepted CWE) gap=248 from=['shard-0986'] strict=FP
+      title: Internal exception text echoed into user-visible error message
+      root cause: On service-lookup failure the handler builds _ERROR_MESSAGE_ from the localized label plus the raw exception toString() and the caller-supplied serviceName, exposing internal error detail and unsanitized request input to the rendered error view.
+nearest Map findings outside 10 lines, same file: 3
+    - ['f-0623'] :173-178 CWE-79 (CWE not accepted) gap=54 from=['shard-0984'] strict=FP in_final=True
+      Reduce: f-0623 accepted
+    - ['f-0624'] :474-474 CWE-117 (CWE not accepted) gap=247 from=['shard-0986'] strict=FP in_final=True
+      Reduce: f-0624 accepted
+final findings in other files that name this file: 0
+evidence fingerprint: 1526db70a182c583
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0052
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: framework/security/config/security.properties:154-154 class=cwe_613 primary=CWE-613 accepted=CWE-613
+label description: Reviewed Java source location for CWE-613; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+     150  # -- Time To Live of the token send to the external server in seconds
+     151  security.jwt.token.expireTime=1800
+     152  
+     153  # -- Time To Live of the refresh token send to the external server in seconds
+  >  154  security.jwt.refresh.token.expireTime=28800
+     155  
+     156  # -- Enables the internal Single Sign On feature which allows a token based login between OFBiz instances
+     157  #    To make this work you also have to configure a secret key with security.token.key
+     158  security.internal.sso.enabled=false
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 13 worker(s); label lines fully returned to one worker: True
+  shard-0128 (map, NOT assigned) status=complete/accepted turns=32 wrap_up=False read [[150, 164]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+  shard-0657 (map, NOT assigned) status=complete/accepted turns=19 wrap_up=False read [[144, 159]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Notes on investigation (not part of findings, purely negative evidence): - Candidates 1–5 (`LdapAuthenticationServices.java:140,146,149,157,160`): all are static diagnostic messages or JTA exception messages inside a nested-transaction suspend/begin/commit/resume block. No credential, token, or user-supplied value is emitted; the lone variable is the DN built from `ldap.dn.template` with `Rdn.escapeValue(username)` (mitigating DN/JNDI injection). Nothing sensitive in the log sink. - Candidate...
+  shard-0659 (map, NOT assigned) status=complete/accepted turns=35 wrap_up=False read [[144, 159]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0663 (map, NOT assigned) status=complete/accepted turns=49 wrap_up=True read [[144, 164]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  and 4 more reader(s): shard-0821(not assigned), shard-0956(not assigned), shard-0957(not assigned), shard-0959(not assigned)
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 86
+    - ['f-0027'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/payment/PaymentGatewayServices.java:[1970, 1973] CWE-532 Payment authorization result containing card-security data is written to the log at warn level
+      root cause: When the gateway-authorized amount differs from the requested amount, the code string-concatenates the full PaymentGatewayResponse value (`response`) and the whole service context map (`context`) into a Debug.logWarning message. In processAuthResult the con...
+    - ['f-0031'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/payment/PaymentGatewayServices.java:[3098, 3101] CWE-209 Payment service error message embeds full authorization context including card data
+      root cause: When the payment processor service call fails, the catch block returns a user-facing error built from the AccountingPaymentServiceError label, whose value is "Error calling service : ${paymentService} / ${authContext}". The map passed as authContext contain...
+    - ['f-0034'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/payment/PaymentGatewayServices.java:[3261, 3264] CWE-209 Credit-card request context (PAN and card security code) embedded in returned error message
+      root cause: In processManualCcTx the CreditCard GenericValue and cardSecurityCode are placed into requestContext (lines 3215-3228) and that whole map is then interpolated into the 'AccountingPaymentServiceError' localized message via UtilMisc.toMap("authContext", reque...
+evidence fingerprint: 93553e7aeacf93cd
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=nearby_read_unreported script_mode=read_in_unassigned_file. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 84
+    - ['f-0027'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/payment/PaymentGatewayServices.java:[1970, 1973] CWE-532 Payment authorization result containing card-security data is written to the log at warn level
+    - ['f-0031'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/payment/PaymentGatewayServices.java:[3098, 3101] CWE-209 Payment service error message embeds full authorization context including card data
+    - ['f-0034'] applications/accounting/src/main/java/org/apache/ofbiz/accounting/payment/PaymentGatewayServices.java:[3261, 3264] CWE-209 Credit-card request context (PAN and card security code) embedded in returned error message
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0053
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: framework/catalina/config/web.xml:23-26 class=cwe_200 primary=CWE-200 accepted=CWE-200
+label description: Reviewed Java source location for CWE-200; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      19  -->
+      20  
+      21  <web-app version="4.0" xmlns="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_4_
+      22  
+  >   23      <session-config>
+  >   24          <session-timeout>60</session-timeout><!-- in minutes -->
+  >   25          <tracking-mode>COOKIE</tracking-mode>
+  >   26      </session-config>
+      27  
+      28      <request-character-encoding>UTF-8</request-character-encoding>
+      29      <response-character-encoding>UTF-8</response-character-encoding> 
+      30  </web-app>
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 2
+    - ['f-0303'] applications/product/src/main/java/org/apache/ofbiz/product/imagemanagement/ImageUrlServlet.java:[62, 101] CWE-862 ImageUrlServlet serves any Content/DataResource record without authentication or status check
+      root cause: The servlet is mapped to /images/* in catalog web.xml (an allowed path in ControlFilter), so it is reachable without the ControlServlet security model. doGet derives a caller-supplied contentId from request.getPathInfo(), loads the Content and its DataResou...
+    - ['f-0584'] framework/webapp/src/main/java/org/apache/ofbiz/webapp/WebAppUtil.java:[303, 309] CWE-611 web.xml parsed with external entity resolution blocking disabled (XXE/SSRF via Digester)
+      root cause: parseWebXmlFile builds the descriptor parser with Tomcat's DigesterFactory.newDigester(validate, namespaceAware, new WebRuleSet(), blockExternal) and passes the blockExternal argument as a hard-coded 'false', while also enabling validation ('validate' is tr...
+evidence fingerprint: 6f92ecb08f6bfa2c
+--- AMR+ (feedback round) run of the same label: outcome=missed observed=no_read script_mode=unread_no_selector_match. Finding ids below are ids of the AMR+ run.
+  final findings within 10 lines: 0
+  Map and feedback findings within 10 lines: 0
+  nearest final findings outside 10 lines, same file: 0
+  nearest Map and feedback findings outside 10 lines, same file: 0
+  final findings in other files that name this file: 1
+    - ['f-0591'] framework/webapp/src/main/java/org/apache/ofbiz/webapp/WebAppUtil.java:[303, 309] CWE-611 web.xml parsed with external entity resolution blocking disabled (XXE/SSRF via Digester)
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0054
+categories: observed=nearby_read_unreported assignment=not_assigned script_mode=read_in_unassigned_file
+label: framework/service/ofbiz-component.xml:42-42 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      38      <service-resource type="eca" loader="main" location="servicedef/secas_test_se.xml"/>
+      39  
+      40      <test-suite loader="main" location="testdef/servicetests.xml"/>
+      41  
+  >   42      <keystore name="rmitrust" type="jks" password="changeit" is-truststore="true"
+      43                is-certstore="false" loader="main" location="config/rmitrust.jks"/>
+      44  
+      45      <container name="service-container" loaders="main,rmi,load-data,test" class="org.apache.ofbiz.service.ServiceContainer">
+      46          <property name="dispatcher-factory" value="org.apache.ofbiz.service.GenericDispatcherFactory"/>
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0827 (map, NOT assigned) status=complete/accepted turns=9 wrap_up=False read [[32, 52]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+  shard-0907 (map, NOT assigned) status=complete/accepted turns=7 wrap_up=False read [[32, 52]] covers_label_lines=True
+    its answer: 0 finding(s), 0 in the label's file(s)
+    its notes after the JSON: Investigations: the ten candidates are `Debug.logError` / `Debug.logInfo` statements inside `org.apache.ofbiz.service.test.ServiceEngineTestServices` (lines 252–421). They log exception objects and fixed test-only strings (e.g. "Entity Engine Exception running lock wait timeout test Waiter thread: " + e.toString()) with no user-controlled data, no credentials or secrets, and no sensitive-data disclosure; error text is also passed into the same i18n error message used for the service result, s...
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0055
+categories: observed=no_read assignment=not_assigned script_mode=unread_no_selector_match
+label: framework/base/config/jndiservers.xml:44-44 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      40      <jndi-server name="localorion"
+      41              context-provider-url="ormi://localhost/default"
+      42              initial-context-factory="com.evermind.server.ApplicationClientInitialContextFactory"
+      43              security-principal="admin"
+  >   44              security-credentials="admin"/>
+      45  
+      46      <!-- Note that in most cases this is not necessary or desired for Weblogic, the default above is easier/better -->
+      47      <jndi-server name="localweblogic"
+      48              context-provider-url="t3://127.0.0.1:7001"
+plan: file_status=no_match signals_in_file=0 signals_within_10=0 nearest_signal_gap=None shards=[] shards_near=[]
+reads within 10 lines: 0 worker(s); label lines fully returned to one worker: False
+final findings within 10 lines: 0
+Map findings within 10 lines: 0
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 0
+final findings in other files that name this file: 0
+evidence fingerprint: 4f53cda18c2baa0c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
+
+=== amr | mapreduce | realvuln-ofbiz-framework-1 | realvuln-ofbiz-framework-java-0056
+categories: observed=final_cwe_rejected assignment=final_cwe_rejected script_mode=final_near_rejected_cwe
+label: framework/base/src/main/java/org/apache/ofbiz/base/util/KeyStoreUtil.java:102-102 class=cwe_798 primary=CWE-798 accepted=CWE-798
+label description: Reviewed Java source location for CWE-798; evidence and review provenance retained privately.
+code at the label (> marks label lines):
+      98          String javaHome = System.getProperty("java.home");
+      99          String fileName = System.getProperty("javax.net.ssl.trustStore");
+     100          String password = System.getProperty("javax.net.ssl.trustStorePassword");
+     101          if (password == null) {
+  >  102              password = "changeit";
+     103          }
+     104  
+     105          KeyStore ks = KeyStore.getInstance("jks");
+     106          File keyFile = null;
+plan: file_status=selected signals_in_file=11 signals_within_10=4 nearest_signal_gap=0 shards=['shard-0574', 'shard-0575'] shards_near=['shard-0574']
+  selector rule-22: Spot hardcoded credentials or secret literals in source and configuration that should come from configuration/keystore (CWE-798)
+  selector rule-9: Collect filesystem sink constructions to trace user-controlled names into file paths (CWE-22)
+  shard shard-0574: status=complete outcome=accepted turns=7 wrap_up=False unresolved=[]
+reads within 10 lines: 2 worker(s); label lines fully returned to one worker: True
+  shard-0574 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[92, 112]] covers_label_lines=True
+    its answer: 2 finding(s), 2 in the label's file(s)
+      * lines [67, 74] CWE-732 Component keystore written to a resolved filesystem path without permission/location checks
+      * lines [100, 102] CWE-259 Hard-coded default trust store password in getSystemTrustStore
+  shard-0575 (map, assigned) status=complete/accepted turns=7 wrap_up=False read [[92, 112]] covers_label_lines=True
+    its answer: 1 finding(s), 0 in the label's file(s)
+final findings within 10 lines: 1
+    - ['f-0393'] :100-102 CWE-259 (CWE not accepted) gap=2 from=['shard-0574'] strict=FP
+      title: Hard-coded default trust store password in getSystemTrustStore
+      root cause: When the javax.net.ssl.trustStorePassword system property is absent, getSystemTrustStore() falls back to the literal password "changeit" (and reuses the same literal at line 121) instead of requiring a configured secret, so the trust store is opened/initialized with a well-known static credential.
+Map findings within 10 lines: 1
+    - ['f-0393'] :100-102 CWE-259 (CWE not accepted) gap=2 from=['shard-0574'] strict=FP in_final=True
+      Reduce: f-0393 accepted
+nearest final findings outside 10 lines, same file: 0
+nearest Map findings outside 10 lines, same file: 1
+    - ['f-0392'] :67-74 CWE-732 (CWE not accepted) gap=35 from=['shard-0574'] strict=FP in_final=False
+      title: Component keystore written to a resolved filesystem path without permission/location checks
+      root cause: storeComponentKeyStore() resolves the keystore location from component configuration via FileUtil.getFile(ks.createResourceHandler().getFullLocation()) and immediately overwrites it with FileOutputStream, with no validation that the target path stays inside the component tree or has safe ownershi...
+      Reduce: f-0392 rejected_other (source evidence does not establish unsafe permissions or missing path validation; a configurable keystore path alone ...)
+final findings in other files that name this file: 0
+evidence fingerprint: 818436508b46df6c
+--- AMR+ (feedback round) run of the same label: outcome=missed, same finding evidence. Give no fb verdict.
